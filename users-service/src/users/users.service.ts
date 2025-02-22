@@ -112,6 +112,8 @@ export class UsersService {
         },
       },
     });
+
+    return 
   }
 
   async removeRole(role: string, userId: number): Promise<void> {
