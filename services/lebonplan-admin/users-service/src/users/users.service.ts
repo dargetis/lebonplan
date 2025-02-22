@@ -12,7 +12,15 @@ export class UsersService {
   // Récupérer tous les utilisateurs
   async findAll(): Promise<any[]> {
     return this.prisma.user.findMany({
-      include: { roles: true },
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        profilePicture: true,
+        createdAt: true,
+        updatedAt: true,
+        roles: true,
+      }
     });
   }
 

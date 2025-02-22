@@ -11,20 +11,23 @@ import {
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from 'src/roles/roles.guard';
+import { Roles } from 'src/roles/roles.decorator';
 
 @Controller('users')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) { }
 
   // Récupérer tous les utilisateurs
   @Get()
+  @Roles('admin')
   async findAll() {
     return this.usersService.findAll();
   }
 
   // Récupérer le profil de l'utilisateur connecté
   @Get('profile/me')
-  @UseGuards(JwtAuthGuard)
   getProfile(@Req() req) {
     // req.user est déterminé par JwtStrategy.validate()
     const userId = req.user.id;
@@ -33,6 +36,7 @@ export class UsersController {
 
   // Récupérer un utilisateur par son ID
   @Get(':id')
+  @Roles('admin')
   async findById(@Param('id', ParseIntPipe) id: number) {
     return this.usersService.findById(id);
   }
@@ -59,6 +63,7 @@ export class UsersController {
 
   // Ajouter un rôle à l'utilisateur
   @Post(':id/add-role')
+  
   async addRole(
     @Param('id', ParseIntPipe) userId: number,
     @Body() { role }: { role: string },
