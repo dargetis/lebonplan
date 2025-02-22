@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
@@ -20,7 +20,7 @@ export class AuthService {
     // Vérifier si l'email est déjà pris
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
-      throw new Error('Email déjà utilisé');
+      throw new ConflictException('Email déjà utilisé');
     }
 
     // Hasher le mot de passe
@@ -111,7 +111,15 @@ export class AuthService {
     // On veut recharger l'utilisateur en base, pour avoir la liste de ses rôles
     const user = this.prisma.user.findUnique({
       where: { id: payload.id },
-      include: { roles: true },
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        profilePicture: true,
+        createdAt: true,
+        updatedAt: true,
+        roles: true,
+      }
     });
 
     return user;
