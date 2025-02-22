@@ -63,7 +63,6 @@ export class UsersController {
 
   // Ajouter un rôle à l'utilisateur
   @Post(':id/add-role')
-  
   async addRole(
     @Param('id', ParseIntPipe) userId: number,
     @Body() { role }: { role: string },
