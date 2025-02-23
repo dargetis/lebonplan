@@ -24,4 +24,20 @@ export class AuthController {
   async verifyEmail(@Param('token') token: string) {
     return this.authService.verifyEmail(token);
   }
+
+  // Demande de réinitialisation du mot de passe (public)
+
+  @Post('forget-password')
+  async forgetPassword(@Body('email') email: string) {
+    return this.authService.SendforgetPasswordEmail(email);
+  }
+
+  @Post('reset-password-with-token')
+  async resetPasswordWithToken(
+    @Body('token') token: string,
+    @Body('newPassword') newPassword: string,
+  ) {
+    const success = await this.authService.resetPasswordWithToken(token, newPassword);
+    return { success, message: 'Mot de passe réinitialisé avec succès' };
+  }
 }
