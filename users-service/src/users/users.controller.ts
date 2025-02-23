@@ -92,5 +92,6 @@ export class UsersController {
   async verifyEmail(@Param('id', ParseIntPipe) userId: number, @Body() { token }: { token: string }) {
     return this.usersService.verifyEmail(token);
   }
-}
 
+
+}
