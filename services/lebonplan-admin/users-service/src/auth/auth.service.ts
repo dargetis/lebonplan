@@ -1,17 +1,24 @@
-import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './jwt-payload.interface';
+import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { firstValueFrom } from 'rxjs';
+import { UsersService } from 'src/users/users.service';
 
 @Injectable()
 export class AuthService {
+  private notificationClient: ClientProxy;
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-  ) { }
+    private userService: UsersService, 
+  ) {}
 
   // --- INSCRIPTION ---
   async register(dto: RegisterDto) {
@@ -37,36 +44,8 @@ export class AuthService {
     });
 
     // Créer l'utilisateur, en le connectant au rôle "user"
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        passwordHash: hash,
-        roles: {
-          connect: [{ id: defaultRole.id }],
-        },
-      },
-      include: {
-        roles: true, // Pour récupérer immédiatement les rôles liés
-      },
-    });
-
-    // Générer le token
-    // On peut mettre tous les rôles dans le payload (ex: roles: user.roles.map(r => r.roleName))
-    const payload = {
-      id: user.id,
-      email: user.email,
-      roles: user.roles.map(r => r.roleName),
-    };
-    const token = this.jwtService.sign(payload);
-
-    return {
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        roles: user.roles.map(r => r.roleName),
-      },
-    };
+    const user = await this.userService.createUser(email, hash, defaultRole.id)
+    return await this.userService.sendWelcomeEmail(user);
   }
 
   // --- CONNEXION ---
