@@ -6,9 +6,9 @@ import { NotificationStatus } from '@prisma/client';
 export class EmailNotificationService {
   constructor(private prisma: PrismaService) {}
 
-  async createEmailNotification(userId: number, templateName: string, variables: any) {
+  async createEmailNotification(userId: number, email: string, templateName: string, variables: any) {
     return this.prisma.emailNotification.create({
-      data: { userId, templateName, variables },
+      data: { userId, email,templateName, variables },
     });
   }
 

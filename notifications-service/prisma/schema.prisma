@@ -25,6 +25,7 @@ model Notification {
 model EmailNotification {
   id           Int                @id @default(autoincrement())
   userId       Int
+  email        String
   templateName String
   variables    Json
   status       NotificationStatus @default(PENDING)
