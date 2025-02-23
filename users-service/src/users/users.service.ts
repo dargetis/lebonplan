@@ -7,6 +7,7 @@ import * as jwt from 'jsonwebtoken';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
+import { customAlphabet } from 'nanoid';
 
 @Injectable()
 export class UsersService {
@@ -46,10 +47,14 @@ export class UsersService {
   }
 
   // Créer un utilisateur
-  async createUser(email: string, password: string, roleId: number): Promise<UserDto> {
+  async createUser(email: string, password: string, roleId: number, username?: string): Promise<UserDto> {
+
+    const nanoid = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 10);
+
     const user = await this.prisma.user.create({
       data: {
         email,
+        username: username ?? `user_${nanoid()}`,
         passwordHash: password,
         roles: {
           connect: [{ id: roleId }],
@@ -60,7 +65,7 @@ export class UsersService {
   }
 
   // Envoyer un email de bienvennue
-  async sendWelcomeEmail(user: UserDto): Promise<{message: string}> {
+  async sendWelcomeEmail(user: UserDto): Promise<{ message: string }> {
     // Générer le token
     const payload = {
       id: user.id,
@@ -137,29 +142,26 @@ export class UsersService {
 
   async verifyEmail(token: string): Promise<boolean> {
     try {
-      // Décodez le token et récupérez l'ID utilisateur
-      const decoded = jwt.verify(token, process.env.JWT_SECRET) as { id: number };
-
-      // Valider l'ID dans le token
+      console.log("Token reçu:", token);
+      const decoded = this.jwtService.verify(token) as { id: number };
+      console.log("Token décodé:", decoded);
       const user = await this.prisma.user.findUnique({
         where: { id: decoded.id },
       });
-
       if (!user) {
         throw new Error('Utilisateur non trouvé');
       }
-
-      // Marquer l'email comme vérifié
       await this.prisma.user.update({
         where: { id: user.id },
         data: { emailVerified: true },
       });
-
       return true;
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Erreur lors de la vérification du token:", error.message);
       throw new Error('Token invalide ou expiré');
     }
   }
+
 
   async addRole(role: string, userId: number): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
@@ -217,6 +219,5 @@ export class UsersService {
 
     return user.roles;
   }
-
 
 }
