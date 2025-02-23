@@ -1,4 +1,4 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Logger } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EmailNotificationService } from '../notifications/email-notification.service';
@@ -6,6 +6,7 @@ import { SMSNotificationService } from '../notifications/sms-notification.servic
 
 @Controller()
 export class KafkaController {
+    private loger = new Logger(KafkaController.name)
   constructor(
     private notificationsService: NotificationsService,
     private emailService: EmailNotificationService,
@@ -14,15 +15,16 @@ export class KafkaController {
 
   @MessagePattern('notifications_topic')
   async handleNotificationEvent(@Payload() message: any) {
-    const event = message.value;
-    console.log('Received Kafka event:', event);
+    const event = message;
+    this.loger.log("Received Kafka event:", event.type)
 
     if (event.type === 'EMAIL') {
       // event should contain: { userId, templateName, variables }
       const emailNotif = await this.emailService.createEmailNotification(
-        event.userId,
-        event.templateName,
-        event.variables,
+        event.data.userId,
+        event.data.email,
+        event.data.templateName,
+        event.data.variables,
       );
       await this.emailService.sendEmail(emailNotif.id);
     } else if (event.type === 'SMS') {
