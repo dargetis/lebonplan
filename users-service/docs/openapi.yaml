@@ -5,7 +5,7 @@ info:
   description: >
     API documentation for Auth & Users endpoints.
 servers:
-  - url: http://localhost:3000
+  - url: http://localhost:3001
 
 tags:
   - name: Auth
@@ -83,6 +83,106 @@ paths:
           description: Non authentifié
         '400':
           description: Token invalide ou expiré
+  
+  /auth/forget-password:
+    post:
+      tags:
+        - Auth
+      summary: Demande de réinitialisation du mot de passe
+      description: >
+        Cet endpoint est public et permet à un utilisateur de demander la réinitialisation de son mot de passe.
+        Si l'email existe dans la base, un email de réinitialisation sera envoyé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgetPasswordDto'
+      responses:
+        '200':
+          description: Un email de réinitialisation a été envoyé (si l'email existe).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Si cet email existe, un lien de réinitialisation a été envoyé."
+        '400':
+          description: Requête invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Non autorisé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/reset-password-with-token:
+    post:
+      tags:
+        - Auth
+      summary: Réinitialiser le mot de passe avec token
+      description: >
+        Réinitialise le mot de passe de l'utilisateur en vérifiant un token de réinitialisation.
+        Le token doit avoir été généré avec un payload incluant l'ID utilisateur et un champ "purpose" égal à "password-reset".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordWithTokenDto'
+      responses:
+        '200':
+          description: Mot de passe réinitialisé avec succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Mot de passe réinitialisé avec succès."
+        '400':
+          description: Mauvaise requête ou token invalide/expiré
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 400
+                  message:
+                    type: string
+                    example: "Token invalide ou expiré"
+                  error:
+                    type: string
+                    example: "Bad Request"
+        '401':
+          description: Token invalide ou expiré
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 401
+                  message:
+                    type: string
+                    example: "Token invalide ou expiré"
+                  error:
+                    type: string
+                    example: "Unauthorized"
+    
 
 
   /users:
@@ -263,6 +363,7 @@ paths:
                   $ref: '#/components/schemas/RoleDto'
         '401':
           description: Non authentifié
+  
 
 components:
   securitySchemes:
@@ -407,3 +508,41 @@ components:
           example: "eyJhbGciOiJIUzI1NiIs..."
       required:
         - token
+    
+    ResetPasswordWithTokenDto:
+      type: object
+      required:
+        - token
+        - newPassword
+      properties:
+        token:
+          type: string
+          description: Le token de réinitialisation généré précédemment.
+          example: "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTksInB1cmBvc2UiOiJwYXNzd29yZC1yZXNldCIsImlhdCI6MTY0MDMxMDQwNywiZXhwIjoxNjQwMzE0MDA3fQ.XYZ"
+        newPassword:
+          type: string
+          description: Le nouveau mot de passe (minimum 6 caractères).
+          minLength: 6
+          example: "nouveauMotDePasse123"
+    
+    ForgetPasswordDto:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: number
+          example: 400
+        message:
+          type: string
+          example: "Bad Request"
+        error:
+          type: string
+          example: "Bad Request"

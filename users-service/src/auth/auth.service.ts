@@ -5,8 +5,9 @@ import { JwtService } from '@nestjs/jwt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './jwt-payload.interface';
-import { ClientProxy } from '@nestjs/microservices';
+import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { UsersService } from 'src/users/users.service';
+import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class AuthService {
@@ -17,7 +18,19 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private userService: UsersService,
-  ) { }
+  ) {
+    this.notificationClient = ClientProxyFactory.create({
+      transport: Transport.KAFKA,
+      options: {
+        client: {
+          brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
+        },
+        consumer: {
+          groupId: 'users-notification-group',
+        },
+      },
+    }) as unknown as ClientProxy;
+  }
 
   // --- INSCRIPTION ---
   async register(dto: RegisterDto) {
@@ -107,6 +120,76 @@ export class AuthService {
     } catch (error: any) {
       console.error("Erreur lors de la vérification du token:", error.message);
       throw new UnauthorizedException(error.message);
+    }
+  }
+
+  async SendforgetPasswordEmail(email: string): Promise<{ message: string }> {
+    // Rechercher l'utilisateur par email
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    // Pour éviter l'énumération des utilisateurs, on renvoie la même réponse
+    if (!user) {
+      return { message: 'Si cet email existe, un lien de réinitialisation a été envoyé.' };
+    }
+
+    // Générer un token de réinitialisation avec une expiration courte (15 minutes)
+    const payload = { id: user.id, email: user.email, purpose: 'password-reset' };
+    const token = this.jwtService.sign(payload, { expiresIn: '15m' });
+
+    // Construire le lien de réinitialisation à partir de FRONTEND_URL
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+
+    // Préparer l'événement de notification pour envoyer l'email de réinitialisation
+    const notificationEvent = {
+      type: 'EMAIL',
+      action: 'SEND_PASSWORD_RESET',
+      data: {
+        userId: user.id,
+        email: user.email,
+        templateName: 'password-reset-email',
+        variables: {
+          resetLink,
+          userEmail: user.email,
+        },
+      },
+    };
+
+    // Publier l'événement sur le topic Kafka "notifications_topic"
+    await firstValueFrom(this.notificationClient.emit('notifications_topic', notificationEvent));
+    this.logger.log(`Password reset notification event sent for user ${user.id}`);
+
+    // Réponse générique pour ne pas révéler l'existence de l'email
+    return { message: 'Si cet email existe, un lien de réinitialisation a été envoyé.' };
+  }
+
+  async resetPasswordWithToken(token: string, newPassword: string): Promise<boolean> {
+    try {
+      // Vérifier et décoder le token en s'assurant qu'il est destiné à la réinitialisation du mot de passe
+      const decoded = this.jwtService.verify(token) as { id: number, purpose: string };
+      if (decoded.purpose !== 'password-reset') {
+        throw new UnauthorizedException("Token non destiné à la réinitialisation du mot de passe");
+      }
+
+      // Récupérer l'utilisateur correspondant au token
+      const user = await this.prisma.user.findUnique({
+        where: { id: decoded.id },
+      });
+      if (!user) {
+        throw new NotFoundException("Utilisateur non trouvé");
+      }
+
+      // Hacher le nouveau mot de passe
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+      // Mettre à jour le mot de passe de l'utilisateur
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: hashedPassword },
+      });
+
+      return true;
+    } catch (error: any) {
+      throw new UnauthorizedException("Token invalide ou expiré");
     }
   }
 
