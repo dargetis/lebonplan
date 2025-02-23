@@ -13,6 +13,7 @@ import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from 'src/roles/roles.guard';
 import { Roles } from 'src/roles/roles.decorator';
+import { Public } from 'src/common/public.decorator';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -86,6 +87,7 @@ export class UsersController {
   }
 
   // Vérifier l'email de l'utilisateur via un token
+  @Public()
   @Post(':id/verify-email')
   async verifyEmail(@Param('id', ParseIntPipe) userId: number, @Body() { token }: { token: string }) {
     return this.usersService.verifyEmail(token);
