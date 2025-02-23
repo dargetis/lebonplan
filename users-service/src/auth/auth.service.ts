@@ -5,8 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './jwt-payload.interface';
-import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { ClientProxy } from '@nestjs/microservices';
 import { UsersService } from 'src/users/users.service';
 
 @Injectable()
@@ -17,12 +16,12 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-    private userService: UsersService, 
-  ) {}
+    private userService: UsersService,
+  ) { }
 
   // --- INSCRIPTION ---
   async register(dto: RegisterDto) {
-    const { email, password } = dto;
+    const { email, username, password } = dto;
 
     // Vérifier si l'email est déjà pris
     const existing = await this.prisma.user.findUnique({ where: { email } });
@@ -44,7 +43,7 @@ export class AuthService {
     });
 
     // Créer l'utilisateur, en le connectant au rôle "user"
-    const user = await this.userService.createUser(email, hash, defaultRole.id)
+    const user = await this.userService.createUser(email, hash, defaultRole.id, username)
     return await this.userService.sendWelcomeEmail(user);
   }
 
@@ -64,7 +63,12 @@ export class AuthService {
     // Vérifier le mot de passe
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
-      throw new UnauthorizedException('Identifiants invalides');
+      throw new UnauthorizedException('Identifiants invalides !');
+    }
+
+    // Vérifier si l'email est vérifié
+    if (!user.emailVerified) {
+      throw new UnauthorizedException('Adresse email non vérifiée !');
     }
 
     // Générer le token en incluant tous les rôles
@@ -83,6 +87,27 @@ export class AuthService {
         roles: user.roles.map(r => r.roleName),
       },
     };
+  }
+
+  async verifyEmail(token: string) {
+    try {
+      const decoded = this.jwtService.verify(token) as { id: number };
+      const user = await this.prisma.user.findUnique({
+        where: { id: decoded.id },
+      });
+
+      if (!user) {
+        throw new NotFoundException('Utilisateur non trouvé');
+      }
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { emailVerified: true },
+      });
+      return { message: "Email vérifié" };
+    } catch (error: any) {
+      console.error("Erreur lors de la vérification du token:", error.message);
+      throw new UnauthorizedException(error.message);
+    }
   }
 
 
