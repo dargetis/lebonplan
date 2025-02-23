@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma.service';
 import { ConfigService } from '@nestjs/config';
 
 import * as fs from 'fs';
+import { UsersService } from 'src/users/users.service';
 
 @Module({
   imports: [
@@ -36,7 +37,7 @@ import * as fs from 'fs';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, PrismaService],
+  providers: [AuthService, UsersService, JwtStrategy, PrismaService],
   exports: [AuthService],
 })
 export class AuthModule { }
