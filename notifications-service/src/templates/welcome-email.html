@@ -3,20 +3,106 @@
 
 <head>
 	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<title>Bienvenue sur Le Bon Plan</title>
+	<style>
+		body {
+			font-family: Arial, sans-serif;
+			background-color: #f4f4f4;
+			margin: 0;
+			padding: 0;
+			text-align: center;
+		}
+
+		.email-container {
+			width: 100%;
+			padding: 20px;
+		}
+
+		.card {
+			max-width: 600px;
+			margin: 0 auto;
+			background: #ffffff;
+			padding: 30px;
+			border-radius: 12px;
+			box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+			text-align: center;
+			border: 1px solid #e0e0e0;
+		}
+
+		.logo {
+			max-width: 120px;
+			margin-bottom: 20px;
+		}
+
+		h1 {
+			color: #333333;
+			font-size: 24px;
+			margin-bottom: 20px;
+		}
+
+		p {
+			color: #666666;
+			font-size: 16px;
+			line-height: 1.6;
+		}
+
+		.button {
+			display: inline-block;
+			padding: 12px 24px;
+			margin-top: 20px;
+			font-size: 16px;
+			color: #ffffff;
+			background: #ff6600;
+			text-decoration: none;
+			border-radius: 5px;
+			font-weight: bold;
+			box-shadow: 0 3px 6px rgba(255, 102, 0, 0.3);
+			transition: background 0.3s ease, transform 0.2s ease;
+		}
+
+		.button:hover {
+			background: #e65c00;
+			transform: translateY(-2px);
+		}
+
+		.footer {
+			margin-top: 30px;
+			font-size: 14px;
+			color: #999999;
+		}
+
+		.footer a {
+			color: #ff6600;
+			text-decoration: none;
+		}
+
+		.footer a:hover {
+			text-decoration: underline;
+		}
+	</style>
 </head>
 
 <body>
-	<p>Bonjour,</p>
-	<p>Merci de vous être inscrit sur Le Bon Plan.</p>
-	<p>
-		Veuillez vérifier votre adresse email en cliquant sur le lien suivant :
-	</p>
-	<p>
-		<a href="{{verificationLink}}">Vérifier mon email</a>
-	</p>
-	<p>Cordialement,</p>
-	<p>L'équipe Le Bon Plan</p>
+	<div class="email-container">
+		<div class="card">
+			<img src="https://via.placeholder.com/120x40?text=Le+Bon+Plan" alt="Le Bon Plan" class="logo" />
+
+			<h1>Bienvenue sur Le Bon Plan ! 🎉</h1>
+			<p>Merci de vous être inscrit sur <strong>Le Bon Plan</strong>.</p>
+			<p>Avant de commencer, veuillez vérifier votre adresse email en cliquant sur le bouton ci-dessous :</p>
+
+			<a href="{{verificationLink}}" class="button">Vérifier mon email</a>
+
+			<p class="footer">
+				Si vous n’avez pas demandé cette inscription, ignorez simplement cet email.
+			</p>
+			<p class="footer">
+				Cordialement, <br />
+				<strong>L'équipe Le Bon Plan</strong>
+			</p>
+		</div>
+	</div>
 </body>
 
 </html>
