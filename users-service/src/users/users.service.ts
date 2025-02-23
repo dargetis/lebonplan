@@ -1,13 +1,34 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma.service';
 import { UserDto } from './dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
+import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { JwtService } from '@nestjs/jwt';
+import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) { }
+  private notificationClient: ClientProxy;
+  private readonly logger = new Logger(UsersService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService
+  ) {
+    this.notificationClient = ClientProxyFactory.create({
+      transport: Transport.KAFKA,
+      options: {
+        client: {
+          brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
+        },
+        consumer: {
+          groupId: 'users-notification-group',
+        },
+      },
+    }) as unknown as ClientProxy;
+  }
 
   // Récupérer tous les utilisateurs
   async findAll(): Promise<any[]> {
@@ -22,6 +43,53 @@ export class UsersService {
         roles: true,
       }
     });
+  }
+
+  // Créer un utilisateur
+  async createUser(email: string, password: string, roleId: number): Promise<UserDto> {
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        passwordHash: password,
+        roles: {
+          connect: [{ id: roleId }],
+        },
+      }
+    });
+    return plainToInstance(UserDto, user)
+  }
+
+  // Envoyer un email de bienvennue
+  async sendWelcomeEmail(user: UserDto): Promise<{message: string}> {
+    // Générer le token
+    const payload = {
+      id: user.id,
+      email: user.email,
+    };
+    const token = this.jwtService.sign(payload);
+
+    // Construire le lien de vérification
+    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
+
+    const notificationEvent = {
+      type: 'EMAIL',
+      action: 'SEND_VERIFICATION',
+      data: {
+        userId: user.id,
+        email: user.email,
+        templateName: 'welcome-email',
+        variables: {
+          verificationLink,
+          userEmail: user.email,
+        },
+      },
+    };
+
+    // Publier l'événement sur le topic Kafka "notifications_topic"
+    await firstValueFrom(this.notificationClient.emit('notifications_topic', notificationEvent));
+    this.logger.log(`Notification event sent for user ${user.id}`);
+
+    return { message: 'Utilisateur créé, un email de vérification a été envoyé.' };
   }
 
   // Récupérer un utilisateur par son ID
@@ -113,7 +181,7 @@ export class UsersService {
       },
     });
 
-    return 
+    return
   }
 
   async removeRole(role: string, userId: number): Promise<void> {
