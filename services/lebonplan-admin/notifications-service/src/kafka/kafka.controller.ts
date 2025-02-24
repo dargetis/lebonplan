@@ -23,6 +23,7 @@ export class KafkaController {
       const emailNotif = await this.emailService.createEmailNotification(
         event.data.userId,
         event.data.email,
+        event.data.subject,
         event.data.templateName,
         event.data.variables,
       );
