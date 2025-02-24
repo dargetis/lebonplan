@@ -1,105 +1,138 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 
 <head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta charset="UTF-8" />
 	<title>Bienvenue sur Le Bon Plan</title>
 	<style>
+		/* Global */
 		body {
-			font-family: Arial, sans-serif;
-			background-color: #f4f4f4;
 			margin: 0;
 			padding: 0;
-			text-align: center;
+			background-color: #f4f4f4;
+			font-family: Arial, sans-serif;
 		}
 
-		.email-container {
+		.container {
 			width: 100%;
-			padding: 20px;
+			background-color: #f4f4f4;
+			padding: 30px 0;
 		}
 
-		.card {
+		.content {
 			max-width: 600px;
 			margin: 0 auto;
-			background: #ffffff;
-			padding: 30px;
-			border-radius: 12px;
-			box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-			text-align: center;
-			border: 1px solid #e0e0e0;
-		}
-
-		.logo {
-			max-width: 120px;
-			margin-bottom: 20px;
-		}
-
-		h1 {
-			color: #333333;
-			font-size: 24px;
-			margin-bottom: 20px;
-		}
-
-		p {
-			color: #666666;
-			font-size: 16px;
-			line-height: 1.6;
-		}
-
-		.button {
-			display: inline-block;
-			padding: 12px 24px;
-			margin-top: 20px;
-			font-size: 16px;
-			color: #ffffff;
-			background: #ff6600;
-			text-decoration: none;
+			background-color: #ffffff;
 			border-radius: 5px;
+			overflow: hidden;
+			box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+		}
+
+		/* En-tête */
+		.header {
+			background-color: #f4f4f4;
+			padding: 20px 0;
+			text-align: center;
+			border-bottom: 1px solid #ddd;
+		}
+
+		.header img {
+			max-width: 150px;
+		}
+
+		/* Corps du message */
+		.body {
+			padding: 20px 30px;
+			color: #555555;
+		}
+
+		.body h2 {
+			color: #333333;
+			margin-top: 0;
+			font-size: 22px;
+		}
+
+		.body p {
+			line-height: 1.6;
+			margin: 15px 0;
+		}
+
+		.highlight {
 			font-weight: bold;
-			box-shadow: 0 3px 6px rgba(255, 102, 0, 0.3);
-			transition: background 0.3s ease, transform 0.2s ease;
+			color: #333;
 		}
 
-		.button:hover {
-			background: #e65c00;
-			transform: translateY(-2px);
+		/* Bouton */
+		.button-container {
+			text-align: center;
+			margin: 30px 0;
 		}
 
+		.btn {
+			display: inline-block;
+			padding: 12px 25px;
+			background-color: #017bff;
+			color: #ffffff !important;
+			text-decoration: none;
+			border-radius: 4px;
+			font-size: 16px;
+			font-weight: bold;
+		}
+
+		.btn:hover {
+			background-color: #0056b3;
+		}
+
+		/* Pied de page */
 		.footer {
-			margin-top: 30px;
-			font-size: 14px;
+			background-color: #f4f4f4;
+			text-align: center;
+			padding: 10px 0;
 			color: #999999;
+			font-size: 12px;
 		}
 
 		.footer a {
-			color: #ff6600;
+			color: #999999;
 			text-decoration: none;
-		}
-
-		.footer a:hover {
-			text-decoration: underline;
 		}
 	</style>
 </head>
 
 <body>
-	<div class="email-container">
-		<div class="card">
-			<img src="https://via.placeholder.com/120x40?text=Le+Bon+Plan" alt="Le Bon Plan" class="logo" />
+	<div class="container">
+		<div class="content">
+			<!-- En-tête -->
+			<div class="header">
+				<img src="https://via.placeholder.com/150x50?text=Le+Bon+Plan" alt="Le Bon Plan" />
+			</div>
 
-			<h1>Bienvenue sur Le Bon Plan ! 🎉</h1>
-			<p>Merci de vous être inscrit sur <strong>Le Bon Plan</strong>.</p>
-			<p>Avant de commencer, veuillez vérifier votre adresse email en cliquant sur le bouton ci-dessous :</p>
-
-			<a href="{{verificationLink}}" class="button">Vérifier mon email</a>
-
-			<p class="footer">
-				Si vous n’avez pas demandé cette inscription, ignorez simplement cet email.
-			</p>
-			<p class="footer">
-				Cordialement, <br />
-				<strong>L'équipe Le Bon Plan</strong>
+			<!-- Corps du message -->
+			<div class="body">
+				<h2>Bienvenue, <span class="highlight">{{userEmail}}</span> 🎉</h2>
+				<p>
+					Nous sommes ravis de vous accueillir sur <strong>Le Bon Plan</strong>.
+				</p>
+				<p>
+					Avant de commencer à explorer nos services, veuillez vérifier votre adresse email en cliquant sur le
+					bouton ci-dessous :
+				</p>
+				<div class="button-container">
+					<a class="btn" href="{{verificationLink}}" target="_blank">Vérifier mon email</a>
+				</div>
+				<p>
+					Si vous n’avez pas demandé cette inscription, vous pouvez ignorer ce message.
+				</p>
+				<p>
+					<strong>Besoin d'aide ?</strong> N'hésitez pas à nous contacter si vous avez des questions.
+				</p>
+			</div>
+		</div>
+		<!-- Pied de page -->
+		<div class="footer">
+			<p>
+				© 2025 Le Bon Plan — Tous droits réservés.<br />
+				<a href="https://votresite.com" target="_blank">Visitez notre site</a>
 			</p>
 		</div>
 	</div>

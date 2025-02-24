@@ -8,9 +8,9 @@ import { sendEmailWithTemplate } from 'src/utils/email.util';
 export class EmailNotificationService {
 	constructor(private prisma: PrismaService) { }
 
-	async createEmailNotification(userId: number, email: string, templateName: string, variables: any) {
+	async createEmailNotification(userId: number, email: string, subject: string, templateName: string, variables: any) {
 		return this.prisma.emailNotification.create({
-			data: { userId, email, templateName, variables },
+			data: { userId, email, subject, templateName, variables },
 		});
 	}
 
@@ -24,7 +24,7 @@ export class EmailNotificationService {
 
 		const variables: Record<string, any> = (emailNotif.variables ?? {}) as Record<string, any>;
 
-		await sendEmailWithTemplate(emailNotif.email, "Email de Bienvenue", emailNotif.templateName, variables)
+		await sendEmailWithTemplate(emailNotif.email, emailNotif.subject, emailNotif.templateName, variables)
 
 		// Mettre à jour le statut
 		await this.prisma.emailNotification.update({
