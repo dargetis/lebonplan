@@ -7,7 +7,7 @@ import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './jwt-payload.interface';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { UsersService } from 'src/users/users.service';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 
 @Injectable()
 export class AuthService {
@@ -146,6 +146,7 @@ export class AuthService {
       data: {
         userId: user.id,
         email: user.email,
+        subject: "Réinitialisation de mot de passe !",
         templateName: 'password-reset-email',
         variables: {
           resetLink,
