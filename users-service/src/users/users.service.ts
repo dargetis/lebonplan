@@ -82,6 +82,7 @@ export class UsersService {
       data: {
         userId: user.id,
         email: user.email,
+        subject: "Email de bienvenue !",
         templateName: 'welcome-email',
         variables: {
           verificationLink,
