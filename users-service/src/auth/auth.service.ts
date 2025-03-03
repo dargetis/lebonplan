@@ -6,8 +6,8 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './jwt-payload.interface';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { UsersService } from 'src/users/users.service';
-import { firstValueFrom, Subject } from 'rxjs';
+import { UsersService } from '../users/users.service';
+import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class AuthService {
