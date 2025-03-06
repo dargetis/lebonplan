@@ -1,13 +1,20 @@
-import { Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { PrismaService } from 'src/prisma.service';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+  BadRequestException,
+  ConflictException
+} from '@nestjs/common';
 import { UserDto } from './dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 import * as bcrypt from 'bcryptjs';
-import * as jwt from 'jsonwebtoken';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
 import { customAlphabet } from 'nanoid';
+import { PrismaService } from '../prisma.service';
+
 
 @Injectable()
 export class UsersService {
@@ -31,108 +38,121 @@ export class UsersService {
     }) as unknown as ClientProxy;
   }
 
-  // Récupérer tous les utilisateurs
-  async findAll(): Promise<any[]> {
-    return this.prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        phone: true,
-        profilePicture: true,
-        createdAt: true,
-        updatedAt: true,
-        roles: true,
-      }
-    });
+
+  /**
+   * Récupérer tous les utilisateurs
+   */
+  async findAll(): Promise<UserDto[]> {
+    try {
+      const users = await this.prisma.user.findMany({
+        select: {
+          id: true,
+          email: true,
+          phone: true,
+          profilePicture: true,
+          createdAt: true,
+          updatedAt: true,
+          roles: true,
+        }
+      });
+      return plainToInstance(UserDto, users);
+    } catch (error) {
+      this.logger.error('Erreur lors de la récupération des utilisateurs', error);
+      throw new BadRequestException('Impossible de récupérer les utilisateurs.');
+    }
   }
 
-  // Créer un utilisateur
+  /**
+   * Créer un utilisateur
+   */
   async createUser(email: string, password: string, roleId: number, username?: string): Promise<UserDto> {
-
     const nanoid = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 10);
 
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        username: username ?? `user_${nanoid()}`,
-        passwordHash: password,
-        roles: {
-          connect: [{ id: roleId }],
-        },
+    try {
+      const existingUser = await this.prisma.user.findUnique({ where: { email } });
+      if (existingUser) {
+        throw new ConflictException('Cet email est déjà utilisé.');
       }
-    });
-    return plainToInstance(UserDto, user)
+
+      const user = await this.prisma.user.create({
+        data: {
+          email,
+          username: username ?? `user_${nanoid()}`,
+          passwordHash: password,
+          roles: { connect: [{ id: roleId }] },
+        }
+      });
+
+      return plainToInstance(UserDto, user);
+    } catch (error) {
+      this.logger.error('Erreur lors de la création de l’utilisateur', error);
+      throw new BadRequestException('Impossible de créer l’utilisateur.');
+    }
   }
 
-  // Envoyer un email de bienvennue
+  /**
+   * Envoyer un email de bienvenue
+   */
   async sendWelcomeEmail(user: UserDto): Promise<{ message: string }> {
-    // Générer le token
-    const payload = {
-      id: user.id,
-      email: user.email,
-    };
-    const token = this.jwtService.sign(payload);
+    try {
+      const token = this.jwtService.sign({ id: user.id, email: user.email });
 
-    // Construire le lien de vérification
-    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
+      const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
 
-    const notificationEvent = {
-      type: 'EMAIL',
-      action: 'SEND_VERIFICATION',
-      data: {
-        userId: user.id,
-        email: user.email,
-        subject: "Email de bienvenue !",
-        templateName: 'welcome-email',
-        variables: {
-          verificationLink,
-          userEmail: user.email,
+      const notificationEvent = {
+        type: 'EMAIL',
+        action: 'SEND_VERIFICATION',
+        data: {
+          userId: user.id,
+          email: user.email,
+          subject: "Email de bienvenue !",
+          templateName: 'welcome-email',
+          variables: { verificationLink, userEmail: user.email },
         },
-      },
-    };
+      };
 
-    // Publier l'événement sur le topic Kafka "notifications_topic"
-    await firstValueFrom(this.notificationClient.emit('notifications_topic', notificationEvent));
-    this.logger.log(`Notification event sent for user ${user.id}`);
+      await firstValueFrom(this.notificationClient.emit('notifications_topic', notificationEvent));
+      this.logger.log(`Email de bienvenue envoyé à ${user.email}`);
 
-    return { message: 'Utilisateur créé, un email de vérification a été envoyé.' };
+      return { message: 'Un email de vérification a été envoyé.' };
+    } catch (error) {
+      this.logger.error(`Erreur lors de l'envoi de l'email de bienvenue`, error);
+      throw new BadRequestException('Échec de l’envoi de l’email de bienvenue.');
+    }
   }
 
-  // Récupérer un utilisateur par son ID
+  /**
+   * Récupérer un utilisateur par son ID
+   */
   async findById(id: number): Promise<UserDto> {
-    const user = this.prisma.user.findUnique({
-      where: { id },
-      include: { roles: true },
-    });
-
-    return plainToInstance(UserDto, user)
+    const user = await this.prisma.user.findUnique({ where: { id }, include: { roles: true } });
+    if (!user) throw new NotFoundException('Utilisateur non trouvé');
+    return plainToInstance(UserDto, user);
   }
 
-  // Mise à jour du profil utilisateur
-  async updateProfile(id: number, phone: string, profilePicture: string): Promise<any> {
-    return this.prisma.user.update({
+  /**
+   * Mettre à jour le profil utilisateur
+   */
+  async updateProfile(id: number, phone: string, profilePicture: string): Promise<UserDto> {
+    const updatedUser = await this.prisma.user.update({
       where: { id },
-      data: {
-        phone,
-        profilePicture,
-      },
+      data: { phone, profilePicture },
     });
+    return plainToInstance(UserDto, updatedUser);
   }
 
+  /**
+   * Réinitialiser le mot de passe
+   */
   async resetPassword(oldPass: string, newPass: string, userId: number): Promise<boolean> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('Utilisateur non trouvé');
-    }
+    if (!user) throw new NotFoundException('Utilisateur non trouvé');
 
     const isMatch = await bcrypt.compare(oldPass, user.passwordHash);
-    if (!isMatch) {
-      throw new UnauthorizedException('Ancien mot de passe incorrect');
-    }
+    if (!isMatch) throw new UnauthorizedException('Ancien mot de passe incorrect');
 
     const hashedNewPassword = await bcrypt.hash(newPass, 10);
 
-    // Mettre à jour le mot de passe
     await this.prisma.user.update({
       where: { id: userId },
       data: { passwordHash: hashedNewPassword },
@@ -141,84 +161,61 @@ export class UsersService {
     return true;
   }
 
+  /**
+   * Vérifier l'email d'un utilisateur
+   */
   async verifyEmail(token: string): Promise<boolean> {
     try {
-      console.log("Token reçu:", token);
-      const decoded = this.jwtService.verify(token) as { id: number };
-      console.log("Token décodé:", decoded);
-      const user = await this.prisma.user.findUnique({
-        where: { id: decoded.id },
-      });
-      if (!user) {
-        throw new Error('Utilisateur non trouvé');
-      }
+      const decoded = this.jwtService.verify(token);
+      const user = await this.prisma.user.findUnique({ where: { id: decoded.id } });
+
+      if (!user) throw new NotFoundException('Utilisateur non trouvé');
+
       await this.prisma.user.update({
         where: { id: user.id },
         data: { emailVerified: true },
       });
+
       return true;
-    } catch (error: any) {
-      console.error("Erreur lors de la vérification du token:", error.message);
-      throw new Error('Token invalide ou expiré');
+    } catch (error) {
+      this.logger.error('Erreur lors de la vérification du token', error);
+      throw new UnauthorizedException('Token invalide ou expiré');
     }
   }
 
-
+  /**
+   * Ajouter un rôle à un utilisateur
+   */
   async addRole(role: string, userId: number): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('Utilisateur non trouvé');
-    }
-
     const roleRecord = await this.prisma.role.findUnique({ where: { roleName: role } });
-    if (!roleRecord) {
-      throw new NotFoundException('Rôle non trouvé');
-    }
+    if (!roleRecord) throw new NotFoundException('Rôle non trouvé');
 
     await this.prisma.user.update({
       where: { id: userId },
-      data: {
-        roles: {
-          connect: { id: roleRecord.id },
-        },
-      },
+      data: { roles: { connect: { id: roleRecord.id } } },
     });
-
-    return
   }
 
+  /**
+   * Supprimer un rôle d’un utilisateur
+   */
   async removeRole(role: string, userId: number): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('Utilisateur non trouvé');
-    }
-
     const roleRecord = await this.prisma.role.findUnique({ where: { roleName: role } });
-    if (!roleRecord) {
-      throw new NotFoundException('Rôle non trouvé');
-    }
+    if (!roleRecord) throw new NotFoundException('Rôle non trouvé');
 
     await this.prisma.user.update({
       where: { id: userId },
-      data: {
-        roles: {
-          disconnect: { id: roleRecord.id },
-        },
-      },
+      data: { roles: { disconnect: { id: roleRecord.id } } },
     });
   }
 
+  /**
+   * Lister les rôles d’un utilisateur
+   */
   async listRoles(userId: number): Promise<any[]> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { roles: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('Utilisateur non trouvé');
-    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, include: { roles: true } });
+    if (!user) throw new NotFoundException('Utilisateur non trouvé');
 
     return user.roles;
   }
-
 }
