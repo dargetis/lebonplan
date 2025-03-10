@@ -63,7 +63,7 @@ paths:
         '401':
           description: Identifiants invalides
         
-  /auth/{token}/verify-email:
+  /auth/verify-email/{token}:
     get:
       tags:
         - Auth
