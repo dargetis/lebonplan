@@ -1,50 +1,57 @@
 // src/announcements/dtos/create-announcement.dto.ts
 import { integer } from '@elastic/elasticsearch/lib/api/types';
-import { IsNotEmpty, IsOptional, IsString, IsNumber, IsInt, Min } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsNumber,
+  IsInt,
+  Min,
+} from 'class-validator';
 
 export class CreateAnnouncementDto {
-	@IsNotEmpty()
-	@IsString()
-	title: string;
+  @IsNotEmpty()
+  @IsString()
+  title: string;
 
-	@IsNotEmpty()
-	@IsString()
-	description: string;
+  @IsNotEmpty()
+  @IsString()
+  description: string;
 
-	@IsNotEmpty()
-	@IsNumber()
-	price: number;
+  @IsNotEmpty()
+  @IsNumber()
+  price: number;
 
-	@IsNotEmpty()
-	@IsString()
-	condition: string;
+  @IsNotEmpty()
+  @IsString()
+  condition: string;
 
-	@IsNotEmpty()
-	@IsString()
-	location: string;
+  @IsNotEmpty()
+  @IsString()
+  location: string;
 
-	@IsNotEmpty()
-	@IsString()
-	city: string;
+  @IsNotEmpty()
+  @IsString()
+  city: string;
 
-	@IsNotEmpty()
-	@IsString()
-	district: string;
+  @IsNotEmpty()
+  @IsString()
+  district: string;
 
-	@IsOptional()
-	@IsString()
-	brand?: string;
+  @IsOptional()
+  @IsString()
+  brand?: string;
 
-	@IsOptional()
-	@IsInt()
-	@Min(1)
-	stockQuantity?: number;
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  stockQuantity?: number;
 
-	@IsNotEmpty()
-	@IsString()
-	userId: integer;
+  @IsNotEmpty()
+  @IsInt()
+  userId: integer;
 
-	@IsNotEmpty()
-	@IsString()
-	categoryId: string;
+  @IsNotEmpty()
+  @IsString()
+  categoryId: string;
 }
