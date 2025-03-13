@@ -1,0 +1,690 @@
+openapi: 3.0.1
+info:
+  title: Announcements Microservice
+  description: API documentation for the Announcements microservice
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3003
+    description: Local dev server
+
+# ==================
+# TAGS
+# ==================
+tags:
+  - name: Announcements
+    description: Endpoints pour la gestion des annonces
+  - name: Categories
+    description: Endpoints pour la gestion des catégories
+  - name: Attributes
+    description: Endpoints pour la gestion des attributs
+
+# ==================
+# SECURITE GLOBALE : JWT
+# ==================
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # =================================
+    # SCHEMA: Announcement
+    # =================================
+    Announcement:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        condition:
+          type: string
+        location:
+          type: string
+        city:
+          type: string
+        district:
+          type: string
+        brand:
+          type: string
+          nullable: true
+        stockQuantity:
+          type: number
+        userId:
+          type: string
+        categoryId:
+          type: string
+        viewCount:
+          type: number
+          nullable: true
+        interactionCount:
+          type: number
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    # =================================
+    # SCHEMA: Category
+    # =================================
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    # =================================
+    # SCHEMA: Attribute
+    # =================================
+    Attribute:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+        announcementId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+paths:
+  # ============================================
+  # ANNOUNCEMENTS (tag: Announcements)
+  # ============================================
+  /announcements:
+    get:
+      tags:
+        - Announcements
+      summary: List announcements
+      description: Retrieves a paginated list of announcements
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: Page number
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+          description: Number of items per page
+        - in: query
+          name: keyword
+          schema:
+            type: string
+          description: Recherche par mot-clé (sur title/description)
+        - in: query
+          name: location
+          schema:
+            type: string
+          description: Filtrer par localité
+        - in: query
+          name: categoryId
+          schema:
+            type: string
+          description: Filtrer par catégorie
+        - in: query
+          name: minPrice
+          schema:
+            type: number
+          description: Prix minimum
+        - in: query
+          name: maxPrice
+          schema:
+            type: number
+          description: Prix maximum
+      responses:
+        '200':
+          description: Paginated list of announcements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
+                  total:
+                    type: integer
+                  totalPages:
+                    type: integer
+    post:
+      tags:
+        - Announcements
+      summary: Create a new announcement
+      description: Creates a new announcement
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                price:
+                  type: number
+                condition:
+                  type: string
+                location:
+                  type: string
+                city:
+                  type: string
+                district:
+                  type: string
+                brand:
+                  type: string
+                stockQuantity:
+                  type: integer
+                userId:
+                  type: integer
+                categoryId:
+                  type: string
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: The newly created announcement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+
+  /announcements/images/{id}:
+    patch:
+      tags:
+        - Announcements
+      summary: Ajouter des images à une annonce existante
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          description: Images ajoutées avec succès
+
+  /announcements/{id}:
+    get:
+      tags:
+        - Announcements
+      summary: Get an announcement by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The announcement object
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '404':
+          description: Announcement not found
+    patch:
+      tags:
+        - Announcements
+      summary: Update an announcement by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                price:
+                  type: number
+                condition:
+                  type: string
+                location:
+                  type: string
+                city:
+                  type: string
+                district:
+                  type: string
+                brand:
+                  type: string
+                stockQuantity:
+                  type: integer
+                categoryId:
+                  type: string
+      responses:
+        '200':
+          description: Updated announcement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '404':
+          description: Announcement not found
+    delete:
+      tags:
+        - Announcements
+      summary: Delete an announcement by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Announcement successfully deleted
+        '404':
+          description: Announcement not found
+
+  /announcements/{id}/price:
+    patch:
+      tags:
+        - Announcements
+      summary: Update the price of an announcement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                newPrice:
+                  type: number
+      responses:
+        '200':
+          description: Updated announcement with the new price
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '404':
+          description: Announcement not found
+
+  /announcements/{id}/view:
+    patch:
+      tags:
+        - Announcements
+      summary: Increment view count
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Announcement with updated view count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '404':
+          description: Announcement not found
+
+  /announcements/{id}/interaction:
+    patch:
+      tags:
+        - Announcements
+      summary: Increment interaction count
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Announcement with updated interaction count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '404':
+          description: Announcement not found
+  
+  /announcements/search:
+    get:
+      tags:
+        - Announcements
+      summary: Recherche des annonces avec Elasticsearch
+      description: Recherche des annonces avec une requête texte intégral sur plusieurs champs (titre, description, marque, catégorie).
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+          description: Texte à rechercher (full-text)
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: Numéro de page pour la pagination
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+          description: Nombre d'annonces par page
+      responses:
+        '200':
+          description: Résultats de recherche paginés.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Announcement'
+                  page:
+                    type: integer
+                    example: 1
+                  limit:
+                    type: integer
+                  total:
+                    type: integer
+                    description: Nombre total d'annonces correspondant à la recherche
+                  totalPages:
+                    type: integer
+        '400':
+          description: Mauvaise requête (par exemple paramètre q manquant)
+        '500':
+          description: Erreur serveur interne
+
+  # ============================================
+  # CATEGORIES (tag: Categories)
+  # ============================================
+  /categories:
+    get:
+      tags:
+        - Categories
+      summary: List all categories
+      responses:
+        '200':
+          description: Returns an array of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+    post:
+      tags:
+        - Categories
+      summary: Create a new category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                parentId:
+                  type: string
+      responses:
+        '201':
+          description: New category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+  /categories/{id}:
+    get:
+      tags:
+        - Categories
+      summary: Get a category by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Category object
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '404':
+          description: Category not found
+    patch:
+      tags:
+        - Categories
+      summary: Update a category
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                name:
+                  type: string
+                parentId:
+                  type: string
+      responses:
+        '200':
+          description: Updated category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '404':
+          description: Category not found
+    delete:
+      tags:
+        - Categories
+      summary: Delete a category
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Category deleted
+        '404':
+          description: Category not found
+
+  /categories/parent/{parentId}:
+    get:
+      tags:
+        - Categories
+      summary: Get subcategories by parent ID
+      parameters:
+        - in: path
+          name: parentId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Subcategories array
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+  # ============================================
+  # ATTRIBUTES (tag: Attributes)
+  # ============================================
+  /attributes:
+    post:
+      tags:
+        - Attributes
+      summary: Create a new attribute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                name:
+                  type: string
+                value:
+                  type: string
+                announcementId:
+                  type: string
+      responses:
+        '201':
+          description: The created attribute
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+
+  /attributes/announcement/{announcementId}:
+    get:
+      tags:
+        - Attributes
+      summary: Get attributes by announcement ID
+      parameters:
+        - in: path
+          name: announcementId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Array of attributes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attribute'
+
+  /attributes/{id}:
+    patch:
+      tags:
+        - Attributes
+      summary: Update an attribute
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                name:
+                  type: string
+                value:
+                  type: string
+      responses:
+        '200':
+          description: Updated attribute
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        '404':
+          description: Attribute not found
+    delete:
+      tags:
+        - Attributes
+      summary: Delete an attribute
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Attribute deleted
+        '404':
+          description: Attribute not found
