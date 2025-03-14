@@ -16,7 +16,7 @@ model Announcement {
   location         String
   city             String
   district         String
-  brand            String?
+  brand            String
   stockQuantity    Int      @default(1)
   viewCount        Int      @default(0)
   interactionCount Int      @default(0)
