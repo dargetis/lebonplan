@@ -1,5 +1,4 @@
 // src/announcements/dtos/create-announcement.dto.ts
-import { integer } from '@elastic/elasticsearch/lib/api/types';
 import {
   IsNotEmpty,
   IsOptional,
@@ -7,6 +6,7 @@ import {
   IsNumber,
   IsInt,
   Min,
+  IsArray,
 } from 'class-validator';
 
 export class CreateAnnouncementDto {
@@ -38,9 +38,9 @@ export class CreateAnnouncementDto {
   @IsString()
   district: string;
 
-  @IsOptional()
+  @IsNotEmpty()
   @IsString()
-  brand?: string;
+  brand: string;
 
   @IsOptional()
   @IsInt()
@@ -49,9 +49,13 @@ export class CreateAnnouncementDto {
 
   @IsNotEmpty()
   @IsInt()
-  userId: integer;
+  userId: number;
 
   @IsNotEmpty()
   @IsString()
   categoryId: string;
+
+  @IsOptional()
+  @IsArray()
+  about?: string[];
 }
