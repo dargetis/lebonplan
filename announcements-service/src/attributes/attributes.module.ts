@@ -9,4 +9,4 @@ import { PrismaClient } from '@prisma/client';
   providers: [AttributesService, PrismaClient],
   exports: [AttributesService],
 })
-export class AttributesModule { }
+export class AttributesModule {}
