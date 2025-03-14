@@ -48,30 +48,30 @@ export class CategoriesService {
   }
 
   async getOne(id: string) {
-    // 1. Récupérer la catégorie initiale
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException(
+        'Invalid category id. Must be a valid 24-hex ObjectID.',
+      );
+    }
     const category = await this.prisma.category.findUnique({ where: { id } });
+
     if (!category) {
       throw new NotFoundException(`Category ${id} not found`);
     }
-
-    // 2. Remonter la chaîne de parentId
     const parents: Category[] = [];
     let currentParentId = category.parentId;
 
-    // Tant qu'on a un parentId
     while (currentParentId) {
       const parent = await this.prisma.category.findUnique({
         where: { id: currentParentId },
       });
       if (!parent) {
-        // Si jamais on ne trouve pas un parentId en base
         break;
       }
       parents.push(parent);
-      currentParentId = parent.parentId; // on continue de remonter
+      currentParentId = parent.parentId;
     }
 
-    // 3. Retourner l'objet avec la catégorie et la liste de ses parents
     return {
       category,
       parents, // tableau d'objets Category
@@ -79,12 +79,22 @@ export class CategoriesService {
   }
 
   async update(id: string, dto: UpdateCategoryDto) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException(
+        'Invalid category id. Must be a valid 24-hex ObjectID.',
+      );
+    }
     const category = await this.prisma.category.findUnique({ where: { id } });
     if (!category) throw new NotFoundException(`Category ${id} not found`);
     return this.prisma.category.update({ where: { id }, data: { ...dto } });
   }
 
   async remove(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException(
+        'Invalid category id. Must be a valid 24-hex ObjectID.',
+      );
+    }
     const category = await this.prisma.category.findUnique({ where: { id } });
     if (!category) throw new NotFoundException(`Category ${id} not found`);
     await this.prisma.category.delete({ where: { id } });
@@ -92,41 +102,25 @@ export class CategoriesService {
   }
 
   async list() {
-    // 1. Récupérer toutes les catégories
     const categories = await this.prisma.category.findMany();
-
-    // 2. Transformer le tableau en un dictionnaire pour accès rapide
-    //    key = category.id, value = un objet "mutable" où on pourra rajouter children
     const map = new Map<string, CategoryTree>();
-
     categories.forEach((cat) => {
       map.set(cat.id, {
         ...cat,
         children: [],
       });
     });
-
-    // 3. Construire l'arbre : pour chaque catégorie, on l'ajoute dans
-    //    la liste children de son parent si parentId != null
     const roots: CategoryTree[] = [];
-
     map.forEach((cat) => {
       if (!cat.parentId) {
-        // Catégorie racine (pas de parent)
         roots.push(cat);
       } else {
-        // Récupérer l'objet parent depuis le map, et y ajouter l'enfant
         const parent = map.get(cat.parentId);
         if (parent) {
           parent.children.push(cat);
         }
-        // Si parent est introuvable, alors cat est "orphelin"
-        // => vous pouvez décider de le pousser dans roots ou l'ignorer
       }
     });
-
-    // 4. "roots" est maintenant la liste des catégories racines,
-    //    chacune ayant un tableau "children" (récursif) plein
     return roots;
   }
 
