@@ -23,7 +23,7 @@ export class ConsulService implements OnModuleInit, OnModuleDestroy {
    */
   async onModuleInit() {
     this.logger.log('🚀 Démarrage de l’enregistrement Consul en arrière-plan...');
-    
+
     // Lancer l'enregistrement sans bloquer le démarrage
     this.registerServiceInBackground();
   }
@@ -42,7 +42,7 @@ export class ConsulService implements OnModuleInit, OnModuleDestroy {
         if (response.ok) {
           this.logger.log(`✅ Service accessible, enregistrement dans Consul...`);
 
-          await this.consul.agent.service.deregister(this.serviceId);
+          // await this.consul.agent.service.deregister(this.serviceId);
 
           await this.consul.agent.service.register({
             name: 'users-service',
