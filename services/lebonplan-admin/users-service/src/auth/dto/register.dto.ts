@@ -1,12 +1,14 @@
 import { IsEmail, IsNotEmpty, MinLength } from 'class-validator';
+import { validationMessages } from '../../common/validation-messages';
 
 export class RegisterDto {
-  @IsEmail({}, { message: 'Email non valide' })
+  @IsEmail({}, { message: validationMessages.isEmail })
+  @IsNotEmpty({ message: validationMessages.isNotEmpty('Email') })
   email: string;
 
-  username: string;
-
-  @IsNotEmpty({ message: 'Mot de passe requis' })
-  @MinLength(6, { message: 'Le mot de passe doit faire au moins 6 caractères' })
+  @IsNotEmpty({ message: validationMessages.isNotEmpty('Mot de passe') })
+  @MinLength(6, {
+    message: validationMessages.minLength('Mot de passe', 6),
+  })
   password: string;
 }
