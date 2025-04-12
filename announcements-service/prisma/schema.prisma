@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Announcement {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  title            String
+  description      String
+  price            Float
+  condition        String
+  location         String
+  city             String
+  district         String
+  brand            String
+  stockQuantity    Int      @default(1)
+  viewCount        Int      @default(0)
+  interactionCount Int      @default(0)
+  userId           Int
+  about            String[] @default([])
+  images           String[] @default([])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  categoryId String      @db.ObjectId
+  category   Category    @relation(fields: [categoryId], references: [id])
+  attributes Attribute[]
+}
+
+model Category {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  parentId  String?  @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  announcements Announcement[]
+  parent        Category?      @relation("ParentChild", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subcategories Category[]     @relation("ParentChild")
+}
+
+model Attribute {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  value     String
+  createdAt DateTime @default(now())
+
+  announcementId String       @db.ObjectId
+  announcement   Announcement @relation(fields: [announcementId], references: [id])
+}
