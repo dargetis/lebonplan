@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module';
 import { ConfigModule } from '@nestjs/config';
 import { RolesService } from './roles/roles.service';
 import { ConsulModule } from './consul/consul.module';
+import { RedisModule } from './redis/redis.module';
 
 @Module({
   imports: [
@@ -16,8 +17,9 @@ import { ConsulModule } from './consul/consul.module';
     AuthModule,
     UsersModule,
     ConsulModule,
+    RedisModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService, RolesService],
 })
-export class AppModule { }
+export class AppModule {}
