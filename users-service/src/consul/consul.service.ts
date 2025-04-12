@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import Consul from 'consul';
 import { execSync } from 'child_process';
 
@@ -19,20 +24,20 @@ export class ConsulService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * 🔥 Exécute l'enregistrement Consul en tâche de fond (non-bloquant)
+   * Exécute l'enregistrement Consul en tâche de fond (non-bloquant)
    */
   async onModuleInit() {
-    this.logger.log('🚀 Démarrage de l’enregistrement Consul en arrière-plan...');
-    
+    this.logger.log('Démarrage de l’enregistrement Consul en arrière-plan...');
+
     // Lancer l'enregistrement sans bloquer le démarrage
-    this.registerServiceInBackground();
+    await this.registerServiceInBackground();
   }
 
   /**
-   * 🏃 Exécute l’enregistrement Consul en parallèle
+   * Exécute l’enregistrement Consul en parallèle
    */
   private async registerServiceInBackground() {
-    let retries = 10;
+    const retries = 10;
     const delay = 3000;
     const healthUrl = `http://${this.consulServiceHost}:${this.port}/health`;
 
@@ -40,7 +45,9 @@ export class ConsulService implements OnModuleInit, OnModuleDestroy {
       try {
         const response = await fetch(healthUrl);
         if (response.ok) {
-          this.logger.log(`✅ Service accessible, enregistrement dans Consul...`);
+          this.logger.log(
+            `✅ Service accessible, enregistrement dans Consul...`,
+          );
 
           await this.consul.agent.service.deregister(this.serviceId);
 
@@ -61,34 +68,41 @@ export class ConsulService implements OnModuleInit, OnModuleDestroy {
           this.logger.log(`🌍 Health Check URL : ${healthUrl}`);
           return;
         }
-      } catch (error) {
+      } catch {
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
 
-    this.logger.error(`🚨 Impossible d'enregistrer le service après ${retries} tentatives.`);
+    this.logger.error(
+      `Impossible d'enregistrer le service après ${retries} tentatives.`,
+    );
   }
 
   /**
-   * 🔥 Supprime l'instance de Consul lorsque l'application se ferme
+   * Supprime l'instance de Consul lorsque l'application se ferme
    */
   async onModuleDestroy() {
     try {
       await this.consul.agent.service.deregister(this.serviceId);
       this.logger.warn(`🗑️ Service supprimé de Consul : ${this.serviceId}`);
-    } catch (error) {
-      this.logger.error(`⚠️ Erreur lors de la suppression du service Consul : ${error.message}`);
+    } catch (error: unknown) {
+      const err = error as Error;
+      this.logger.error(
+        `⚠️ Erreur lors de la suppression du service Consul : ${err.message}`,
+      );
     }
   }
 
   /**
-   * 🔍 Récupère l'IP du conteneur ou utilise localhost
+   * Récupère l'IP du conteneur ou utilise localhost
    */
   private getContainerIp(): string {
     try {
       return execSync("hostname -I | awk '{print $1}'").toString().trim();
-    } catch (error) {
-      this.logger.warn('⚠️ Impossible de récupérer l’IP du conteneur, utilisation de localhost');
+    } catch {
+      this.logger.warn(
+        '⚠️ Impossible de récupérer l’IP du conteneur, utilisation de localhost',
+      );
       return 'localhost';
     }
   }

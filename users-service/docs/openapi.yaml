@@ -63,26 +63,82 @@ paths:
         '401':
           description: Identifiants invalides
         
-  /auth/verify-email/{token}:
-    get:
+  /auth/resend-code:
+    post:
       tags:
         - Auth
-      summary: Vérifie l'email de l'utilisateur via un token
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: token
-          in: path
-          required: true
-          schema:
-            type: string
+      summary: Renvoyer un code de vérification par email
+      description: Permet de générer et renvoyer un nouveau code de vérification à un utilisateur non encore vérifié.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
       responses:
         '200':
-          description: Email vérifié
-        '401':
-          description: Non authentifié
+          description: Nouveau code envoyé avec succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Un nouveau code de vérification a été envoyé.
+        '404':
+          description: Utilisateur introuvable
         '400':
-          description: Token invalide ou expiré
+          description: Compte déjà vérifié
+
+
+  /auth/verify-account:
+    post:
+      tags:
+        - Auth
+      summary: Vérifie le compte utilisateur avec un code reçu par email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - code
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                code:
+                  type: string
+                  example: "785118"
+      responses:
+        '200':
+          description: Compte vérifié avec succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Compte vérifié avec succès ✅
+        '400':
+          description: Requête invalide
+        '401':
+          description: Code incorrect ou expiré
+        '404':
+          description: Utilisateur introuvable
+
   
   /auth/forget-password:
     post:
@@ -97,7 +153,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ForgetPasswordDto'
+              $ref: '#/components/schemas/ForgotPasswordDto'
       responses:
         '200':
           description: Un email de réinitialisation a été envoyé (si l'email existe).
@@ -109,80 +165,25 @@ paths:
                   message:
                     type: string
                     example: "Si cet email existe, un lien de réinitialisation a été envoyé."
-        '400':
-          description: Requête invalide
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: Non autorisé
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
 
-  /auth/reset-password-with-token:
+  /auth/reset-password:
     post:
       tags:
         - Auth
-      summary: Réinitialiser le mot de passe avec token
-      description: >
-        Réinitialise le mot de passe de l'utilisateur en vérifiant un token de réinitialisation.
-        Le token doit avoir été généré avec un payload incluant l'ID utilisateur et un champ "purpose" égal à "password-reset".
+      summary: Réinitialisation du mot de passe avec code OTP
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ResetPasswordWithTokenDto'
+              $ref: '#/components/schemas/ResetPasswordDto'
       responses:
         '200':
           description: Mot de passe réinitialisé avec succès
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
-                  message:
-                    type: string
-                    example: "Mot de passe réinitialisé avec succès."
         '400':
-          description: Mauvaise requête ou token invalide/expiré
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  statusCode:
-                    type: integer
-                    example: 400
-                  message:
-                    type: string
-                    example: "Token invalide ou expiré"
-                  error:
-                    type: string
-                    example: "Bad Request"
-        '401':
-          description: Token invalide ou expiré
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  statusCode:
-                    type: integer
-                    example: 401
-                  message:
-                    type: string
-                    example: "Token invalide ou expiré"
-                  error:
-                    type: string
-                    example: "Unauthorized"
-    
+          description: Code incorrect ou expiré
+        '404':
+          description: Utilisateur non trouvé
 
 
   /users:
@@ -467,21 +468,6 @@ components:
           example: "http://example.com/me.png"
       required: []
 
-    ResetPasswordDto:
-      type: object
-      properties:
-        oldPass:
-          type: string
-          format: password
-          example: "secret123"
-        newPass:
-          type: string
-          format: password
-          example: "secret456"
-      required:
-        - oldPass
-        - newPass
-
     AddRoleDto:
       type: object
       properties:
@@ -509,23 +495,7 @@ components:
       required:
         - token
     
-    ResetPasswordWithTokenDto:
-      type: object
-      required:
-        - token
-        - newPassword
-      properties:
-        token:
-          type: string
-          description: Le token de réinitialisation généré précédemment.
-          example: "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTksInB1cmBvc2UiOiJwYXNzd29yZC1yZXNldCIsImlhdCI6MTY0MDMxMDQwNywiZXhwIjoxNjQwMzE0MDA3fQ.XYZ"
-        newPassword:
-          type: string
-          description: Le nouveau mot de passe (minimum 6 caractères).
-          minLength: 6
-          example: "nouveauMotDePasse123"
-    
-    ForgetPasswordDto:
+    ForgotPasswordDto:
       type: object
       required:
         - email
@@ -533,16 +503,24 @@ components:
         email:
           type: string
           format: email
-          example: "user@example.com"
-    ErrorResponse:
+          example: user@example.com
+
+    ResetPasswordDto:
       type: object
+      required:
+        - email
+        - code
+        - newPassword
       properties:
-        statusCode:
-          type: number
-          example: 400
-        message:
+        email:
           type: string
-          example: "Bad Request"
-        error:
+          format: email
+          example: user@example.com
+        code:
           type: string
-          example: "Bad Request"
+          description: "Code OTP à 6 chiffres reçu par email"
+          example: "845712"
+        newPassword:
+          type: string
+          description: "Le nouveau mot de passe"
+          example: "MonNouveauPass123!"
