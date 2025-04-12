@@ -1,7 +1,6 @@
-
 services:
   # ---------------------------
-  # MongoDB
+  # MongoDB (Primary unique)
   # ---------------------------
   mongodb:
     image: mongo:8.0
@@ -12,11 +11,69 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: secret
+    command: >
+      bash -c "mongod --replSet rs0 --bind_ip_all"
     volumes:
       - mongodb_data:/data/db
       - mongodb_config:/data/configdb
     networks:
       - lebonplan
+
+  mongo-express:
+    image: mongo-express
+    container_name: mongo-express
+    restart: always
+    ports:
+      - "8081:8081"
+    environment:
+      - ME_CONFIG_MONGODB_SERVER=mongodb
+      - ME_CONFIG_MONGODB_PORT=27017
+      - ME_CONFIG_MONGODB_ENABLE_ADMIN=false
+      - ME_CONFIG_MONGODB_AUTH_DATABASE=admin
+      - ME_CONFIG_MONGODB_AUTH_USERNAME=admin
+      - ME_CONFIG_MONGODB_AUTH_PASSWORD=secret
+      - ME_CONFIG_BASICAUTH_USERNAME=dev
+      - ME_CONFIG_BASICAUTH_PASSWORD=dev
+    depends_on:
+      - mongodb
+    networks:
+      - lebonplan
+
+  # -----------------------------------------
+  # INITIALISATION DU REPLICA SET (single-node)
+  # -----------------------------------------
+  rs-init:
+    image: mongo:8.0
+    container_name: mongodb-rs-init
+    depends_on:
+      - mongodb
+    networks:
+      - lebonplan
+    entrypoint: >
+      bash -c " sleep 5 && echo 'Initialisation du replica set...' && mongosh --host mongodb:27017 --authenticationDatabase admin -u admin -p secret --eval \"
+        rs.initiate({
+          _id: 'rs0',
+          members: [
+            { _id: 0, host: 'localhost:27017' }
+          ]
+        })
+      \" && echo 'Replica set initialisé.' && # on garde le conteneur en vie (optionnel) tail -f /dev/null "
+
+  # ---------------------------
+  # Elastics Search
+  # ---------------------------
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.8.2
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    networks:
+      - lebonplan
+
 
   # ---------------------------
   # MinIO
@@ -24,6 +81,7 @@ services:
   minio:
     image: minio/minio:latest
     container_name: minio
+    restart: always
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -160,6 +218,8 @@ volumes:
   consul_data:
   mongodb_data:
   mongodb_config:
+  mongodb_secondary_data:
+  mongodb_secondary_config:
   db_data:
   pgadmin_data:
   minio_data:
