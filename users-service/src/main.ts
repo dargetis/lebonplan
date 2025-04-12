@@ -1,30 +1,62 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { Logger } from '@nestjs/common';
-import { SwaggerModule } from '@nestjs/swagger';
-import { readFileSync } from 'fs';
-import { parse } from 'yaml';
-
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
 
   try {
-    // Configurer Swagger
-    const openApiDoc = readFileSync('./docs/openapi.yaml', 'utf8');
-    const swaggerDocument = parse(openApiDoc);
-    SwaggerModule.setup('docs', app, swaggerDocument, { customSiteTitle: 'Users API Docs' });
+    const app = await NestFactory.create(AppModule);
 
-    // Démarrer l'application
+    app.enableCors();
+
+    // Gestion globale des exceptions
+    app.useGlobalFilters(new AllExceptionsFilter());
+
+    // Validation globale
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+        stopAtFirstError: false,
+        validationError: {
+          target: false,
+          value: false,
+        },
+      }),
+    );
+
+    // Swagger (OpenAPI)
+    const config = new DocumentBuilder()
+      .setTitle('Users API')
+      .setDescription("Documentation de l'API utilisateurs")
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('docs', app, document, {
+      customSiteTitle: 'Users API Docs',
+    });
+
+    // Port configurable
     const port = Number(process.env.PORT) || 3001;
     await app.listen(port);
-    logger.log(`✅ Application démarrée sur le port ${port}`);
 
-  } catch (error) {
-    logger.error(`🚨 Erreur critique au démarrage : ${error.message}`, error.stack);
+    logger.log(`✅ Application démarrée sur http://localhost:${port}`);
+    logger.log(`📚 Documentation Swagger : http://localhost:${port}/docs`);
+  } catch (error: unknown) {
+    const err = error as Error;
+    logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
     process.exit(1);
   }
 }
 
-bootstrap();
+bootstrap().catch((error) => {
+  console.error('Erreur inattendue au démarrage :', error);
+  process.exit(1);
+});
