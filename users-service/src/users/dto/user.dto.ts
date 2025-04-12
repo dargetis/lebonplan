@@ -1,28 +1,63 @@
 import { Exclude, Expose } from 'class-transformer';
+import {
+  IsEmail,
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsDate,
+  IsArray,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+class RoleDto {
+  @IsString()
+  @Expose()
+  roleName: string;
+}
 
 export class UserDto {
-    @Expose()
-    id: number;
+  @Expose()
+  id: number;
 
-    @Expose()
-    email: string;
+  @IsEmail()
+  @Expose()
+  email: string;
 
-    @Expose()
-    phone: string;
+  @IsString()
+  @Expose()
+  username: string;
 
-    @Expose()
-    profilePicture: string;
+  @IsOptional()
+  @IsString()
+  @Expose()
+  phone?: string;
 
-    @Expose()
-    createdAt: Date;
+  @IsOptional()
+  @IsString()
+  @Expose()
+  profilePicture?: string;
 
-    @Expose()
-    updatedAt: Date;
+  @IsBoolean()
+  @Expose()
+  emailVerified: boolean;
 
-    @Expose()
-    roles: any[];
+  @IsDate()
+  @Type(() => Date)
+  @Expose()
+  createdAt: Date;
 
-    // Le champ passwordHash est exclu
-    @Exclude()
-    passwordHash: string;
+  @IsDate()
+  @Type(() => Date)
+  @Expose()
+  updatedAt: Date;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RoleDto)
+  @Expose()
+  roles: RoleDto[];
+
+  @Exclude()
+  passwordHash: string;
 }
