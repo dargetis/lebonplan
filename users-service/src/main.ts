@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ConsulService } from './consul/consul.service';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -35,20 +36,35 @@ async function bootstrap() {
       .setTitle('Users API')
       .setDescription("Documentation de l'API utilisateurs")
       .setVersion('1.0')
-      .addBearerAuth()
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'Authorization',
+          in: 'header',
+        },
+        'access-token',
+      )
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('docs', app, document, {
       customSiteTitle: 'Users API Docs',
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
     });
 
     // Port configurable
-    const port = Number(process.env.PORT) || 3001;
+    const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
     logger.log(`✅ Application démarrée sur http://localhost:${port}`);
     logger.log(`📚 Documentation Swagger : http://localhost:${port}/docs`);
+
+    const consulService = app.get(ConsulService);
+    await consulService.registerService();
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);

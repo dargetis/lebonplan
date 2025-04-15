@@ -1,34 +1,53 @@
-import { Controller, All, Req, Res, Logger, Param } from '@nestjs/common';
-import { ConsulService } from '../consul/consul.service';
-import { HttpService } from '@nestjs/axios';
+// src/proxy/generic-proxy.controller.ts
+import {
+  All,
+  Controller,
+  Param,
+  Req,
+  Res,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
+import { DiscoveryService } from '../discovery/discovery.service';
 import { Request, Response } from 'express';
-import { forwardRequest } from '../utils/proxy.utils';
+import { pipeline } from 'stream';
+import { request as undiciRequest } from 'undici';
 
-@Controller()
-export class ProxyController {
-  private logger = new Logger("API-GATEWAY");
+/**
+ * Route d’entré: /<service-name>/**
+ * Exemple: /users-service/docs → http://<ip>:3000/docs
+ */
+@Controller(':service')
+export class GenericProxyController {
+  constructor(private readonly discovery: DiscoveryService) {}
 
-  constructor(
-    private readonly consulService: ConsulService,
-    private readonly httpService: HttpService
-  ) { }
+  @All('*')
+  async proxy(
+    @Param('service') service: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    try {
+      const base = await this.discovery.resolve(service);
+      const path = req.originalUrl.replace(`/${service}`, '');
+      const target = base + path;
 
-  /**
-   * 📡 Proxy générique pour `users-service`
-   */
-  @All('users-service/*path')
-  async proxyUsers(@Param('path') path: string, @Req() req: Request, @Res() res: Response) {
-    const fullPath = req.url.replace('/users-service/', '');
-    await forwardRequest('users-service', fullPath, req, res, this.httpService, this.consulService);
+      // Appel HTTP → stream
+      const { statusCode, headers, body } = await undiciRequest(target, {
+        method: req.method as any,
+        headers: { ...req.headers, host: undefined }, // Host rewrite
+        body: req,
+      });
+
+      res.status(statusCode);
+      Object.entries(headers).forEach(([k, v]) => res.setHeader(k, String(v)));
+
+      pipeline(body as any, res, (err) => err && console.error(err));
+    } catch (err: any) {
+      throw new HttpException(
+        `Proxy error: ${err.message}`,
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
   }
-
-  /**
-   * 📡 Proxy générique pour `notifications-service`
-   */
-  @All('notifications-service/*path')
-  async proxyNotifications(@Param('path') path: string, @Req() req: Request, @Res() res: Response) {
-    const fullPath = req.url.replace('/notifications-service/', '');
-    await forwardRequest('notifications-service', fullPath, req, res, this.httpService, this.consulService);
-  }
-
 }
