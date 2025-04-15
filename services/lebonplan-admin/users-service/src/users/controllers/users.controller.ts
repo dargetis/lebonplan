@@ -16,7 +16,9 @@ import { DverifyAuthGuard } from '../../auth/guards/dverify-auth.guard';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { RoleDto } from '../../roles/dto/role.dto';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
+@ApiBearerAuth('access-token')
 @Controller('users')
 @UseGuards(DverifyAuthGuard, RolesGuard)
 export class UsersController {
