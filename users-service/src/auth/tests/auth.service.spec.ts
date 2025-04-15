@@ -332,7 +332,9 @@ describe('AuthService', () => {
         purpose: 'auth',
       };
 
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(createMockUser());
+      const user = createMockUser();
+
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(user);
 
       const result = await service.validateUser(payload);
 
@@ -350,7 +352,7 @@ describe('AuthService', () => {
         },
       });
 
-      expect(result).toEqual(createMockUser());
+      expect(result).toEqual(user);
     });
   });
 });
