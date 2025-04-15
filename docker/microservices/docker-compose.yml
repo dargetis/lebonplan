@@ -1,0 +1,60 @@
+---
+services:
+  users-service:
+    build:
+      context: ../../users-service
+      dockerfile: Dockerfile
+      args:
+        - DATABASE_URL=${DATABASE_URL}
+    container_name: users-service
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env
+    networks:
+      - lebonplan
+
+#  announcements-service:
+#    build:
+#      context: ../../announcements-service
+#    ports:
+#      - "3002:3000"
+#    env_file:
+#      - ../../announcements-service/.env
+#    networks:
+#      - lebonplan
+#
+  notifications-service:
+    build:
+      context: ../../notifications-service
+      dockerfile: Dockerfile
+      args:
+        - DATABASE_URL=${NOTIFICATION_DATABASE_URL}
+    container_name: notifications-service
+    ports:
+      - "3002:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${NOTIFICATION_DATABASE_URL}
+    networks:
+      - lebonplan
+
+  api-gateway:
+    build:
+      context: ../../api-gateway
+    container_name: gateway-service
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    depends_on:
+      - users-service
+#      - announcements-service
+      - notifications-service
+    networks:
+      - lebonplan
+
+networks:
+  lebonplan:
+    external: true
