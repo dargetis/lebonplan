@@ -1,104 +1,79 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@plugin "daisyui";
 
-/* 
-* These styles were added to improve the appearance of the example pages.
-* It is safe to delete them, and they are not intended to be used by Refine components.
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
 */
 @layer base {
-  input {
-    @apply border border-gray-300 rounded-sm;
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
   }
+}
 
-  input[type="submit"] {
-    @apply bg-[#EFEFEF];
-  }
+/* Variables personnalisées pour le thème */
+:root {
+  --primary: #2a3ef4;
+  --primary-focus: #3730a3;
+  --primary-content: #ffffff;
+  
+  --secondary: #f3f4f6;
+  --secondary-focus: #e5e7eb;
+  --secondary-content: #1f2937;
+  
+  --accent: #f59e0b;
+  --accent-focus: #d97706;
+  --accent-content: #ffffff;
+  
+  --base-100: #ffffff;
+  --base-200: #f9fafb;
+  --base-300: #f3f4f6;
+  --base-content: #1f2937;
+  
+  --info: #3b82f6;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --error: #ef4444;
+}
 
-  button {
-    @apply border border-gray-300 px-2 rounded-sm bg-[#EFEFEF];
-  }
+/* Styles personnalisés */
+body {
+  @apply bg-base-200;
+}
 
-  h1 {
-    @apply text-2xl font-bold my-6;
-  }
+/* Modifications pour les cards */
+.card {
+  @apply rounded-lg;
+}
 
-  ul {
-    @apply list-disc my-4;
-  }
+/* Fixes pour les ombres */
+.shadow-xl {
+  @apply shadow-lg;
+}
 
-  a {
-    @apply text-blue-700 underline;
-  }
+/* Styles personnalisés pour les tables */
+.table th:first-child {
+  @apply rounded-tl-lg;
+}
 
-  label {
-    @apply text-sm font-medium;
-  }
+.table th:last-child {
+  @apply rounded-tr-lg;
+}
 
-  body {
-    @apply m-0 bg-white;
-  }
+/* Personnalisation des badges */
+.badge {
+  @apply font-medium;
+}
 
-  table {
-    @apply border border-black border-collapse;
-  }
-
-  table th,
-  table td {
-    @apply m-0 p-2 border-b border-r border-black;
-  }
-
-  table tr:last-child td {
-    @apply border-b-0;
-  }
-
-  table th:last-child,
-  table td:last-child {
-    @apply border-r-0;
-  }
-
-  .layout {
-    @apply flex gap-4;
-  }
-
-  @media (max-width: 751px) {
-    .layout {
-      @apply block;
-    }
-  }
-
-  .layout .content {
-    @apply flex flex-col flex-grow;
-  }
-
-  .breadcrumb {
-    @apply flex gap-6 p-2 px-4 border-b border-gray-300;
-    list-style-type: "/ ";
-  }
-
-  .breadcrumb a {
-    @apply text-blue-700 no-underline;
-  }
-
-  .menu {
-    @apply flex-shrink-0 p-2 pr-4 border-r border-gray-300;
-  }
-
-  .menu a {
-    @apply text-black;
-  }
-
-  .menu .active {
-    @apply font-bold;
-  }
-
-  @media (max-width: 751px) {
-    .menu {
-      @apply border-r-0 border-b border-gray-300;
-    }
-  }
-
-  .menu ul {
-    @apply pl-4;
-  }
+/* Styles pour les dropdown actifs */
+.dropdown .dropdown-content .active {
+  @apply bg-primary text-primary-content;
 }

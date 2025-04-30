@@ -1,13 +1,10 @@
-"use client";
+// Version à copier
+// src/app/page.tsx
+import { redirect } from "next/navigation";
+import { defaultLocale } from "@/utils/i18n/config.type";
 
-import { Suspense } from "react";
+export default function HomePage() {
+    // Redirection vers la page d'accueil avec la locale par défaut
+    redirect(`/${defaultLocale}/login`);
 
-import { WelcomePage } from "@refinedev/core";
-
-export default function IndexPage() {
-  return (
-    <Suspense>
-      <WelcomePage />
-    </Suspense>
-  );
 }
