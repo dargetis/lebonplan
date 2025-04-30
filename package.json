@@ -13,6 +13,7 @@
     "refine": "refine"
   },
   "dependencies": {
+    "@faker-js/faker": "^9.7.0",
     "@refinedev/cli": "^2.16.21",
     "@refinedev/core": "^4.47.1",
     "@refinedev/devtools": "^1.1.32",

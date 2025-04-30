@@ -1,3 +1,4 @@
+// Version à copier
 // src/components/layout/main-layout.tsx
 import React, { ReactNode } from 'react';
 import { Sidebar } from './sidebar';
@@ -11,13 +12,21 @@ interface MainLayoutProps {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ children, translations }) => {
     return (
-        <div className="flex h-screen bg-gray-100">
-            <Sidebar translations={translations} />
+        <div className="flex h-screen overflow-hidden bg-base-200">
+            {/* Sidebar fixe */}
+            <div className="sticky top-0 h-screen flex-shrink-0">
+                <Sidebar translations={translations} />
+            </div>
 
+            {/* Zone de contenu principal */}
             <div className="flex flex-col flex-1 overflow-hidden mx-2">
-                <Header translations={translations} />
+                {/* Header fixe */}
+                <div className="sticky top-0 z-10">
+                    <Header translations={translations} />
+                </div>
 
-                <main className="flex-1 p-4 overflow-y-auto">
+                {/* Contenu principal défilant */}
+                <main className="flex-1 overflow-y-auto p-4">
                     {children}
                 </main>
             </div>
