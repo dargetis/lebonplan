@@ -1,6 +1,5 @@
-// Version à copier
 // src/components/layout/header.tsx
-import React, { useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLogout } from '@refinedev/core';
 import { Translation } from '@/utils/i18n/config.type';
@@ -16,8 +15,6 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ translations }) => {
-    const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-    const [notificationsOpen, setNotificationsOpen] = useState(false);
     const router = useRouter();
     const { mutate: logout } = useLogout();
 
@@ -42,77 +39,55 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
             </div>
 
             <div className="flex-none">
-                {/* Notifications dropdown */}
-                <div className="mr-2 dropdown dropdown-end">
-                    <div
-                        tabIndex={0}
-                        className="btn btn-ghost btn-circle indicator"
-                        onClick={() => setNotificationsOpen(!notificationsOpen)}
-                    >
+                {/* Notifications dropdown - Fixed implementation */}
+                <div className="dropdown dropdown-end mr-2">
+                    <label tabIndex={0} className="btn btn-ghost btn-circle indicator">
                         <Bell size={20} />
                         <span className="badge badge-sm badge-primary indicator-item">3</span>
-                    </div>
-
-                    {notificationsOpen && (
-                        <div
-                            tabIndex={0}
-                            className="mt-3 z-[1] card card-compact dropdown-content w-80 bg-base-100 shadow-lg"
-                        >
-                            <div className="card-body">
-                                <div className="card-title">{translations.header.notifications}</div>
-
-                                <div className="overflow-y-auto max-h-96">
-                                    {notifications.map(notification => (
-                                        <div key={notification.id} className="py-2 border-b cursor-pointer border-base-200 hover:bg-base-200">
-                                            <p className="text-sm">{notification.text}</p>
-                                            <p className="mt-1 text-xs text-base-content/70">{notification.time}</p>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="mt-2 card-actions">
-                                    <button className="btn btn-primary btn-sm btn-block">
-                                        Voir toutes les notifications
-                                    </button>
-                                </div>
+                    </label>
+                    <div tabIndex={0} className="dropdown-content z-[1] mt-3 card card-compact w-80 bg-base-100 shadow-lg">
+                        <div className="card-body">
+                            <div className="card-title">{translations.header.notifications}</div>
+                            <div className="overflow-y-auto max-h-96">
+                                {notifications.map(notification => (
+                                    <div key={notification.id} className="py-2 border-b cursor-pointer border-base-200 hover:bg-base-200">
+                                        <p className="text-sm">{notification.text}</p>
+                                        <p className="mt-1 text-xs text-base-content/70">{notification.time}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="mt-2 card-actions">
+                                <button className="btn btn-primary btn-sm btn-block">
+                                    Voir toutes les notifications
+                                </button>
                             </div>
                         </div>
-                    )}
+                    </div>
                 </div>
 
-                {/* User profile dropdown */}
+                {/* User profile dropdown - Fixed implementation */}
                 <div className="dropdown dropdown-end">
-                    <div
-                        tabIndex={0}
-                        className="btn btn-ghost btn-circle avatar"
-                        onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                    >
-                        <div className="flex items-center justify-center w-10 font-bold rounded-full bg-primary text-primary-content">
-                            A
+                    <label tabIndex={0} className="avatar avatar-placeholder cursor-pointer">
+                        <div className="bg-neutral text-neutral-content w-10 rounded-full">
+                            <span className="text-xl">D</span>
                         </div>
-                    </div>
-
-                    {profileDropdownOpen && (
-                        <ul
-                            tabIndex={0}
-                            className="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52"
-                        >
-                            <li>
-                                <a className="justify-between" onClick={() => router.push('/profile')}>
-                                    <span className="flex items-center">
-                                        <User size={16} className="mr-2" />
-                                        {translations.header.profile}
-                                    </span>
-                                </a>
-                            </li>
-                            <li>
-                                <a onClick={handleLogout}>
-                                    <LogOut size={16} className="mr-2" />
-                                    {translations.header.logout}
-                                </a>
-                            </li>
-                        </ul>
-                    )}
+                    </label>
+                    <ul tabIndex={0} className="dropdown-content z-[1] menu menu-sm p-2 shadow bg-base-100 rounded-box w-52 mt-3">
+                        <li>
+                            <a className="justify-between" onClick={() => router.push('/profile')}>
+                                <span className="flex items-center">
+                                    <User size={16} className="mr-2" />
+                                    {translations.header.profile}
+                                </span>
+                            </a>
+                        </li>
+                        <li>
+                            <a onClick={handleLogout}>
+                                <LogOut size={16} className="mr-2" />
+                                {translations.header.logout}
+                            </a>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </header>

@@ -20,7 +20,7 @@ export const authProvider: AuthBindings = {
     login: async ({ email, password }: { email: string; password: string }) => {
         try {
             // Pour l'environnement de développement, utilisation d'identifiants de test
-            if (process.env.NODE_ENV === "development" && email === "admin@lebonplan.com" && password === "password") {
+            if (process.env.NODE_ENV === "development" && email === "admin@lebonplan.cm" && password === "password") {
                 const mockUser: User = {
                     id: 1,
                     email: "admin@lebonplan.com",
@@ -33,7 +33,7 @@ export const authProvider: AuthBindings = {
 
                 return {
                     success: true,
-                    redirectTo: "/dashboard",
+                    redirectTo: "/fr/dashboard",
                 };
             }
 
@@ -46,7 +46,7 @@ export const authProvider: AuthBindings = {
                 Cookies.set(USER_KEY, JSON.stringify(response.data.user));
                 return {
                     success: true,
-                    redirectTo: "/dashboard",
+                    redirectTo: "/fr/dashboard",
                 };
             }
 
@@ -75,7 +75,7 @@ export const authProvider: AuthBindings = {
 
         return {
             success: true,
-            redirectTo: "/login",
+            redirectTo: "/fr/login",
         };
     },
 
@@ -91,7 +91,7 @@ export const authProvider: AuthBindings = {
 
         return {
             authenticated: false,
-            redirectTo: "/login",
+            redirectTo: "/fr/login",
             error: {
                 name: "AuthenticationError",
                 message: "Veuillez vous connecter pour accéder à cette page",
@@ -138,7 +138,7 @@ export const authProvider: AuthBindings = {
                     message: "Votre session a expiré",
                 },
                 logout: true,
-                redirectTo: "/login",
+                redirectTo: "/fr/login",
             };
         }
 

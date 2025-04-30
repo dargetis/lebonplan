@@ -8,7 +8,7 @@ import { RefineKbar, RefineKbarProvider } from "@refinedev/kbar";
 import routerProvider from "@refinedev/nextjs-router/app";
 import { authProvider } from "@/providers/auth-provider";
 import { dataProvider } from "@/providers/data-provider";
-import { DevtoolsProvider } from "@refinedev/devtools";
+import { DevtoolsProvider } from "@providers/devtools";
 
 interface ProvidersProps {
     children: React.ReactNode;
@@ -73,7 +73,6 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                         <RefineKbar />
                     </Refine>
                 </DevtoolsProvider>
-
             </RefineKbarProvider>
         </Suspense>
     );

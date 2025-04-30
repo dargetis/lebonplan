@@ -1,18 +1,3 @@
-// src/components/ui/tab-filter.tsx
-import React from 'react';
-
-interface TabOption {
-    key: string;
-    label: string;
-}
-
-interface TabFilterProps {
-    options: TabOption[];
-    value: string;
-    onChange: (value: string) => void;
-    className?: string;
-}
-
 export const TabFilter: React.FC<TabFilterProps> = ({
     options,
     value,
@@ -20,18 +5,17 @@ export const TabFilter: React.FC<TabFilterProps> = ({
     className = '',
 }) => {
     return (
-        <div className={`tabs ${className}`}>
+        <div className={`join ${className}`}>
             {options.map((option) => (
-                <button
+                <input
                     key={option.key}
-                    className={`tab tab-bordered ${value === option.key
-                            ? 'tab-active'
-                            : ''
-                        }`}
-                    onClick={() => onChange(option.key)}
-                >
-                    {option.label}
-                </button>
+                    className={`join-item btn ${value === option.key ? 'btn-active' : ''}`}
+                    type="radio"
+                    name="options"
+                    aria-label={option.label}
+                    onChange={() => onChange(option.key)}
+                    checked={value === option.key}
+                />
             ))}
         </div>
     );

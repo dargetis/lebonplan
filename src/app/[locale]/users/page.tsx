@@ -78,6 +78,7 @@ const UsersPage = () => {
             title: t.users.memberSince,
             render: (record) => new Date(record.createdAt).toLocaleDateString(),
         },
+        // Colonne pour la gestion des rôles
         {
             key: 'roles',
             title: t.users.role,
@@ -92,18 +93,24 @@ const UsersPage = () => {
                 // Détermine les rôles de l'utilisateur
                 const userRoles = record.roles || [];
 
-                // En mode réel, nous aurions un dropdown pour modifier les rôles
                 return (
-                    <div className="dropdown dropdown-hover">
+                    <div className="dropdown dropdown-bottom">
                         <label tabIndex={0} className="m-1 btn btn-sm">
-                            {userRoles.includes('vendor') ? 'Utilisateur, Vendeur' :
-                                userRoles.includes('buyer') ? 'Utilisateur, Acheteur' :
-                                    userRoles.includes('admin') ? 'Administrateur' : 'Utilisateur'}
+                            {userRoles.includes('admin') ? 'Administrateur' :
+                                userRoles.includes('vendor') ? 'Utilisateur, Vendeur' :
+                                    userRoles.includes('buyer') ? 'Utilisateur, Acheteur' : 'Utilisateur'}
                         </label>
                         <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
                             {roleOptions.map(role => (
                                 <li key={role.value}>
-                                    <a className={userRoles.includes(role.value) ? 'active' : ''}>
+                                    <a
+                                        className={userRoles.includes(role.value) ? 'active' : ''}
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            // Fonction pour mettre à jour les rôles (à implémenter)
+                                            // updateUserRole(record.id, role.value);
+                                        }}
+                                    >
                                         {userRoles.includes(role.value) && <IconCheck size={16} />}
                                         {role.label}
                                     </a>
@@ -114,6 +121,8 @@ const UsersPage = () => {
                 );
             },
         },
+
+        // Colonne pour la gestion du statut
         {
             key: 'status',
             title: t.users.status,
@@ -123,11 +132,10 @@ const UsersPage = () => {
                     blocked: { type: 'error', label: t.users.blocked },
                     restricted: { type: 'warning', label: t.users.restricted },
                 };
-
                 const status = statusMap[record.status] || statusMap.active;
 
                 return (
-                    <div className="dropdown dropdown-hover">
+                    <div className="dropdown dropdown-bottom">
                         <label tabIndex={0} className="w-full">
                             <StatusBadge type={status.type} label={status.label} />
                         </label>
