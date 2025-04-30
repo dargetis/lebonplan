@@ -16,6 +16,7 @@ import {
     MapPin,
     Bike
 } from 'lucide-react';
+import Image from 'next/image';
 
 interface NavItemProps {
     href: string;
@@ -100,7 +101,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     return (
         <div className="w-64 h-full p-4 bg-base-100 border-2 m-2 rounded-2xl">
             <div className="flex items-center pl-3">
-                <img src={"/04.png"} alt="LeBonPlan Logo" className='p-2 mr-2' />
+                <Image
+                    src="/04.png"
+                    alt="LeBonPlan Logo"
+                    width={180}
+                    height={25}
+                    loading='lazy'
+                    className='p-2 mr-2'
+                />
             </div>
             <hr className='w-full mb-4' />
             <nav>

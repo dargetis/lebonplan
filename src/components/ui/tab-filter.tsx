@@ -1,3 +1,17 @@
+import React from 'react';
+
+type Option = {
+    key: string;
+    label: string;
+};
+
+type TabFilterProps = {
+    options: Option[];
+    value: string;
+    className?: string;
+    onChange: (value: string) => void;
+};
+
 export const TabFilter: React.FC<TabFilterProps> = ({
     options,
     value,

@@ -7,6 +7,7 @@ import { useLogin } from '@refinedev/core';
 import { useParams } from 'next/navigation';
 import { translations } from '@/utils/i18n';
 import { Eye, EyeOff } from 'lucide-react';
+import Image from 'next/image';
 
 const LoginPage = () => {
     const { locale = 'fr' } = useParams();
@@ -51,10 +52,14 @@ const LoginPage = () => {
                 <div className="card-body">
                     <div className="mb-4 text-center">
                         <div className="flex items-center justify-center mb-2">
-                            <div className="p-2 mr-2 rounded-md bg-primary">
-                                <span className="font-bold text-primary-content">B</span>
-                            </div>
-                            <h1 className="text-2xl font-bold">Bonplan</h1>
+                            <Image
+                                src="/04.png"
+                                alt="LeBonPlan Logo"
+                                width={180}
+                                height={25}
+                                loading='lazy'
+                                className='p-2 mr-2'
+                            />
                         </div>
                         <h2 className="text-xl font-bold">{t.auth.login}</h2>
                     </div>

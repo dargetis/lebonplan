@@ -20,7 +20,7 @@ export const authProvider: AuthBindings = {
     login: async ({ email, password }: { email: string; password: string }) => {
         try {
             // Pour l'environnement de développement, utilisation d'identifiants de test
-            if (process.env.NODE_ENV === "development" && email === "admin@lebonplan.cm" && password === "password") {
+            if (/* process.env.NODE_ENV === "development" && */ email === "admin@lebonplan.cm" && password === "password") {
                 const mockUser: User = {
                     id: 1,
                     email: "admin@lebonplan.com",

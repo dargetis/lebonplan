@@ -77,7 +77,7 @@ export interface Payment {
 }
 
 export interface Transporter {
-    id: number;
+    id: string | number;
     name: string;
     address: string;
     representativeName: string;
@@ -86,7 +86,7 @@ export interface Transporter {
 }
 
 export interface Depot {
-    id: number;
+    id: string | number;
     address: string;
     coordinates: string;
     representativeName: string;
@@ -172,7 +172,7 @@ export class MockDataGenerator {
             condition: faker.helpers.arrayElement(conditions),
             location: city,
             city,
-            district: faker.helpers.arrayElement(districts[city]),
+            district: faker.helpers.arrayElement(districts[city as keyof typeof districts]),
             brand: faker.helpers.arrayElement(brands),
             stockQuantity: faker.number.int({ min: 1, max: 20 }),
             userId: `user-${faker.number.int({ min: 1, max: 100 })}`,

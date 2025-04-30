@@ -10,6 +10,7 @@ import { MainLayout } from '@/components/layout/main-layout';
 import { TabFilter } from '@/components/ui/tab-filter';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Pencil, Trash2, Eye } from 'lucide-react';
+import Image from 'next/image';
 
 interface Announcement {
     id: string;
@@ -274,10 +275,13 @@ const AnnouncementsPage = () => {
                                 {filteredAnnouncements.map((announcement) => (
                                     <div key={announcement.id} className="card bg-base-100 shadow-xl">
                                         <figure className="relative h-48">
-                                            <img
+                                            <Image
                                                 src={announcement.images[0] || "/placeholder-image.jpg"}
                                                 alt={announcement.title}
-                                                className="object-cover w-full h-full"
+                                                fill
+                                                className="object-cover"
+                                                sizes="100vw"
+                                                priority // optional, only if the image is above the fold
                                             />
                                             <div className="absolute bottom-2 right-2">
                                                 <span className="badge badge-primary badge-lg">
@@ -342,7 +346,7 @@ const AnnouncementsPage = () => {
             {/* Modal pour voir/éditer une annonce - utiliser DaisyUI modal */}
             <dialog id="announcement_modal" className="modal">
                 <div className="modal-box">
-                    <h3 className="font-bold text-lg">Détails de l'annonce</h3>
+                    <h3 className="font-bold text-lg">Détails de l&apos;annonce</h3>
                     <p className="py-4">Contenu de la modale...</p>
                     <div className="modal-action">
                         <form method="dialog">
