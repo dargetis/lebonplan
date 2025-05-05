@@ -12,7 +12,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, Edit, FileEdit } from 'lucide-react';
-import { defaultLocale } from '@/utils/i18n/config.type';
+import { currentLocale } from '@/utils/i18n/config.type';
 
 interface Delivery {
     id: string;
@@ -96,7 +96,7 @@ const DeliveriesPage = () => {
             title: t.deliveries.transaction,
             render: (record) => (
                 <a
-                    href={`/${defaultLocale}/transactions?id=${record.transactionId}`}
+                    href={`/${currentLocale}/transactions?id=${record.transactionId}`}
                     className="link link-primary"
                 >
                     {record.transactionRef}

@@ -150,6 +150,8 @@ const mockDataProvider = (): DataProvider => ({
                             case "nnull":
                                 return value !== null && value !== undefined;
                             case "between":
+                                console.log("between", value, Array.isArray(filterValue), filterValue);
+
                                 return Array.isArray(filterValue) &&
                                     filterValue.length === 2 &&
                                     value >= filterValue[0] &&

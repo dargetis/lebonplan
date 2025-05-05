@@ -1,5 +1,6 @@
 // src/components/layout/header.tsx
-import React from 'react';
+'use client'
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLogout } from '@refinedev/core';
 import { Translation } from '@/utils/i18n/config.type';
@@ -7,8 +8,9 @@ import {
     Bell,
     Menu,
     User,
-    LogOut
+    LogOut,
 } from 'lucide-react';
+import ThemeToggle from '@components/ui/theme-toggle';
 
 interface HeaderProps {
     translations: Translation;
@@ -31,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
     ];
 
     return (
-        <header className="navbar bg-base-100 border-2 my-2 rounded-2xl">
+        <header className="my-2 border-2 navbar bg-base-100 rounded-2xl dark:border-gray-500">
             <div className="flex-1">
                 <button className="btn btn-ghost btn-circle lg:hidden">
                     <Menu size={20} />
@@ -39,8 +41,9 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
             </div>
 
             <div className="flex-none">
+                <ThemeToggle />
                 {/* Notifications dropdown - Fixed implementation */}
-                <div className="dropdown dropdown-end mr-2">
+                <div className="mr-2 dropdown dropdown-end">
                     <label tabIndex={0} className="btn btn-ghost btn-circle indicator">
                         <Bell size={20} />
                         <span className="badge badge-sm badge-primary indicator-item">3</span>
@@ -67,8 +70,8 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
 
                 {/* User profile dropdown - Fixed implementation */}
                 <div className="dropdown dropdown-end">
-                    <label tabIndex={0} className="avatar avatar-placeholder cursor-pointer">
-                        <div className="bg-neutral text-neutral-content w-10 rounded-full">
+                    <label tabIndex={0} className="cursor-pointer avatar avatar-placeholder">
+                        <div className="w-10 rounded-full bg-neutral text-neutral-content">
                             <span className="text-xl">D</span>
                         </div>
                     </label>

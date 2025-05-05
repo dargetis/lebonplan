@@ -1,5 +1,7 @@
+import Cookies from "js-cookie";
+
 // src/utils/i18n/config.ts
-export const defaultLocale = 'fr';
+export const currentLocale = Cookies.get("APP_LOCALE") || 'fr';
 export const locales = ['fr', 'en'] as const;
 
 export type Locale = typeof locales[number];
@@ -75,6 +77,10 @@ export interface Translation {
         categories: string;
         itemCondition: string;
         all: string;
+        active: string;
+        banned: string;
+        archived: string;
+        suspended: string;
         new: string;
         used: string;
         vintage: string;

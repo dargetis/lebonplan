@@ -12,7 +12,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, FileEdit, ExternalLink } from 'lucide-react';
-import { defaultLocale } from '@/utils/i18n/config.type';
+import { currentLocale } from '@/utils/i18n/config.type';
 
 interface Transaction {
     id: string;
@@ -98,7 +98,7 @@ const TransactionsPage = () => {
             title: t.transactions.announcement,
             render: (record) => (
                 <a
-                    href={`/${defaultLocale}/announcements?id=${record.announcementId}`}
+                    href={`/${currentLocale}/announcements?id=${record.announcementId}`}
                     className="link link-primary"
                 >
                     {record.announcementRef}
@@ -110,7 +110,7 @@ const TransactionsPage = () => {
             title: t.transactions.vendor,
             render: (record) => (
                 <a
-                    href={`/${defaultLocale}/users?id=${record.vendorId}`}
+                    href={`/${currentLocale}/users?id=${record.vendorId}`}
                     className="link"
                 >
                     {record.vendorName}
@@ -122,7 +122,7 @@ const TransactionsPage = () => {
             title: t.transactions.buyer,
             render: (record) => (
                 <a
-                    href={`/${defaultLocale}/users?id=${record.buyerId}`}
+                    href={`/${currentLocale}/users?id=${record.buyerId}`}
                     className="link"
                 >
                     {record.buyerName}
@@ -162,7 +162,7 @@ const TransactionsPage = () => {
                         <FileEdit size={18} />
                     </button>
                     <a
-                        href={`/${defaultLocale}/deliveries?transactionId=${record.id}`}
+                        href={`/${currentLocale}/deliveries?transactionId=${record.id}`}
                         className="btn btn-square btn-sm btn-ghost"
                     >
                         <ExternalLink size={18} />
@@ -271,7 +271,7 @@ const TransactionsPage = () => {
                                 <div>
                                     <p className="text-sm font-semibold">{t.transactions.announcement}</p>
                                     <a
-                                        href={`/${defaultLocale}/announcements?id=${selectedTransaction.announcementId}`}
+                                        href={`/${currentLocale}/announcements?id=${selectedTransaction.announcementId}`}
                                         className="link link-primary"
                                     >
                                         {selectedTransaction.announcementRef}
@@ -320,13 +320,13 @@ const TransactionsPage = () => {
 
                             <div className="flex justify-between mt-4">
                                 <a
-                                    href={`/${defaultLocale}/payments?transactionId=${selectedTransaction.id}`}
+                                    href={`/${currentLocale}/payments?transactionId=${selectedTransaction.id}`}
                                     className="btn btn-sm btn-outline"
                                 >
                                     Voir les paiements
                                 </a>
                                 <a
-                                    href={`/${defaultLocale}/deliveries?transactionId=${selectedTransaction.id}`}
+                                    href={`/${currentLocale}/deliveries?transactionId=${selectedTransaction.id}`}
                                     className="btn btn-sm btn-outline"
                                 >
                                     Voir les livraisons

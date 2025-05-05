@@ -12,7 +12,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, ExternalLink, FileEdit } from 'lucide-react';
-import { defaultLocale } from '@/utils/i18n/config.type';
+import { currentLocale } from '@/utils/i18n/config.type';
 
 interface Payment {
     id: string;
@@ -87,7 +87,7 @@ const PaymentsPage = () => {
             title: t.payments.reference,
             render: (record) => (
                 <a
-                    href={`/${defaultLocale}/transactions?id=${record.reference.replace('TRANS-', '')}`}
+                    href={`/${currentLocale}/transactions?id=${record.reference.replace('TRANS-', '')}`}
                     className="link link-primary"
                 >
                     {record.reference}
@@ -134,7 +134,7 @@ const PaymentsPage = () => {
                         <FileEdit size={18} />
                     </button>
                     <a
-                        href={`/${defaultLocale}/transactions?id=${record.reference.replace('TRANS-', '')}`}
+                        href={`/${currentLocale}/transactions?id=${record.reference.replace('TRANS-', '')}`}
                         className="btn btn-square btn-sm btn-ghost"
                     >
                         <ExternalLink size={18} />
@@ -243,7 +243,7 @@ const PaymentsPage = () => {
                                 <div>
                                     <p className="text-sm font-semibold">{t.payments.reference}</p>
                                     <a
-                                        href={`/${defaultLocale}/transactions?id=${selectedPayment.reference.replace('TRANS-', '')}`}
+                                        href={`/${currentLocale}/transactions?id=${selectedPayment.reference.replace('TRANS-', '')}`}
                                         className="link link-primary"
                                     >
                                         {selectedPayment.reference}

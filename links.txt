@@ -1,0 +1,16 @@
+https://nextjs.org/docs/app/guides/static-exports
+https://app.netlify.com/sites/lebonplan-admin/overview
+https://www.netlify.com/blog/2020/11/30/how-to-deploy-next.js-sites-to-netlify/
+https://pglite.dev/docs/
+
+https://react.i18next.com/latest/trans-component
+https://lingui.dev/guides/message-extraction
+https://inlang.com/m/gerre34r/library-inlang-paraglideJs/next-js
+https://intlayer.org/fr/playground # Honorable mention
+
+https://daisyui.com/components/modal/
+https://refine.dev/docs/guides-concepts/import-export/#import
+
+https://tremor.so/
+https://www.hyperui.dev/components/application
+https://v0.dev/chat/saas-landing-page-xcXx9DBngCO

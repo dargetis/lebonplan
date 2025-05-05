@@ -58,7 +58,15 @@ const LoginPage = () => {
                                 width={180}
                                 height={25}
                                 loading='lazy'
-                                className='p-2 mr-2'
+                                className='hidden p-2 mr-2 dark:hidden'
+                            />
+                            <Image
+                                src="/05.png"
+                                alt="LeBonPlan Logo"
+                                width={180}
+                                height={25}
+                                loading='lazy'
+                                className='p-2 mr-2 not-dark:hidden'
                             />
                         </div>
                         <h2 className="text-xl font-bold">{t.auth.login}</h2>

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Translation } from '@/utils/i18n/config.type';
-import { defaultLocale } from '@/utils/i18n/config.type';
+import { currentLocale } from '@/utils/i18n/config.type';
 import {
     LayoutDashboard,
     Users,
@@ -99,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     ];
 
     return (
-        <div className="w-64 h-full p-4 bg-base-100 border-2 m-2 rounded-2xl">
+        <div className="w-64 h-full p-4 m-2 border-2 bg-base-100 rounded-2xl dark:border-gray-500">
             <div className="flex items-center pl-3">
                 <Image
                     src="/04.png"
@@ -107,7 +107,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                     width={180}
                     height={25}
                     loading='lazy'
-                    className='p-2 mr-2'
+                    className='p-2 mr-2 dark:hidden'
+                />
+                <Image
+                    src="/05.png"
+                    alt="LeBonPlan Logo"
+                    width={180}
+                    height={25}
+                    loading='lazy'
+                    className='p-2 mr-2 not-dark:hidden'
                 />
             </div>
             <hr className='w-full mb-4' />
@@ -115,7 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                 {navItems.map((item) => (
                     <NavItem
                         key={item.href}
-                        href={`/${defaultLocale}${item.href}`}
+                        href={`/${currentLocale}${item.href}`}
                         icon={item.icon}
                         label={item.label}
                         active={`${pathname}`.endsWith(item.href)}

@@ -1,13 +1,75 @@
 @import 'tailwindcss';
 @plugin "daisyui";
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+/* ─── Light Theme ───────────────────────────────────────────── */
+@plugin "daisyui/theme" {
+  name: "lebonplan-light";
+  default: true;      /* make this the default theme */
+  prefersdark: false; /* not a dark-mode theme */
+  color-scheme: light;
+  /* Base layers - Selon la charte graphique */
+  --color-base-100: #FFFFFF;   /* BLANC #FFFFFF */
+  --color-base-content: #0E0F28; /* BLEU NUIT #0E0F28 pour le texte */
+  
+  /* Primary & Secondary */
+  --color-primary: #2A3EF4;          /* BLEU MARINE #2A3EF4 */
+  --color-primary-content: #FFFFFF;  /* BLANC sur fond bleu marine */
+  --color-secondary: #0E0F28;        /* BLEU NUIT #0E0F28 */
+  --color-secondary-content: #FFFFFF; /* BLANC sur fond bleu nuit */
+  
+  /* Accent, Neutral & Feedback */
+  --color-accent: #72D631;           /* VERT POMME #72D631 */
+  --color-accent-content: #0E0F28;   /* BLEU NUIT sur fond vert */
+  --color-neutral: #F3F4F6;          /* Gris clair pour contraste */
+  --color-neutral-content: #0E0F28;  /* BLEU NUIT sur fond gris */
+  
+  /* Feedback colors */
+  --color-info: #2A3EF4;             /* BLEU MARINE pour info */
+  --color-info-content: #FFFFFF;     /* BLANC sur info */
+  --color-success: #72D631;          /* VERT POMME pour success */
+  --color-success-content: #0E0F28;  /* BLEU NUIT sur fond vert */
+  --color-warning: #FBBF24;          /* Orange/Jaune pour warning */
+  --color-warning-content: #0E0F28;  /* BLEU NUIT sur warning */
+  --color-error: #EF4444;            /* Rouge pour error */
+  --color-error-content: #FFFFFF;    /* BLANC sur error */
+}
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
+/* ─── Dark Theme ───────────────────────────────────────────── */
+@plugin "daisyui/theme" {
+  name: "lebonplan-dark";
+  default: false;
+  prefersdark: true;  /* auto-applies on prefers-color-scheme: dark */
+  color-scheme: dark;
+  /* Base layers - Inversion selon la charte */
+  --color-base-100: #0E0F28;   /* BLEU NUIT comme fond principal */
+  --color-base-200: #0E0F28;   /* BLEU NUIT comme fond principal */
+  --color-base-content: #FFFFFF; /* BLANC pour le texte */
+  
+  /* Primary & Secondary */
+  --color-primary: #2A3EF4;    /* BLEU MARINE identique au light */
+  --color-primary-content: #FFFFFF;  /* BLANC sur bleu */
+  --color-secondary: #1A1B38;  /* Version plus claire du BLEU NUIT */
+  --color-secondary-content: #FFFFFF; /* BLANC sur secondary */
+  
+  /* Accent, Neutral & Feedback */
+  --color-accent: #72D631;     /* VERT POMME identique au light */
+  --color-accent-content: #0E0F28; /* BLEU NUIT sur vert */
+  --color-neutral: #1F2937;    /* Gris foncé pour thème sombre */
+  --color-neutral-content: #FFFFFF; /* BLANC sur gris foncé */
+  
+  /* Feedback colors */
+  --color-info: #60A5FA;       /* Bleu plus clair pour meilleure visibilité */
+  --color-info-content: #FFFFFF; /* BLANC sur info */
+  --color-success: #72D631;    /* VERT POMME pour success */
+  --color-success-content: #0E0F28; /* BLEU NUIT sur success */
+  --color-warning: #FBBF24;    /* Orange/Jaune pour warning */
+  --color-warning-content: #0E0F28; /* BLEU NUIT sur warning */
+  --color-error: #EF4444;      /* Rouge pour error */
+  --color-error-content: #FFFFFF; /* BLANC sur error */
+}
+
+/*
+  Compatibilité Tailwind CSS v4
 */
 @layer base {
   *,
@@ -17,31 +79,6 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
-}
-
-/* Variables personnalisées pour le thème */
-:root {
-  --primary: #2a3ef4;
-  --primary-focus: #3730a3;
-  --primary-content: #ffffff;
-  
-  --secondary: #f3f4f6;
-  --secondary-focus: #e5e7eb;
-  --secondary-content: #1f2937;
-  
-  --accent: #f59e0b;
-  --accent-focus: #d97706;
-  --accent-content: #ffffff;
-  
-  --base-100: #ffffff;
-  --base-200: #f9fafb;
-  --base-300: #f3f4f6;
-  --base-content: #1f2937;
-  
-  --info: #3b82f6;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --error: #ef4444;
 }
 
 /* Styles personnalisés */

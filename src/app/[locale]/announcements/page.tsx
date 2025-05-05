@@ -4,7 +4,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { useList } from '@refinedev/core';
+import { CrudFilters, useList } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { TabFilter } from '@/components/ui/tab-filter';
@@ -45,10 +45,25 @@ const AnnouncementsPage = () => {
     // Filtres de type d'utilisateur
     const userFilterOptions = [
         { key: 'all', label: t.announcements.all },
-        { key: 'vendor', label: t.users.vendors },
-        { key: 'buyer', label: t.users.buyers },
-        { key: 'admin', label: t.users.admins },
+        { key: 'active', label: t.announcements.active },
+        { key: 'archived', label: t.announcements.archived },
+        { key: 'suspended', label: t.announcements.suspended },
+        { key: 'banned', label: t.announcements.banned },
     ];
+
+    const filters: CrudFilters = [
+        {
+            field: 'price',
+            operator: 'between',
+            value: selectedPriceRange,
+        }
+    ];
+
+    if (activeFilter !== 'all') filters.push({
+        field: 'status',
+        operator: 'eq',
+        value: activeFilter,
+    })
 
     // Récupération des annonces
     const { data, isLoading, refetch } = useList<Announcement>({
@@ -57,19 +72,13 @@ const AnnouncementsPage = () => {
             current: page,
             pageSize,
         },
-        filters: activeFilter !== 'all' ? [
-            {
-                field: 'userId',
-                operator: 'eq',
-                value: activeFilter,
-            }
-        ] : [],
+        filters,
     });
 
     // Rafraîchir les données lors du changement de filtre
     useEffect(() => {
         refetch();
-    }, [activeFilter, refetch]);
+    }, [activeFilter, selectedPriceRange, refetch]);
 
     // Fonction de recherche
     const handleSearch = () => {
@@ -82,14 +91,15 @@ const AnnouncementsPage = () => {
         const value = parseInt(event.target.value);
         const newRange = [...selectedPriceRange] as [number, number];
         newRange[index] = value;
+        console.log("handlePriceRangeChange", newRange, selectedPriceRange);
         setSelectedPriceRange(newRange);
     };
 
     // Filtrer les annonces par prix
-    const filteredAnnouncements = data?.data.filter(announcement =>
+    /* const filteredAnnouncements = data?.data.filter(announcement =>
         announcement.price >= selectedPriceRange[0] &&
         announcement.price <= selectedPriceRange[1]
-    ) || [];
+    ) || []; */
 
     // Ouvrir la modale de visualisation d'une annonce
     const openViewModal = (id: string) => {
@@ -115,7 +125,7 @@ const AnnouncementsPage = () => {
                 <h1 className="text-2xl font-bold">{t.announcements.title}</h1>
 
                 {/* Barre de recherche et filtres */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                <div className="grid items-center grid-cols-1 gap-4 md:grid-cols-3">
                     <div className="md:col-span-2">
                         <TabFilter
                             options={userFilterOptions}
@@ -134,9 +144,9 @@ const AnnouncementsPage = () => {
                 </div>
 
                 {/* Filtres avancés */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="card bg-base-100 shadow-xl p-4">
-                        <h3 className="font-semibold mb-4">{t.announcements.filters}</h3>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
+                    <div className="p-4 shadow-xl card bg-base-100 h-fit">
+                        <h3 className="mb-4 font-semibold">{t.announcements.filters}</h3>
 
                         <div className="divider">{t.announcements.sortByDate}</div>
                         <div className="form-control">
@@ -233,7 +243,7 @@ const AnnouncementsPage = () => {
 
                         <div className="divider">{t.announcements.filterByPrice}</div>
                         <div className="form-control">
-                            <label className="label">
+                            <label className="text-xs label">
                                 <span className="label-text">Min: {selectedPriceRange[0].toLocaleString()} FCFA</span>
                                 <span className="label-text">Max: {selectedPriceRange[1].toLocaleString()} FCFA</span>
                             </label>
@@ -261,19 +271,19 @@ const AnnouncementsPage = () => {
                     </div>
 
                     {/* Grille d'annonces */}
-                    <div className="md:col-span-2">
+                    <div className="md:col-span-3">
                         {isLoading ? (
-                            <div className="flex justify-center items-center h-64">
+                            <div className="flex items-center justify-center h-64">
                                 <span className="loading loading-spinner loading-lg text-primary"></span>
                             </div>
-                        ) : filteredAnnouncements.length === 0 ? (
-                            <div className="flex justify-center items-center h-64">
+                        ) : data?.data.length === 0 ? (
+                            <div className="flex items-center justify-center h-64">
                                 <p className="text-lg text-gray-500">Aucune annonce trouvée</p>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {filteredAnnouncements.map((announcement) => (
-                                    <div key={announcement.id} className="card bg-base-100 shadow-xl">
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                {data?.data.map((announcement) => (
+                                    <div key={announcement.id} className="shadow-xl card bg-base-100">
                                         <figure className="relative h-48">
                                             <Image
                                                 src={announcement.images[0] || "/placeholder-image.jpg"}
@@ -291,13 +301,13 @@ const AnnouncementsPage = () => {
                                         </figure>
                                         <div className="card-body">
                                             <h2 className="card-title line-clamp-1">{announcement.title}</h2>
-                                            <p className="line-clamp-2 text-sm text-gray-600">{announcement.description}</p>
+                                            <p className="text-sm text-gray-600 line-clamp-2">{announcement.description}</p>
                                             <div className="flex items-center mt-2 text-sm text-gray-500">
                                                 <span>{announcement.location}</span>
                                                 <span className="mx-2">•</span>
                                                 <span>{new Date(announcement.createdAt).toLocaleDateString()}</span>
                                             </div>
-                                            <div className="card-actions justify-end mt-4">
+                                            <div className="justify-end mt-4 card-actions">
                                                 <button
                                                     className="btn btn-circle btn-sm btn-ghost"
                                                     onClick={() => openViewModal(announcement.id)}
@@ -346,7 +356,7 @@ const AnnouncementsPage = () => {
             {/* Modal pour voir/éditer une annonce - utiliser DaisyUI modal */}
             <dialog id="announcement_modal" className="modal">
                 <div className="modal-box">
-                    <h3 className="font-bold text-lg">Détails de l&apos;annonce</h3>
+                    <h3 className="text-lg font-bold">Détails de l&apos;annonce</h3>
                     <p className="py-4">Contenu de la modale...</p>
                     <div className="modal-action">
                         <form method="dialog">

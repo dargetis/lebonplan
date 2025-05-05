@@ -78,6 +78,10 @@ export const fr: Translation = {
         filterByPrice: 'Filter par prix',
         clearFilters: 'Effacer les filtres',
         showAll: 'Tout afficher',
+        active: 'Active',
+        banned: 'Bannie',
+        archived: 'Archivée',
+        suspended: 'Suspendue'
     },
     deliveries: {
         title: 'Gestion Des Livraisons',

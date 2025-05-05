@@ -20,6 +20,7 @@ export interface Announcement {
     condition: string;
     location: string;
     city: string;
+    status: string;
     district: string;
     brand: string;
     stockQuantity: number;
@@ -160,6 +161,7 @@ export class MockDataGenerator {
             'Limbé': ['Down Beach', 'Mile 4', 'Mile 2'],
             'Kribi': ['Centre-ville', 'Nlende', 'Grand Batanga']
         };
+        const status = faker.helpers.arrayElement(['active', 'suspended', 'archived', 'banned']);
 
         const city = faker.helpers.arrayElement(cities);
         const annoId = id || `anno-${faker.number.int({ min: 1000, max: 99999 })}`;
@@ -172,6 +174,7 @@ export class MockDataGenerator {
             condition: faker.helpers.arrayElement(conditions),
             location: city,
             city,
+            status,
             district: faker.helpers.arrayElement(districts[city as keyof typeof districts]),
             brand: faker.helpers.arrayElement(brands),
             stockQuantity: faker.number.int({ min: 1, max: 20 }),
@@ -351,7 +354,7 @@ export class MockDataGenerator {
     // Generate all mock data with specified counts
     generateMockData({
         userCount = 100,
-        announcementCount = 50,
+        announcementCount = 110,
         transactionCount = 123,
         deliveryCount = 98,
         adCount = 24,

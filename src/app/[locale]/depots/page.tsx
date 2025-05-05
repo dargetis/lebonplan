@@ -11,7 +11,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
-import { defaultLocale } from '@/utils/i18n/config.type';
+import { currentLocale } from '@/utils/i18n/config.type';
 
 interface Depot {
     id: number;

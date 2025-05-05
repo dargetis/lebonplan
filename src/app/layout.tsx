@@ -3,7 +3,7 @@ import { GitHubBanner, Refine } from "@refinedev/core";
 import { RefineKbar, RefineKbarProvider } from "@refinedev/kbar";
 import routerProvider from "@refinedev/nextjs-router";
 import { Metadata } from "next";
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect } from "react";
 import { Inter } from "next/font/google";
 
 import { authProviderClient } from "@providers/auth-provider/auth-provider.client";
@@ -24,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" data-theme="light">
+    <html lang="fr" data-theme="lebonplan-light">
       <body className={inter.className}>
         <Providers>
           {children}
@@ -33,3 +33,4 @@ export default function RootLayout({
     </html>
   );
 }
+

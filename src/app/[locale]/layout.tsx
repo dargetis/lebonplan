@@ -3,6 +3,7 @@
 import React from "react";
 import { Providers } from "../providers";
 import { locales } from "@/utils/i18n/config.type";
+import Cookies from "js-cookie";
 
 interface LocaleLayoutProps {
     children: React.ReactNode;
