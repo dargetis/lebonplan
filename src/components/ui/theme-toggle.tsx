@@ -10,13 +10,13 @@ const ThemeToggle = () => {
     useEffect(() => {
         const saved = localStorage.getItem('theme');
         const system = window.matchMedia('prefers-color-scheme: dark').matches;
-        const theme = saved || (system ? 'lebonplan-dark' : 'lebonplan-ligth');
+        const theme = saved || (system ? 'lebonplan-dark' : 'lebonplan-light');
         document.documentElement.setAttribute('data-theme', theme);
         setIsDark(theme === 'lebonplan-dark');
     }, [])
 
     const toggleTheme = () => {
-        const newTheme = isDark ? 'lebonplan-ligth' : 'lebonplan-dark';
+        const newTheme = isDark ? 'lebonplan-light' : 'lebonplan-dark';
         localStorage.setItem('theme', newTheme);
         document.documentElement.setAttribute('data-theme', newTheme);
         setIsDark(!isDark);

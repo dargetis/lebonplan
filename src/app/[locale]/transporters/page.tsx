@@ -95,15 +95,15 @@ const TransportersPage = () => {
                 };
 
                 return (
-                    <div className="dropdown dropdown-hover">
-                        <label tabIndex={0} className="btn btn-sm m-1">
+                    <div className="dropdown dropdown-top">
+                        <label tabIndex={0} className="m-1 btn btn-sm">
                             {typeLabels[record.type as keyof typeof typeLabels] || record.type}
                         </label>
                         <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
                             {Object.entries(typeLabels).map(([key, label]) => (
                                 <li key={key}>
                                     <a className={record.type === key ? 'active' : ''}>
-                                        {record.type === key && <span className="badge badge-sm badge-success mr-2"></span>}
+                                        {record.type === key && <span className="mr-2 badge badge-sm badge-success"></span>}
                                         {label}
                                     </a>
                                 </li>
@@ -193,7 +193,7 @@ const TransportersPage = () => {
     return (
         <MainLayout translations={t}>
             <div className="flex flex-col space-y-6">
-                <div className="flex justify-between items-center">
+                <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-bold">{t.transporters.title}</h1>
                     <button
                         className="btn btn-primary btn-sm"
@@ -205,7 +205,7 @@ const TransportersPage = () => {
                 </div>
 
                 {/* Filtres et recherche */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <TabFilter
                         options={typeFilterOptions}
                         value={activeFilter}
@@ -221,8 +221,8 @@ const TransportersPage = () => {
                 </div>
 
                 {/* Tableau des transporteurs */}
-                <div className="card bg-base-100 shadow-xl">
-                    <div className="card-body p-0">
+                <div className="shadow-xl card bg-base-100">
+                    <div className="p-0 card-body">
                         <Table<Transporter>
                             columns={columns}
                             data={data?.data || []}
@@ -247,7 +247,7 @@ const TransportersPage = () => {
             {/* Modale pour ajouter/éditer un transporteur (DaisyUI) */}
             <dialog id="transporter_modal" className="modal">
                 <div className="modal-box">
-                    <h3 className="font-bold text-lg">
+                    <h3 className="text-lg font-bold">
                         {selectedTransporter ? 'Modifier le transporteur' : 'Ajouter un transporteur'}
                     </h3>
                     <form onSubmit={handleSubmitTransporter} className="mt-4">

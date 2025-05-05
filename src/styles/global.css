@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+/* Enable only your two custom themes */
 @plugin "daisyui";
 
 /* ─── Light Theme ───────────────────────────────────────────── */
@@ -9,6 +10,8 @@
   color-scheme: light;
   /* Base layers - Selon la charte graphique */
   --color-base-100: #FFFFFF;   /* BLANC #FFFFFF */
+  --color-base-200: #F3F4F6; /* Ajouté */
+  --color-base-300: #E5E7EB; /* Ajouté */
   --color-base-content: #0E0F28; /* BLEU NUIT #0E0F28 pour le texte */
   
   /* Primary & Secondary */
@@ -34,15 +37,19 @@
   --color-error-content: #FFFFFF;    /* BLANC sur error */
 }
 
+/* Treat [data-theme=lebonplan-dark] and its descendants as "dark" */
+@custom-variant dark (&:where([data-theme=lebonplan-dark], [data-theme=lebonplan-dark] *));
+
 /* ─── Dark Theme ───────────────────────────────────────────── */
 @plugin "daisyui/theme" {
   name: "lebonplan-dark";
   default: false;
-  prefersdark: true;  /* auto-applies on prefers-color-scheme: dark */
+  prefersdark: false;  /* auto-applies on prefers-color-scheme: dark */
   color-scheme: dark;
   /* Base layers - Inversion selon la charte */
-  --color-base-100: #0E0F28;   /* BLEU NUIT comme fond principal */
-  --color-base-200: #0E0F28;   /* BLEU NUIT comme fond principal */
+  --color-base-100: #0E0F28;   /* very dark navy */
+  --color-base-200: #1A1B38;   /* a bit lighter for stripes/header */
+  --color-base-300: #13152E;   /* intermediate for active rows */
   --color-base-content: #FFFFFF; /* BLANC pour le texte */
   
   /* Primary & Secondary */

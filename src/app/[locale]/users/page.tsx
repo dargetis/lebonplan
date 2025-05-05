@@ -94,7 +94,7 @@ const UsersPage = () => {
                 const userRoles = record.roles || [];
 
                 return (
-                    <div className="dropdown dropdown-bottom">
+                    <div className="dropdown dropdown-top">
                         <label tabIndex={0} className="m-1 btn btn-sm">
                             {userRoles.includes('admin') ? 'Administrateur' :
                                 userRoles.includes('vendor') ? 'Utilisateur, Vendeur' :
@@ -135,7 +135,7 @@ const UsersPage = () => {
                 const status = statusMap[record.status] || statusMap.active;
 
                 return (
-                    <div className="dropdown dropdown-bottom">
+                    <div className="dropdown dropdown-top">
                         <label tabIndex={0} className="w-full">
                             <StatusBadge type={status.type} label={status.label} />
                         </label>
