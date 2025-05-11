@@ -1,8 +1,8 @@
 # Étape 1 : Build des fichiers de l'app
 FROM node:20-alpine AS builder
 
-ARG DATABASE_URL
-ENV DATABASE_URL=${DATABASE_URL}
+ARG MONGO_DATABASE_URL
+ENV MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
 
 # Prépare les dépendances système pour Prisma
 RUN apk add --no-cache openssl
@@ -41,11 +41,11 @@ COPY --from=builder /app/prisma ./prisma
 
 
 # Variables d'environnement pour Prisma
-ARG DATABASE_URL
-ENV DATABASE_URL=${DATABASE_URL}
+ARG MONGO_DATABASE_URL
+ENV MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
 
 # Expose le port par défaut de NestJS
 EXPOSE 3000
 
 # Lancement de l'app avec migration à l'exécution
-CMD ["sh", "-c", "npx prisma db push && node dist/main"]
+CMD ["sh", "-c", "npx prisma db push && node dist/src/main"]
