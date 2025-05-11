@@ -5,7 +5,7 @@ services:
       context: ../../users-service
       dockerfile: Dockerfile
       args:
-        - DATABASE_URL="postgresql://${PG_DB_USERNAME}:${PG_DB_PASSWORD}@${PG_DB_HOST}:${PG_DB_PORT}/${PG_USERS_SERVICE_DB_NAME}?schema=public"
+        - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
     container_name: users-service
     labels:
       - "traefik.enable=true"
@@ -25,7 +25,7 @@ services:
       context: ../../notifications-service
       dockerfile: Dockerfile
       args:
-        - DATABASE_URL="postgresql://${PG_DB_USERNAME}:${PG_DB_PASSWORD}@${PG_DB_HOST}:${PG_DB_PORT}/${PG_NOTIFICATION_SERVICE_DB_NAME}?schema=public"
+        - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
     container_name: notifications-service
     labels:
       - "traefik.enable=true"
@@ -47,8 +47,7 @@ services:
       context: ../../announcements-service
       dockerfile: Dockerfile
       args:
-      #  - DATABASE_URL="mongodb://${MONGO_DB_USERNAME}:${MONGO_DB_PASSWORD}@${MONGO_DB_HOST}:${MONGO_DB_PORT}/${MONGO_DB_NAME}?authSource=admin&replicaSet=rs0"
-        - DATABASE_URL=${DATABASE_URL}
+        - MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
     container_name: announcements-service
     labels:
       - "traefik.enable=true"
