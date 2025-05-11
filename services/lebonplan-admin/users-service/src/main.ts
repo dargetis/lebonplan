@@ -12,9 +12,6 @@ async function bootstrap() {
 
     app.enableCors();
 
-    // Global prefix (important pour Traefik + path-based routing)
-    app.setGlobalPrefix('users');
-
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
 
@@ -47,6 +44,7 @@ async function bootstrap() {
         },
         'access-token',
       )
+      .addServer(`/users`)
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
