@@ -48,4 +48,4 @@ ENV MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
 EXPOSE 3000
 
 # Lancement de l'app avec migration à l'exécution
-CMD ["sh", "-c", "npx prisma db push && node dist/src/main"]
+CMD ["sh", "-c", "npx prisma db push && node dist/main"]
