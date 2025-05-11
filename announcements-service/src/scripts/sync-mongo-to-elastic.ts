@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { PrismaClient } from '@prisma/client';
-import { AppModule } from '../src/app.module';
-import { ElasticsearchService } from '../src/common/elasticsearch/elasticsearch.service';
+import { AppModule } from '../app.module';
+import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(AppModule);
