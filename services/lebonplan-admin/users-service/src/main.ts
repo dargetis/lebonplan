@@ -3,7 +3,6 @@ import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { ConsulService } from './consul/consul.service';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -13,10 +12,13 @@ async function bootstrap() {
 
     app.enableCors();
 
-    // Gestion globale des exceptions
+    // Global prefix (important pour Traefik + path-based routing)
+    app.setGlobalPrefix('users');
+
+    // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
 
-    // Validation globale
+    // Validation
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -31,7 +33,6 @@ async function bootstrap() {
       }),
     );
 
-    // Swagger (OpenAPI)
     const config = new DocumentBuilder()
       .setTitle('Users API')
       .setDescription("Documentation de l'API utilisateurs")
@@ -56,15 +57,13 @@ async function bootstrap() {
       },
     });
 
-    // Port configurable
     const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
     logger.log(`✅ Application démarrée sur http://localhost:${port}`);
-    logger.log(`📚 Documentation Swagger : http://localhost:${port}/docs`);
-
-    const consulService = app.get(ConsulService);
-    await consulService.registerService();
+    logger.log(
+      `📚 Documentation Swagger : http://localhost:${port}/users/docs`,
+    );
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
