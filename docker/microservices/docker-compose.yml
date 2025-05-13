@@ -14,7 +14,7 @@ services:
       - "traefik.http.routers.users.tls.certresolver=letsencrypt"
       - "traefik.http.services.users.loadbalancer.server.port=3000"
       - "traefik.http.routers.users.middlewares=users-strip"
-      - "traefik.http.middlewares.users-strip.stripPrefix.prefixes=/v1/users"
+      - "traefik.http.middlewares.users-strip.stripPrefix.prefixes=/v1/users-service"
     env_file:
       - .env
     networks:
@@ -34,7 +34,7 @@ services:
       - "traefik.http.routers.notifications.tls.certresolver=letsencrypt"
       - "traefik.http.services.notifications.loadbalancer.server.port=3000"
       - "traefik.http.routers.notifications.middlewares=notifications-strip"
-      - "traefik.http.middlewares.notifications-strip.stripPrefix.prefixes=/v1/notifications"
+      - "traefik.http.middlewares.notifications-strip.stripPrefix.prefixes=/v1/notifications-service"
     env_file:
       - .env
     environment:
@@ -56,7 +56,7 @@ services:
       - "traefik.http.routers.announcements.tls.certresolver=letsencrypt"
       - "traefik.http.services.announcements.loadbalancer.server.port=3000"
       - "traefik.http.routers.announcements.middlewares=announcements-strip"
-      - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announcements"
+      - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announces-service"
     env_file:
       - .env
     networks:
