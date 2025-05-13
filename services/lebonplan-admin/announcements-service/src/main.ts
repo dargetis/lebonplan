@@ -68,11 +68,9 @@ async function bootstrap() {
     const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
+    logger.log(`✅ Server running at ${publicUrl}/${prefix}/announces-service`);
     logger.log(
-      `✅ Server running at ${publicUrl}/${prefix}/announcements-service`,
-    );
-    logger.log(
-      `📚 Swagger available at ${publicUrl}/${prefix}/announcements-service/docs`,
+      `📚 Swagger available at ${publicUrl}/${prefix}/announces-service/docs`,
     );
   } catch (error: unknown) {
     const err = error as Error;
