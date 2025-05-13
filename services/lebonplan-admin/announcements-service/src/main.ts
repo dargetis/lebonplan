@@ -3,7 +3,6 @@ import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import * as url from 'node:url';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -11,11 +10,11 @@ async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);
     const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3003';
-    const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
+    const prefix = process.env.API_GLOBAL_PREFIX ?? '';
 
     app.enableCors();
 
-    app.setGlobalPrefix(prefix);
+    //app.setGlobalPrefix(prefix);
 
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
