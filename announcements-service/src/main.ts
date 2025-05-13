@@ -60,7 +60,7 @@ async function bootstrap() {
       },
     });
 
-    const port = Number(process.env.PORT) || 3003;
+    const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
     logger.log(`✅ Server running at ${publicUrl}/${prefix}`);
