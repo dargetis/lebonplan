@@ -9,12 +9,12 @@ services:
     container_name: users-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.users.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/users`)"
+      - "traefik.http.routers.users.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/users`)"
       - "traefik.http.routers.users.entrypoints=websecure"
       - "traefik.http.routers.users.tls.certresolver=letsencrypt"
       - "traefik.http.services.users.loadbalancer.server.port=3000"
       - "traefik.http.routers.users.middlewares=users-strip"
-      - "traefik.http.middlewares.users-strip.stripPrefix.prefixes=/users"
+      - "traefik.http.middlewares.users-strip.stripPrefix.prefixes=/v1/users"
     env_file:
       - .env
     networks:
@@ -29,12 +29,12 @@ services:
     container_name: notifications-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.notifications.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/notifications`)"
+      - "traefik.http.routers.notifications.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/notifications`)"
       - "traefik.http.routers.notifications.entrypoints=websecure"
       - "traefik.http.routers.notifications.tls.certresolver=letsencrypt"
       - "traefik.http.services.notifications.loadbalancer.server.port=3000"
       - "traefik.http.routers.notifications.middlewares=notifications-strip"
-      - "traefik.http.middlewares.notifications-strip.stripPrefix.prefixes=/notifications"
+      - "traefik.http.middlewares.notifications-strip.stripPrefix.prefixes=/v1/notifications"
     env_file:
       - .env
     environment:
@@ -51,12 +51,12 @@ services:
     container_name: announcements-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/announcements`)"
+      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/announcements`)"
       - "traefik.http.routers.announcements.entrypoints=websecure"
       - "traefik.http.routers.announcements.tls.certresolver=letsencrypt"
       - "traefik.http.services.announcements.loadbalancer.server.port=3000"
       - "traefik.http.routers.announcements.middlewares=announcements-strip"
-      - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/announcements"
+      - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announcements"
     env_file:
       - .env
     networks:
