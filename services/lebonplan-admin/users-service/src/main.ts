@@ -9,9 +9,12 @@ async function bootstrap() {
 
   try {
     const app = await NestFactory.create(AppModule);
+    const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3001';
+    const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
 
     app.enableCors();
 
+    app.setGlobalPrefix(prefix);
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
 
@@ -44,7 +47,7 @@ async function bootstrap() {
         },
         'access-token',
       )
-      .addServer(`/users`)
+      .addServer(`${publicUrl}`)
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
@@ -55,13 +58,11 @@ async function bootstrap() {
       },
     });
 
-    const port = Number(process.env.PORT) || 3000;
+    const port = Number(process.env.PORT) || 3001;
     await app.listen(port);
 
-    logger.log(`✅ Application démarrée sur http://localhost:${port}`);
-    logger.log(
-      `📚 Documentation Swagger : http://localhost:${port}/users/docs`,
-    );
+    logger.log(`✅ Server running at ${publicUrl}/${prefix}`);
+    logger.log(`📚 Swagger available at ${publicUrl}/docs`);
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
