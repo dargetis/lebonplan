@@ -6,13 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
-import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
-import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
-import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
-import { KafkaService } from '../common/kafka/kafka.service';
+import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
+import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
+import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
+import { KafkaService } from '../../common/kafka/kafka.service';
 import { Types } from 'mongoose';
-import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
-import { MinioService } from '../common/minio/minio.service';
+import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.service';
+import { MinioService } from '../../common/minio/minio.service';
 import { Prisma } from '@prisma/client';
 
 type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
@@ -194,7 +194,7 @@ export class AnnouncementsService {
     if (categoryId) {
       whereClause.categoryId = categoryId;
     }
-
+    console.log('test');
     const [results, total] = await Promise.all([
       this.prisma.announcement.findMany({
         where: whereClause,
@@ -204,7 +204,10 @@ export class AnnouncementsService {
         include: { category: true },
       }),
       this.prisma.announcement.count({ where: whereClause }),
+
     ]);
+
+    console.log(results);
 
     return {
       results,
