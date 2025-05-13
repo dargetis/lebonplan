@@ -54,7 +54,7 @@ async function bootstrap() {
         },
         'access-token',
       )
-      .addServer(`${publicUrl}/${prefix}/announcements-service`)
+      .addServer(`${publicUrl}/${prefix}/announces-service`)
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
