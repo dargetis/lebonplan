@@ -10,9 +10,14 @@ async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);
     const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3003';
-    const prefix = process.env.API_GLOBAL_PREFIX ?? '';
+    const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
 
-    app.enableCors();
+    app.enableCors({
+      origin: publicUrl,
+      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+      preflightContinue: false,
+      optionsSuccessStatus: 204,
+    });
 
     //app.setGlobalPrefix(prefix);
 
@@ -49,7 +54,7 @@ async function bootstrap() {
         },
         'access-token',
       )
-      .addServer(publicUrl)
+      .addServer(`${publicUrl}/${prefix}/announcements-service`)
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
@@ -63,8 +68,12 @@ async function bootstrap() {
     const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
-    logger.log(`✅ Server running at ${publicUrl}/${prefix}`);
-    logger.log(`📚 Swagger available at ${publicUrl}/docs`);
+    logger.log(
+      `✅ Server running at ${publicUrl}/${prefix}/announcements-service`,
+    );
+    logger.log(
+      `📚 Swagger available at ${publicUrl}/${prefix}/announcements-service/docs`,
+    );
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
