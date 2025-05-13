@@ -194,7 +194,6 @@ export class AnnouncementsService {
     if (categoryId) {
       whereClause.categoryId = categoryId;
     }
-    console.log('test');
     const [results, total] = await Promise.all([
       this.prisma.announcement.findMany({
         where: whereClause,
@@ -204,10 +203,7 @@ export class AnnouncementsService {
         include: { category: true },
       }),
       this.prisma.announcement.count({ where: whereClause }),
-
     ]);
-
-    console.log(results);
 
     return {
       results,

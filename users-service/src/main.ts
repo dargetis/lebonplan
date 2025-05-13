@@ -10,11 +10,11 @@ async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);
     const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3001';
-    const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
+    const prefix = process.env.API_GLOBAL_PREFIX ?? '';
 
     app.enableCors();
 
-    app.setGlobalPrefix(prefix);
+    // app.setGlobalPrefix(prefix);
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
 
