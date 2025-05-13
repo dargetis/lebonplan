@@ -9,7 +9,7 @@ services:
     container_name: users-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.users.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/users`)"
+      - "traefik.http.routers.users.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/users-service`)"
       - "traefik.http.routers.users.entrypoints=websecure"
       - "traefik.http.routers.users.tls.certresolver=letsencrypt"
       - "traefik.http.services.users.loadbalancer.server.port=3000"
@@ -29,7 +29,7 @@ services:
     container_name: notifications-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.notifications.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/notifications`)"
+      - "traefik.http.routers.notifications.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/notifications-service`)"
       - "traefik.http.routers.notifications.entrypoints=websecure"
       - "traefik.http.routers.notifications.tls.certresolver=letsencrypt"
       - "traefik.http.services.notifications.loadbalancer.server.port=3000"
@@ -51,7 +51,7 @@ services:
     container_name: announcements-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/announcements`)"
+      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/announces-service`)"
       - "traefik.http.routers.announcements.entrypoints=websecure"
       - "traefik.http.routers.announcements.tls.certresolver=letsencrypt"
       - "traefik.http.services.announcements.loadbalancer.server.port=3000"
