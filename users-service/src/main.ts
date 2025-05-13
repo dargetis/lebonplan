@@ -12,7 +12,12 @@ async function bootstrap() {
     const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3001';
     const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
 
-    app.enableCors();
+    app.enableCors({
+      origin: publicUrl,
+      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+      preflightContinue: false,
+      optionsSuccessStatus: 204,
+    });
 
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
