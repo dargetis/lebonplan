@@ -1,12 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AnnouncementsService } from './announcements.service';
+import { AnnouncementsService } from '../services/announcements.service';
 import { PrismaClient, Announcement } from '@prisma/client';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createMock } from '@golevelup/ts-jest';
-import { KafkaService } from '../common/kafka/kafka.service';
-import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
-import { MinioService } from '../common/minio/minio.service';
-import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
+import { KafkaService } from '../../common/kafka/kafka.service';
+import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.service';
+import { MinioService } from '../../common/minio/minio.service';
+import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 
 describe('AnnouncementsService', () => {
   let service: AnnouncementsService;
