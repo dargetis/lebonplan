@@ -9,13 +9,20 @@ async function bootstrap() {
 
   try {
     const app = await NestFactory.create(AppModule);
+    const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3001';
+    const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
 
-    app.enableCors();
+    app.enableCors({
+      origin: publicUrl,
+      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+      preflightContinue: false,
+      optionsSuccessStatus: 204,
+    });
 
-    // Gestion globale des exceptions
+    // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
 
-    // Validation globale
+    // Validation
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -30,25 +37,38 @@ async function bootstrap() {
       }),
     );
 
-    // Swagger (OpenAPI)
     const config = new DocumentBuilder()
       .setTitle('Users API')
       .setDescription("Documentation de l'API utilisateurs")
       .setVersion('1.0')
-      .addBearerAuth()
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'Authorization',
+          in: 'header',
+        },
+        'access-token',
+      )
+      .addServer(`${publicUrl}/${prefix}/users-service`)
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('docs', app, document, {
       customSiteTitle: 'Users API Docs',
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
     });
 
-    // Port configurable
-    const port = Number(process.env.PORT) || 3001;
+    const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
-    logger.log(`✅ Application démarrée sur http://localhost:${port}`);
-    logger.log(`📚 Documentation Swagger : http://localhost:${port}/docs`);
+    logger.log(`✅ Server running at ${publicUrl}/${prefix}/users-service`);
+    logger.log(
+      `📚 Swagger available at ${publicUrl}/${prefix}/users-service/docs`,
+    );
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
