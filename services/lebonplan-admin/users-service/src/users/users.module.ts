@@ -1,40 +1,15 @@
 import { Module } from '@nestjs/common';
-import { UsersService } from './users.service';
-import { UsersController } from './users.controller';
+import { UsersService } from './services/users.service';
+import { UsersController } from './controllers/users.controller';
 import { PrismaService } from 'src/prisma.service';
-import { JwtModule, JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
-import * as fs from 'fs';
-
+import { JwtService } from '@nestjs/jwt';
+import { KafkaClientModule } from '../common/kafka-client.module';
 
 @Module({
   imports: [
-    JwtModule.registerAsync({
-      useFactory: (config: ConfigService) => {
-        const privateKeyPath = config.get<string>('PRIVATE_KEY_PATH');
-        const publicKeyPath = config.get<string>('PUBLIC_KEY_PATH');
-        const expiresIn = config.get<string>('JWT_EXPIRES_IN') || '1h';
-
-        if (!privateKeyPath) {
-          throw new Error('Missing PRIVATE_KEY_PATH in environment variables');
-        }
-        if (!publicKeyPath) {
-          throw new Error('Missing PUBLIC_KEY_PATH in environment variables');
-        }
-
-        return {
-          privateKey: fs.readFileSync(privateKeyPath, 'utf8'),
-          publicKey: fs.readFileSync(publicKeyPath, 'utf8'),
-          signOptions: {
-            algorithm: 'ES256',
-            expiresIn,
-          },
-        };
-      },
-      inject: [ConfigService],
-    }),
+    KafkaClientModule.register('NOTIFICATION_SERVICE', 'notifications-group'),
   ],
   providers: [UsersService, PrismaService, JwtService],
-  controllers: [UsersController]
+  controllers: [UsersController],
 })
-export class UsersModule { }
+export class UsersModule {}

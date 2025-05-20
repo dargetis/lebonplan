@@ -1,12 +1,23 @@
-// src/attributes/dtos/update-attribute.dto.ts
+// src/attributes/dto/update-attribute.dto.ts
+
 import { IsOptional, IsString } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { validationMessages } from '../../common/validation-messages';
 
 export class UpdateAttributeDto {
-    @IsOptional()
-    @IsString()
-    name?: string;
+  @ApiPropertyOptional({
+    example: 'Couleur',
+    description: "Nouveau nom de l'attribut",
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Nom de l’attribut') })
+  name?: string;
 
-    @IsOptional()
-    @IsString()
-    value?: string;
+  @ApiPropertyOptional({
+    example: 'Rouge',
+    description: "Nouvelle valeur de l'attribut",
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Valeur') })
+  value?: string;
 }

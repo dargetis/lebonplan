@@ -1,28 +1,86 @@
-import { Exclude, Expose } from 'class-transformer';
+import {
+  IsEmail,
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsDate,
+  IsArray,
+  ValidateNested,
+} from 'class-validator';
+import { Type, Exclude, Expose } from 'class-transformer';
+import { ApiProperty } from '@nestjs/swagger';
+
+class RoleDto {
+  @ApiProperty({ example: 'admin', description: 'Nom du rôle' })
+  @IsString()
+  @Expose()
+  roleName: string;
+
+  @ApiProperty({ example: 'Accès complet à l’interface admin' })
+  @IsOptional()
+  @IsString()
+  @Expose()
+  description?: string;
+
+  @ApiProperty({ example: 1 })
+  @Expose()
+  id: number;
+}
 
 export class UserDto {
-    @Expose()
-    id: number;
+  @ApiProperty({ example: 1 })
+  @Expose()
+  id: number;
 
-    @Expose()
-    email: string;
+  @ApiProperty({ example: 'user@example.com' })
+  @IsEmail()
+  @Expose()
+  email: string;
 
-    @Expose()
-    phone: string;
+  @ApiProperty({ example: 'john_doe' })
+  @IsString()
+  @Expose()
+  username: string;
 
-    @Expose()
-    profilePicture: string;
+  @ApiProperty({ example: '+237690000000', required: false })
+  @IsOptional()
+  @IsString()
+  @Expose()
+  phone?: string;
 
-    @Expose()
-    createdAt: Date;
+  @ApiProperty({
+    example: 'https://example.com/profile.jpg',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @Expose()
+  profilePicture?: string;
 
-    @Expose()
-    updatedAt: Date;
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  @Expose()
+  emailVerified: boolean;
 
-    @Expose()
-    roles: any[];
+  @ApiProperty({ example: new Date().toISOString() })
+  @IsDate()
+  @Type(() => Date)
+  @Expose()
+  createdAt: Date;
 
-    // Le champ passwordHash est exclu
-    @Exclude()
-    passwordHash: string;
+  @ApiProperty({ example: new Date().toISOString() })
+  @IsDate()
+  @Type(() => Date)
+  @Expose()
+  updatedAt: Date;
+
+  @ApiProperty({ type: [RoleDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RoleDto)
+  @Expose()
+  roles: RoleDto[];
+
+  @Exclude()
+  passwordHash: string;
 }
