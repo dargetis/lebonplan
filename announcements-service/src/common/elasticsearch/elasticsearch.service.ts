@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Client } from '@elastic/elasticsearch';
 
 interface AnnouncementDocument {
+  id?: string;
   title: string;
   description: string;
   price: number;
@@ -9,13 +10,13 @@ interface AnnouncementDocument {
   location: string;
   brand: string;
   createdAt: string;
-  category: {
+  category?: {
     id: string;
     name: string;
     parentId?: string | null;
     createdAt: string;
     updatedAt: string;
-  };
+  } | null;
 }
 
 @Injectable()
@@ -29,12 +30,12 @@ export class ElasticsearchService {
     });
   }
 
-  async indexAnnouncement(announcement: any) {
+  async indexAnnouncement(announcement: AnnouncementDocument) {
     try {
       await this.client.index({
         index: 'announcements',
         id: announcement.id,
-        body: {
+        document: {
           title: announcement.title,
           description: announcement.description,
           price: announcement.price,
@@ -53,27 +54,49 @@ export class ElasticsearchService {
             : null,
         },
       });
-      this.logger.log(`Successfully indexed announcement: ${announcement.id}`);
-    } catch (error) {
+      this.logger.log(`Annonce indexée avec succès: ${announcement.id}`);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       this.logger.error(
-        `Error indexing announcement ${announcement.id}: ${error.message}`,
+        `Erreur lors de l'indexation de l'annonce ${announcement.id}: ${errorMessage}`,
       );
     }
   }
 
   async removeAnnouncement(id: string) {
-    await this.client.delete({
-      index: 'announcements',
-      id,
-    });
+    try {
+      await this.client.delete({
+        index: 'announcements',
+        id,
+      });
+      this.logger.log(`Annonce supprimée avec succès: ${id}`);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Erreur lors de la suppression de l'annonce ${id}: ${errorMessage}`,
+      );
+      throw error;
+    }
   }
 
-  async updateAnnouncement(id: string, payload: any) {
-    await this.client.update({
-      index: 'announcements',
-      id,
-      body: { doc: payload },
-    });
+  async updateAnnouncement(id: string, payload: Partial<AnnouncementDocument>) {
+    try {
+      await this.client.update({
+        index: 'announcements',
+        id,
+        doc: payload,
+      });
+      this.logger.log(`Annonce mise à jour avec succès: ${id}`);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Erreur lors de la mise à jour de l'annonce ${id}: ${errorMessage}`,
+      );
+      throw error;
+    }
   }
 
   async searchAnnouncements(query: string, page = 1, limit = 10) {
@@ -82,19 +105,17 @@ export class ElasticsearchService {
         index: 'announcements',
         from: (page - 1) * limit,
         size: limit,
-        body: {
-          query: {
-            multi_match: {
-              query,
-              fields: [
-                'title^4',
-                'description^2',
-                'brand',
-                'location',
-                'category.name',
-              ],
-              fuzziness: 'AUTO',
-            },
+        query: {
+          multi_match: {
+            query,
+            fields: [
+              'title^4',
+              'description^2',
+              'brand',
+              'location',
+              'category.name',
+            ],
+            fuzziness: 'AUTO',
           },
         },
       });
@@ -116,9 +137,11 @@ export class ElasticsearchService {
         total,
         totalPages: Math.ceil(total / limit),
       };
-    } catch (error) {
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       this.logger.error(
-        `Erreur lors de la recherche Elasticsearch : ${error.message}`,
+        `Erreur lors de la recherche Elasticsearch : ${errorMessage}`,
       );
       throw error;
     }
