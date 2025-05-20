@@ -1,0 +1,263 @@
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { PrismaService } from '../../prisma.service';
+import * as bcrypt from 'bcryptjs';
+import { RegisterDto } from '../dto/register.dto';
+import { LoginDto } from '../dto/login.dto';
+import { JwtPayload } from '../interfaces/jwt-payload.interface';
+import { ClientProxy } from '@nestjs/microservices';
+import { UsersService } from '../../users/services/users.service';
+import { firstValueFrom } from 'rxjs';
+import { DataSigner } from 'dverify';
+import { RedisService } from '../../redis/redis.service';
+import { UserDto } from '../../users/dto/user.dto';
+import { plainToInstance } from 'class-transformer';
+import { hashPassword } from '../helpers/password.helper';
+import { generateCode } from '../helpers/auth.utils';
+import { apiResponse } from '../../common/responses/api-response.util';
+
+@Injectable()
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private userService: UsersService,
+    private redisService: RedisService,
+
+    @Inject('DATA_SIGNER')
+    private dataSigner: DataSigner,
+
+    @Inject('NOTIFICATION_SERVICE')
+    private readonly notificationClient: ClientProxy,
+  ) {}
+
+  // --- INSCRIPTION ---
+  async register(dto: RegisterDto) {
+    const { email, password } = dto;
+    if (await this.prisma.user.findUnique({ where: { email } })) {
+      throw new ConflictException('Email déjà utilisé');
+    }
+    const hash = await hashPassword(password);
+    const role = await this.getOrCreateDefaultRole();
+    const user = await this.userService.createUser(email, hash, role.id);
+    const code = generateCode();
+    await this.redisService.setCode(email, code, 600);
+    await this.sendNotification(
+      'SEND_WELCOME',
+      user,
+      code,
+      'welcome-email',
+      'Bienvenue sur LEBONPLAN 🎉',
+    );
+
+    return apiResponse({
+      data: {
+        email: user.email,
+        nextStep: 'verify_email',
+      },
+      message: 'Inscription réussie. Veuillez vérifier votre email.',
+    });
+  }
+
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      include: { roles: true },
+    });
+
+    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new UnauthorizedException('Identifiants invalides !');
+    }
+
+    if (!user.emailVerified) {
+      throw new UnauthorizedException('Email non vérifié !');
+    }
+
+    const payload = {
+      id: user.id,
+      email: user.email,
+      roles: user.roles.map((r) => r.roleName),
+      purpose: 'auth',
+    };
+    const token = await this.dataSigner.sign(payload, 1400);
+
+    return apiResponse({
+      data: {
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          roles: payload.roles,
+        },
+      },
+      message: 'Connexion réussie',
+    });
+  }
+
+  async verifyAccount(
+    email: string,
+    code: string,
+  ): Promise<{ message: string }> {
+    const user = await this.getUserByEmailOrFail(email);
+    const storedCode = await this.redisService.getCode(email);
+
+    if (storedCode !== code) {
+      throw new UnauthorizedException('Code incorrect ou expiré');
+    }
+
+    if (user.emailVerified) {
+      return { message: 'Compte déjà vérifié' };
+    }
+
+    await this.prisma.user.update({
+      where: { email },
+      data: { emailVerified: true },
+    });
+    await this.redisService.deleteCode(email);
+
+    return apiResponse({
+      data: null,
+      message: 'Compte vérifié avec succès ✅',
+    });
+  }
+
+  async resendVerificationCode(email: string): Promise<{ message: string }> {
+    const user = await this.getUserByEmailOrFail(email);
+
+    if (user.emailVerified) {
+      return { message: 'Ce compte est déjà vérifié.' };
+    }
+
+    const code = generateCode();
+    await this.redisService.setCode(email, code);
+
+    const userDto = plainToInstance(UserDto, user);
+    await this.sendNotification(
+      'SEND_WELCOME',
+      userDto,
+      code,
+      'welcome-email',
+      'Votre code de vérification',
+    );
+    return apiResponse({
+      data: null,
+      message: 'Un nouveau code de vérification a été envoyé.',
+    });
+  }
+
+  async sendForgetPasswordEmail(email: string): Promise<{ message: string }> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    const message =
+      'Si cet email existe, un code de réinitialisation a été envoyé.';
+
+    if (!user) {
+      this.logger.warn(`Demande reset pour email inconnu : ${email}`);
+      return { message };
+    }
+
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    await this.redisService.setCode(`password-reset:${email}`, otpCode, 900);
+    const userDto = plainToInstance(UserDto, user);
+
+    await this.sendNotification(
+      'SEND_PASSWORD_RESET',
+      userDto,
+      otpCode,
+      'password-reset-email',
+      'Votre code de réinitialisation 🔑',
+    );
+    this.logger.log(`OTP envoyé pour réinitialisation : ${email}`);
+
+    return apiResponse({ data: null, message });
+  }
+
+  async resetPasswordWithOTP(
+    email: string,
+    otp: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const storedOtp = await this.redisService.getCode(
+      `password-reset:${email}`,
+    );
+
+    if (storedOtp !== otp) {
+      throw new UnauthorizedException('Code incorrect ou expiré.');
+    }
+
+    const hashedPassword = await hashPassword(newPassword);
+    await this.prisma.user.update({
+      where: { email },
+      data: { passwordHash: hashedPassword },
+    });
+    await this.redisService.deleteCode(`password-reset:${email}`);
+
+    return apiResponse({
+      data: null,
+      message: 'Mot de passe réinitialisé avec succès ✅',
+    });
+  }
+
+  async validateUser(payload: JwtPayload) {
+    return this.prisma.user.findUnique({
+      where: { id: payload.id },
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        profilePicture: true,
+        roles: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  private async getOrCreateDefaultRole() {
+    return this.prisma.role.upsert({
+      where: { roleName: 'user' },
+      update: {},
+      create: { roleName: 'user', description: 'Utilisateur standard' },
+    });
+  }
+
+  private async getUserByEmailOrFail(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      include: { roles: true },
+    });
+    if (!user) throw new NotFoundException('Utilisateur introuvable');
+    return user;
+  }
+
+  private async sendNotification(
+    action: string,
+    user: UserDto,
+    code: string,
+    templateName: string,
+    subject: string,
+  ) {
+    const event = {
+      type: 'EMAIL',
+      action,
+      data: {
+        userId: user.id,
+        email: user.email,
+        subject,
+        templateName,
+        variables: { code, username: user.username, userEmail: user.email },
+      },
+    };
+
+    await firstValueFrom(
+      this.notificationClient.emit('notifications_topic', event),
+    );
+    this.logger.log(`Notification (${action}) envoyée à ${user.email}`);
+  }
+}

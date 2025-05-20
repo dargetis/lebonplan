@@ -1,16 +1,31 @@
-// src/attributes/dtos/create-attribute.dto.ts
-import { IsNotEmpty, IsString } from 'class-validator';
+// src/attributes/dto/create-attribute.dto.ts
+
+import { IsNotEmpty, IsString, IsMongoId } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { validationMessages } from '../../common/validation-messages';
 
 export class CreateAttributeDto {
-    @IsNotEmpty()
-    @IsString()
-    name: string;
+  @ApiProperty({
+    example: 'Couleur',
+    description: "Nom de l'attribut",
+  })
+  @IsNotEmpty({ message: validationMessages.isNotEmpty('Nom de l’attribut') })
+  @IsString({ message: validationMessages.isString('Nom de l’attribut') })
+  name: string;
 
-    @IsNotEmpty()
-    @IsString()
-    value: string;
+  @ApiProperty({
+    example: 'Rouge',
+    description: "Valeur de l'attribut",
+  })
+  @IsNotEmpty({ message: validationMessages.isNotEmpty('Valeur') })
+  @IsString({ message: validationMessages.isString('Valeur') })
+  value: string;
 
-    @IsNotEmpty()
-    @IsString()
-    announcementId: string;
+  @ApiProperty({
+    example: '60d0fe4f5311236168a109ca',
+    description: "ID de l'annonce (ObjectId MongoDB)",
+  })
+  @IsNotEmpty({ message: validationMessages.isNotEmpty('AnnouncementId') })
+  @IsMongoId({ message: validationMessages.isMongoId('AnnouncementId') })
+  announcementId: string;
 }

@@ -1,48 +1,85 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe, Logger } from '@nestjs/common';
-import { readFileSync } from 'fs';
-import { SwaggerModule, OpenAPIObject } from '@nestjs/swagger';
-import { parse } from 'yaml';
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
 
-  // Validation globale pour tous les DTO
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      transformOptions: {
-        enableImplicitConversion: true,
-      },
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
-
-  // Configuration Swagger
-  let swaggerDocument: OpenAPIObject | null = null;
   try {
-    const openApiDoc = readFileSync('./docs/openapi.yaml', 'utf8');
-    swaggerDocument = parse(openApiDoc) as OpenAPIObject; // Correction ici
-  } catch (error) {
-    logger.error('Erreur lors du chargement du fichier OpenAPI:', error);
+    const app = await NestFactory.create(AppModule);
+    const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3003';
+    const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
+
+    app.enableCors({
+      origin: publicUrl,
+      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+      preflightContinue: false,
+      optionsSuccessStatus: 204,
+    });
+
+    //app.setGlobalPrefix(prefix);
+
+    // Global filters
+    app.useGlobalFilters(new AllExceptionsFilter());
+
+    // Validation
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+        stopAtFirstError: false,
+        validationError: {
+          target: false,
+          value: false,
+        },
+      }),
+    );
+
+    // Swagger configuration
+    const config = new DocumentBuilder()
+      .setTitle('Announcements API')
+      .setDescription("Documentation de l'API announcements")
+      .setVersion('1.0')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'Authorization',
+          in: 'header',
+        },
+        'access-token',
+      )
+      .addServer(`${publicUrl}/${prefix}/announces-service`)
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('docs', app, document, {
+      customSiteTitle: 'Announcements API Docs',
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    });
+
+    const port = Number(process.env.PORT) || 3000;
+    await app.listen(port);
+
+    logger.log(`✅ Server running at ${publicUrl}/${prefix}/announces-service`);
+    logger.log(
+      `📚 Swagger available at ${publicUrl}/${prefix}/announces-service/docs`,
+    );
+  } catch (error: unknown) {
+    const err = error as Error;
+    logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
     process.exit(1);
   }
-
-  if (swaggerDocument) {
-    SwaggerModule.setup('docs', app, swaggerDocument, {
-      customSiteTitle: 'Announcements API Docs',
-    });
-  }
-
-  const PORT = process.env.PORT || 3003;
-  await app.listen(PORT);
-  logger.log(`Application démarrée sur http://localhost:${PORT}`);
 }
 
 bootstrap().catch((error) => {
-  console.error("Erreur critique lors du démarrage de l'application:", error);
+  console.error('Erreur inattendue au démarrage :', error);
   process.exit(1);
 });
