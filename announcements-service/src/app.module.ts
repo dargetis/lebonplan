@@ -14,7 +14,7 @@ import { MinioModule } from './common/minio/minio.module';
     AnnouncementsModule,
     CategoriesModule,
     AttributesModule,
-    ConsulModule,
+    //ConsulModule,
     KafkaModule,
     ElasticsearchModule,
     MinioModule,
