@@ -5,7 +5,7 @@ import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { ResendCodeDto } from '../dto/resend-code.dto';
 import { ForgetPasswordDto } from '../dto/forget-password.dto';
-import { ResetPasswordDto } from '../dto/reset-password.dto';
+import { ResetPasswordDto } from '../dto/verify-reset-code.dto';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -89,7 +89,7 @@ describe('AuthController', () => {
     it('should call authService.sendForgetPasswordEmail with email', async () => {
       const dto: ForgetPasswordDto = { email: 'test@example.com' };
 
-      await controller.forgetPassword(dto);
+      await controller.sendForgetPasswordEmail(dto);
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(authService.sendForgetPasswordEmail).toHaveBeenCalledWith(
         dto.email,

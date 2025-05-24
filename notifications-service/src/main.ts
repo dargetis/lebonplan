@@ -55,9 +55,6 @@ async function bootstrap() {
     const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
     logger.log(`🚀 Application démarrée sur http://localhost:${port}`);
-
-    const consulService = app.get(ConsulService);
-    await consulService.registerService();
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`❌ Échec du démarrage : ${err.message}`, err.stack);
