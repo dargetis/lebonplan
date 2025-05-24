@@ -4,7 +4,8 @@ import { AuthController } from './controllers/auth.controller';
 import { PrismaService } from '../prisma.service';
 import { UsersService } from '../users/services/users.service';
 import { RedisService } from '../redis/redis.service';
-import { DataSigner } from 'dverify';
+import { DataSigner, DataVerifier } from 'dverify';
+import { DVerify } from 'dverify';
 import { JwtService } from '@nestjs/jwt';
 import { KafkaClientModule } from '../common/kafka-client.module';
 
@@ -22,6 +23,14 @@ import { KafkaClientModule } from '../common/kafka-client.module';
     {
       provide: 'DATA_SIGNER',
       useClass: DataSigner,
+    },
+    {
+      provide: 'DATA_VERIFIER',
+      useClass: DataVerifier,
+    },
+    {
+      provide: 'DVERIFIER',
+      useClass: DVerify,
     },
   ],
   exports: [AuthService],
