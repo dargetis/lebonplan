@@ -24,4 +24,9 @@ export interface JwtPayload {
    * Horodatage d'expiration du token (fourni par JWT)
    */
   exp?: number;
+
+  /**
+   * La raison d'etre du token
+   */
+  purpose?: string;
 }
