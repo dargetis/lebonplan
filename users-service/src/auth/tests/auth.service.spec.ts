@@ -4,7 +4,11 @@ import { PrismaService } from '../../prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../../users/services/users.service';
 import { RedisService } from '../../redis/redis.service';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { createMock } from '@golevelup/ts-jest';
 import * as bcrypt from 'bcryptjs';
 import { of } from 'rxjs';
@@ -152,9 +156,7 @@ describe('AuthService', () => {
 
     it('should throw if credentials are invalid', async () => {
       jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
-      await expect(service.login(loginDto)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(service.login(loginDto)).rejects.toThrow(NotFoundException);
     });
 
     it('should throw if email is not verified', async () => {
