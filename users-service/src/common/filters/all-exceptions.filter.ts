@@ -28,7 +28,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     response.status(status).json({
       statusCode: status,
       message,
-      date: new Date().toISOString(),
     });
   }
 }

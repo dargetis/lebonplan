@@ -9,8 +9,17 @@ async function bootstrap() {
 
   try {
     const app = await NestFactory.create(AppModule);
-    const publicUrl = process.env.API_PUBLIC_URL ?? 'http://localhost:3001';
-    const prefix = process.env.API_GLOBAL_PREFIX ?? 'v1';
+    const isProd = process.env.NODE_ENV === 'production';
+
+    const publicUrl = isProd
+      ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
+      : 'http://localhost:3001';
+
+    const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
+
+    const serverUrl = isProd
+      ? `${publicUrl}/${prefix}/users-service`
+      : publicUrl;
 
     app.enableCors({
       origin: publicUrl,
@@ -51,7 +60,7 @@ async function bootstrap() {
         },
         'access-token',
       )
-      .addServer(`${publicUrl}/${prefix}/users-service`)
+      .addServer(serverUrl)
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
@@ -65,10 +74,8 @@ async function bootstrap() {
     const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
-    logger.log(`✅ Server running at ${publicUrl}/${prefix}/users-service`);
-    logger.log(
-      `📚 Swagger available at ${publicUrl}/${prefix}/users-service/docs`,
-    );
+    logger.log(`✅ Server running at ${serverUrl}`);
+    logger.log(`📚 Swagger available at ${serverUrl}/docs`);
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
