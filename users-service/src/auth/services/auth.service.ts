@@ -14,13 +14,14 @@ import { JwtPayload } from '../interfaces/jwt-payload.interface';
 import { ClientProxy } from '@nestjs/microservices';
 import { UsersService } from '../../users/services/users.service';
 import { firstValueFrom } from 'rxjs';
-import { DataSigner } from 'dverify';
+import { DataSigner, DataVerifier, DVerify } from 'dverify';
 import { RedisService } from '../../redis/redis.service';
 import { UserDto } from '../../users/dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 import { hashPassword } from '../helpers/password.helper';
 import { generateCode } from '../helpers/auth.utils';
 import { apiResponse } from '../../common/responses/api-response.util';
+import { ApiResponse } from '../../common/responses/api-response.interface';
 
 @Injectable()
 export class AuthService {
@@ -33,6 +34,12 @@ export class AuthService {
 
     @Inject('DATA_SIGNER')
     private dataSigner: DataSigner,
+
+    @Inject('DATA_VERIFIER')
+    private dataVerifier: DataVerifier,
+
+    @Inject('DATA_VERIFIER')
+    private DVerifier: DVerify,
 
     @Inject('NOTIFICATION_SERVICE')
     private readonly notificationClient: ClientProxy,
@@ -123,7 +130,6 @@ export class AuthService {
     await this.redisService.deleteCode(email);
 
     return apiResponse({
-      data: null,
       message: 'Compte vérifié avec succès ✅',
     });
   }
@@ -147,7 +153,6 @@ export class AuthService {
       'Votre code de vérification',
     );
     return apiResponse({
-      data: null,
       message: 'Un nouveau code de vérification a été envoyé.',
     });
   }
@@ -175,7 +180,57 @@ export class AuthService {
     );
     this.logger.log(`OTP envoyé pour réinitialisation : ${email}`);
 
-    return apiResponse({ data: null, message });
+    return apiResponse({ message });
+  }
+
+  async verifyResetCode(
+    email: string,
+    otp: string,
+  ): Promise<ApiResponse<{ token: string }>> {
+    const storedOtp = await this.redisService.getCode(
+      `password-reset:${email}`,
+    );
+    if (storedOtp !== otp) {
+      throw new UnauthorizedException('Code incorrect ou expiré.');
+    }
+
+    const user = await this.getUserByEmailOrFail(email);
+
+    const payload: JwtPayload = {
+      id: user.id,
+      email: user.email,
+      purpose: 'reset_password',
+    };
+    const token = await this.dataSigner.sign(payload, 600);
+
+    return apiResponse({
+      data: { token },
+      message:
+        'Code validé. Vous pouvez maintenant réinitialiser votre mot de passe.',
+    });
+  }
+
+  async resetPasswordWithToken(token: string, newPassword: string) {
+    try {
+      const payload: JwtPayload = await this.dataVerifier.verify(token);
+
+      if (payload.purpose !== 'reset_password') {
+        throw new UnauthorizedException('Jeton invalide pour cette opération.');
+      }
+      console.log('payload:', payload);
+      const hashedPassword = await hashPassword(newPassword);
+      await this.prisma.user.update({
+        where: { id: payload.id },
+        data: { passwordHash: hashedPassword },
+      });
+
+      return apiResponse({
+        message: 'Mot de passe réinitialisé avec succès ✅',
+      });
+    } catch (e) {
+      console.error(e);
+      return apiResponse({ message: 'Jeton invalide ou expiré !' });
+    }
   }
 
   async resetPasswordWithOTP(
@@ -199,7 +254,6 @@ export class AuthService {
     await this.redisService.deleteCode(`password-reset:${email}`);
 
     return apiResponse({
-      data: null,
       message: 'Mot de passe réinitialisé avec succès ✅',
     });
   }
