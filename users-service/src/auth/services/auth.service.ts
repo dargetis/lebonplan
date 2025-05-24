@@ -73,7 +73,7 @@ export class AuthService {
     });
 
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
-      throw new UnauthorizedException('Identifiants invalides !');
+      throw new NotFoundException('Identifiants invalides !');
     }
 
     if (!user.emailVerified) {
