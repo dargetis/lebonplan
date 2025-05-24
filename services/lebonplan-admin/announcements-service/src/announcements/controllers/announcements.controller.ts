@@ -12,11 +12,17 @@ import {
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
-import { AnnouncementsService } from './announcements.service';
-import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
-import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
-import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
+import { AnnouncementsService } from '../services/announcements.service';
+import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
+import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
+import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiExtraModels,
+  getSchemaPath,
+} from '@nestjs/swagger';
 
 @Controller('announcements')
 export class AnnouncementsController {
@@ -31,8 +37,30 @@ export class AnnouncementsController {
     return this.announcementsService.search(query, page, limit);
   }
 
+  @ApiExtraModels(CreateAnnouncementDto)
   @Post()
   @UseInterceptors(FilesInterceptor('images', 5))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(CreateAnnouncementDto) },
+        {
+          type: 'object',
+          required: ['images'],
+          properties: {
+            images: {
+              type: 'array',
+              items: { type: 'string', format: 'binary' },
+              minItems: 1,
+              maxItems: 5,
+              description: '1 à 5 images (JPEG/PNG)',
+            },
+          },
+        },
+      ],
+    },
+  })
   create(
     @Body() dto: CreateAnnouncementDto,
     @UploadedFiles() files: Express.Multer.File[],
@@ -66,6 +94,7 @@ export class AnnouncementsController {
 
   @Get()
   search(@Query() query: SearchAnnouncementDto) {
+    console.log(query);
     return this.announcementsService.list(query);
   }
 
