@@ -11,24 +11,41 @@ model Announcement {
   id               String   @id @default(auto()) @map("_id") @db.ObjectId
   title            String
   description      String
+  about            String[] @default([])
   price            Float
-  condition        String
-  location         String
-  city             String
-  district         String
-  brand            String
+  discount         Float    @default(0)
   stockQuantity    Int      @default(1)
+  condition        String
+  conditionRate    Float?
+  tags             String[] @default([])
+  images           String[] @default([])
+
+  rate             Float    @default(0)
+  rateCount        Int      @default(0)
   viewCount        Int      @default(0)
   interactionCount Int      @default(0)
-  userId           Int
-  about            String[] @default([])
-  images           String[] @default([])
+  cartCount        Int      @default(0)
+
+
+  city             String
+  district         String
+  categoryId       String      @db.ObjectId
+  category         Category    @relation(fields: [categoryId], references: [id])
+
+  brand            String
+  attributes       Attribute[]
+
+  sellerId         Int
+  sellerName       Int
+  sellerRate       Float?
+
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  categoryId String      @db.ObjectId
-  category   Category    @relation(fields: [categoryId], references: [id])
-  attributes Attribute[]
+  @@index([sellerId])
+  @@index([categoryId])
+  @@index([price])
+  @@index([createdAt])
 }
 
 model Category {
@@ -52,3 +69,15 @@ model Attribute {
   announcementId String       @db.ObjectId
   announcement   Announcement @relation(fields: [announcementId], references: [id])
 }
+
+model Favorite {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId         Int
+  announcementId String
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, announcementId])
+  @@index([userId])
+  @@index([announcementId])
+}
+
