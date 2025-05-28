@@ -7,9 +7,12 @@ import {
   IsArray,
   IsString as VString,
   IsMongoId,
+  ArrayNotEmpty,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
+import { Transform, TransformFnParams } from 'class-transformer';
+import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
 
 export class CreateAnnouncementDto {
   @ApiProperty({ example: 'iPhone 14 Pro', description: "Titre de l'annonce" })
@@ -94,13 +97,15 @@ export class CreateAnnouncementDto {
   @IsMongoId({ message: validationMessages.isMongoId('CategoryId') })
   categoryId: string;
 
-  @ApiPropertyOptional({
-    example: ['Vue.js', 'TypeScript'],
-    description: 'Mots‑clés ou tags associés à l’annonce',
-    type: [String],
-  })
   @IsOptional()
+  @ApiProperty({
+    description: 'Mots-clés / tags',
+    type: [String],
+    example: ['VueJS', 'TypeScript'],
+  })
   @IsArray({ message: validationMessages.isArray('About') })
+  @ArrayNotEmpty()
+  @Transform(({ value }) => parseToStringArray(value))
   @VString({ each: true, message: validationMessages.isString('About') })
   about?: string[];
 }
