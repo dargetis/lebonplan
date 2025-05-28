@@ -2,7 +2,7 @@
 services:
   users-service:
     build:
-      context: ../../users-service
+      context: ../../services/users-service
       dockerfile: Dockerfile
       args:
         - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
@@ -22,7 +22,7 @@ services:
 
   notifications-service:
     build:
-      context: ../../notifications-service
+      context: ../../services/notifications-service
       dockerfile: Dockerfile
       args:
         - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
@@ -44,7 +44,7 @@ services:
 
   announcements-service:
     build:
-      context: ../../announcements-service
+      context: ../../services/announcements-service
       dockerfile: Dockerfile
       args:
         - MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
