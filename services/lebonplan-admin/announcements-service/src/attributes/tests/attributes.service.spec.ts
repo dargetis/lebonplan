@@ -1,25 +1,23 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AttributesController } from './attributes.controller';
-import { AttributesService } from './attributes.service';
+import { AttributesService } from '../attributes.service';
 import { PrismaClient } from '@prisma/client';
 import { createMock } from '@golevelup/ts-jest';
 
-describe('AttributesController', () => {
-  let controller: AttributesController;
+describe('AttributesService', () => {
+  let service: AttributesService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AttributesController],
       providers: [
         AttributesService,
         { provide: PrismaClient, useValue: createMock<PrismaClient>() },
       ],
     }).compile();
 
-    controller = module.get<AttributesController>(AttributesController);
+    service = module.get<AttributesService>(AttributesService);
   });
 
   it('should be defined', () => {
-    expect(controller).toBeDefined();
+    expect(service).toBeDefined();
   });
 });
