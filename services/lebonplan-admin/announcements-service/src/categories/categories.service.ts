@@ -8,6 +8,8 @@ import { Category, PrismaClient } from '@prisma/client';
 import { CreateCategoryDto } from './dtos/create-category.dto';
 import { UpdateCategoryDto } from './dtos/update-category.dto';
 import { Types } from 'mongoose';
+import { apiResponse } from '../common/responses/api-response.util';
+import { MinioService } from '../common/minio/minio.service';
 
 export interface CategoryTree extends Category {
   children: CategoryTree[];
@@ -15,19 +17,20 @@ export interface CategoryTree extends Category {
 
 @Injectable()
 export class CategoriesService {
-  constructor(private prisma: PrismaClient) {}
+  constructor(
+    private prisma: PrismaClient,
+    private minioService: MinioService,
+  ) {}
 
-  async create(dto: CreateCategoryDto) {
-    // Vérifier si un parentId est fourni
+  async create(dto: CreateCategoryDto, file?: Express.Multer.File) {
+    // Validation du parentId
     if (dto.parentId) {
-      // 1) Vérifier que l'ID est un ObjectID valide
       if (!Types.ObjectId.isValid(dto.parentId)) {
         throw new BadRequestException(
           'Invalid parentId. Must be a valid 24-hex ObjectID.',
         );
       }
 
-      // 2) Vérifier que la catégorie parent existe en base
       const parent = await this.prisma.category.findUnique({
         where: { id: dto.parentId },
       });
@@ -38,12 +41,24 @@ export class CategoriesService {
       }
     }
 
-    // Si tout est OK, on crée la catégorie
-    return this.prisma.category.create({
+    let imageUrl: string | undefined = undefined;
+
+    if (file) {
+      imageUrl = await this.minioService.upload(file);
+    }
+
+    const newCategory = await this.prisma.category.create({
       data: {
         name: dto.name,
+        description: dto.description,
         parentId: dto.parentId || null,
+        image: imageUrl,
       },
+    });
+
+    return apiResponse({
+      data: newCategory,
+      message: 'Catégorie créée avec succès',
     });
   }
 
@@ -126,5 +141,24 @@ export class CategoriesService {
 
   async getSubcategories(parentId: string) {
     return this.prisma.category.findMany({ where: { parentId } });
+  }
+
+  async listFlatCategories(keyword?: string, limit?: number) {
+    return this.prisma.category.findMany({
+      where: keyword
+        ? {
+            name: {
+              contains: keyword,
+              mode: 'insensitive',
+            },
+          }
+        : undefined,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
   }
 }
