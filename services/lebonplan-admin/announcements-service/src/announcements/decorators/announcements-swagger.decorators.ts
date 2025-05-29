@@ -25,15 +25,51 @@ export function ApiSearchAnnouncements() {
       description: 'Liste paginée des annonces correspondant au mot‑clé',
       schema: {
         example: {
-          meta: { ...PAGINATION, total: 42 },
-          data: [
+          results: [
             {
-              id: 'a1',
-              title: 'iPhone 13 Pro',
-              price: 450000,
-              location: 'Douala',
+              id: '6837e2433d75d8298e08a407',
+              title: 'iPhone 14 Pro',
+              description:
+                'Téléphone en excellent état, vendu avec accessoires.',
+              about: ['Utilisé 3 mois', 'Aucune rayure'],
+              price: 100000,
+              discount: 0,
+              stockQuantity: 1,
+              condition: 'Neuf',
+              conditionRate: 4.5,
+              tags: ['neuf', 'smartphone'],
+              images: [
+                'https://minio.lebonplan.cm/announcements/file1.jpg',
+                'https://minio.lebonplan.cm/announcements/file2.jpg',
+              ],
+              rate: 0,
+              rateCount: 0,
+              viewCount: 0,
+              interactionCount: 0,
+              cartCount: 0,
+              city: 'Paris',
+              district: 'Le Marais',
+              categoryId: '68270db20d6a9f429ee79ffd',
+              brand: 'Samsung',
+              sellerId: 1,
+              sellerUsername: 'user_2gqws1phid',
+              sellerRate: null,
+              createdAt: '2025-05-29T04:27:47.604Z',
+              updatedAt: '2025-05-29T04:27:47.604Z',
+              category: {
+                id: '68270db20d6a9f429ee79ffd',
+                name: 'Électronique',
+                parentId: null,
+                createdAt: '2025-05-16T10:04:34.947Z',
+                updatedAt: '2025-05-16T10:04:34.947Z',
+              },
+              isFavorite: false,
             },
           ],
+          page: 1,
+          limit: 10,
+          total: 2,
+          totalPages: 1,
         },
       },
     }),
@@ -181,9 +217,14 @@ export function ApiToggleFavorite() {
         'État actuel du favori après action (true = favori, false = retiré)',
       schema: {
         example: {
-          isFavorite: true,
+          statusCode: 200,
+          message: 'Annonce ajoutée aux favoris',
+          data: {
+            isFavorite: true,
+          },
         },
       },
     }),
   );
 }
+
