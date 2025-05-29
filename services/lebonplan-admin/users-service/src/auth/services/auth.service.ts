@@ -89,11 +89,12 @@ export class AuthService {
 
     const payload = {
       id: user.id,
+      username: user.username,
       email: user.email,
       roles: user.roles.map((r) => r.roleName),
       purpose: 'auth',
     };
-    const token = await this.dataSigner.sign(payload, 1400);
+    const token = await this.dataSigner.sign(payload, 3600);
 
     return apiResponse({
       data: {
