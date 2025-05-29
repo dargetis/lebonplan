@@ -1,5 +1,3 @@
-// src/announcements/announcements.controller.ts
-
 import {
   Body,
   Controller,
@@ -8,108 +6,138 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UploadedFiles,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { AnnouncementsService } from '../services/announcements.service';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
-import { FilesInterceptor } from '@nestjs/platform-express';
 import {
-  ApiBody,
-  ApiConsumes,
-  ApiExtraModels,
-  getSchemaPath,
-} from '@nestjs/swagger';
+  ApiCreateAnnouncement,
+  ApiSearchAnnouncements,
+  ApiGetAnnouncement,
+  ApiUpdateAnnouncement,
+  ApiDeleteAnnouncement,
+  ApiListAnnouncements,
+  ApiAddImages,
+  ApiIncrementView,
+  ApiIncrementInteraction,
+  ApiToggleFavorite,
+} from '../decorators/announcements-swagger.decorators';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { DverifyAuthGuard } from '../../common/guards/dverify-auth.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
+import { Public } from '../../common/decorators/public.decorator';
+import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
 
+@UseGuards(DverifyAuthGuard)
+@ApiBearerAuth('access-token')
 @Controller('announcements')
 export class AnnouncementsController {
-  constructor(private readonly announcementsService: AnnouncementsService) {}
+  constructor(private readonly service: AnnouncementsService) {}
 
+  // ─── Search by free‑text query ───────────────────────────
   @Get('search')
-  async searchAnnouncements(
-    @Query('q') query: string,
+  @Public()
+  @ApiSearchAnnouncements()
+  async searchKeyword(
+    @Query('q') query: string = 'test',
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 10,
   ) {
-    return this.announcementsService.search(query, page, limit);
+    return this.service.search(query, page, limit);
   }
 
-  @ApiExtraModels(CreateAnnouncementDto)
+  // ─── Create ───────────────────────────────────────────────
   @Post()
+  @ApiCreateAnnouncement()
   @UseInterceptors(FilesInterceptor('images', 5))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      allOf: [
-        { $ref: getSchemaPath(CreateAnnouncementDto) },
-        {
-          type: 'object',
-          required: ['images'],
-          properties: {
-            images: {
-              type: 'array',
-              items: { type: 'string', format: 'binary' },
-              minItems: 1,
-              maxItems: 5,
-              description: '1 à 5 images (JPEG/PNG)',
-            },
-          },
-        },
-      ],
-    },
-  })
   create(
     @Body() dto: CreateAnnouncementDto,
-    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser() user: AuthPayload,
+    @UploadedFiles() files?: Express.Multer.File[],
   ) {
-    return this.announcementsService.create(dto, files);
+    return this.service.create(dto, user, files);
   }
 
+  // ─── Get one ──────────────────────────────────────────────
   @Get(':id')
-  getOne(@Param('id') id: string) {
-    return this.announcementsService.findOne(id);
+  @Public()
+  @ApiGetAnnouncement()
+  findOne(@Param('id') id: string) {
+    return this.service.findOne(id);
   }
 
+  // ─── Add Images ───────────────────────────────────────────
   @Patch('images/:id')
+  @ApiAddImages()
   @UseInterceptors(FilesInterceptor('images', 5))
-  async addImages(
+  addImages(
     @Param('id') id: string,
     @UploadedFiles() files: Express.Multer.File[],
   ) {
-    return this.announcementsService.addImages(id, files);
+    return this.service.addImages(id, files);
   }
 
+  // ─── Update ───────────────────────────────────────────────
   @Patch(':id')
+  @ApiUpdateAnnouncement()
   update(@Param('id') id: string, @Body() dto: UpdateAnnouncementDto) {
-    return this.announcementsService.update(id, dto);
+    return this.service.update(id, dto);
   }
 
+  // ─── Delete ───────────────────────────────────────────────
   @Delete(':id')
-  delete(@Param('id') id: string) {
-    return this.announcementsService.remove(id);
+  @ApiDeleteAnnouncement()
+  remove(@Param('id') id: string) {
+    return this.service.remove(id);
   }
 
+  // ─── List with advanced filters ───────────────────────────
   @Get()
-  search(@Query() query: SearchAnnouncementDto) {
-    console.log(query);
-    return this.announcementsService.list(query);
+  @Public()
+  @ApiListAnnouncements()
+  list(
+    @Query() query: SearchAnnouncementDto,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    return this.service.list(query, user?.id);
   }
 
-  @Patch(':id/price')
-  updatePrice(@Param('id') id: string, @Body('newPrice') newPrice: number) {
-    return this.announcementsService.updatePrice(id, newPrice);
-  }
+  // ─── Update price ─────────────────────────────────────────
+  // @Patch(':id/price')
+  // @ApiUpdatePrice()
+  // updatePrice(@Param('id') id: string, @Body('newPrice') newPrice: number) {
+  //   return this.service.updatePrice(id, newPrice);
+  // }
 
+  // ─── Increment view count ─────────────────────────────────
   @Patch(':id/view')
+  @ApiIncrementView()
   incrementView(@Param('id') id: string) {
-    return this.announcementsService.incrementViewCount(id);
+    return this.service.incrementViewCount(id);
   }
 
+  // ─── Increment interaction count ──────────────────────────
   @Patch(':id/interaction')
+  @ApiIncrementInteraction()
   incrementInteraction(@Param('id') id: string) {
-    return this.announcementsService.incrementInteractionCount(id);
+    return this.service.incrementInteractionCount(id);
+  }
+
+  // ─── Toggle favorite ──────────────────────────
+  @Post(':announcementId/favorite')
+  @ApiToggleFavorite()
+  toggleFavorite(
+    @Param('announcementId') announcementId: string,
+    @CurrentUser() user: { id: number },
+  ) {
+    return this.service.toggleFavorite(user.id, announcementId);
   }
 }
