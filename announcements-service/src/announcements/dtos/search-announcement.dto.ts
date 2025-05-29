@@ -11,12 +11,28 @@ export class SearchAnnouncementDto {
   keyword?: string;
 
   @ApiPropertyOptional({
-    description: 'Ville ou quartier',
+    description: 'Ville',
     example: 'Douala',
   })
   @IsOptional()
   @IsString()
-  location?: string;
+  city?: string;
+
+  @ApiPropertyOptional({
+    description: 'Quartier',
+    example: 'Ngousso',
+  })
+  @IsOptional()
+  @IsString()
+  district?: string;
+
+  @ApiPropertyOptional({
+    description: "ID numérique de l'utilisateur qui a crée l’annonce",
+    example: 52,
+  })
+  @IsOptional()
+  @IsNumber()
+  sellerId?: number;
 
   @ApiPropertyOptional({
     description: 'Prix minimum (FCFA)',

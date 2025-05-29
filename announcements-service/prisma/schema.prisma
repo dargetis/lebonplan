@@ -8,39 +8,38 @@ datasource db {
 }
 
 model Announcement {
-  id               String   @id @default(auto()) @map("_id") @db.ObjectId
-  title            String
-  description      String
-  about            String[] @default([])
-  price            Float
-  discount         Float    @default(0)
-  stockQuantity    Int      @default(1)
-  condition        String
-  conditionRate    Float?
-  tags             String[] @default([])
-  images           String[] @default([])
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  title         String
+  description   String
+  about         String[] @default([])
+  price         Float
+  discount      Float    @default(0)
+  stockQuantity Int      @default(1)
+  condition     String
+  conditionRate Float?
+  tags          String[] @default([])
+  images        String[] @default([])
 
-  rate             Float    @default(0)
-  rateCount        Int      @default(0)
-  viewCount        Int      @default(0)
-  interactionCount Int      @default(0)
-  cartCount        Int      @default(0)
+  rate             Float @default(0)
+  rateCount        Int   @default(0)
+  viewCount        Int   @default(0)
+  interactionCount Int   @default(0)
+  cartCount        Int   @default(0)
 
+  city       String
+  district   String
+  categoryId String   @db.ObjectId
+  category   Category @relation(fields: [categoryId], references: [id])
 
-  city             String
-  district         String
-  categoryId       String      @db.ObjectId
-  category         Category    @relation(fields: [categoryId], references: [id])
+  brand      String
+  attributes Attribute[]
 
-  brand            String
-  attributes       Attribute[]
+  sellerId       Int
+  sellerUsername String
+  sellerRate     Float?
 
-  sellerId         Int
-  sellerName       Int
-  sellerRate       Float?
-
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([sellerId])
   @@index([categoryId])
@@ -80,4 +79,3 @@ model Favorite {
   @@index([userId])
   @@index([announcementId])
 }
-
