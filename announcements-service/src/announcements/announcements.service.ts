@@ -6,17 +6,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
-import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
-import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
-import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
-import { KafkaService } from '../../common/kafka/kafka.service';
+import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
+import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
+import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
+import { KafkaService } from '../common/kafka/kafka.service';
 import { Types } from 'mongoose';
-import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.service';
-import { MinioService } from '../../common/minio/minio.service';
+import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
+import { MinioService } from '../common/minio/minio.service';
 import { Prisma } from '@prisma/client';
-import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
-import { apiResponse } from '../../common/responses/api-response.util';
-import { ApiResponse } from '../../common/responses/api-response.interface';
+import { AuthPayload } from '../common/interfaces/auth-payload.interface';
+import { apiResponse } from '../common/responses/api-response.util';
+import { ApiResponse } from '../common/responses/api-response.interface';
 
 type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
 
