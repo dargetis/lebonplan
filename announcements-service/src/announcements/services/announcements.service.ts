@@ -14,6 +14,7 @@ import { Types } from 'mongoose';
 import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.service';
 import { MinioService } from '../../common/minio/minio.service';
 import { Prisma } from '@prisma/client';
+import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
 
 type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
 
@@ -26,7 +27,11 @@ export class AnnouncementsService {
     private minioService: MinioService,
   ) {}
 
-  async create(dto: CreateAnnouncementDto, files?: Express.Multer.File[]) {
+  async create(
+    dto: CreateAnnouncementDto,
+    user: AuthPayload,
+    files?: Express.Multer.File[],
+  ) {
     if (!Types.ObjectId.isValid(dto.categoryId)) {
       throw new BadRequestException('Invalid categoryId format.');
     }
@@ -53,6 +58,8 @@ export class AnnouncementsService {
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
         ...dto,
+        sellerId: user.id,
+        sellerUsername: user.username,
         images,
       },
     });
@@ -153,13 +160,15 @@ export class AnnouncementsService {
   /**
    * Pagination + filtration
    */
-  async list(searchDto: SearchAnnouncementDto) {
+  async list(searchDto: SearchAnnouncementDto, userId?: number) {
     const {
       keyword,
-      location,
+      city,
+      district,
       minPrice,
       maxPrice,
       categoryId,
+      sellerId,
       page = 1,
       limit = 10,
     } = searchDto;
@@ -177,8 +186,12 @@ export class AnnouncementsService {
       ];
     }
 
-    if (location) {
-      whereClause.location = { contains: location, mode: 'insensitive' };
+    if (city) {
+      whereClause.city = { contains: city, mode: 'insensitive' };
+    }
+
+    if (district) {
+      whereClause.district = { contains: district, mode: 'insensitive' };
     }
 
     if (minPrice !== undefined || maxPrice !== undefined) {
@@ -194,6 +207,11 @@ export class AnnouncementsService {
     if (categoryId) {
       whereClause.categoryId = categoryId;
     }
+
+    if (sellerId) {
+      whereClause.sellerId = sellerId;
+    }
+
     const [results, total] = await Promise.all([
       this.prisma.announcement.findMany({
         where: whereClause,
@@ -205,8 +223,31 @@ export class AnnouncementsService {
       this.prisma.announcement.count({ where: whereClause }),
     ]);
 
+    let favSet = new Set<string>();
+    if (userId) {
+      const favDocs: { announcementId: string }[] =
+        await this.prisma.favorite.findMany({
+          where: {
+            userId: userId,
+            announcementId: {
+              in: results.map((a: { id: string }) => a.id),
+            },
+          },
+          select: {
+            announcementId: true,
+          },
+        });
+
+      favSet = new Set(favDocs.map((f) => f.announcementId));
+    }
+
+    const resultsWithFavorite = results.map((a) => ({
+      ...a,
+      isFavorite: userId ? favSet.has(a.id) : false,
+    }));
+
     return {
-      results,
+      results: resultsWithFavorite,
       page,
       limit,
       total,

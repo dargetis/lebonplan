@@ -7,11 +7,10 @@ import {
   IsArray,
   IsString as VString,
   IsMongoId,
-  ArrayNotEmpty,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
-import { Transform, TransformFnParams } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
 
 export class CreateAnnouncementDto {
@@ -38,31 +37,37 @@ export class CreateAnnouncementDto {
   @Min(0, { message: validationMessages.min('Prix', 0) })
   price: number;
 
-  @ApiProperty({
-    example: 'Neuf',
-    description: 'État du produit (Neuf, Occasion, etc.)',
+  @ApiPropertyOptional({
+    example: 10,
+    description: 'Remise en pourcentage (nombre ≥ 0)',
   })
+  @IsOptional()
+  @IsNumber({}, { message: validationMessages.isNumber('Remise') })
+  @Min(0, { message: validationMessages.min('Remise', 0) })
+  discount?: number;
+
+  @ApiProperty({ example: 'Neuf', description: 'État du produit' })
   @IsNotEmpty({ message: validationMessages.isNotEmpty('État') })
   @VString({ message: validationMessages.isString('État') })
   condition: string;
 
-  @ApiProperty({
-    example: '123 Rue de la Paix',
-    description: 'Localisation ou adresse',
+  @ApiPropertyOptional({
+    example: 4.5,
+    description: 'Évaluation de l’état du produit (facultatif)',
   })
-  @IsNotEmpty({ message: validationMessages.isNotEmpty('Localisation') })
-  @VString({ message: validationMessages.isString('Localisation') })
-  location: string;
+  @IsOptional()
+  @IsNumber(
+    {},
+    { message: validationMessages.isNumber("Évaluation de l'état") },
+  )
+  conditionRate?: number;
 
   @ApiProperty({ example: 'Paris', description: 'Ville' })
   @IsNotEmpty({ message: validationMessages.isNotEmpty('Ville') })
   @VString({ message: validationMessages.isString('Ville') })
   city: string;
 
-  @ApiProperty({
-    example: 'Le Marais',
-    description: 'Quartier ou arrondissement',
-  })
+  @ApiProperty({ example: 'Le Marais', description: 'Quartier' })
   @IsNotEmpty({ message: validationMessages.isNotEmpty('Quartier') })
   @VString({ message: validationMessages.isString('Quartier') })
   district: string;
@@ -82,14 +87,6 @@ export class CreateAnnouncementDto {
   stockQuantity?: number;
 
   @ApiProperty({
-    example: 42,
-    description: "ID numérique de l'utilisateur qui crée l’annonce",
-  })
-  @IsNotEmpty({ message: validationMessages.isNotEmpty('UserId') })
-  @IsInt({ message: validationMessages.isInt('UserId') })
-  userId: number;
-
-  @ApiProperty({
     example: '60d0fe4f5311236168a109ca',
     description: 'ID de la catégorie (ObjectId MongoDB)',
   })
@@ -97,15 +94,25 @@ export class CreateAnnouncementDto {
   @IsMongoId({ message: validationMessages.isMongoId('CategoryId') })
   categoryId: string;
 
-  @IsOptional()
   @ApiProperty({
     description: 'Mots-clés / tags',
     type: [String],
-    example: ['VueJS', 'TypeScript'],
+    example: ['neuf', 'smartphone'],
   })
-  @IsArray({ message: validationMessages.isArray('About') })
-  @ArrayNotEmpty()
+  @IsOptional()
+  @IsArray({ message: validationMessages.isArray('Tags') })
   @Transform(({ value }) => parseToStringArray(value))
-  @VString({ each: true, message: validationMessages.isString('About') })
+  @VString({ each: true, message: validationMessages.isString('Tag') })
+  tags?: string[];
+
+  @ApiProperty({
+    description: 'À propos (liste descriptive du produit)',
+    type: [String],
+    example: ['Utilisé 3 mois', 'Aucune rayure'],
+  })
+  @IsOptional()
+  @IsArray({ message: validationMessages.isArray('About') })
+  @Transform(({ value }) => parseToStringArray(value))
+  @VString({ each: true, message: validationMessages.isString('À propos') })
   about?: string[];
 }
