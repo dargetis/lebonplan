@@ -6,17 +6,16 @@ import {
   Param,
   Patch,
   Post,
-  Put,
   Query,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
-import { AnnouncementsService } from '../services/announcements.service';
-import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
-import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
-import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
+import { AnnouncementsService } from './announcements.service';
+import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
+import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
+import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
 import {
   ApiCreateAnnouncement,
   ApiSearchAnnouncements,
@@ -28,13 +27,13 @@ import {
   ApiIncrementView,
   ApiIncrementInteraction,
   ApiToggleFavorite,
-} from '../decorators/announcements-swagger.decorators';
+} from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
-import { DverifyAuthGuard } from '../../common/guards/dverify-auth.guard';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
-import { Public } from '../../common/decorators/public.decorator';
-import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
+import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtPayload } from '../common/interfaces/jwt-payload.interface';
+import { Public } from '../common/decorators/public.decorator';
+import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 
 @UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')
