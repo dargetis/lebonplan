@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AnnouncementsService } from '../services/announcements.service';
+import { AnnouncementsService } from '../announcements.service';
 import { PrismaClient, Announcement } from '@prisma/client';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createMock } from '@golevelup/ts-jest';
