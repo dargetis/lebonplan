@@ -24,10 +24,10 @@ services:
     restart: always
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.users.rule=Host(`minio.lebonplan.cm`)"
-      - "traefik.http.routers.users.entrypoints=websecure"
-      - "traefik.http.routers.users.tls.certresolver=letsencrypt"
-      - "traefik.http.services.users.loadbalancer.server.port=3000"
+      - "traefik.http.routers.minio.rule=Host(`minio.lebonplan.cm`)"
+      - "traefik.http.routers.minio.entrypoints=websecure"
+      - "traefik.http.routers.minio.tls.certresolver=letsencrypt"
+      - "traefik.http.services.minio.loadbalancer.server.port=9000"
     ports:
       - "9000:9000"
       - "9001:9001"
