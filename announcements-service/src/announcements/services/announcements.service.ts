@@ -275,4 +275,43 @@ export class AnnouncementsService {
       data: { interactionCount: { increment: 1 } },
     });
   }
+
+  /**
+   * Ajoute ou retire une annonce des favoris selon son état actuel
+   * @param userId ID de l'utilisateur connecté
+   * @param announcementId ID de l'annonce (ObjectId Mongo sous forme de string)
+   * @returns { isFavorite: boolean }
+   */
+  async toggleFavorite(
+    userId: number,
+    announcementId: string,
+  ): Promise<{ isFavorite: boolean }> {
+    // Vérifie si l'annonce existe
+    const announcement = await this.prisma.announcement.findUnique({
+      where: { id: announcementId },
+    });
+
+    if (!announcement) {
+      throw new NotFoundException('Annonce non trouvée');
+    }
+
+    // Cherche un favori existant
+    const existing = await this.prisma.favorite.findFirst({
+      where: { userId, announcementId },
+    });
+
+    if (existing) {
+      // Supprime le favori existant
+      await this.prisma.favorite.delete({
+        where: { id: existing.id },
+      });
+      return { isFavorite: false };
+    } else {
+      // Crée un favori
+      await this.prisma.favorite.create({
+        data: { userId, announcementId },
+      });
+      return { isFavorite: true };
+    }
+  }
 }
