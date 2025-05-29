@@ -1,5 +1,3 @@
-// src/announcements/dto/update-announcement.dto.ts
-
 import {
   IsOptional,
   IsString,
@@ -7,6 +5,7 @@ import {
   IsInt,
   Min,
   IsMongoId,
+  IsArray,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
@@ -29,6 +28,14 @@ export class UpdateAnnouncementDto {
   description?: string;
 
   @ApiPropertyOptional({
+    example: ['Utilisé 3 mois', 'Aucune rayure'],
+    description: 'Détails supplémentaires (sous forme de liste)',
+  })
+  @IsOptional()
+  @IsArray({ message: validationMessages.isArray('À propos') })
+  about?: string[];
+
+  @ApiPropertyOptional({
     example: 799.99,
     description: 'Prix de l’objet (nombre ≥ 0)',
     minimum: 0,
@@ -39,6 +46,15 @@ export class UpdateAnnouncementDto {
   price?: number;
 
   @ApiPropertyOptional({
+    example: 10,
+    description: 'Remise en pourcentage (nombre ≥ 0)',
+  })
+  @IsOptional()
+  @IsNumber({}, { message: validationMessages.isNumber('Remise') })
+  @Min(0, { message: validationMessages.min('Remise', 0) })
+  discount?: number;
+
+  @ApiPropertyOptional({
     example: 'Neuf',
     description: 'État du produit (Neuf, Occasion, etc.)',
   })
@@ -47,12 +63,23 @@ export class UpdateAnnouncementDto {
   condition?: string;
 
   @ApiPropertyOptional({
-    example: '123 Rue de la Paix',
-    description: 'Adresse ou zone géographique',
+    example: 4.5,
+    description: 'Note de l’état du produit (optionnelle)',
   })
   @IsOptional()
-  @IsString({ message: validationMessages.isString('Lieu') })
-  location?: string;
+  @IsNumber(
+    {},
+    { message: validationMessages.isNumber("Évaluation de l'état") },
+  )
+  conditionRate?: number;
+
+  @ApiPropertyOptional({
+    example: ['tech', 'portable', 'apple'],
+    description: 'Mots-clés ou tags associés à l’annonce',
+  })
+  @IsOptional()
+  @IsArray({ message: validationMessages.isArray('Tags') })
+  tags?: string[];
 
   @ApiPropertyOptional({
     example: 'Paris',
@@ -94,4 +121,29 @@ export class UpdateAnnouncementDto {
   @IsOptional()
   @IsMongoId({ message: validationMessages.isMongoId('ID de catégorie') })
   categoryId?: string;
+
+  @ApiPropertyOptional({
+    example: 42,
+    description: 'Identifiant du vendeur',
+  })
+  @IsOptional()
+  @IsInt({ message: validationMessages.isInt('Identifiant du vendeur') })
+  sellerId?: number;
+
+  @ApiPropertyOptional({
+    example: 'user_93hsla9dm',
+    description: 'Nom d’utilisateur du vendeur',
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Nom du vendeur') })
+  sellerUsername?: string;
+
+  @ApiPropertyOptional({
+    example: 4.8,
+    description: 'Note moyenne du vendeur',
+  })
+  @IsOptional()
+  @IsNumber({}, { message: validationMessages.isNumber('Note vendeur') })
+  @Min(0, { message: validationMessages.min('Note vendeur', 0) })
+  sellerRate?: number;
 }
