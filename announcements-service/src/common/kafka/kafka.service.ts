@@ -3,26 +3,26 @@ import { Kafka, Producer } from 'kafkajs';
 
 @Injectable()
 export class KafkaService implements OnModuleInit {
-	private producer: Producer;
+  private producer: Producer;
 
-	onModuleInit() {
-		const kafka = new Kafka({
-			clientId: 'announcements-service',
-			brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
-		});
-		this.producer = kafka.producer();
-		this.producer.connect();
-	}
+  async onModuleInit() {
+    const kafka = new Kafka({
+      clientId: 'announcements-service',
+      brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
+    });
+    this.producer = kafka.producer();
+    await this.producer.connect();
+  }
 
-	async sendMessage(topic: string, message: any) {
-		try {
-			await this.producer.send({
-				topic,
-				messages: [{ value: JSON.stringify(message) }],
-			});
-			Logger.log(`Message sent to topic [${topic}]`);
-		} catch (error) {
-			Logger.error(`Error sending message to Kafka: ${error.message}`);
-		}
-	}
+  async sendMessage(topic: string, message: any) {
+    try {
+      await this.producer.send({
+        topic,
+        messages: [{ value: JSON.stringify(message) }],
+      });
+      Logger.log(`Message sent to topic [${topic}]`);
+    } catch (error) {
+      Logger.error(`Error sending message to Kafka: ${error.message}`);
+    }
+  }
 }
