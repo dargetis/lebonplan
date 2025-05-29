@@ -1,8 +1,8 @@
 // src/announcements/announcements.module.ts
 import { MiddlewareConsumer, Module } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
-import { AnnouncementsService } from './services/announcements.service';
-import { AnnouncementsController } from './controllers/announcements.controller';
+import { AnnouncementsService } from './announcements.service';
+import { AnnouncementsController } from './announcements.controller';
 import { KafkaService } from '../common/kafka/kafka.service';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { AnnouncementConsumer } from './events/announcement.consumer';
