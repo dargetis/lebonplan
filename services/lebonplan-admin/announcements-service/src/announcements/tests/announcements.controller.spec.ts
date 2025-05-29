@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AnnouncementsController } from '../controllers/announcements.controller';
-import { AnnouncementsService } from '../services/announcements.service';
+import { AnnouncementsController } from '../announcements.controller';
+import { AnnouncementsService } from '../announcements.service';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
