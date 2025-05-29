@@ -5,7 +5,8 @@ import {
   Get,
   Param,
   Patch,
-  Post, Put,
+  Post,
+  Put,
   Query,
   UploadedFiles,
   UseGuards,
@@ -24,9 +25,9 @@ import {
   ApiDeleteAnnouncement,
   ApiListAnnouncements,
   ApiAddImages,
-  ApiUpdatePrice,
   ApiIncrementView,
   ApiIncrementInteraction,
+  ApiToggleFavorite,
 } from '../decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../../common/guards/dverify-auth.guard';
@@ -34,8 +35,6 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
-
-
 
 @UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')
@@ -45,6 +44,7 @@ export class AnnouncementsController {
 
   // ─── Search by free‑text query ───────────────────────────
   @Get('search')
+  @Public()
   @ApiSearchAnnouncements()
   async searchKeyword(
     @Query('q') query: string = 'test',
@@ -68,6 +68,7 @@ export class AnnouncementsController {
 
   // ─── Get one ──────────────────────────────────────────────
   @Get(':id')
+  @Public()
   @ApiGetAnnouncement()
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
@@ -106,7 +107,6 @@ export class AnnouncementsController {
     @Query() query: SearchAnnouncementDto,
     @CurrentUser() user?: JwtPayload,
   ) {
-    console.log('USER: ', user);
     return this.service.list(query, user?.id);
   }
 
@@ -118,16 +118,26 @@ export class AnnouncementsController {
   // }
 
   // ─── Increment view count ─────────────────────────────────
-  @Put(':id/view')
+  @Patch(':id/view')
   @ApiIncrementView()
   incrementView(@Param('id') id: string) {
     return this.service.incrementViewCount(id);
   }
 
   // ─── Increment interaction count ──────────────────────────
-  @Put(':id/interaction')
+  @Patch(':id/interaction')
   @ApiIncrementInteraction()
   incrementInteraction(@Param('id') id: string) {
     return this.service.incrementInteractionCount(id);
+  }
+
+  // ─── Toggle favorite ──────────────────────────
+  @Post(':announcementId/favorite')
+  @ApiToggleFavorite()
+  toggleFavorite(
+    @Param('announcementId') announcementId: string,
+    @CurrentUser() user: { id: number },
+  ) {
+    return this.service.toggleFavorite(user.id, announcementId);
   }
 }
