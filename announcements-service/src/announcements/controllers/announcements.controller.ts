@@ -5,9 +5,10 @@ import {
   Get,
   Param,
   Patch,
-  Post,
+  Post, Put,
   Query,
-  UploadedFiles, UseGuards,
+  UploadedFiles,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -29,6 +30,10 @@ import {
 } from '../decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../../common/guards/dverify-auth.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
+import { Public } from '../../common/decorators/public.decorator';
+import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
 
 
 
@@ -55,9 +60,10 @@ export class AnnouncementsController {
   @UseInterceptors(FilesInterceptor('images', 5))
   create(
     @Body() dto: CreateAnnouncementDto,
-    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser() user: AuthPayload,
+    @UploadedFiles() files?: Express.Multer.File[],
   ) {
-    return this.service.create(dto, files);
+    return this.service.create(dto, user, files);
   }
 
   // ─── Get one ──────────────────────────────────────────────
@@ -94,27 +100,32 @@ export class AnnouncementsController {
 
   // ─── List with advanced filters ───────────────────────────
   @Get()
+  @Public()
   @ApiListAnnouncements()
-  list(@Query() query: SearchAnnouncementDto) {
-    return this.service.list(query);
+  list(
+    @Query() query: SearchAnnouncementDto,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    console.log('USER: ', user);
+    return this.service.list(query, user?.id);
   }
 
   // ─── Update price ─────────────────────────────────────────
-  @Patch(':id/price')
-  @ApiUpdatePrice()
-  updatePrice(@Param('id') id: string, @Body('newPrice') newPrice: number) {
-    return this.service.updatePrice(id, newPrice);
-  }
+  // @Patch(':id/price')
+  // @ApiUpdatePrice()
+  // updatePrice(@Param('id') id: string, @Body('newPrice') newPrice: number) {
+  //   return this.service.updatePrice(id, newPrice);
+  // }
 
   // ─── Increment view count ─────────────────────────────────
-  @Patch(':id/view')
+  @Put(':id/view')
   @ApiIncrementView()
   incrementView(@Param('id') id: string) {
     return this.service.incrementViewCount(id);
   }
 
   // ─── Increment interaction count ──────────────────────────
-  @Patch(':id/interaction')
+  @Put(':id/interaction')
   @ApiIncrementInteraction()
   incrementInteraction(@Param('id') id: string) {
     return this.service.incrementInteractionCount(id);

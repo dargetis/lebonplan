@@ -1,3 +1,5 @@
-type RequestWithUser = Request & {
-  user: { id: number; email: string; roles: string[] };
-};
+// import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
+
+// type RequestWithUser = Request & {
+//   user: AuthPayload;
+// };
