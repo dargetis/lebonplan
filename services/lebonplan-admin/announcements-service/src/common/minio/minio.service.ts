@@ -9,14 +9,12 @@ export class MinioService {
   private readonly bucketName = 'announcements';
 
   constructor() {
-    const isProduction = process.env.NODE_ENV === 'production';
-
     this.client = new Minio.Client({
-      endPoint: process.env.MINIO_ENDPOINT!,
-      ...(isProduction ? {} : { port: Number(process.env.MINIO_PORT) || 9000 }),
-      useSSL: process.env.MINIO_USE_SSL === 'true',
-      accessKey: process.env.MINIO_ACCESS_KEY!,
-      secretKey: process.env.MINIO_SECRET_KEY!,
+      endPoint: process.env.MINIO_ENDPOINT || 'localhost',
+      port: Number(process.env.MINIO_PORT) || 9000,
+      useSSL: false,
+      accessKey: process.env.MINIO_ACCESS_KEY || 'minioadmin',
+      secretKey: process.env.MINIO_SECRET_KEY || 'minioadmin123',
     });
   }
 
