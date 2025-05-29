@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttributesController } from './attributes.controller';
-import {AttributesService} from "./attributes.service";
-import {PrismaClient} from "@prisma/client";
-import {createMock} from "@golevelup/ts-jest";
+import { AttributesService } from './attributes.service';
+import { PrismaClient } from '@prisma/client';
+import { createMock } from '@golevelup/ts-jest';
 
 describe('AttributesController', () => {
   let controller: AttributesController;
