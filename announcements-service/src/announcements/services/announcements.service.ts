@@ -15,6 +15,8 @@ import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.s
 import { MinioService } from '../../common/minio/minio.service';
 import { Prisma } from '@prisma/client';
 import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
+import { apiResponse } from '../../common/responses/api-response.util';
+import { ApiResponse } from '../../common/responses/api-response.interface';
 
 type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
 
@@ -69,7 +71,10 @@ export class AnnouncementsService {
       payload: { ...newAnnouncement, category },
     });
 
-    return newAnnouncement;
+    return apiResponse({
+      data: newAnnouncement,
+      message: 'Annonce créée avec succès',
+    });
   }
 
   // Add images on existing announcement
@@ -104,7 +109,10 @@ export class AnnouncementsService {
       payload: updatedAnnouncement,
     });
 
-    return updatedAnnouncement;
+    return apiResponse({
+      data: updatedAnnouncement,
+      message: 'Images ajoutées avec succès',
+    });
   }
 
   async findOne(id: string) {
@@ -114,7 +122,10 @@ export class AnnouncementsService {
     if (!announcement) {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
-    return announcement;
+
+    return apiResponse({
+      data: announcement,
+    });
   }
 
   async update(id: string, dto: UpdateAnnouncementDto) {
@@ -134,7 +145,11 @@ export class AnnouncementsService {
       event: 'AnnouncementUpdated',
       payload: updatedAnnouncement,
     });
-    return updatedAnnouncement;
+
+    return apiResponse({
+      data: updatedAnnouncement,
+      message: 'Annonce mise à jour avec succès',
+    });
   }
 
   async remove(id: string) {
@@ -150,7 +165,11 @@ export class AnnouncementsService {
       event: 'AnnouncementDeleted',
       payload: { id },
     });
-    return true;
+
+    return apiResponse({
+      message: 'Annonce supprimée avec succès',
+      data: { id },
+    });
   }
 
   async search(query: string, page: number, limit: number) {
@@ -285,7 +304,7 @@ export class AnnouncementsService {
   async toggleFavorite(
     userId: number,
     announcementId: string,
-  ): Promise<{ isFavorite: boolean }> {
+  ): Promise<ApiResponse<{ isFavorite: boolean }>> {
     // Vérifie si l'annonce existe
     const announcement = await this.prisma.announcement.findUnique({
       where: { id: announcementId },
@@ -305,13 +324,21 @@ export class AnnouncementsService {
       await this.prisma.favorite.delete({
         where: { id: existing.id },
       });
-      return { isFavorite: false };
+
+      return apiResponse({
+        data: { isFavorite: false },
+        message: 'Annonce retirée des favoris',
+      });
     } else {
       // Crée un favori
       await this.prisma.favorite.create({
         data: { userId, announcementId },
       });
-      return { isFavorite: true };
+
+      return apiResponse({
+        data: { isFavorite: true },
+        message: 'Annonce ajoutée aux favoris',
+      });
     }
   }
 }
