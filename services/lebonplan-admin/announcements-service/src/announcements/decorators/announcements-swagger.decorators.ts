@@ -171,3 +171,19 @@ export function ApiIncrementInteraction() {
     ApiOkResponse({ description: 'Interaction +1' }),
   );
 }
+
+export function ApiToggleFavorite() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Ajouter ou retirer une annonce des favoris' }),
+    ApiParam({ name: 'announcementId', description: 'ID Mongo de l’annonce' }),
+    ApiOkResponse({
+      description:
+        'État actuel du favori après action (true = favori, false = retiré)',
+      schema: {
+        example: {
+          isFavorite: true,
+        },
+      },
+    }),
+  );
+}
