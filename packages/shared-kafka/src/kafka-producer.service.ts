@@ -17,13 +17,23 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
             clientId: this.config.clientId,
             brokers: this.config.brokers,
             retry: this.config.retry || {
-                retries: 3,
-                initialRetryTime: 300,
+                retries: 5,
+                initialRetryTime: 100,
                 maxRetryTime: 30000
-            }
+            },
+            // Configuration optimisée pour Docker sur Windows
+            connectionTimeout: 3000,
+            authenticationTimeout: 1000,
+            reauthenticationThreshold: 10000,
+            requestTimeout: 25000
         });
 
-        this.producer = this.kafka.producer();
+        this.producer = this.kafka.producer({
+            // Configuration producer optimisée
+            maxInFlightRequests: 1,
+            idempotent: false,
+            transactionTimeout: 30000
+        });
     }
 
     async onModuleInit(): Promise<void> {

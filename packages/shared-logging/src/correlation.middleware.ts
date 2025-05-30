@@ -6,7 +6,7 @@ export const CORRELATION_ID_HEADER = 'x-correlation-id';
 
 @Injectable()
 export class CorrelationMiddleware implements NestMiddleware {
-    constructor(private readonly logger: LoggerService) {}
+    constructor(private readonly logger: LoggerService) { }
 
     use(req: any, res: any, next: () => void): void {
         const startTime = Date.now();
@@ -20,7 +20,7 @@ export class CorrelationMiddleware implements NestMiddleware {
         // Ajouter dans les headers de réponse
         res.setHeader(CORRELATION_ID_HEADER, correlationId);
 
-        // Configurer le logger avec le contexte de la requête
+        // IMPORTANT: Configurer le logger GLOBAL avec le contexte
         this.logger.setCorrelationId(correlationId);
         this.logger.setContext({
             correlationId,
@@ -31,23 +31,20 @@ export class CorrelationMiddleware implements NestMiddleware {
             service: process.env.SERVICE_NAME || 'unknown'
         });
 
-        // Logger la requête entrante
-        this.logger.logRequest(req.method, req.path, req.ip, req.get('User-Agent') || '');
-
         // Intercepter la fin de la réponse
         const originalSend = res.send;
-        const loggerRef = this.logger; // Capturer la référence
+        const loggerRef = this.logger;
 
-        res.send = function(body: any) {
+        res.send = function (body: any) {
             const duration = Date.now() - startTime;
 
-            // Logger la réponse
+            // Logger la réponse avec le même correlation ID
             loggerRef.logResponse(res.statusCode, duration);
 
             return originalSend.call(this, body);
         };
 
-        // Attacher le logger à la requête pour usage dans les contrôleurs
+        // Attacher le logger à la requête ET le correlation ID
         req.logger = this.logger;
         req.correlationId = correlationId;
 
@@ -60,7 +57,7 @@ export const GetLogger = () => {
     return (target: any, propertyKey: string, descriptor: PropertyDescriptor) => {
         const originalMethod = descriptor.value;
 
-        descriptor.value = function(...args: any[]) {
+        descriptor.value = function (...args: any[]) {
             const req = args.find(arg => arg && arg.logger);
             if (req && req.logger) {
                 // Attacher le logger à l'instance du controller

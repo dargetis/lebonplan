@@ -17,14 +17,23 @@ export class KafkaConsumerService implements OnModuleInit, OnModuleDestroy {
             clientId: this.config.clientId,
             brokers: this.config.brokers,
             retry: this.config.retry || {
-                retries: 3,
-                initialRetryTime: 300,
+                retries: 5,
+                initialRetryTime: 100,
                 maxRetryTime: 30000
-            }
+            },
+            // Configuration optimisée pour Docker sur Windows
+            connectionTimeout: 3000,
+            authenticationTimeout: 1000,
+            reauthenticationThreshold: 10000,
+            requestTimeout: 25000
         });
 
         this.consumer = this.kafka.consumer({
-            groupId: this.config.groupId
+            groupId: this.config.groupId,
+            // Configuration consumer optimisée
+            sessionTimeout: 25000,
+            rebalanceTimeout: 60000,
+            heartbeatInterval: 3000
         });
     }
 
