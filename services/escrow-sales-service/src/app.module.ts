@@ -14,14 +14,20 @@ import { GetCartUseCase } from './application/use-cases/queries/get-cart.usecase
 import { StartNegotiationUseCase } from './application/use-cases/commands/start-negotiation.usecase';
 import { GetNegotiationUseCase } from './application/use-cases/queries/get-negotiation.usecase';
 
+// Application Layer - Messages
+import { SendMessageUseCase } from './application/use-cases/commands/send-message.usecase';
+import { GetMessagesUseCase } from './application/use-cases/queries/get-messages.usecase';
+
 // Infrastructure Layer - Controllers
 import { CartController } from './infrastructure/controllers/cart.controller';
 import { NegotiationController } from './infrastructure/controllers/negotiation.controller';
+import { MessageController } from './infrastructure/controllers/message.controller';
 
 // Infrastructure Layer - Repositories
 import { PrismaCartRepository } from './infrastructure/repositories/prisma-cart.repository';
 import { PrismaCouponRepository } from './infrastructure/repositories/prisma-coupon.repository';
 import { PrismaNegotiationRepository } from './infrastructure/repositories/prisma-negotiation.repository';
+import { PrismaMessageRepository } from './infrastructure/repositories/prisma-message.repository';
 
 // Infrastructure Layer - Services
 import { HttpAnnounceService } from './infrastructure/services/http-announce.service';
@@ -33,13 +39,15 @@ import { CartRepository } from './application/ports/cart.repository';
 import { CouponRepository } from './application/ports/coupon.repository';
 import { AnnounceService } from './application/ports/announce.service';
 import { NegotiationRepository } from './application/ports/negotiation.repository';
+import { MessageRepository } from './application/ports/message.repository';
 
 // Tokens d'injection
 import {
   CART_REPOSITORY,
   ANNOUNCE_SERVICE,
   COUPON_REPOSITORY,
-  NEGOTIATION_REPOSITORY
+  NEGOTIATION_REPOSITORY,
+  MESSAGE_REPOSITORY
 } from './application/common/injection-tokens';
 
 @Module({
@@ -69,7 +77,8 @@ import {
 
   controllers: [
     CartController,
-    NegotiationController
+    NegotiationController,
+    MessageController
   ],
 
   providers: [
@@ -89,6 +98,10 @@ import {
       provide: NEGOTIATION_REPOSITORY,
       useClass: PrismaNegotiationRepository
     },
+    {
+      provide: MESSAGE_REPOSITORY,
+      useClass: PrismaMessageRepository
+    },
 
     // External Services (choisir l'implémentation)
     {
@@ -103,7 +116,11 @@ import {
 
     // Use Cases - Negotiations
     StartNegotiationUseCase,
-    GetNegotiationUseCase
+    GetNegotiationUseCase,
+
+    // Use Cases - Messages
+    SendMessageUseCase,
+    GetMessagesUseCase
   ]
 })
 export class AppModule implements NestModule {
