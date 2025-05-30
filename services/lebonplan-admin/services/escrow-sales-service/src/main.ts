@@ -66,7 +66,7 @@ async function bootstrap() {
         'contact@lebonplan.cm'
       )
       .addTag('Carts', 'Gestion des paniers d\'achat')
-      .addTag('Negotiations', 'Négociations de prix (à venir)')
+      .addTag('Negotiations', 'Négociations de prix')
       .addTag('Orders', 'Commandes et séquestre (à venir)')
       .addBearerAuth() // Pour authentification future
       .build();
@@ -125,11 +125,6 @@ async function bootstrap() {
     📋 API Documentation: http://localhost:${port}/api/docs
     🌐 Server: http://localhost:${port}
     🔍 Health Check: http://localhost:${port}/api/v1/health (à implémenter)
-    
-    📁 Available endpoints:
-    • POST /api/v1/carts/add - Add item to cart
-    • GET  /api/v1/carts/:buyerId - Get buyer cart
-    • POST /api/v1/carts/:buyerId/clear - Clear cart
     
     🔧 Environment: ${environment}
     📊 CORS Origin: ${corsOrigin}

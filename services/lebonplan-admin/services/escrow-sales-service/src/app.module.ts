@@ -6,25 +6,41 @@ import { PrismaClient } from '../generated/prisma';
 import { LoggingModule, CorrelationMiddleware } from '@lebonplan/shared-logging';
 import { KafkaModule } from '@lebonplan/shared-kafka';
 
-// Application Layer
+// Application Layer - Cart
 import { AddToCartUseCase } from './application/use-cases/commands/add-to-cart.usecase';
 import { GetCartUseCase } from './application/use-cases/queries/get-cart.usecase';
 
-// Infrastructure Layer
+// Application Layer - Negotiations
+import { StartNegotiationUseCase } from './application/use-cases/commands/start-negotiation.usecase';
+import { GetNegotiationUseCase } from './application/use-cases/queries/get-negotiation.usecase';
+
+// Infrastructure Layer - Controllers
 import { CartController } from './infrastructure/controllers/cart.controller';
+import { NegotiationController } from './infrastructure/controllers/negotiation.controller';
+
+// Infrastructure Layer - Repositories
 import { PrismaCartRepository } from './infrastructure/repositories/prisma-cart.repository';
 import { PrismaCouponRepository } from './infrastructure/repositories/prisma-coupon.repository';
+import { PrismaNegotiationRepository } from './infrastructure/repositories/prisma-negotiation.repository';
+
+// Infrastructure Layer - Services
 import { HttpAnnounceService } from './infrastructure/services/http-announce.service';
 import { MicroserviceAnnounceService } from './infrastructure/services/microservice-announce.service';
+import { MockAnnounceService } from './infrastructure/services/mock-announce.service';
 
 // Application Ports (interfaces)
 import { CartRepository } from './application/ports/cart.repository';
 import { CouponRepository } from './application/ports/coupon.repository';
 import { AnnounceService } from './application/ports/announce.service';
+import { NegotiationRepository } from './application/ports/negotiation.repository';
 
 // Tokens d'injection
-import { CART_REPOSITORY, COUPON_REPOSITORY, ANNOUNCE_SERVICE } from './application/common/injection-tokens';
-import { MockAnnounceService } from './infrastructure/services/mock-announce.service';
+import {
+  CART_REPOSITORY,
+  ANNOUNCE_SERVICE,
+  COUPON_REPOSITORY,
+  NEGOTIATION_REPOSITORY
+} from './application/common/injection-tokens';
 
 @Module({
   imports: [
@@ -49,22 +65,11 @@ import { MockAnnounceService } from './infrastructure/services/mock-announce.ser
       brokers: (process.env.KAFKA_BROKERS || 'localhost:9092').split(','),
       groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
     })
-
-    // TODO: Ajouter NestJS Microservices client pour announce-service
-    // ClientsModule.register([
-    //   {
-    //     name: 'ANNOUNCE_SERVICE',
-    //     transport: Transport.TCP,
-    //     options: {
-    //       host: process.env.ANNOUNCE_SERVICE_HOST || 'localhost',
-    //       port: parseInt(process.env.ANNOUNCE_SERVICE_PORT || '3001')
-    //     }
-    //   }
-    // ])
   ],
 
   controllers: [
-    CartController
+    CartController,
+    NegotiationController
   ],
 
   providers: [
@@ -80,18 +85,25 @@ import { MockAnnounceService } from './infrastructure/services/mock-announce.ser
       provide: COUPON_REPOSITORY,
       useClass: PrismaCouponRepository
     },
+    {
+      provide: NEGOTIATION_REPOSITORY,
+      useClass: PrismaNegotiationRepository
+    },
 
     // External Services (choisir l'implémentation)
     {
       provide: ANNOUNCE_SERVICE,
-      useClass: process.env.USE_MICROSERVICES === 'true'
-        ? MicroserviceAnnounceService
-        : MockAnnounceService // HttpAnnounceService
+      useClass: MockAnnounceService // Temporairement le mock
+      // Alternatives: HttpAnnounceService ou MicroserviceAnnounceService
     },
 
-    // Use Cases
+    // Use Cases - Cart
     AddToCartUseCase,
-    GetCartUseCase
+    GetCartUseCase,
+
+    // Use Cases - Negotiations
+    StartNegotiationUseCase,
+    GetNegotiationUseCase
   ]
 })
 export class AppModule implements NestModule {

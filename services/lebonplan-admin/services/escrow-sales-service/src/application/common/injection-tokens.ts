@@ -2,3 +2,4 @@
 export const CART_REPOSITORY = Symbol('CartRepository');
 export const COUPON_REPOSITORY = Symbol('CouponRepository');
 export const ANNOUNCE_SERVICE = Symbol('AnnounceService');
+export const NEGOTIATION_REPOSITORY = Symbol('NegotiationRepository');

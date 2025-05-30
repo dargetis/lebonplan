@@ -27,9 +27,9 @@ import { GetCartQuery } from '../../application/use-cases/queries/get-cart.query
 import { AddToCartRequest } from '../dto/requests/add-to-cart.request';
 import {
     AddToCartResponse,
-    GetCartResponse,
-    ApiErrorResponse
+    GetCartResponse
 } from '../dto/responses/cart.response';
+import { ApiErrorResponse } from '../dto/responses/common.response';
 
 @ApiTags('Carts')
 @Controller('api/v1/carts')
