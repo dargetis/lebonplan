@@ -1,0 +1,4 @@
+// Tokens d'injection pour éviter les références circulaires
+export const CART_REPOSITORY = Symbol('CartRepository');
+export const COUPON_REPOSITORY = Symbol('CouponRepository');
+export const ANNOUNCE_SERVICE = Symbol('AnnounceService');
