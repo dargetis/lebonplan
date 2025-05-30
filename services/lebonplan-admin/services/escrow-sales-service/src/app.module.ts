@@ -51,6 +51,7 @@ import {
   NEGOTIATION_REPOSITORY,
   MESSAGE_REPOSITORY
 } from './application/common/injection-tokens';
+import { RemoveCartItemUseCase } from './application/use-cases/commands/remove-cart-item.usecase';
 
 @Module({
   imports: [
@@ -115,6 +116,7 @@ import {
     // Use Cases - Cart
     AddToCartUseCase,
     GetCartUseCase,
+    RemoveCartItemUseCase,
 
     // Use Cases - Negotiations
     StartNegotiationUseCase,
