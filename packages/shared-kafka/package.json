@@ -1,0 +1,31 @@
+{
+    "name": "@lebonplan/shared-kafka",
+    "version": "1.0.0",
+    "description": "Module Kafka partagé avec producer/consumer pour LeBonPlan",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "files": [
+        "dist/**/*"
+    ],
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsc --watch",
+        "clean": "rm -rf dist",
+        "prepublishOnly": "npm run clean && npm run build"
+    },
+    "dependencies": {
+        "kafkajs": "^2.2.4",
+        "@nestjs/common": "^11.0.0",
+        "@nestjs/microservices": "^11.0.0",
+        "uuid": "^9.0.0",
+        "@lebonplan/shared-logging": "workspace:*"
+    },
+    "devDependencies": {
+        "typescript": "^5.1.3",
+        "@types/uuid": "^9.0.0"
+    },
+    "peerDependencies": {
+        "@nestjs/common": "^11.0.0",
+        "@nestjs/microservices": "^11.0.0"
+    }
+}
