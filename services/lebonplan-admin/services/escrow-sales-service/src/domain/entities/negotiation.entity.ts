@@ -70,4 +70,10 @@ export class Negotiation {
     isParticipant(userId: string): boolean {
         return this.buyerId === userId || this.sellerId === userId;
     }
+
+    getOtherParticipant(userId: string): string | null {
+        if (userId === this.buyerId) return this.sellerId;
+        if (userId === this.sellerId) return this.buyerId;
+        return null;
+    }
 }

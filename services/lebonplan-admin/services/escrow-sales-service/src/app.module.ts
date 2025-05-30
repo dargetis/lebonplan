@@ -13,6 +13,8 @@ import { GetCartUseCase } from './application/use-cases/queries/get-cart.usecase
 // Application Layer - Negotiations
 import { StartNegotiationUseCase } from './application/use-cases/commands/start-negotiation.usecase';
 import { GetNegotiationUseCase } from './application/use-cases/queries/get-negotiation.usecase';
+import { GetUserNegotiationsUseCase } from './application/use-cases/queries/get-user-negotiations.usecase';
+import { GetNegotiationStatusUseCase } from './application/use-cases/queries/get-negotiation-status.usecase';
 
 // Application Layer - Messages
 import { SendMessageUseCase } from './application/use-cases/commands/send-message.usecase';
@@ -117,6 +119,8 @@ import {
     // Use Cases - Negotiations
     StartNegotiationUseCase,
     GetNegotiationUseCase,
+    GetUserNegotiationsUseCase,
+    GetNegotiationStatusUseCase,
 
     // Use Cases - Messages
     SendMessageUseCase,
