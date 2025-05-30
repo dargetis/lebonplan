@@ -1,0 +1,29 @@
+{
+    "name": "@lebonplan/shared-logging",
+    "version": "1.0.0",
+    "description": "Module de logging partagé avec corrélation IDs pour LeBonPlan",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "files": [
+        "dist/**/*"
+    ],
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsc --watch",
+        "clean": "rm -rf dist",
+        "prepublishOnly": "npm run clean && npm run build"
+    },
+    "dependencies": {
+        "winston": "^3.10.0",
+        "nest-winston": "^1.9.4",
+        "@nestjs/common": "^11.0.0",
+        "uuid": "^9.0.0"
+    },
+    "devDependencies": {
+        "typescript": "^5.1.3",
+        "@types/uuid": "^9.0.0"
+    },
+    "peerDependencies": {
+        "@nestjs/common": "^11.0.0"
+    }
+}
