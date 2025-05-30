@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '../../../generated/prisma';
+import { PrismaClient, CouponStatus } from '../../../generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
+import { NegotiationCoupon } from '../../domain/entities/negotiation-coupon.entity';
 import { CouponRepository, CouponInfo } from '../../application/ports/coupon.repository';
 
 @Injectable()
@@ -10,6 +11,10 @@ export class PrismaCouponRepository implements CouponRepository {
         private readonly prisma: PrismaClient,
         private readonly logger: LoggerService
     ) { }
+
+    // ===============================================
+    // MÉTHODES EXISTANTES (pour AddToCartUseCase)
+    // ===============================================
 
     async findById(couponId: string): Promise<CouponInfo | null> {
         try {
@@ -113,22 +118,221 @@ export class PrismaCouponRepository implements CouponRepository {
         }
     }
 
-    // Mapping utility
-    private mapToCouponInfo(couponData: any): CouponInfo {
-        return {
-            id: couponData.id,
-            code: couponData.code,
-            announceId: couponData.announceId,
-            sellerId: couponData.sellerId,
-            buyerId: couponData.buyerId,
-            discountAmount: couponData.discountAmount,
-            finalPrice: couponData.finalPrice,
-            expiresAt: couponData.expiresAt,
-            isActive: couponData.status === 'ACTIVE'
-        };
+    // ===============================================
+    // NOUVELLES MÉTHODES (pour NegotiationCouponUseCase)
+    // ===============================================
+
+    async findDomainById(couponId: string): Promise<NegotiationCoupon | null> {
+        try {
+            this.logger.debug('Finding negotiation coupon domain by ID', { couponId });
+
+            const couponData = await this.prisma.negotiationCoupon.findUnique({
+                where: { id: couponId }
+            });
+
+            if (!couponData) {
+                this.logger.debug('Negotiation coupon not found', { couponId });
+                return null;
+            }
+
+            return this.mapToDomain(couponData);
+
+        } catch (error) {
+            this.logger.error('Error finding negotiation coupon domain by ID', error as Error, { couponId });
+            throw error;
+        }
     }
 
-    // Méthodes utilitaires additionnelles
+    async findDomainByCode(code: string): Promise<NegotiationCoupon | null> {
+        try {
+            this.logger.debug('Finding negotiation coupon domain by code', { code });
+
+            const couponData = await this.prisma.negotiationCoupon.findUnique({
+                where: { code }
+            });
+
+            if (!couponData) {
+                this.logger.debug('Negotiation coupon not found by code', { code });
+                return null;
+            }
+
+            return this.mapToDomain(couponData);
+
+        } catch (error) {
+            this.logger.error('Error finding negotiation coupon domain by code', error as Error, { code });
+            throw error;
+        }
+    }
+
+    async findByNegotiationId(negotiationId: string): Promise<NegotiationCoupon | null> {
+        try {
+            this.logger.debug('Finding negotiation coupon by negotiation ID', { negotiationId });
+
+            const couponData = await this.prisma.negotiationCoupon.findUnique({
+                where: { negotiationId }
+            });
+
+            if (!couponData) {
+                this.logger.debug('Negotiation coupon not found for negotiation', { negotiationId });
+                return null;
+            }
+
+            return this.mapToDomain(couponData);
+
+        } catch (error) {
+            this.logger.error('Error finding negotiation coupon by negotiation ID', error as Error, { negotiationId });
+            throw error;
+        }
+    }
+
+    async findActiveByNegotiationId(negotiationId: string): Promise<NegotiationCoupon | null> {
+        try {
+            this.logger.debug('Finding active negotiation coupon by negotiation ID', { negotiationId });
+
+            const couponData = await this.prisma.negotiationCoupon.findFirst({
+                where: {
+                    negotiationId,
+                    status: CouponStatus.ACTIVE,
+                    expiresAt: {
+                        gt: new Date()
+                    }
+                }
+            });
+
+            if (!couponData) {
+                this.logger.debug('No active negotiation coupon found for negotiation', { negotiationId });
+                return null;
+            }
+
+            return this.mapToDomain(couponData);
+
+        } catch (error) {
+            this.logger.error('Error finding active negotiation coupon', error as Error, { negotiationId });
+            throw error;
+        }
+    }
+
+    async save(coupon: NegotiationCoupon): Promise<NegotiationCoupon> {
+        try {
+            this.logger.debug('Saving negotiation coupon', {
+                couponId: coupon.id,
+                negotiationId: coupon.negotiationId,
+                code: coupon.code,
+                status: coupon.status
+            });
+
+            // Vérifier si le coupon existe déjà par ID
+            const existingCoupon = await this.prisma.negotiationCoupon.findUnique({
+                where: { id: coupon.id }
+            });
+
+            let savedCoupon;
+
+            if (existingCoupon) {
+                // Mise à jour du coupon existant
+                savedCoupon = await this.prisma.negotiationCoupon.update({
+                    where: { id: coupon.id },
+                    data: {
+                        code: coupon.code,
+                        sellerId: coupon.sellerId,
+                        buyerId: coupon.buyerId,
+                        announceId: coupon.announceId,
+                        discountAmount: coupon.discountAmount,
+                        finalPrice: coupon.finalPrice,
+                        expiresAt: coupon.expiresAt,
+                        status: coupon.status as CouponStatus,
+                        updatedAt: coupon.updatedAt
+                    }
+                });
+            } else {
+                // Nouveau coupon - d'abord supprimer tout coupon existant pour cette négociation
+                await this.prisma.negotiationCoupon.deleteMany({
+                    where: { negotiationId: coupon.negotiationId }
+                });
+
+                // Puis créer le nouveau
+                savedCoupon = await this.prisma.negotiationCoupon.create({
+                    data: {
+                        id: coupon.id,
+                        code: coupon.code,
+                        negotiationId: coupon.negotiationId,
+                        sellerId: coupon.sellerId,
+                        buyerId: coupon.buyerId,
+                        announceId: coupon.announceId,
+                        discountAmount: coupon.discountAmount,
+                        finalPrice: coupon.finalPrice,
+                        expiresAt: coupon.expiresAt,
+                        status: coupon.status as CouponStatus,
+                        createdAt: coupon.createdAt,
+                        updatedAt: coupon.updatedAt
+                    }
+                });
+            }
+
+            const result = this.mapToDomain(savedCoupon);
+
+            this.logger.info('Negotiation coupon saved successfully', {
+                couponId: result.id,
+                negotiationId: result.negotiationId,
+                code: result.code,
+                isUpdate: !!existingCoupon
+            });
+
+            return result;
+
+        } catch (error) {
+            this.logger.error('Error saving negotiation coupon', error as Error, {
+                couponId: coupon.id,
+                negotiationId: coupon.negotiationId
+            });
+            throw error;
+        }
+    }
+
+    async markAsUsed(couponId: string): Promise<void> {
+        try {
+            this.logger.debug('Marking negotiation coupon as used', { couponId });
+
+            await this.prisma.negotiationCoupon.update({
+                where: { id: couponId },
+                data: {
+                    status: CouponStatus.USED,
+                    updatedAt: new Date()
+                }
+            });
+
+            this.logger.info('Negotiation coupon marked as used', { couponId });
+
+        } catch (error) {
+            this.logger.error('Error marking negotiation coupon as used', error as Error, { couponId });
+            throw error;
+        }
+    }
+
+    async markAsCancelled(couponId: string): Promise<void> {
+        try {
+            this.logger.debug('Marking negotiation coupon as cancelled', { couponId });
+
+            await this.prisma.negotiationCoupon.update({
+                where: { id: couponId },
+                data: {
+                    status: CouponStatus.CANCELLED,
+                    updatedAt: new Date()
+                }
+            });
+
+            this.logger.info('Negotiation coupon marked as cancelled', { couponId });
+
+        } catch (error) {
+            this.logger.error('Error marking negotiation coupon as cancelled', error as Error, { couponId });
+            throw error;
+        }
+    }
+
+    // ===============================================
+    // MÉTHODES UTILITAIRES EXISTANTES
+    // ===============================================
+
     async findActiveCouponsByBuyerId(buyerId: string): Promise<CouponInfo[]> {
         try {
             this.logger.debug('Finding active coupons for buyer', { buyerId });
@@ -179,5 +383,42 @@ export class PrismaCouponRepository implements CouponRepository {
             this.logger.error('Error counting expired coupons', error as Error);
             throw error;
         }
+    }
+
+    // ===============================================
+    // MÉTHODES DE MAPPING PRIVÉES
+    // ===============================================
+
+    // Mapping pour CouponInfo (AddToCartUseCase)
+    private mapToCouponInfo(couponData: any): CouponInfo {
+        return {
+            id: couponData.id,
+            code: couponData.code,
+            announceId: couponData.announceId,
+            sellerId: couponData.sellerId,
+            buyerId: couponData.buyerId,
+            discountAmount: couponData.discountAmount,
+            finalPrice: couponData.finalPrice,
+            expiresAt: couponData.expiresAt,
+            isActive: couponData.status === 'ACTIVE'
+        };
+    }
+
+    // Mapping pour NegotiationCoupon (NegotiationCouponUseCase)
+    private mapToDomain(couponData: any): NegotiationCoupon {
+        return new NegotiationCoupon(
+            couponData.id,
+            couponData.code,
+            couponData.negotiationId,
+            couponData.sellerId,
+            couponData.buyerId,
+            couponData.announceId,
+            couponData.discountAmount,
+            couponData.finalPrice,
+            couponData.expiresAt,
+            couponData.status,
+            couponData.createdAt,
+            couponData.updatedAt
+        );
     }
 }

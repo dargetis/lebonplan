@@ -9,6 +9,7 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
 // Application Layer - Cart
 import { AddToCartUseCase } from './application/use-cases/commands/add-to-cart.usecase';
 import { GetCartUseCase } from './application/use-cases/queries/get-cart.usecase';
+import { RemoveCartItemUseCase } from './application/use-cases/commands/remove-cart-item.usecase';
 
 // Application Layer - Negotiations
 import { StartNegotiationUseCase } from './application/use-cases/commands/start-negotiation.usecase';
@@ -20,10 +21,15 @@ import { GetNegotiationStatusUseCase } from './application/use-cases/queries/get
 import { SendMessageUseCase } from './application/use-cases/commands/send-message.usecase';
 import { GetMessagesUseCase } from './application/use-cases/queries/get-messages.usecase';
 
+// Application Layer - Negotiation Coupons (NOUVEAU)
+import { CreateNegotiationCouponUseCase } from './application/use-cases/commands/create-negotiation-coupon.usecase';
+import { GetNegotiationCouponUseCase } from './application/use-cases/queries/get-negotiation-coupon.usecase';
+
 // Infrastructure Layer - Controllers
 import { CartController } from './infrastructure/controllers/cart.controller';
 import { NegotiationController } from './infrastructure/controllers/negotiation.controller';
 import { MessageController } from './infrastructure/controllers/message.controller';
+import { NegotiationCouponController } from './infrastructure/controllers/negotiation-coupon.controller';
 
 // Infrastructure Layer - Repositories
 import { PrismaCartRepository } from './infrastructure/repositories/prisma-cart.repository';
@@ -51,7 +57,6 @@ import {
   NEGOTIATION_REPOSITORY,
   MESSAGE_REPOSITORY
 } from './application/common/injection-tokens';
-import { RemoveCartItemUseCase } from './application/use-cases/commands/remove-cart-item.usecase';
 
 @Module({
   imports: [
@@ -81,7 +86,8 @@ import { RemoveCartItemUseCase } from './application/use-cases/commands/remove-c
   controllers: [
     CartController,
     NegotiationController,
-    MessageController
+    MessageController,
+    NegotiationCouponController
   ],
 
   providers: [
@@ -126,7 +132,11 @@ import { RemoveCartItemUseCase } from './application/use-cases/commands/remove-c
 
     // Use Cases - Messages
     SendMessageUseCase,
-    GetMessagesUseCase
+    GetMessagesUseCase,
+
+    // Use Cases - Negotiation Coupons (NOUVEAU)
+    CreateNegotiationCouponUseCase,
+    GetNegotiationCouponUseCase
   ]
 })
 export class AppModule implements NestModule {
