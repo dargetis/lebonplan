@@ -167,11 +167,9 @@ model Escrow {
 // ================================
 
 enum NegotiationStatus {
-  PENDING     // Waiting for seller response
-  ACCEPTED    // Seller accepted, coupon generated
-  REJECTED    // Seller rejected
-  EXPIRED     // Time limit exceeded
-  CANCELLED   // Cancelled by buyer
+  PENDING     // En attente / messages échangés
+  ONGOING     // Messages en cours d'échange
+  CANCELLED   // Annulée par l'utilisateur
 }
 
 enum MessageType {
