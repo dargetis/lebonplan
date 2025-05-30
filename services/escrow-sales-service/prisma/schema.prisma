@@ -1,0 +1,205 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ================================
+// ESCROW SALES MODELS
+// ================================
+
+model Cart {
+  id        String   @id @default(cuid())
+  buyerId   String   // Reference to User from user-service
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id          String @id @default(cuid())
+  cartId      String
+  announceId  String // Reference to Announce from announce-service
+  quantity    Int    @default(1)
+  unitPrice   Int    // Price in FCFA cents (multiply by 100)
+  couponId    String? // Optional: if item was added with negotiation coupon
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  cart   Cart   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  coupon NegotiationCoupon?  @relation(fields: [couponId], references: [id])
+
+  @@map("cart_items")
+}
+
+model Negotiation {
+  id            String   @id @default(cuid())
+  buyerId       String   // Reference to User
+  sellerId      String   // Reference to User
+  announceId    String   // Reference to Announce
+  proposedPrice Int      // Price in FCFA cents
+  status        NegotiationStatus @default(PENDING)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  messages Message[]
+  coupon   NegotiationCoupon?
+
+  @@map("negotiations")
+}
+
+model Message {
+  id            String      @id @default(cuid())
+  negotiationId String
+  senderId      String      // User ID who sent the message
+  message       String
+  type          MessageType @default(USER)
+
+  createdAt     DateTime    @default(now())
+
+  // Relations
+  negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+model NegotiationCoupon {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  negotiationId String   @unique
+  sellerId      String   // Who created the coupon
+  buyerId       String   // Who can use the coupon
+  announceId    String   // Which announce this coupon is for
+  discountAmount Int     // Discount in FCFA cents
+  finalPrice    Int      // Final price after discount in FCFA cents
+  expiresAt     DateTime
+  status        CouponStatus @default(ACTIVE)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+  cartItems   CartItem[]
+
+  @@map("negotiation_coupons")
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  buyerId     String      // Reference to User
+  sellerId    String      // Reference to User
+  totalAmount Int         // Total in FCFA cents
+  status      OrderStatus @default(PENDING)
+
+  // Delivery information
+  buyerPhone    String
+  buyerEmail    String
+  relayPointId  String    // Reference to RelayPoint from logistics service
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  items   OrderItem[]
+  escrow  Escrow?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String @id @default(cuid())
+  orderId    String
+  announceId String // Reference to Announce
+  quantity   Int
+  unitPrice  Int    // Price in FCFA cents
+
+  // Metadata for reference
+  announceTitle String?
+  sellerName    String?
+
+  createdAt  DateTime @default(now())
+
+  // Relations
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+model Escrow {
+  id         String       @id @default(cuid())
+  orderId    String       @unique
+  buyerId    String       // Reference to User
+  sellerId   String       // Reference to User
+  amount     Int          // Amount in FCFA cents
+  status     EscrowStatus @default(PENDING)
+
+  // Escrow lifecycle timestamps
+  fundsLockedAt   DateTime?
+  fundsReleasedAt DateTime?
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("escrows")
+}
+
+// ================================
+// ENUMS
+// ================================
+
+enum NegotiationStatus {
+  PENDING     // Waiting for seller response
+  ACCEPTED    // Seller accepted, coupon generated
+  REJECTED    // Seller rejected
+  EXPIRED     // Time limit exceeded
+  CANCELLED   // Cancelled by buyer
+}
+
+enum MessageType {
+  USER        // Message from user (buyer/seller)
+  SYSTEM      // Automated system message
+}
+
+enum CouponStatus {
+  ACTIVE      // Can be used
+  USED        // Already used
+  EXPIRED     // Time expired
+  CANCELLED   // Manually cancelled
+}
+
+enum OrderStatus {
+  PENDING         // Order created, payment not started
+  PAID_ESCROW     // Payment made, funds in escrow
+  PROCESSING      // Being prepared for shipping
+  SHIPPED         // Sent to logistics
+  DELIVERED       // Received by buyer
+  COMPLETED       // Transaction completed
+  CANCELLED       // Order cancelled
+  REFUNDED        // Money returned to buyer
+}
+
+enum EscrowStatus {
+  PENDING         // Escrow created but no funds
+  FUNDS_LOCKED    // Money locked in escrow
+  FUNDS_RELEASED  // Money released to seller
+  REFUNDED        // Money returned to buyer
+}

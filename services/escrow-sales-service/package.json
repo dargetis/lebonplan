@@ -1,5 +1,5 @@
 {
-  "name": "sales-service",
+  "name": "escrow-sales-service",
   "version": "0.0.1",
   "description": "",
   "author": "",
@@ -17,17 +17,32 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "prisma:seed": "tsx prisma/seed.ts",
+    "db:setup": "pnpm run prisma:generate && pnpm run prisma:migrate",
+    "dev:setup": "pnpm run db:setup && pnpm run start:dev",
+    "dev:clean": "rm -rf dist node_modules/.cache && pnpm run db:setup",
+    "dev:reset": "rm -rf escrow-sales.db* && pnpm run db:setup"
   },
   "dependencies": {
+    "@lebonplan/shared-kafka": "workspace:*",
+    "@lebonplan/shared-logging": "workspace:*",
     "@nestjs/common": "^11.0.1",
+    "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
     "@nestjs/microservices": "^11.1.2",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.2.0",
+    "@prisma/client": "6.8.2",
+    "class-validator": "^0.14.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
