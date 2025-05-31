@@ -11,7 +11,7 @@ export class KafkaController {
     private notificationsService: NotificationsService,
     private emailService: EmailNotificationService,
     private smsService: SMSNotificationService,
-  ) {}
+  ) { }
 
   @MessagePattern('notifications_topic')
   async handleNotificationEvent(@Payload() message: any) {
