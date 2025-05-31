@@ -7,18 +7,26 @@ datasource db {
   url      = env("MONGO_DATABASE_URL")
 }
 
+type EmbeddedSeller {
+  id        String
+  username  String?
+  rate      Float?
+  rateCount Int?
+  image     String?
+}
+
 model Announcement {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  title         String
-  description   String
-  about         String[] @default([])
-  price         Float
-  discount      Float    @default(0)
-  stockQuantity Int      @default(1)
-  condition     String
-  conditionRate Float?
-  tags          String[] @default([])
-  images        String[] @default([])
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  title           String
+  description     String
+  fullDescription String   @default("")
+  price           Float
+  discount        Float    @default(0)
+  stockQuantity   Int      @default(1)
+  condition       String
+  conditionRate   Float?
+  tags            String[] @default([])
+  images          String[] @default([])
 
   rate             Float @default(0)
   rateCount        Int   @default(0)
@@ -37,6 +45,13 @@ model Announcement {
   sellerId       Int
   sellerUsername String
   sellerRate     Float?
+
+  weight             Float?
+  length             Float?
+  thickness          Float?
+  freeDelivery       Boolean @default(false)
+  acceptHandDelivery Boolean @default(false)
+  currency           String? @default("XAF")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
