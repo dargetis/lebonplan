@@ -138,7 +138,7 @@ export class AnnouncementsService {
 
     const updatedAnnouncement = await this.prisma.announcement.update({
       where: { id },
-      data: { ...dto },
+      data: dto as Prisma.AnnouncementUpdateInput,
     });
     // Publish an event
     await this.kafkaService.sendMessage('announcements', {
@@ -202,8 +202,11 @@ export class AnnouncementsService {
       whereClause.OR = [
         { title: { contains: keyword, mode: 'insensitive' } },
         { description: { contains: keyword, mode: 'insensitive' } },
+        { fullDescription: { contains: keyword, mode: 'insensitive' } },
       ];
     }
+
+    console.log('[LIST]: test');
 
     if (city) {
       whereClause.city = { contains: city, mode: 'insensitive' };
