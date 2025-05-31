@@ -34,6 +34,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtPayload } from '../common/interfaces/jwt-payload.interface';
 import { Public } from '../common/decorators/public.decorator';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
+import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
 
 @UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')
@@ -56,7 +57,7 @@ export class AnnouncementsController {
   // ─── Create ───────────────────────────────────────────────
   @Post()
   @ApiCreateAnnouncement()
-  @UseInterceptors(FilesInterceptor('images', 5))
+  @UseInterceptors(ImageFilesInterceptor())
   create(
     @Body() dto: CreateAnnouncementDto,
     @CurrentUser() user: AuthPayload,
