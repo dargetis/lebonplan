@@ -9,7 +9,7 @@ import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.s
 
 interface AnnouncementEvent {
   event: string;
-  payload: { id: string; [key: string]: any };
+  payload: { id: string;[key: string]: any };
 }
 
 @Injectable()
@@ -17,12 +17,12 @@ export class AnnouncementConsumer implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AnnouncementConsumer.name);
   private consumer: Consumer;
 
-  constructor(private readonly elasticsearchService: ElasticsearchService) {}
+  constructor(private readonly elasticsearchService: ElasticsearchService) { }
 
   async onModuleInit() {
     try {
       const kafka = new Kafka({
-        brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
+        brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
       });
 
       this.consumer = kafka.consumer({

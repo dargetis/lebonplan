@@ -5,17 +5,26 @@ services:
   mongodb:
     image: mongo:8.0
     container_name: mongodb
-    restart: always
+    restart: unless-stopped
     ports:
       - "27017:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: secret
-    command: >
-      bash -c "mongod --replSet rs0 --bind_ip_all"
+      MONGO_INITDB_DATABASE: admin
+    # command: --replSet rs0 --bind_ip_all --port 27017
+    entrypoint: /mongo-dev/custom-entrypoint.sh
     volumes:
       - mongodb_data:/data/db
       - mongodb_config:/data/configdb
+      - mongodb_pki:/data/pki
+      - ./docker/mongo-dev:/mongo-dev
+    healthcheck:
+      test: ["CMD", "mongosh", "-u", "admin", "-p", "secret", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     networks:
       - lebonplan
 
@@ -26,14 +35,9 @@ services:
     ports:
       - "8081:8081"
     environment:
-      - ME_CONFIG_MONGODB_SERVER=mongodb
-      - ME_CONFIG_MONGODB_PORT=27017
-      - ME_CONFIG_MONGODB_ENABLE_ADMIN=false
-      - ME_CONFIG_MONGODB_AUTH_DATABASE=admin
-      - ME_CONFIG_MONGODB_AUTH_USERNAME=admin
-      - ME_CONFIG_MONGODB_AUTH_PASSWORD=secret
-      - ME_CONFIG_BASICAUTH_USERNAME=dev
-      - ME_CONFIG_BASICAUTH_PASSWORD=dev
+      - ME_CONFIG_MONGODB_URL=mongodb://admin:secret@mongodb:27017/?replicaSet=rs0
+      - ME_CONFIG_MONGODB_ENABLE_ADMIN=true
+      - ME_CONFIG_BASICAUTH=false
     depends_on:
       - mongodb
     networks:
@@ -42,22 +46,24 @@ services:
   # -----------------------------------------
   # INITIALISATION DU REPLICA SET (single-node)
   # -----------------------------------------
-  rs-init:
-    image: mongo:8.0
-    container_name: mongodb-rs-init
-    depends_on:
-      - mongodb
-    networks:
-      - lebonplan
-    entrypoint: >
-      bash -c " sleep 5 && echo 'Initialisation du replica set...' && mongosh --host mongodb:27017 --authenticationDatabase admin -u admin -p secret --eval \"
-        rs.initiate({
-          _id: 'rs0',
-          members: [
-            { _id: 0, host: 'localhost:27017' }
-          ]
-        })
-      \" && echo 'Replica set initialisé.' && # on garde le conteneur en vie (optionnel) tail -f /dev/null "
+  # rs-init:
+  #   image: mongo:8.0
+  #   container_name: mongodb-rs-init
+  #   depends_on:
+  #     - mongodb
+  #   networks:
+  #     - lebonplan
+  #   entrypoint: >
+  #     bash -c 'sleep 5 &&
+  #     echo "Initialisation du replica set..." &&
+  #     mongosh --host mongodb:27017 --authenticationDatabase admin -u admin -p secret --eval "
+  #       rs.initiate({
+  #         _id: \"rs0\",
+  #         members: [{ _id: 0, host: \"mongodb:27017\" }]
+  #       })
+  #     " &&
+  #     echo "Replica set initialisé." &&
+  #     tail -f /dev/null'
 
   # ---------------------------
   # Elastics Search
@@ -178,7 +184,7 @@ services:
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
@@ -218,6 +224,7 @@ volumes:
   consul_data:
   mongodb_data:
   mongodb_config:
+  mongodb_pki:
   mongodb_secondary_data:
   mongodb_secondary_config:
   db_data:
