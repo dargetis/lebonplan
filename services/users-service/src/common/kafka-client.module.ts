@@ -10,7 +10,7 @@ export class KafkaClientModule {
         transport: Transport.KAFKA,
         options: {
           client: {
-            brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
+            brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
           },
           consumer: {
             groupId,
