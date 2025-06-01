@@ -1,63 +1,117 @@
 import { Module, DynamicModule, Global } from '@nestjs/common';
-import { KafkaProducerService } from './kafka-producer.service';
-import { KafkaConsumerService } from './kafka-consumer.service';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { LoggingModule } from '@lebonplan/shared-logging';
 import { KafkaConfig } from './types';
-import { LoggingModule, LoggerService } from '@lebonplan/shared-logging';
+import { KafkaProducerService } from './kafka-producer.service';
 
 @Global()
 @Module({})
 export class KafkaModule {
-    static forRoot(config: KafkaConfig): DynamicModule {
-        const producerProvider = {
-            provide: KafkaProducerService,
-            useFactory: (logger: LoggerService) => new KafkaProducerService(config, logger),
-            inject: [LoggerService]
-        };
-
-        const consumerProvider = {
-            provide: KafkaConsumerService,
-            useFactory: (logger: LoggerService) => new KafkaConsumerService(config, logger),
-            inject: [LoggerService]
-        };
-
-        return {
-            module: KafkaModule,
-            imports: [LoggingModule.forRoot()],
-            providers: [
-                producerProvider,
-                consumerProvider
-            ],
-            exports: [KafkaProducerService, KafkaConsumerService],
-        };
-    }
-
+    /**
+     * Register as producer only (for API gateways and services that only emit events)
+     */
     static forProducer(config: KafkaConfig): DynamicModule {
-        const producerProvider = {
-            provide: KafkaProducerService,
-            useFactory: (logger: LoggerService) => new KafkaProducerService(config, logger),
-            inject: [LoggerService]
-        };
-
         return {
             module: KafkaModule,
-            imports: [LoggingModule.forRoot()],
-            providers: [producerProvider],
-            exports: [KafkaProducerService],
+            imports: [
+                LoggingModule.forRoot(),
+                ClientsModule.register([
+                    {
+                        name: 'KAFKA_PRODUCER',
+                        transport: Transport.KAFKA,
+                        options: {
+                            client: {
+                                clientId: config.clientId,
+                                brokers: config.brokers,
+                                retry: config.retry || {
+                                    retries: 5,
+                                    initialRetryTime: 100,
+                                    maxRetryTime: 30000
+                                },
+                                connectionTimeout: 3000,
+                                authenticationTimeout: 1000,
+                                reauthenticationThreshold: 10000,
+                                requestTimeout: 25000
+                            },
+                            producer: {
+                                maxInFlightRequests: 1,
+                                idempotent: false,
+                                transactionTimeout: 30000
+                            }
+                        }
+                    }
+                ])
+            ],
+            providers: [KafkaProducerService],
+            exports: [KafkaProducerService]
         };
     }
 
-    static forConsumer(config: KafkaConfig): DynamicModule {
-        const consumerProvider = {
-            provide: KafkaConsumerService,
-            useFactory: (logger: LoggerService) => new KafkaConsumerService(config, logger),
-            inject: [LoggerService]
-        };
-
+    /**
+     * Register as both producer and consumer (for microservices)
+     */
+    static forRoot(config: KafkaConfig): DynamicModule {
         return {
             module: KafkaModule,
-            imports: [LoggingModule.forRoot()],
-            providers: [consumerProvider],
-            exports: [KafkaConsumerService],
+            imports: [
+                LoggingModule.forRoot(),
+                ClientsModule.register([
+                    {
+                        name: 'KAFKA_CLIENT',
+                        transport: Transport.KAFKA,
+                        options: {
+                            client: {
+                                clientId: config.clientId,
+                                brokers: config.brokers,
+                                retry: config.retry || {
+                                    retries: 5,
+                                    initialRetryTime: 100,
+                                    maxRetryTime: 30000
+                                }
+                            },
+                            consumer: {
+                                groupId: config.groupId,
+                                sessionTimeout: 25000,
+                                rebalanceTimeout: 60000,
+                                heartbeatInterval: 3000
+                            },
+                            producer: {
+                                maxInFlightRequests: 1,
+                                idempotent: false,
+                                transactionTimeout: 30000
+                            }
+                        }
+                    }
+                ])
+            ],
+            providers: [KafkaProducerService],
+            exports: [KafkaProducerService]
+        };
+    }
+
+    /**
+     * Helper method to get microservice options for main.ts
+     */
+    static getMicroserviceOptions(config: KafkaConfig) {
+        return {
+            transport: Transport.KAFKA,
+            options: {
+                client: {
+                    clientId: config.clientId,
+                    brokers: config.brokers,
+                    retry: config.retry || {
+                        retries: 5,
+                        initialRetryTime: 100,
+                        maxRetryTime: 30000
+                    }
+                },
+                consumer: {
+                    groupId: config.groupId,
+                    sessionTimeout: 25000,
+                    rebalanceTimeout: 60000,
+                    heartbeatInterval: 3000
+                }
+            }
         };
     }
 }

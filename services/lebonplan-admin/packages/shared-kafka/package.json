@@ -1,7 +1,7 @@
 {
     "name": "@lebonplan/shared-kafka",
-    "version": "1.0.0",
-    "description": "Module Kafka partagé avec producer/consumer pour LeBonPlan",
+    "version": "2.0.0",
+    "description": "NestJS standard Kafka module for LeBonPlan",
     "main": "dist/index.js",
     "types": "dist/index.d.ts",
     "files": [
@@ -14,7 +14,6 @@
         "prepublishOnly": "npm run clean && npm run build"
     },
     "dependencies": {
-        "kafkajs": "^2.2.4",
         "@nestjs/common": "^11.0.0",
         "@nestjs/microservices": "^11.0.0",
         "uuid": "^9.0.0",

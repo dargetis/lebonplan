@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
@@ -27,7 +27,7 @@ export class AnnouncementsService {
     private kafkaService: KafkaService,
     private elasticsearchService: ElasticsearchService,
     private minioService: MinioService,
-  ) {}
+  ) { }
 
   async create(
     dto: CreateAnnouncementDto,
