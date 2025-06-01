@@ -120,14 +120,7 @@ export class RemoveCartItemUseCase {
                 totalCartAmount: cart.totalAmount
             };
 
-            // Utiliser la méthode générique sendMessage
-            await this.kafkaProducer.sendMessage(
-                'escrow.cart.item.removed' as any,
-                'cart.item.removed',
-                payload,
-                cart.id,
-                logger.getCorrelationId()
-            );
+            await this.kafkaProducer.sendCartItemRemoved(payload, logger.getCorrelationId());
 
             logger.info('Cart item removed event published to Kafka', {
                 cartId: cart.id,

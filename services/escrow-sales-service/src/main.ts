@@ -3,6 +3,7 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { KafkaModule } from '@lebonplan/shared-kafka';
 
 import { AppModule } from './app.module';
 
@@ -39,6 +40,15 @@ async function bootstrap() {
     forbidNonWhitelisted: true, // Rejeter les propriétés non autorisées
     disableErrorMessages: environment === 'production' // Masquer les détails en prod
   }));
+
+  const config = {
+    clientId: process.env.KAFKA_CLIENT_ID || 'escrow-sales-service',
+    brokers: (process.env.KAFKA_BROKERS || '127.0.0.1:9092').split(','),
+    groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
+  };
+
+  // Setup microservice for consuming
+  app.connectMicroservice(KafkaModule.getMicroserviceOptions(config));
 
   // Swagger Documentation
   if (environment !== 'production') {

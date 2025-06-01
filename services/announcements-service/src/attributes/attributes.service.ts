@@ -1,12 +1,12 @@
 // src/attributes/attributes.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma';
 import { CreateAttributeDto } from './dtos/create-attribute.dto';
 import { UpdateAttributeDto } from './dtos/update-attribute.dto';
 
 @Injectable()
 export class AttributesService {
-  constructor(private prisma: PrismaClient) {}
+  constructor(private prisma: PrismaClient) { }
 
   async create(dto: CreateAttributeDto) {
     return this.prisma.attribute.create({ data: { ...dto } });
