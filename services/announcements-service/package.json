@@ -23,7 +23,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx prisma/seed.ts",
-    "db:setup": "pnpm run prisma:generate && pnpm run prisma:migrate",
+    "db:setup": "pnpm run prisma:generate && pnpm run prisma:push",
     "dev:setup": "pnpm run db:setup && pnpm run start:dev"
   },
   "dependencies": {

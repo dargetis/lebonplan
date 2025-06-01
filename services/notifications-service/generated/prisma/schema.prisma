@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_DATABASE_URL")
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Notification {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  message   String
+  status    NotificationStatus @default(PENDING)
+  createdAt DateTime           @default(now())
+  read      Boolean            @default(false)
+}
+
+model EmailNotification {
+  id           Int                @id @default(autoincrement())
+  userId       Int
+  email        String
+  subject      String
+  templateName String
+  variables    Json
+  status       NotificationStatus @default(PENDING)
+  sentAt       DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+}
+
+model SMSNotification {
+  id          Int                @id @default(autoincrement())
+  userId      Int                @unique
+  phoneNumber String
+  message     String
+  status      NotificationStatus @default(PENDING)
+  sentAt      DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}

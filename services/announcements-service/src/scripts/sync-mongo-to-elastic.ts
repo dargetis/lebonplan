@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/prisma';
 import { AppModule } from '../app.module';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 
