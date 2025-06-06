@@ -8,11 +8,12 @@ datasource db {
 }
 
 type EmbeddedSeller {
-  id        String
-  username  String?
-  rate      Float?
-  rateCount Int?
-  image     String?
+  id             Int
+  username       String
+  email          String
+  rate           Float   @default(0)
+  rateCount      Int     @default(0)
+  profilePicture String?
 }
 
 model Announcement {
@@ -42,9 +43,7 @@ model Announcement {
   brand      String
   attributes Attribute[]
 
-  sellerId       Int
-  sellerUsername String
-  sellerRate     Float?
+  seller EmbeddedSeller
 
   weight             Float?
   length             Float?
@@ -56,7 +55,7 @@ model Announcement {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([sellerId])
+  @@index([seller.id])
   @@index([categoryId])
   @@index([price])
   @@index([createdAt])

@@ -60,8 +60,14 @@ export class AnnouncementsService {
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
         ...dto,
-        sellerId: user.id,
-        sellerUsername: user.username,
+        seller: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          rate: user.rate,
+          rateCount: user.rateCount,
+          profilePicture: user.profilePicture,
+        },
         images,
       },
     });
@@ -206,8 +212,6 @@ export class AnnouncementsService {
       ];
     }
 
-    console.log('[LIST]: test');
-
     if (city) {
       whereClause.city = { contains: city, mode: 'insensitive' };
     }
@@ -231,7 +235,7 @@ export class AnnouncementsService {
     }
 
     if (sellerId) {
-      whereClause.sellerId = sellerId;
+      if (whereClause.seller) whereClause.seller.id = sellerId;
     }
 
     const [results, total] = await Promise.all([
