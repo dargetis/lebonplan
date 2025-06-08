@@ -1,12 +1,12 @@
 import { Body, Controller, Post, Headers } from '@nestjs/common';
-import { AuthService } from '../services/auth.service';
-import { LoginDto } from '../dto/login.dto';
-import { ResendCodeDto } from '../dto/resend-code.dto';
-import { SendForgetPasswordEmailDto } from '../dto/forget-password.dto';
-import { RegisterDto } from '../dto/register.dto';
-import { verifyResetCodeDto } from '../dto/verify-reset-code.dto';
-import { VerifyAccountDto } from '../dto/verify-account.dto';
-import { ResetPasswordWithTokenDto } from '../dto/reset-password-with-token.dto';
+import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
+import { ResendCodeDto } from './dto/resend-code.dto';
+import { SendForgetPasswordEmailDto } from './dto/forget-password.dto';
+import { RegisterDto } from './dto/register.dto';
+import { verifyResetCodeDto } from './dto/verify-reset-code.dto';
+import { VerifyAccountDto } from './dto/verify-account.dto';
+import { ResetPasswordWithTokenDto } from './dto/reset-password-with-token.dto';
 import {
   ApiForgetPassword,
   ApiLogin,
@@ -15,7 +15,7 @@ import {
   ApiResetPassword,
   ApiVerifyAccount,
   ApiVerifyResetCode,
-} from '../decorators/auth-swagger.decorators';
+} from './decorators/auth-swagger.decorators';
 import { ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 
 @Controller('auth')
