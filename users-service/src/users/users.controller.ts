@@ -8,15 +8,18 @@ import {
   ParseIntPipe,
   Post,
   Req,
+  ForbiddenException,
 } from '@nestjs/common';
-import { UsersService } from '../services/users.service';
-import { RolesGuard } from '../../auth/guards/roles.guard';
-import { Roles } from '../../common/decorators/roles.decorator';
-import { DverifyAuthGuard } from '../../auth/guards/dverify-auth.guard';
-import { UpdateProfileDto } from '../dto/update-profile.dto';
-import { ResetPasswordDto } from '../dto/reset-password.dto';
-import { RoleDto } from '../../roles/dto/role.dto';
+import { UsersService } from './users.service';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { DverifyAuthGuard } from '../auth/guards/dverify-auth.guard';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RoleDto } from '../roles/dto/role.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { RateSellerDto } from './dto/rate-seller.dto';
+import { ApiRateSeller } from './decorators/user.swagger';
 
 @ApiBearerAuth('access-token')
 @Controller('users')

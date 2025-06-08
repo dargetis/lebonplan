@@ -6,22 +6,22 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma.service';
+import { PrismaService } from '../prisma.service';
 import * as bcrypt from 'bcryptjs';
-import { RegisterDto } from '../dto/register.dto';
-import { LoginDto } from '../dto/login.dto';
-import { JwtPayload } from '../interfaces/jwt-payload.interface';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { ClientProxy } from '@nestjs/microservices';
-import { UsersService } from '../../users/services/users.service';
+import { UsersService } from '../users/users.service';
 import { firstValueFrom } from 'rxjs';
 import { DataSigner, DataVerifier, DVerify } from 'dverify';
-import { RedisService } from '../../redis/redis.service';
-import { UserDto } from '../../users/dto/user.dto';
+import { RedisService } from '../redis/redis.service';
+import { UserDto } from '../users/dto/user.dto';
 import { plainToInstance } from 'class-transformer';
-import { hashPassword } from '../helpers/password.helper';
-import { generateCode } from '../helpers/auth.utils';
-import { apiResponse } from '../../common/responses/api-response.util';
-import { ApiResponse } from '../../common/responses/api-response.interface';
+import { hashPassword } from './helpers/password.helper';
+import { generateCode } from './helpers/auth.utils';
+import { apiResponse } from '../common/responses/api-response.util';
+import { ApiResponse } from '../common/responses/api-response.interface';
 
 @Injectable()
 export class AuthService {
