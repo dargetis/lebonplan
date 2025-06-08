@@ -172,11 +172,47 @@ export function ApiListAnnouncements() {
   return applyDecorators(
     ApiOperation({ summary: 'Lister annonces (recherche avancée)' }),
     ApiOkResponse({
-      description: 'Liste paginée',
+      description: 'Liste paginée des annonces avec favori',
       schema: {
         example: {
-          meta: { ...PAGINATION, total: 100 },
-          data: [],
+          results: [
+            {
+              id: '6842e7e23827a27db042edad',
+              title: 'iPhone 15 Pro',
+              description: 'Téléphone en excellent état...',
+              price: 1000,
+              discount: 10,
+              condition: 'Neuf',
+              stockQuantity: 5,
+              tags: ['neuf', 'smartphone'],
+              images: ['https://...'],
+              rate: 0,
+              rateCount: 0,
+              conditionRate: 4.5,
+              seller: {
+                id: 52,
+                username: 'user_8j8ibu9m6k',
+                email: 'darlinteuma2@gmail.com',
+                rate: null,
+                rateCount: null,
+                profilePicture: null,
+              },
+              city: 'Paris',
+              district: 'Le Marais',
+              categoryId: '67d16bf5209a4c6492072d71',
+              category: {
+                id: '67d16bf5209a4c6492072d71',
+                name: 'Informatique',
+              },
+              isFavorite: false,
+              createdAt: '2025-06-06T13:06:42.628Z',
+              updatedAt: '2025-06-06T13:06:42.628Z',
+            },
+          ],
+          page: 1,
+          limit: 10,
+          total: 14,
+          totalPages: 2,
         },
       },
     }),
@@ -227,4 +263,3 @@ export function ApiToggleFavorite() {
     }),
   );
 }
-

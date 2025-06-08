@@ -6,15 +6,17 @@ import {
   BadRequestException,
   ConflictException,
   Inject,
+  ForbiddenException,
 } from '@nestjs/common';
-import { UserDto } from '../dto/user.dto';
+import { UserDto } from './dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 import * as bcrypt from 'bcryptjs';
 import { ClientProxy } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
 import { customAlphabet } from 'nanoid';
-import { PrismaService } from '../../prisma.service';
+import { PrismaService } from '../prisma.service';
+import { RateSellerDto } from './dto/rate-seller.dto';
 
 @Injectable()
 export class UsersService {
