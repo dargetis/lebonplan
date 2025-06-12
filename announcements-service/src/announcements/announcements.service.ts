@@ -302,6 +302,31 @@ export class AnnouncementsService {
     });
   }
 
+  async recommended(limit = 10, userId?: number) {
+    const announcements = await this.prisma.announcement.findMany({
+      orderBy: { interactionCount: 'desc' },
+      take: limit,
+      include: { category: true },
+    });
+
+    let favSet = new Set<string>();
+    if (userId) {
+      const favDocs = await this.prisma.favorite.findMany({
+        where: {
+          userId,
+          announcementId: { in: announcements.map((a) => a.id) },
+        },
+        select: { announcementId: true },
+      });
+      favSet = new Set(favDocs.map((f) => f.announcementId));
+    }
+
+    return announcements.map((a) => ({
+      ...a,
+      isFavorite: userId ? favSet.has(a.id) : false,
+    }));
+  }
+
   /**
    * Ajoute ou retire une annonce des favoris selon son état actuel
    * @param userId ID de l'utilisateur connecté
