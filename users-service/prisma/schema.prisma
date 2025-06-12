@@ -51,3 +51,14 @@ model Review {
 
   @@unique([reviewerId, sellerId])
 }
+
+model OutboxEvent {
+  id        BigInt   @id @default(autoincrement())
+  aggregate String
+  type      String
+  payload   Json
+  emitted   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([emitted, type])
+}
