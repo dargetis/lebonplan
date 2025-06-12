@@ -5,6 +5,10 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
+  "prisma": {
+    "seed:announces": "ts-node prisma/seed/announces.seed.ts",
+    "seed:categories": "ts-node prisma/seed/categories.seed.ts"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -17,7 +21,9 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "seed:categories": "ts-node prisma/seed/categories.seed.ts",
+    "seed:announcements": "ts-node prisma/seed/announces.seed.ts"
   },
   "dependencies": {
     "@elastic/elasticsearch": "^8.17.1",
