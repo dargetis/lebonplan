@@ -263,3 +263,23 @@ export function ApiToggleFavorite() {
     }),
   );
 }
+
+export function ApiRecommendedAnnouncements() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Annonces les plus populaires' }),
+    ApiOkResponse({
+      description: 'Top annonces classées par interactions',
+      schema: {
+        example: [
+          {
+            id: '6837e2433d75d8298e08a407',
+            title: 'iPhone 14 Pro',
+            interactionCount: 15,
+            category: { id: '68270db20d6a9f429ee79ffd', name: 'Électronique' },
+            isFavorite: false,
+          },
+        ],
+      },
+    }),
+  );
+}
