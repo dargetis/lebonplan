@@ -89,7 +89,7 @@ describe('AnnouncementsService', () => {
     const result = await service.findOne(mockAnnouncement.id);
 
     expect(result).toEqual(mockAnnouncement);
-    // eslint-disable-next-line @typescript-eslint/unbound-method
+
     expect(prisma.announcement.findUnique).toHaveBeenCalledWith({
       where: { id: mockAnnouncement.id },
     });
@@ -101,7 +101,7 @@ describe('AnnouncementsService', () => {
     await expect(service.findOne('invalid-id')).rejects.toThrow(
       NotFoundException,
     );
-    // eslint-disable-next-line @typescript-eslint/unbound-method
+
     expect(prisma.announcement.findUnique).toHaveBeenCalledWith({
       where: { id: 'invalid-id' },
     });
@@ -204,5 +204,28 @@ describe('AnnouncementsService', () => {
       10,
     );
     expect(result).toEqual(mockSearchResults);
+  });
+
+  /**
+   * ✅ Test de `recommended()`
+   */
+  it('should return announcements ordered by interactions', async () => {
+    const announcements = [
+      { ...mockAnnouncement, id: 'a1', interactionCount: 5 } as Announcement,
+      { ...mockAnnouncement, id: 'a2', interactionCount: 3 } as Announcement,
+    ];
+
+    jest
+      .spyOn(prisma.announcement, 'findMany')
+      .mockResolvedValue(announcements);
+
+    const result = await service.recommended(10);
+
+    expect(prisma.announcement.findMany).toHaveBeenCalledWith({
+      orderBy: { interactionCount: 'desc' },
+      take: 10,
+      include: { category: true },
+    });
+    expect(result).toEqual(announcements);
   });
 });
