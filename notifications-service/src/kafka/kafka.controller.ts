@@ -6,7 +6,7 @@ import { SMSNotificationService } from '../notifications/sms-notification.servic
 
 @Controller()
 export class KafkaController {
-    private loger = new Logger(KafkaController.name)
+  private loger = new Logger(KafkaController.name);
   constructor(
     private notificationsService: NotificationsService,
     private emailService: EmailNotificationService,

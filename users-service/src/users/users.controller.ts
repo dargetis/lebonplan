@@ -50,11 +50,7 @@ export class UsersController {
     @Req() req: RequestWithUser,
     @Body() body: UpdateProfileDto,
   ) {
-    return this.usersService.updateProfile(
-      req.user.id,
-      body.phone,
-      body.profilePicture,
-    );
+    return this.usersService.updateProfile(req.user.id, body);
   }
 
   @Post('/reset-password')
