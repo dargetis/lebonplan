@@ -55,6 +55,14 @@ export class AnnouncementsController {
     return this.service.search(query, page, limit);
   }
 
+  // ─── Recommended announcements ─────────────────────────────
+  @Get('recommended')
+  @Public()
+  @ApiRecommendedAnnouncements()
+  recommended(@Query('limit') limit = 10, @CurrentUser() user?: JwtPayload) {
+    return this.service.recommended(Number(limit), user?.id);
+  }
+
   // ─── Create ───────────────────────────────────────────────
   @Post()
   @ApiCreateAnnouncement()
@@ -142,11 +150,4 @@ export class AnnouncementsController {
     return this.service.toggleFavorite(user.id, announcementId);
   }
 
-  // ─── Recommended announcements ─────────────────────────────
-  @Get('recommended')
-  @Public()
-  @ApiRecommendedAnnouncements()
-  recommended(@Query('limit') limit = 10, @CurrentUser() user?: JwtPayload) {
-    return this.service.recommended(Number(limit), user?.id);
-  }
 }
