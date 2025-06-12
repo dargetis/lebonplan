@@ -27,6 +27,7 @@ import {
   ApiIncrementView,
   ApiIncrementInteraction,
   ApiToggleFavorite,
+  ApiRecommendedAnnouncements,
 } from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
@@ -52,6 +53,14 @@ export class AnnouncementsController {
     @Query('limit') limit: number = 10,
   ) {
     return this.service.search(query, page, limit);
+  }
+
+  // ─── Recommended announcements ─────────────────────────────
+  @Get('recommended')
+  @Public()
+  @ApiRecommendedAnnouncements()
+  recommended(@Query('limit') limit = 10, @CurrentUser() user?: JwtPayload) {
+    return this.service.recommended(Number(limit), user?.id);
   }
 
   // ─── Create ───────────────────────────────────────────────
@@ -140,4 +149,5 @@ export class AnnouncementsController {
   ) {
     return this.service.toggleFavorite(user.id, announcementId);
   }
+
 }
