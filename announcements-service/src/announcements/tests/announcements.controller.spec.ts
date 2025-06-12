@@ -293,4 +293,18 @@ describe('AnnouncementsController', () => {
       expect(result).toEqual(expectedResult);
     });
   });
+
+  describe('recommended (GET /announcements/recommended)', () => {
+    it('should call service.recommended with limit', async () => {
+      const limit = 10;
+      const expectedResult: any[] = [];
+
+      jest.spyOn(service, 'recommended').mockResolvedValue(expectedResult);
+
+      const result = await controller.recommended(limit);
+
+      expect(service.recommended).toHaveBeenCalledWith(limit);
+      expect(result).toEqual(expectedResult);
+    });
+  });
 });
