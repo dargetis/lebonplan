@@ -110,3 +110,5 @@ New endpoints allow managing promotions on announcements.
 - `GET /announcements/:id/promotions` – list promotions of an announcement.
 
 Announcements responses now include `hasActivePromotion` indicating whether a promotion is currently active.
+They also expose `activePromotionTypes` listing the types of any active promotions.
+Promotion types are defined in the `PromotionType` enum and currently include `SPONSOR` and `BOOST`.
