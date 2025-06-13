@@ -41,6 +41,23 @@ export class PromotionsService {
     });
   }
 
+  findActiveAnnouncements(type: PromotionType) {
+    const now = new Date();
+    return this.prisma.announcement.findMany({
+      where: {
+        promotions: {
+          some: {
+            type,
+            status: PromotionStatus.ACTIVE,
+            startDate: { lte: now },
+            endDate: { gte: now },
+          },
+        },
+      },
+      include: { category: true },
+    });
+  }
+
   expirePastPromotions() {
     return this.prisma.promotion.updateMany({
       where: {

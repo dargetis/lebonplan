@@ -6,11 +6,13 @@ import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
 import { Readable } from 'stream';
 import { createMock } from '@golevelup/ts-jest';
-import { Announcement } from '@prisma/client';
+import { Announcement, PromotionType } from '@prisma/client';
+import { PromotionsService } from '../promotions/promotions.service';
 
 describe('AnnouncementsController', () => {
   let controller: AnnouncementsController;
   let service: AnnouncementsService;
+  let promotionsService: PromotionsService;
 
   const mockCategory = {
     id: '60d5ec4f8f1d2c6f8f1d2c6f',
@@ -49,11 +51,16 @@ describe('AnnouncementsController', () => {
           provide: AnnouncementsService,
           useValue: createMock<AnnouncementsService>(),
         },
+        {
+          provide: PromotionsService,
+          useValue: createMock<PromotionsService>(),
+        },
       ],
     }).compile();
 
     controller = module.get<AnnouncementsController>(AnnouncementsController);
     service = module.get<AnnouncementsService>(AnnouncementsService);
+    promotionsService = module.get<PromotionsService>(PromotionsService);
   });
 
   describe('searchAnnouncements (GET /announcements/search)', () => {
@@ -306,6 +313,22 @@ describe('AnnouncementsController', () => {
 
       expect(service.recommended).toHaveBeenCalledWith(limit);
       expect(result).toEqual(expectedResult);
+    });
+  });
+
+  describe('promoted (GET /announcements/promoted)', () => {
+    it('should call promotionsService.findActiveAnnouncements with type', async () => {
+      const type = PromotionType.SPONSOR;
+      const expected: Announcement[] = [];
+      jest
+        .spyOn(promotionsService, 'findActiveAnnouncements')
+        .mockResolvedValue(expected);
+
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      const result = await controller.promoted(type);
+
+      expect(promotionsService.findActiveAnnouncements).toHaveBeenCalledWith(type);
+      expect(result).toEqual(expected);
     });
   });
 });

@@ -28,6 +28,7 @@ import {
   ApiIncrementInteraction,
   ApiToggleFavorite,
   ApiRecommendedAnnouncements,
+  ApiPromotedAnnouncements,
 } from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
@@ -36,12 +37,17 @@ import { JwtPayload } from '../common/interfaces/jwt-payload.interface';
 import { Public } from '../common/decorators/public.decorator';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
+import { PromotionsService } from './promotions/promotions.service';
+import { PromotionType } from '@prisma/client';
 
 @UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')
 @Controller('announcements')
 export class AnnouncementsController {
-  constructor(private readonly service: AnnouncementsService) {}
+  constructor(
+    private readonly service: AnnouncementsService,
+    private readonly promotionsService: PromotionsService,
+  ) {}
 
   // ─── Search by free‑text query ───────────────────────────
   @Get('search')
@@ -61,6 +67,14 @@ export class AnnouncementsController {
   @ApiRecommendedAnnouncements()
   recommended(@Query('limit') limit = 10, @CurrentUser() user?: JwtPayload) {
     return this.service.recommended(Number(limit), user?.id);
+  }
+
+  // ─── Announcements with active promotions ─────────────────
+  @Get('promoted')
+  @Public()
+  @ApiPromotedAnnouncements()
+  promoted(@Query('type') type: PromotionType) {
+    return this.promotionsService.findActiveAnnouncements(type);
   }
 
   // ─── Create ───────────────────────────────────────────────
