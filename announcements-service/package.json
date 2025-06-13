@@ -33,6 +33,7 @@
     "@nestjs/microservices": "^11.0.11",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.0.6",
+    "@nestjs/schedule": "^3.0.0",
     "@prisma/client": "6.4.1",
     "@testcontainers/mongodb": "^10.19.0",
     "class-transformer": "^0.5.1",
