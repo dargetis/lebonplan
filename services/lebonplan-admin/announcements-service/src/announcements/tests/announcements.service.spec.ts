@@ -85,10 +85,17 @@ describe('AnnouncementsService', () => {
     jest
       .spyOn(prisma.announcement, 'findUnique')
       .mockResolvedValue(mockAnnouncement);
+    jest
+      .spyOn<any, any>(service as any, 'getActivePromotionTypes')
+      .mockResolvedValue([]);
 
     const result = await service.findOne(mockAnnouncement.id);
 
-    expect(result).toEqual(mockAnnouncement);
+    expect(result.data).toEqual({
+      ...mockAnnouncement,
+      hasActivePromotion: false,
+      activePromotionTypes: [],
+    });
 
     expect(prisma.announcement.findUnique).toHaveBeenCalledWith({
       where: { id: mockAnnouncement.id },
