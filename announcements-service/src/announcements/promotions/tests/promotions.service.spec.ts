@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PromotionsService } from '../promotions.service';
-import { PrismaClient, PromotionStatus, Promotion } from '@prisma/client';
+import { PrismaClient, PromotionStatus, Promotion, PromotionType } from '@prisma/client';
 import { createMock } from '@golevelup/ts-jest';
 import { CreatePromotionDto } from '../dtos/create-promotion.dto';
 
@@ -22,7 +22,7 @@ describe('PromotionsService', () => {
 
   it('should create a promotion', async () => {
     const dto: CreatePromotionDto = {
-      type: 'FEATURED' as any,
+      type: PromotionType.BOOST,
       startDate: new Date('2025-01-01'),
       endDate: new Date('2025-01-02'),
     };
