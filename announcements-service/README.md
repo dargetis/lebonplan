@@ -108,6 +108,7 @@ New endpoints allow managing promotions on announcements.
 - `PATCH /promotions/:promotionId/activate` – activate a promotion.
 - `PATCH /promotions/:promotionId/cancel` – cancel a promotion.
 - `GET /announcements/:id/promotions` – list promotions of an announcement.
+- `GET /announcements/promoted?type=SPONSOR` – list announcements with active promotions of the given type.
 
 Announcements responses now include `hasActivePromotion` indicating whether a promotion is currently active.
 They also expose `activePromotionTypes` listing the types of any active promotions.

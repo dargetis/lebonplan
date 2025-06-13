@@ -57,4 +57,14 @@ describe('PromotionsService', () => {
     await service.expirePastPromotions();
     expect(prisma.promotion.updateMany).toHaveBeenCalled();
   });
+
+  it('should find active announcements of a type', async () => {
+    jest
+      .spyOn(prisma.announcement, 'findMany')
+      .mockResolvedValue([] as any);
+
+    await service.findActiveAnnouncements(PromotionType.BOOST);
+
+    expect(prisma.announcement.findMany).toHaveBeenCalled();
+  });
 });
