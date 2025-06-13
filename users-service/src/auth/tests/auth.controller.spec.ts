@@ -4,8 +4,8 @@ import { AuthService } from '../auth.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { ResendCodeDto } from '../dto/resend-code.dto';
-import { ForgetPasswordDto } from '../dto/forget-password.dto';
-import { ResetPasswordDto } from '../dto/verify-reset-code.dto';
+import { SendForgetPasswordEmailDto } from '../dto/forget-password.dto';
+import { ResetPasswordWithTokenDto } from '../dto/reset-password-with-token.dto';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -18,6 +18,7 @@ describe('AuthController', () => {
     resendVerificationCode: jest.fn(),
     sendForgetPasswordEmail: jest.fn(),
     resetPasswordWithOTP: jest.fn(),
+    resetPasswordWithToken: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -87,7 +88,7 @@ describe('AuthController', () => {
 
   describe('forgetPassword', () => {
     it('should call authService.sendForgetPasswordEmail with email', async () => {
-      const dto: ForgetPasswordDto = { email: 'test@example.com' };
+      const dto: SendForgetPasswordEmailDto = { email: 'test@example.com' };
 
       await controller.sendForgetPasswordEmail(dto);
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -98,18 +99,12 @@ describe('AuthController', () => {
   });
 
   describe('resetPasswordWithToken', () => {
-    it('should call authService.resetPasswordWithOTP with dto fields', async () => {
-      const dto: ResetPasswordDto = {
-        email: 'test@example.com',
-        code: '123456',
-        newPassword: 'newpass123',
-      };
+    it('should call authService.resetPasswordWithToken with token and password', async () => {
+      const dto: ResetPasswordWithTokenDto = { newPassword: 'newpass123' };
 
-      await controller.resetPasswordWithToken(dto);
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(authService.resetPasswordWithOTP).toHaveBeenCalledWith(
-        dto.email,
-        dto.code,
+      await controller.resetPasswordWithToken('Bearer token', dto);
+      expect(authService.resetPasswordWithToken).toHaveBeenCalledWith(
+        'token',
         dto.newPassword,
       );
     });
