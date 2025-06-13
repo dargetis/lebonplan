@@ -25,7 +25,7 @@ describe('PromotionExpirationTask', () => {
   it('should call expirePastPromotions on cron', () => {
     jest
       .spyOn(service, 'expirePastPromotions')
-      .mockResolvedValue({ count: 1 } as any);
+      .mockResolvedValue({ count: 1 });
     task.handleCron();
     expect(service.expirePastPromotions).toHaveBeenCalled();
   });
