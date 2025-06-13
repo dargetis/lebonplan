@@ -4,6 +4,7 @@ import { AnnouncementsService } from '../announcements.service';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
+import { Readable } from 'stream';
 import { createMock } from '@golevelup/ts-jest';
 import { Announcement } from '@prisma/client';
 
@@ -104,8 +105,7 @@ describe('AnnouncementsController', () => {
           mimetype: 'image/png',
           size: 12345,
           buffer: Buffer.from(''),
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          stream: undefined as any,
+          stream: Readable.from([]),
           destination: '',
           filename: '',
           path: '',
@@ -162,8 +162,7 @@ describe('AnnouncementsController', () => {
           mimetype: 'image/png',
           size: 12345,
           buffer: Buffer.from(''),
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          stream: undefined as any,
+          stream: Readable.from([]),
           destination: '',
           filename: '',
           path: '',
@@ -297,7 +296,7 @@ describe('AnnouncementsController', () => {
   describe('recommended (GET /announcements/recommended)', () => {
     it('should call service.recommended with limit', async () => {
       const limit = 10;
-      const expectedResult: any[] = [];
+      const expectedResult: Announcement[] = [];
 
       jest.spyOn(service, 'recommended').mockResolvedValue(expectedResult);
 

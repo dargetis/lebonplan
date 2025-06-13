@@ -32,7 +32,7 @@ describe('Promotions E2E', () => {
     const createRes = await request(app.getHttpServer())
       .post('/announcements/1/promotions')
       .send({
-        type: 'FEATURED',
+        type: 'BOOST',
         startDate: new Date().toISOString(),
         endDate: new Date(Date.now() + 86400000).toISOString(),
       })
