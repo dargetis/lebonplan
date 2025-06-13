@@ -14,6 +14,7 @@ import { Types } from 'mongoose';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { MinioService } from '../common/minio/minio.service';
 import { Prisma } from '@prisma/client';
+import { PromotionsService } from './promotions/promotions.service';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
@@ -27,7 +28,21 @@ export class AnnouncementsService {
     private kafkaService: KafkaService,
     private elasticsearchService: ElasticsearchService,
     private minioService: MinioService,
+    private promotionsService: PromotionsService,
   ) {}
+
+  private async hasActivePromotion(id: string) {
+    const now = new Date();
+    const count = await this.prisma.promotion.count({
+      where: {
+        announcementId: id,
+        status: 'ACTIVE',
+        startDate: { lte: now },
+        endDate: { gte: now },
+      },
+    });
+    return count > 0;
+  }
 
   async create(
     dto: CreateAnnouncementDto,
@@ -128,9 +143,10 @@ export class AnnouncementsService {
     if (!announcement) {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
+    const hasActivePromotion = await this.hasActivePromotion(id);
 
     return apiResponse({
-      data: announcement,
+      data: { ...announcement, hasActivePromotion },
     });
   }
 
@@ -267,10 +283,13 @@ export class AnnouncementsService {
       favSet = new Set(favDocs.map((f) => f.announcementId));
     }
 
-    const resultsWithFavorite = results.map((a) => ({
-      ...a,
-      isFavorite: userId ? favSet.has(a.id) : false,
-    }));
+    const resultsWithFavorite = await Promise.all(
+      results.map(async (a) => ({
+        ...a,
+        isFavorite: userId ? favSet.has(a.id) : false,
+        hasActivePromotion: await this.hasActivePromotion(a.id),
+      })),
+    );
 
     return {
       results: resultsWithFavorite,
@@ -321,10 +340,13 @@ export class AnnouncementsService {
       favSet = new Set(favDocs.map((f) => f.announcementId));
     }
 
-    return announcements.map((a) => ({
-      ...a,
-      isFavorite: userId ? favSet.has(a.id) : false,
-    }));
+    return Promise.all(
+      announcements.map(async (a) => ({
+        ...a,
+        isFavorite: userId ? favSet.has(a.id) : false,
+        hasActivePromotion: await this.hasActivePromotion(a.id),
+      })),
+    );
   }
 
   /**

@@ -1,0 +1,58 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaClient, PromotionStatus, PromotionType } from '@prisma/client';
+import { CreatePromotionDto } from './dtos/create-promotion.dto';
+
+@Injectable()
+export class PromotionsService {
+  constructor(private prisma: PrismaClient) {}
+
+  create(announcementId: string, dto: CreatePromotionDto) {
+    return this.prisma.promotion.create({
+      data: {
+        announcementId,
+        type: dto.type,
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        paymentId: dto.paymentId,
+      },
+    });
+  }
+
+  async activate(promotionId: string) {
+    await this.ensureExists(promotionId);
+    return this.prisma.promotion.update({
+      where: { id: promotionId },
+      data: { status: PromotionStatus.ACTIVE },
+    });
+  }
+
+  async cancel(promotionId: string) {
+    await this.ensureExists(promotionId);
+    return this.prisma.promotion.update({
+      where: { id: promotionId },
+      data: { status: PromotionStatus.CANCELED },
+    });
+  }
+
+  findByAnnouncement(announcementId: string) {
+    return this.prisma.promotion.findMany({
+      where: { announcementId },
+      orderBy: { startDate: 'desc' },
+    });
+  }
+
+  expirePastPromotions() {
+    return this.prisma.promotion.updateMany({
+      where: {
+        status: PromotionStatus.ACTIVE,
+        endDate: { lt: new Date() },
+      },
+      data: { status: PromotionStatus.EXPIRED },
+    });
+  }
+
+  private async ensureExists(id: string) {
+    const p = await this.prisma.promotion.findUnique({ where: { id } });
+    if (!p) throw new NotFoundException(`Promotion ${id} not found`);
+  }
+}
