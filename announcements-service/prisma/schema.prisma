@@ -43,6 +43,8 @@ model Announcement {
   brand      String
   attributes Attribute[]
 
+  promotions Promotion[]
+
   seller EmbeddedSeller
 
   weight             Float?
@@ -93,5 +95,32 @@ model Favorite {
 
   @@unique([userId, announcementId])
   @@index([userId])
+  @@index([announcementId])
+}
+
+enum PromotionType {
+  FEATURED
+  HIGHLIGHTED
+}
+
+enum PromotionStatus {
+  PENDING
+  ACTIVE
+  CANCELED
+  EXPIRED
+}
+
+model Promotion {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  type           PromotionType
+  status         PromotionStatus @default(PENDING)
+  startDate      DateTime
+  endDate        DateTime
+  paymentId      String?
+  announcementId String   @db.ObjectId
+  announcement   Announcement @relation(fields: [announcementId], references: [id])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
   @@index([announcementId])
 }

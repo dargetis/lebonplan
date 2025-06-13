@@ -1,0 +1,60 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PromotionsService } from '../promotions.service';
+import { PrismaClient, PromotionStatus, Promotion } from '@prisma/client';
+import { createMock } from '@golevelup/ts-jest';
+import { CreatePromotionDto } from '../dtos/create-promotion.dto';
+
+describe('PromotionsService', () => {
+  let service: PromotionsService;
+  let prisma: PrismaClient;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PromotionsService,
+        { provide: PrismaClient, useValue: createMock<PrismaClient>() },
+      ],
+    }).compile();
+
+    service = module.get(PromotionsService);
+    prisma = module.get(PrismaClient);
+  });
+
+  it('should create a promotion', async () => {
+    const dto: CreatePromotionDto = {
+      type: 'FEATURED' as any,
+      startDate: new Date('2025-01-01'),
+      endDate: new Date('2025-01-02'),
+    };
+    const result = { id: '1' } as Promotion;
+    jest.spyOn(prisma.promotion, 'create').mockResolvedValue(result);
+
+    await expect(service.create('ann1', dto)).resolves.toEqual(result);
+    expect(prisma.promotion.create).toHaveBeenCalled();
+  });
+
+  it('should activate a promotion', async () => {
+    jest
+      .spyOn(prisma.promotion, 'findUnique')
+      .mockResolvedValue({ id: '1' } as Promotion);
+    jest
+      .spyOn(prisma.promotion, 'update')
+      .mockResolvedValue({
+        id: '1',
+        status: PromotionStatus.ACTIVE,
+      } as Promotion);
+
+    await service.activate('1');
+    expect(prisma.promotion.update).toHaveBeenCalledWith({
+      where: { id: '1' },
+      data: { status: PromotionStatus.ACTIVE },
+    });
+  });
+
+  it('should expire past promotions', async () => {
+    jest.spyOn(prisma.promotion, 'updateMany').mockResolvedValue({ count: 1 });
+
+    await service.expirePastPromotions();
+    expect(prisma.promotion.updateMany).toHaveBeenCalled();
+  });
+});
