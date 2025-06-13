@@ -97,3 +97,16 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Promotions
+
+New endpoints allow managing promotions on announcements.
+
+### Endpoints
+
+- `POST /announcements/:id/promotions` – create a promotion for an announcement.
+- `PATCH /promotions/:promotionId/activate` – activate a promotion.
+- `PATCH /promotions/:promotionId/cancel` – cancel a promotion.
+- `GET /announcements/:id/promotions` – list promotions of an announcement.
+
+Announcements responses now include `hasActivePromotion` indicating whether a promotion is currently active.
