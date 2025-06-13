@@ -99,8 +99,8 @@ model Favorite {
 }
 
 enum PromotionType {
-  SPONSOR
   BOOST
+  SPONSOR
 }
 
 enum PromotionStatus {
