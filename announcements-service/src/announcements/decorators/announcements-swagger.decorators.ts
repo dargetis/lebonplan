@@ -5,12 +5,14 @@ import {
   ApiCreatedResponse,
   ApiConsumes,
   ApiBody,
+  ApiQuery,
   ApiExtraModels,
   getSchemaPath,
   ApiParam,
 } from '@nestjs/swagger';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
+import { PromotionType } from '@prisma/client';
 
 // Helper to reference examples quickly
 const PAGINATION = {
@@ -283,5 +285,13 @@ export function ApiRecommendedAnnouncements() {
         ],
       },
     }),
+  );
+}
+
+export function ApiPromotedAnnouncements() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Annonces avec promotion active' }),
+    ApiQuery({ name: 'type', enum: PromotionType, required: true }),
+    ApiOkResponse({ description: 'Liste des annonces promues' }),
   );
 }
