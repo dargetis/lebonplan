@@ -139,11 +139,13 @@ describe('AnnouncementsController', () => {
   describe('getOne (GET /announcements/:id)', () => {
     it('should call service.findOne with id', async () => {
       const id = '1';
-      const expectedResult = mockAnnouncement;
+      const expectedResult = {
+        data: { ...mockAnnouncement, hasActivePromotion: false, activePromotionTypes: [] },
+      } as any;
 
       jest.spyOn(service, 'findOne').mockResolvedValue(expectedResult);
 
-      const result = await controller.getOne(id);
+      const result = await controller.findOne(id);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(service.findOne).toHaveBeenCalledWith(id);
