@@ -52,23 +52,24 @@ async function bootstrap() {
 
   // Swagger Documentation
   if (environment !== 'production') {
-    const config = new DocumentBuilder()
+    const swaggerConfig = new DocumentBuilder()
       .setTitle('LeBonPlan - Escrow Sales Service API')
-      .setDescription(`markdown
-        Micro-service de gestion des ventes avec séquestre pour LeBonPlan.
-        
-        **Fonctionnalités :**
-        - Gestion des paniers d'achat
-        - Négociations et coupons de réduction
-        - Commandes et système de séquestre
-        - Événements Kafka pour notifications
-        
-        **Architecture :**
-        - Clean Architecture + DDD
-        - Use Cases pattern
-        - Repository pattern
-        - Event-driven avec Kafka
-      `)
+      .setDescription(
+        'Micro-service de gestion des ventes avec séquestre pour LeBonPlan.\n\n' +
+        '**📥 Download OpenAPI Specification:**\n' +
+        '- [📄 JSON Format](/docs-json)\n' +
+        '- [📄 YAML Format](/docs-yaml)\n\n' +
+        '**Fonctionnalités :**\n' +
+        '- Gestion des paniers d\'achat\n' +
+        '- Négociations et coupons de réduction\n' +
+        '- Commandes et système de séquestre\n' +
+        '- Événements Kafka pour notifications\n\n' +
+        '**Architecture :**\n' +
+        '- Clean Architecture + DDD\n' +
+        '- Use Cases pattern\n' +
+        '- Repository pattern\n' +
+        '- Event-driven avec Kafka'
+      )
       .setVersion('1.0.0')
       .setContact(
         'LeBonPlan Team',
@@ -81,22 +82,89 @@ async function bootstrap() {
       .addBearerAuth() // Pour authentification future
       .build();
 
-    const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api/docs', app, document, {
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+
+    // Setup Swagger UI
+    SwaggerModule.setup('docs', app, document, {
       customSiteTitle: 'Escrow Sales API Docs',
       customfavIcon: '/favicon.ico',
-      customCss: '.swagger-ui .topbar { display: none }',
+      customCss: `
+        .swagger-ui .topbar { display: none }
+        .download-url-wrapper {
+          padding: 10px 20px;
+          background-color: #f7f7f7;
+          border-bottom: 1px solid #ddd;
+          text-align: center;
+        }
+        .download-url-wrapper a {
+          margin: 0 10px;
+          padding: 5px 10px;
+          background-color: #007bff;
+          color: white;
+          text-decoration: none;
+          border-radius: 3px;
+          font-size: 12px;
+        }
+        .download-url-wrapper a:hover {
+          background-color: #0056b3;
+        }
+      `,
+      customJs: `
+        window.onload = function() {
+          // Wait for Swagger UI to load
+          setTimeout(function() {
+            const infoSection = document.querySelector('.swagger-ui .info');
+            if (infoSection) {
+              const downloadWrapper = document.createElement('div');
+              downloadWrapper.className = 'download-url-wrapper';
+              downloadWrapper.innerHTML = \`
+                <strong>📥 Download OpenAPI Specification:</strong>
+                <a href="/docs-json" download="openapi.json">JSON</a>
+                <a href="/docs-yaml" download="openapi.yaml">YAML</a>
+              \`;
+              infoSection.insertAdjacentElement('afterend', downloadWrapper);
+            }
+          }, 1000);
+        }
+      `,
       swaggerOptions: {
         persistAuthorization: true,
         displayRequestDuration: true,
         filter: true,
         showExtensions: true,
-        showCommonExtensions: true
+        showCommonExtensions: true,
+        urls: [
+          {
+            url: '/docs-json',
+            name: 'OpenAPI JSON'
+          },
+          {
+            url: '/docs-yaml',
+            name: 'OpenAPI YAML'
+          }
+        ]
       }
     });
 
+    // Add OpenAPI JSON endpoint
+    app.getHttpAdapter().get('/docs-json', (req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', 'attachment; filename="openapi.json"');
+      res.send(JSON.stringify(document, null, 2));
+    });
+
+    // Alternative: YAML endpoint (optional)
+    app.getHttpAdapter().get('/docs-yaml', (req, res) => {
+      const yaml = require('js-yaml');
+      res.setHeader('Content-Type', 'application/x-yaml');
+      res.setHeader('Content-Disposition', 'attachment; filename="openapi.yaml"');
+      res.send(yaml.dump(document));
+    });
+
     loggerService.info('Swagger documentation available', {
-      url: `http://localhost:${port}/api/docs`
+      docsUrl: `http://localhost:${port}/docs`,
+      jsonUrl: `http://localhost:${port}/docs-json`,
+      yamlUrl: `http://localhost:${port}/docs-yaml`
     });
   }
 
@@ -132,7 +200,9 @@ async function bootstrap() {
     console.log(`
     🚀 Escrow Sales Service is running!
     
-    📋 API Documentation: http://localhost:${port}/api/docs
+    📋 API Documentation: http://localhost:${port}/docs
+    📄 OpenAPI JSON: http://localhost:${port}/docs-json
+    📄 OpenAPI YAML: http://localhost:${port}/docs-yaml
     🌐 Server: http://localhost:${port}
     🔍 Health Check: http://localhost:${port}/v1/health (à implémenter)
     
