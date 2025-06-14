@@ -10,7 +10,7 @@ export class AppController {
     return { status: 'ok' };
   }
 
-  @Get('/health')
+  @Get('/v1/health')
   serviceCheck() {
     return { status: 'ok' };
   }

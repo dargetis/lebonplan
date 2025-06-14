@@ -134,7 +134,7 @@ async function bootstrap() {
     
     📋 API Documentation: http://localhost:${port}/api/docs
     🌐 Server: http://localhost:${port}
-    🔍 Health Check: http://localhost:${port}/api/v1/health (à implémenter)
+    🔍 Health Check: http://localhost:${port}/v1/health (à implémenter)
     
     🔧 Environment: ${environment}
     📊 CORS Origin: ${corsOrigin}

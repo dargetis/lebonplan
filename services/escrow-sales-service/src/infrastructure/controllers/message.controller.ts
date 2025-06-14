@@ -32,7 +32,7 @@ import {
 import { ApiErrorResponse } from '../dto/responses/common.response';
 
 @ApiTags('Messages')
-@Controller('api/v1/messages')
+@Controller('v1/messages')
 export class MessageController {
     constructor(
         private readonly sendMessageUseCase: SendMessageUseCase,
