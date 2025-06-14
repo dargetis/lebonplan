@@ -43,7 +43,7 @@ async function bootstrap() {
 
   const config = {
     clientId: process.env.KAFKA_CLIENT_ID || 'escrow-sales-service',
-    brokers: (process.env.KAFKA_BROKERS || '127.0.0.1:9092').split(','),
+    brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
     groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
   };
 
