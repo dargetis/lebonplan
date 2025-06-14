@@ -43,7 +43,7 @@ describe('Negotiation Coupon E2E Tests', () => {
             console.log('📝 ÉTAPE 1 : Création de la négociation');
 
             const negotiationResponse = await request(BASE_URL)
-                .post('/api/v1/negotiations')
+                .post('/v1/negotiations')
                 .send({
                     buyerId: testData.buyerId,
                     announceId: testData.announceId,
@@ -70,7 +70,7 @@ describe('Negotiation Coupon E2E Tests', () => {
             console.log('🎫 ÉTAPE 2 : Seller crée le premier coupon');
 
             const coupon1Response = await request(BASE_URL)
-                .post(`/api/v1/negotiations/${testData.negotiationId}/coupons`)
+                .post(`/v1/negotiations/${testData.negotiationId}/coupons`)
                 .send({
                     negotiationId: testData.negotiationId,
                     sellerId: testData.sellerId,
@@ -98,7 +98,7 @@ describe('Negotiation Coupon E2E Tests', () => {
             console.log('👀 ÉTAPE 3 : Buyer consulte le coupon');
 
             const getCoupon1Response = await request(BASE_URL)
-                .get(`/api/v1/negotiations/${testData.negotiationId}/coupons/user/${testData.buyerId}`)
+                .get(`/v1/negotiations/${testData.negotiationId}/coupons/user/${testData.buyerId}`)
                 .expect(200);
 
             expect(getCoupon1Response.body).toMatchObject({
@@ -116,7 +116,7 @@ describe('Negotiation Coupon E2E Tests', () => {
             console.log('🔄 ÉTAPE 4 : Seller propose un meilleur prix');
 
             const coupon2Response = await request(BASE_URL)
-                .post(`/api/v1/negotiations/${testData.negotiationId}/coupons`)
+                .post(`/v1/negotiations/${testData.negotiationId}/coupons`)
                 .send({
                     negotiationId: testData.negotiationId,
                     sellerId: testData.sellerId,
@@ -145,7 +145,7 @@ describe('Negotiation Coupon E2E Tests', () => {
             console.log('🔍 ÉTAPE 5 : Vérification du remplacement');
 
             const getUpdatedCouponResponse = await request(BASE_URL)
-                .get(`/api/v1/negotiations/${testData.negotiationId}/coupons/user/${testData.buyerId}`)
+                .get(`/v1/negotiations/${testData.negotiationId}/coupons/user/${testData.buyerId}`)
                 .expect(200);
 
             expect(getUpdatedCouponResponse.body.couponId).toBe(testData.couponId2);
@@ -157,7 +157,7 @@ describe('Negotiation Coupon E2E Tests', () => {
             console.log('🛒 ÉTAPE 6 : Buyer utilise le coupon dans son panier');
 
             const cartResponse = await request(BASE_URL)
-                .post('/api/v1/carts/add')
+                .post('/v1/carts/add')
                 .send({
                     buyerId: testData.buyerId,
                     announceId: testData.announceId,
@@ -182,7 +182,7 @@ describe('Negotiation Coupon E2E Tests', () => {
             console.log('📋 ÉTAPE 7 : Consultation du panier final');
 
             const finalCartResponse = await request(BASE_URL)
-                .get(`/api/v1/carts/${testData.buyerId}`)
+                .get(`/v1/carts/${testData.buyerId}`)
                 .expect(200);
 
             expect(finalCartResponse.body).toMatchObject({
@@ -226,7 +226,7 @@ describe('Negotiation Coupon E2E Tests', () => {
         beforeAll(async () => {
             // Créer une négociation pour les tests de sécurité
             const negotiationResponse = await request(BASE_URL)
-                .post('/api/v1/negotiations')
+                .post('/v1/negotiations')
                 .send({
                     buyerId: 'security_buyer',
                     announceId: 'security_announce',
@@ -239,7 +239,7 @@ describe('Negotiation Coupon E2E Tests', () => {
 
         it('should reject unauthorized seller (403)', async () => {
             await request(BASE_URL)
-                .post(`/api/v1/negotiations/${testData.negotiationId}/coupons`)
+                .post(`/v1/negotiations/${testData.negotiationId}/coupons`)
                 .send({
                     negotiationId: testData.negotiationId,
                     sellerId: 'unauthorized_seller',
@@ -255,7 +255,7 @@ describe('Negotiation Coupon E2E Tests', () => {
 
         it('should reject final price greater than original (409)', async () => {
             await request(BASE_URL)
-                .post(`/api/v1/negotiations/${testData.negotiationId}/coupons`)
+                .post(`/v1/negotiations/${testData.negotiationId}/coupons`)
                 .send({
                     negotiationId: testData.negotiationId,
                     sellerId: testData.sellerId,
@@ -272,7 +272,7 @@ describe('Negotiation Coupon E2E Tests', () => {
         it('should reject unauthorized user viewing coupon (403)', async () => {
             // D'abord créer un coupon
             await request(BASE_URL)
-                .post(`/api/v1/negotiations/${testData.negotiationId}/coupons`)
+                .post(`/v1/negotiations/${testData.negotiationId}/coupons`)
                 .send({
                     negotiationId: testData.negotiationId,
                     sellerId: testData.sellerId,
@@ -282,7 +282,7 @@ describe('Negotiation Coupon E2E Tests', () => {
 
             // Puis essayer d'y accéder avec un utilisateur non autorisé
             await request(BASE_URL)
-                .get(`/api/v1/negotiations/${testData.negotiationId}/coupons/user/unauthorized_user`)
+                .get(`/v1/negotiations/${testData.negotiationId}/coupons/user/unauthorized_user`)
                 .expect(403)
                 .expect((res) => {
                     expect(res.body.message).toContain('Not authorized');
@@ -297,7 +297,7 @@ describe('Negotiation Coupon E2E Tests', () => {
         it('should return null for negotiation without coupon', async () => {
             // Créer une négociation sans coupon
             const negotiationResponse = await request(BASE_URL)
-                .post('/api/v1/negotiations')
+                .post('/v1/negotiations')
                 .send({
                     buyerId: 'no_coupon_buyer',
                     announceId: 'no_coupon_announce',
@@ -305,7 +305,7 @@ describe('Negotiation Coupon E2E Tests', () => {
                 });
 
             const response = await request(BASE_URL)
-                .get(`/api/v1/negotiations/${negotiationResponse.body.negotiationId}/coupons/user/no_coupon_buyer`)
+                .get(`/v1/negotiations/${negotiationResponse.body.negotiationId}/coupons/user/no_coupon_buyer`)
                 .expect(200);
 
             expect(response.body).toBeNull();
@@ -314,7 +314,7 @@ describe('Negotiation Coupon E2E Tests', () => {
 
         it('should handle invalid negotiation ID (404)', async () => {
             await request(BASE_URL)
-                .post('/api/v1/negotiations/invalid_negotiation_id/coupons')
+                .post('/v1/negotiations/invalid_negotiation_id/coupons')
                 .send({
                     negotiationId: 'invalid_negotiation_id',
                     sellerId: 'some_seller',

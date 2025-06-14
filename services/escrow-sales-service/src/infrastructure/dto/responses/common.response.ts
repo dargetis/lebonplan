@@ -27,7 +27,7 @@ export class ApiErrorResponse {
 
     @ApiProperty({
         description: 'Request path',
-        example: '/api/v1/carts/add'
+        example: '/v1/carts/add'
     })
     path: string;
 }
