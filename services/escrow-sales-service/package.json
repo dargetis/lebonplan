@@ -40,6 +40,7 @@
     "@nestjs/swagger": "^11.2.0",
     "@prisma/client": "6.8.2",
     "class-validator": "^0.14.2",
+    "@lebonplan/shared-auth": "workspace:*",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "swagger-ui-express": "^5.0.1",

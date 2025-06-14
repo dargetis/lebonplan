@@ -58,6 +58,14 @@ import {
   MESSAGE_REPOSITORY
 } from './application/common/injection-tokens';
 
+import {
+  DverifyAuthGuard,
+  RolesGuard,
+  OptionalDverifyMiddleware
+} from '@lebonplan/shared-auth';
+
+import { APP_GUARD } from '@nestjs/core';
+
 @Module({
   imports: [
     // Configuration
@@ -78,7 +86,7 @@ import {
     // Kafka pour événements asynchrones
     KafkaModule.forProducer({
       clientId: process.env.KAFKA_CLIENT_ID || 'escrow-sales-service',
-      brokers: (process.env.KAFKA_BROKERS || '127.0.0.1:9092').split(','),
+      brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
       groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
     })
   ],
@@ -91,6 +99,16 @@ import {
   ],
 
   providers: [
+
+    {
+      provide: APP_GUARD,
+      useClass: DverifyAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+
     // Database
     PrismaClient,
 
@@ -144,6 +162,10 @@ export class AppModule implements NestModule {
     // Appliquer le middleware de corrélation sur toutes les routes
     consumer
       .apply(CorrelationMiddleware)
+      .forRoutes('*');
+
+    consumer
+      .apply(OptionalDverifyMiddleware)
       .forRoutes('*');
   }
 }

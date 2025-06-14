@@ -12,6 +12,34 @@ importers:
         specifier: ^2.5.3
         version: 2.5.3
 
+  packages/shared-auth:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^11.0.1
+        version: 11.1.2(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core':
+        specifier: ^11.0.1
+        version: 11.1.2(@nestjs/common@11.1.2(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/microservices@11.1.2)(@nestjs/platform-express@11.1.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      dverify:
+        specifier: ^3.0.0
+        version: 3.0.0
+      express:
+        specifier: ^5.0.0
+        version: 5.1.0
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.1
+        version: 7.8.2
+    devDependencies:
+      '@types/express':
+        specifier: ^5.0.0
+        version: 5.0.2
+      typescript:
+        specifier: ^5.7.3
+        version: 5.8.3
+
   packages/shared-kafka:
     dependencies:
       '@lebonplan/shared-logging':
@@ -333,6 +361,9 @@ importers:
 
   services/escrow-sales-service:
     dependencies:
+      '@lebonplan/shared-auth':
+        specifier: workspace:*
+        version: link:../../packages/shared-auth
       '@lebonplan/shared-kafka':
         specifier: workspace:*
         version: link:../../packages/shared-kafka
