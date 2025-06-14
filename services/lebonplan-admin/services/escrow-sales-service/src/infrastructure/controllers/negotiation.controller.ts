@@ -38,7 +38,7 @@ import {
 import { ApiErrorResponse } from '../dto/responses/common.response';
 
 @ApiTags('Negotiations')
-@Controller('api/v1/negotiations')
+@Controller('v1/negotiations')
 export class NegotiationController {
     constructor(
         private readonly startNegotiationUseCase: StartNegotiationUseCase,

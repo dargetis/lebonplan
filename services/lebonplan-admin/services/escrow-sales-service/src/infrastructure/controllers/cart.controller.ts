@@ -38,7 +38,7 @@ import { RemoveCartItemResponse } from '../dto/responses/remove-cart-item.respon
 import { ApiErrorResponse } from '../dto/responses/common.response';
 
 @ApiTags('Carts')
-@Controller('api/v1/carts')
+@Controller('v1/carts')
 export class CartController {
     constructor(
         private readonly addToCartUseCase: AddToCartUseCase,
