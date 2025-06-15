@@ -18,6 +18,7 @@ import {
     ApiBody
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
 import { SendMessageUseCase } from '../../application/use-cases/commands/send-message.usecase';
 import { GetMessagesUseCase } from '../../application/use-cases/queries/get-messages.usecase';
@@ -43,7 +44,7 @@ export class MessageController {
     @Post()
     @ApiOperation({
         summary: 'Send a message in negotiation',
-        description: 'Send a new message in an active negotiation'
+        description: 'Send a new message in an active negotiation as authenticated user'
     })
     @ApiBody({ type: SendMessageRequest })
     @ApiResponse({
@@ -68,21 +69,23 @@ export class MessageController {
     })
     async sendMessage(
         @Body() request: SendMessageRequest,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<SendMessageResponse> {
         try {
             const logger = req.logger || this.logger;
+            const senderId = String(user.id);
 
             logger.info('Send message request received', {
                 negotiationId: request.negotiationId,
-                senderId: request.senderId,
+                senderId,
                 messageLength: request.message.length
             });
 
-            // Create command from request
+            // Create command with authenticated user ID
             const command = new SendMessageCommand(
                 request.negotiationId,
-                request.senderId,
+                senderId,
                 request.message
             );
 
@@ -93,7 +96,7 @@ export class MessageController {
                 logger.warn('Send message failed', {
                     error: typeof result.error === 'string' ? new Error(result.error) : result.error,
                     negotiationId: request.negotiationId,
-                    senderId: request.senderId
+                    senderId
                 });
 
                 if (result.error.includes('not found')) {
@@ -121,7 +124,7 @@ export class MessageController {
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in send message endpoint', error as Error, {
                 negotiationId: request.negotiationId,
-                senderId: request.senderId
+                senderId: String(user.id)
             });
 
             throw new HttpException(
@@ -131,20 +134,15 @@ export class MessageController {
         }
     }
 
-    @Get('negotiation/:negotiationId/user/:userId')
+    @Get('negotiation/:negotiationId')
     @ApiOperation({
         summary: 'Get messages for negotiation',
-        description: 'Retrieve paginated messages for a specific negotiation'
+        description: 'Retrieve paginated messages for a specific negotiation (only for participants)'
     })
     @ApiParam({
         name: 'negotiationId',
         description: 'ID of the negotiation',
         example: 'nego_123'
-    })
-    @ApiParam({
-        name: 'userId',
-        description: 'ID of the requesting user (must be participant)',
-        example: 'user_456'
     })
     @ApiQuery({
         name: 'limit',
@@ -180,13 +178,14 @@ export class MessageController {
     })
     async getMessages(
         @Param('negotiationId') negotiationId: string,
-        @Param('userId') userId: string,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any,
         @Query('limit') limit?: string,
-        @Query('cursor') cursor?: string
+        @Query('cursor') cursor?: string,
     ): Promise<GetMessagesResponse> {
         try {
             const logger = req.logger || this.logger;
+            const userId = String(user.id);
 
             // Parse et valider les paramètres
             const parsedLimit = limit ? parseInt(limit, 10) : 20;
@@ -207,11 +206,7 @@ export class MessageController {
                 throw new HttpException('Negotiation ID is required', HttpStatus.BAD_REQUEST);
             }
 
-            if (!userId || userId.trim().length === 0) {
-                throw new HttpException('User ID is required', HttpStatus.BAD_REQUEST);
-            }
-
-            // Create query
+            // Create query with authenticated user ID
             const query = new GetMessagesQuery(negotiationId, userId, parsedLimit, cursor);
 
             // Execute use case
@@ -250,7 +245,7 @@ export class MessageController {
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get messages endpoint', error as Error, {
                 negotiationId,
-                userId
+                userId: String(user.id)
             });
 
             throw new HttpException(
