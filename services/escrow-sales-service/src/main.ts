@@ -48,6 +48,8 @@ async function bootstrap() {
   // Setup microservice for consuming
   app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
 
+  await app.startAllMicroservices();
+
   // Swagger Documentation
   if (environment !== 'production') {
     const swaggerConfig = new DocumentBuilder()
