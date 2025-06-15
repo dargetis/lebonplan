@@ -4,3 +4,4 @@ export const COUPON_REPOSITORY = Symbol('CouponRepository');
 export const ANNOUNCE_SERVICE = Symbol('AnnounceService');
 export const NEGOTIATION_REPOSITORY = Symbol('NegotiationRepository');
 export const MESSAGE_REPOSITORY = Symbol('MessageRepository');
+export const ORDER_REPOSITORY = Symbol('OrderRepository');

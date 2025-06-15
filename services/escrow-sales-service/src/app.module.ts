@@ -8,13 +8,15 @@ import { OptionalDverifyMiddleware } from '@lebonplan/shared-auth';
 import { SharedModule } from './modules/shared.module';
 import { CartModule } from './modules/cart.module';
 import { NegotiationModule } from './modules/negotiation.module';
+import { OrderModule } from './modules/order.module';
 
 @Module({
   imports: [
     // Modules organisés par domaine métier
-    SharedModule,    // Services partagés (DB, Auth, Kafka, Repositories)
-    CartModule,      // Domaine Cart (Add, Remove, Get cart)
-    NegotiationModule // Domaine Negotiations + Messages + Coupons
+    SharedModule,     // Services partagés (DB, Auth, Kafka, Repositories)
+    CartModule,       // Domaine Cart (Add, Remove, Get cart)
+    NegotiationModule, // Domaine Negotiations + Messages + Coupons
+    OrderModule       // Domaine Orders (Create from cart, Payment, etc.)
   ]
 })
 export class AppModule implements NestModule {
