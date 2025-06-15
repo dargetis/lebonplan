@@ -13,7 +13,8 @@ import {
     ApiOperation,
     ApiResponse,
     ApiParam,
-    ApiBody
+    ApiBody,
+    ApiBearerAuth
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
@@ -31,6 +32,7 @@ import {
 import { ApiErrorResponse } from '../dto/responses/common.response';
 
 @ApiTags('Negotiation Coupons')
+@ApiBearerAuth('access-token')
 @Controller('v1/negotiations')
 export class NegotiationCouponController {
     constructor(

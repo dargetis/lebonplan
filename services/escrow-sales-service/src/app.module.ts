@@ -1,10 +1,19 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaClient } from '../generated/prisma';
+import { APP_GUARD } from '@nestjs/core';
 
 // Modules partagés
 import { LoggingModule, CorrelationMiddleware } from '@lebonplan/shared-logging';
 import { KafkaModule } from '@lebonplan/shared-kafka';
+import { DataVerifier } from 'dverify';
+
+// 🔥 CORRECTION : Import des guards d'authentification
+import {
+  DverifyAuthGuard,
+  RolesGuard,
+  OptionalDverifyMiddleware
+} from '@lebonplan/shared-auth';
 
 // Application Layer - Cart
 import { AddToCartUseCase } from './application/use-cases/commands/add-to-cart.usecase';
@@ -21,7 +30,7 @@ import { GetNegotiationStatusUseCase } from './application/use-cases/queries/get
 import { SendMessageUseCase } from './application/use-cases/commands/send-message.usecase';
 import { GetMessagesUseCase } from './application/use-cases/queries/get-messages.usecase';
 
-// Application Layer - Negotiation Coupons (NOUVEAU)
+// Application Layer - Negotiation Coupons
 import { CreateNegotiationCouponUseCase } from './application/use-cases/commands/create-negotiation-coupon.usecase';
 import { GetNegotiationCouponUseCase } from './application/use-cases/queries/get-negotiation-coupon.usecase';
 
@@ -58,14 +67,6 @@ import {
   MESSAGE_REPOSITORY
 } from './application/common/injection-tokens';
 
-import {
-  DverifyAuthGuard,
-  RolesGuard,
-  OptionalDverifyMiddleware
-} from '@lebonplan/shared-auth';
-
-import { APP_GUARD } from '@nestjs/core';
-
 @Module({
   imports: [
     // Configuration
@@ -99,7 +100,7 @@ import { APP_GUARD } from '@nestjs/core';
   ],
 
   providers: [
-
+    // 🔥 CORRECTION : Configuration des guards d'authentification globaux
     {
       provide: APP_GUARD,
       useClass: DverifyAuthGuard,
@@ -107,6 +108,12 @@ import { APP_GUARD } from '@nestjs/core';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+
+    // 🔥 AJOUT : Provider pour DVerify (OBLIGATOIRE)
+    {
+      provide: 'DATA_VERIFIER',
+      useClass: DataVerifier,
     },
 
     // Database
@@ -152,14 +159,14 @@ import { APP_GUARD } from '@nestjs/core';
     SendMessageUseCase,
     GetMessagesUseCase,
 
-    // Use Cases - Negotiation Coupons (NOUVEAU)
+    // Use Cases - Negotiation Coupons
     CreateNegotiationCouponUseCase,
     GetNegotiationCouponUseCase
   ]
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    // Appliquer le middleware de corrélation sur toutes les routes
+    // 🔥 CORRECTION : Appliquer les middlewares d'authentification
     consumer
       .apply(CorrelationMiddleware)
       .forRoutes('*');
