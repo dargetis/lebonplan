@@ -8,7 +8,6 @@ import {
     Query,
     HttpStatus,
     HttpException,
-    UseGuards,
     Req
 } from '@nestjs/common';
 import {
@@ -17,10 +16,10 @@ import {
     ApiResponse,
     ApiParam,
     ApiQuery,
-    ApiBearerAuth,
     ApiBody
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
 import { AddToCartUseCase } from '../../application/use-cases/commands/add-to-cart.usecase';
 import { GetCartUseCase } from '../../application/use-cases/queries/get-cart.usecase';
@@ -47,10 +46,10 @@ export class CartController {
         private readonly logger: LoggerService
     ) { }
 
-    @Post('add')
+    @Post('items')
     @ApiOperation({
-        summary: 'Add item to cart',
-        description: 'Add an announce item to the buyer\'s cart with optional coupon'
+        summary: 'Add item to my cart',
+        description: 'Add an announce item to the authenticated buyer\'s cart with optional coupon'
     })
     @ApiBody({ type: AddToCartRequest })
     @ApiResponse({
@@ -75,34 +74,35 @@ export class CartController {
     })
     async addToCart(
         @Body() request: AddToCartRequest,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<AddToCartResponse> {
         try {
-            // Utiliser le logger de la requête avec correlation ID
             const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
 
             logger.info('Cart add request received', {
-                buyerId: request.buyerId,
+                buyerId,
                 announceId: request.announceId,
                 quantity: request.quantity,
                 hasCoupon: !!request.couponId
             });
 
-            // Create command from request
+            // Create command with authenticated user ID
             const command = new AddToCartCommand(
-                request.buyerId,
+                buyerId,
                 request.announceId,
                 request.quantity || 1,
                 request.couponId
             );
 
-            // Execute use case avec le logger de la requête
+            // Execute use case
             const result = await this.addToCartUseCase.execute(command, logger);
 
             if (result.isFailure) {
                 logger.warn('Add to cart failed', {
                     error: result.error,
-                    buyerId: request.buyerId,
+                    buyerId,
                     announceId: request.announceId
                 });
 
@@ -131,7 +131,7 @@ export class CartController {
 
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in add to cart endpoint', error as Error, {
-                buyerId: request.buyerId,
+                buyerId: String(user.id),
                 announceId: request.announceId
             });
 
@@ -142,56 +142,34 @@ export class CartController {
         }
     }
 
-    @Get(':buyerId')
+    @Get('my')
     @ApiOperation({
-        summary: 'Get buyer cart',
-        description: 'Retrieve the cart contents for a specific buyer'
-    })
-    @ApiParam({
-        name: 'buyerId',
-        description: 'ID of the buyer',
-        example: 'user_123'
+        summary: 'Get my cart',
+        description: 'Retrieve the cart contents for the authenticated buyer'
     })
     @ApiResponse({
         status: 200,
         description: 'Cart retrieved successfully',
         type: GetCartResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid buyer ID',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Buyer not found',
-        type: ApiErrorResponse
-    })
-    async getCart(
-        @Param('buyerId') buyerId: string,
+    async getMyCart(
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<GetCartResponse> {
         try {
-            // Set logger context from middleware
-            if (req.logger) {
-                this.logger.setCorrelationId(req.correlationId);
-            }
+            const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
 
-            this.logger.info('Get cart request received', { buyerId });
+            logger.info('Get cart request received', { buyerId });
 
-            // Validate buyerId
-            if (!buyerId || buyerId.trim().length === 0) {
-                throw new HttpException('Buyer ID is required', HttpStatus.BAD_REQUEST);
-            }
-
-            // Create query
+            // Create query with authenticated user ID
             const query = new GetCartQuery(buyerId);
 
             // Execute use case
             const result = await this.getCartUseCase.execute(query);
 
             if (result.isFailure) {
-                this.logger.warn('Get cart failed', {
+                logger.warn('Get cart failed', {
                     error: typeof result.error === 'string' ? new Error(result.error) : result.error,
                     buyerId
                 });
@@ -199,7 +177,7 @@ export class CartController {
                 throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
             }
 
-            this.logger.info('Cart retrieved successfully', {
+            logger.info('Cart retrieved successfully', {
                 cartId: result.value.cartId,
                 buyerId: result.value.buyerId,
                 itemCount: result.value.items.length,
@@ -213,8 +191,9 @@ export class CartController {
                 throw error;
             }
 
-            this.logger.error('Unexpected error in get cart endpoint', error as Error, {
-                buyerId
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in get cart endpoint', error as Error, {
+                buyerId: String(user.id)
             });
 
             throw new HttpException(
@@ -224,20 +203,15 @@ export class CartController {
         }
     }
 
-    @Delete('items/:announceId/buyer/:buyerId')
+    @Delete('items/:announceId')
     @ApiOperation({
-        summary: 'Remove item from cart',
-        description: 'Remove a specific item from the buyer\'s cart'
+        summary: 'Remove item from my cart',
+        description: 'Remove a specific item from the authenticated buyer\'s cart'
     })
     @ApiParam({
         name: 'announceId',
         description: 'ID of the announce to remove',
         example: 'announce_456'
-    })
-    @ApiParam({
-        name: 'buyerId',
-        description: 'ID of the buyer',
-        example: 'user_123'
     })
     @ApiQuery({
         name: 'couponId',
@@ -262,12 +236,13 @@ export class CartController {
     })
     async removeCartItem(
         @Param('announceId') announceId: string,
-        @Param('buyerId') buyerId: string,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any,
         @Query('couponId') couponId?: string
     ): Promise<RemoveCartItemResponse> {
         try {
             const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
 
             logger.info('Remove cart item request received', {
                 buyerId,
@@ -280,11 +255,7 @@ export class CartController {
                 throw new HttpException('Announce ID is required', HttpStatus.BAD_REQUEST);
             }
 
-            if (!buyerId || buyerId.trim().length === 0) {
-                throw new HttpException('Buyer ID is required', HttpStatus.BAD_REQUEST);
-            }
-
-            // Create command
+            // Create command with authenticated user ID
             const command = new RemoveCartItemCommand(buyerId, announceId, couponId);
 
             // Execute use case
@@ -319,7 +290,7 @@ export class CartController {
 
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in remove cart item endpoint', error as Error, {
-                buyerId,
+                buyerId: String(user.id),
                 announceId,
                 couponId
             });
@@ -331,15 +302,10 @@ export class CartController {
         }
     }
 
-    @Post(':buyerId/clear')
+    @Post('clear')
     @ApiOperation({
-        summary: 'Clear cart',
-        description: 'Remove all items from the buyer\'s cart'
-    })
-    @ApiParam({
-        name: 'buyerId',
-        description: 'ID of the buyer',
-        example: 'user_123'
+        summary: 'Clear my cart',
+        description: 'Remove all items from the authenticated buyer\'s cart'
     })
     @ApiResponse({
         status: 200,
@@ -352,26 +318,19 @@ export class CartController {
             }
         }
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid buyer ID',
-        type: ApiErrorResponse
-    })
-    async clearCart(
-        @Param('buyerId') buyerId: string,
+    async clearMyCart(
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<{ message: string; cartId?: string }> {
         try {
-            // Set logger context from middleware
-            if (req.logger) {
-                this.logger.setCorrelationId(req.correlationId);
-            }
+            const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
 
-            this.logger.info('Clear cart request received', { buyerId });
+            logger.info('Clear cart request received', { buyerId });
 
             // TODO: Implement ClearCartUseCase
             // Pour l'instant, placeholder
-            this.logger.info('Cart cleared (placeholder)', { buyerId });
+            logger.info('Cart cleared (placeholder)', { buyerId });
 
             return {
                 message: 'Cart cleared successfully (placeholder)',
@@ -379,8 +338,9 @@ export class CartController {
             };
 
         } catch (error) {
-            this.logger.error('Unexpected error in clear cart endpoint', error as Error, {
-                buyerId
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in clear cart endpoint', error as Error, {
+                buyerId: String(user.id)
             });
 
             throw new HttpException(

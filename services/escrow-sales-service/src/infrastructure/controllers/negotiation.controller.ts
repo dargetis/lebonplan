@@ -16,6 +16,7 @@ import {
     ApiBody
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 
 import { StartNegotiationUseCase } from '../../application/use-cases/commands/start-negotiation.usecase';
 import { GetNegotiationUseCase } from '../../application/use-cases/queries/get-negotiation.usecase';
@@ -51,7 +52,7 @@ export class NegotiationController {
     @Post()
     @ApiOperation({
         summary: 'Start a new negotiation',
-        description: 'Create a new price negotiation between buyer and seller for an announce'
+        description: 'Create a new price negotiation between authenticated buyer and seller for an announce'
     })
     @ApiBody({ type: StartNegotiationRequest })
     @ApiResponse({
@@ -76,21 +77,23 @@ export class NegotiationController {
     })
     async startNegotiation(
         @Body() request: StartNegotiationRequest,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<StartNegotiationResponse> {
         try {
             const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
 
             logger.info('Start negotiation request received', {
-                buyerId: request.buyerId,
+                buyerId,
                 announceId: request.announceId,
                 proposedPrice: request.proposedPrice,
                 proposedPriceInFCFA: request.proposedPrice / 100
             });
 
-            // Create command from request
+            // Create command from request with authenticated user ID
             const command = new StartNegotiationCommand(
-                request.buyerId,
+                buyerId,
                 request.announceId,
                 request.proposedPrice
             );
@@ -101,7 +104,7 @@ export class NegotiationController {
             if (result.isFailure) {
                 logger.warn('Start negotiation failed', {
                     error: typeof result.error === 'string' ? new Error(result.error) : result.error,
-                    buyerId: request.buyerId,
+                    buyerId,
                     announceId: request.announceId
                 });
 
@@ -131,7 +134,7 @@ export class NegotiationController {
 
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in start negotiation endpoint', error as Error, {
-                buyerId: request.buyerId,
+                buyerId: String(user.id),
                 announceId: request.announceId
             });
 
@@ -142,20 +145,15 @@ export class NegotiationController {
         }
     }
 
-    @Get(':negotiationId/user/:userId')
+    @Get(':negotiationId')
     @ApiOperation({
         summary: 'Get negotiation details',
-        description: 'Retrieve negotiation details for a specific negotiation'
+        description: 'Retrieve negotiation details for a specific negotiation (only for participants)'
     })
     @ApiParam({
         name: 'negotiationId',
         description: 'ID of the negotiation',
         example: 'nego_123'
-    })
-    @ApiParam({
-        name: 'userId',
-        description: 'ID of the requesting user (must be participant)',
-        example: 'user_456'
     })
     @ApiResponse({
         status: 200,
@@ -179,11 +177,12 @@ export class NegotiationController {
     })
     async getNegotiation(
         @Param('negotiationId') negotiationId: string,
-        @Param('userId') userId: string,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<NegotiationResponse> {
         try {
             const logger = req.logger || this.logger;
+            const userId = String(user.id);
 
             logger.info('Get negotiation request received', {
                 negotiationId,
@@ -195,11 +194,7 @@ export class NegotiationController {
                 throw new HttpException('Negotiation ID is required', HttpStatus.BAD_REQUEST);
             }
 
-            if (!userId || userId.trim().length === 0) {
-                throw new HttpException('User ID is required', HttpStatus.BAD_REQUEST);
-            }
-
-            // Create query
+            // Create query with authenticated user ID
             const query = new GetNegotiationQuery(negotiationId, userId);
 
             // Execute use case
@@ -237,7 +232,7 @@ export class NegotiationController {
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get negotiation endpoint', error as Error, {
                 negotiationId,
-                userId
+                userId: String(user.id)
             });
 
             throw new HttpException(
@@ -247,41 +242,27 @@ export class NegotiationController {
         }
     }
 
-    @Get('user/:userId')
+    @Get('my/all')
     @ApiOperation({
-        summary: 'Get user negotiations',
-        description: 'Retrieve all negotiations for a specific user (as buyer or seller)'
-    })
-    @ApiParam({
-        name: 'userId',
-        description: 'ID of the user',
-        example: 'user_123'
+        summary: 'Get my negotiations',
+        description: 'Retrieve all negotiations for the authenticated user (as buyer or seller)'
     })
     @ApiResponse({
         status: 200,
         description: 'User negotiations retrieved successfully',
         type: [UserNegotiationResponse]
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid user ID',
-        type: ApiErrorResponse
-    })
-    async getUserNegotiations(
-        @Param('userId') userId: string,
+    async getMyNegotiations(
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<UserNegotiationResponse[]> {
         try {
             const logger = req.logger || this.logger;
+            const userId = String(user.id);
 
             logger.info('Get user negotiations request received', { userId });
 
-            // Validate parameter
-            if (!userId || userId.trim().length === 0) {
-                throw new HttpException('User ID is required', HttpStatus.BAD_REQUEST);
-            }
-
-            // Create query
+            // Create query with authenticated user ID
             const query = new GetUserNegotiationsQuery(userId);
 
             // Execute use case
@@ -309,7 +290,7 @@ export class NegotiationController {
 
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get user negotiations endpoint', error as Error, {
-                userId
+                userId: String(user.id)
             });
 
             throw new HttpException(
@@ -319,20 +300,15 @@ export class NegotiationController {
         }
     }
 
-    @Get('announce/:announceId/buyer/:buyerId/status')
+    @Get('announce/:announceId/status')
     @ApiOperation({
-        summary: 'Check negotiation status for announce',
-        description: 'Check if buyer has active negotiation for specific announce'
+        summary: 'Check my negotiation status for announce',
+        description: 'Check if authenticated user has active negotiation for specific announce'
     })
     @ApiParam({
         name: 'announceId',
         description: 'ID of the announce',
         example: 'announce_456'
-    })
-    @ApiParam({
-        name: 'buyerId',
-        description: 'ID of the buyer',
-        example: 'user_123'
     })
     @ApiResponse({
         status: 200,
@@ -344,13 +320,14 @@ export class NegotiationController {
         description: 'Invalid parameters',
         type: ApiErrorResponse
     })
-    async getNegotiationStatus(
+    async getMyNegotiationStatus(
         @Param('announceId') announceId: string,
-        @Param('buyerId') buyerId: string,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<NegotiationStatusResponse> {
         try {
             const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
 
             logger.info('Get negotiation status request received', {
                 announceId,
@@ -362,11 +339,7 @@ export class NegotiationController {
                 throw new HttpException('Announce ID is required', HttpStatus.BAD_REQUEST);
             }
 
-            if (!buyerId || buyerId.trim().length === 0) {
-                throw new HttpException('Buyer ID is required', HttpStatus.BAD_REQUEST);
-            }
-
-            // Create query
+            // Create query with authenticated user ID
             const query = new GetNegotiationStatusQuery(announceId, buyerId);
 
             // Execute use case
@@ -397,7 +370,7 @@ export class NegotiationController {
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get negotiation status endpoint', error as Error, {
                 announceId,
-                buyerId
+                buyerId: String(user.id)
             });
 
             throw new HttpException(

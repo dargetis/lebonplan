@@ -3,15 +3,6 @@ import { IsString, IsInt, IsOptional, Min, Max, IsNotEmpty } from 'class-validat
 
 export class AddToCartRequest {
     @ApiProperty({
-        description: 'ID of the buyer (user)',
-        example: 'user_123',
-        required: true
-    })
-    @IsString()
-    @IsNotEmpty()
-    buyerId: string;
-
-    @ApiProperty({
         description: 'ID of the announce to add to cart',
         example: 'announce_456',
         required: true
