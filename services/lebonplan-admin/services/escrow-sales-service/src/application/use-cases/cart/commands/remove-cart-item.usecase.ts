@@ -2,13 +2,13 @@ import { Injectable, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
 
-import { DomainError } from '../../../domain/errors/domain.error';
-import { Result } from '../../common/result';
+import { DomainError } from '../../../../domain/errors/domain.error';
+import { Result } from '../../../common/result';
 import { RemoveCartItemCommand } from './remove-cart-item.command';
-import { CartRepository } from '../../ports/cart.repository';
+import { CartRepository } from '../../../ports/cart.repository';
 
 // Import tokens
-import { CART_REPOSITORY } from '../../common/injection-tokens';
+import { CART_REPOSITORY } from '../../../common/injection-tokens';
 
 export interface RemoveCartItemResponse {
     cartId: string;

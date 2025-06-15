@@ -3,14 +3,14 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { v4 as uuidv4 } from 'uuid';
 
-import { Message } from '../../../domain/entities/message.entity';
-import { DomainError } from '../../../domain/errors/domain.error';
-import { Result } from '../../common/result';
+import { Message } from '../../../../domain/entities/message.entity';
+import { DomainError } from '../../../../domain/errors/domain.error';
+import { Result } from '../../../common/result';
 import { SendMessageCommand } from './send-message.command';
-import { MessageRepository } from '../../ports/message.repository';
-import { NegotiationRepository } from '../../ports/negotiation.repository';
+import { MessageRepository } from '../../../ports/message.repository';
+import { NegotiationRepository } from '../../../ports/negotiation.repository';
 
-import { MESSAGE_REPOSITORY, NEGOTIATION_REPOSITORY } from '../../common/injection-tokens';
+import { MESSAGE_REPOSITORY, NEGOTIATION_REPOSITORY } from '../../../common/injection-tokens';
 
 export interface SendMessageResponse {
     messageId: string;

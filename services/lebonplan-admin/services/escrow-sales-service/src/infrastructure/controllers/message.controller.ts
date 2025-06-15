@@ -21,10 +21,10 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
-import { SendMessageUseCase } from '../../application/use-cases/commands/send-message.usecase';
-import { GetMessagesUseCase } from '../../application/use-cases/queries/get-messages.usecase';
-import { SendMessageCommand } from '../../application/use-cases/commands/send-message.command';
-import { GetMessagesQuery } from '../../application/use-cases/queries/get-messages.query';
+import { SendMessageUseCase } from '../../application/use-cases/negotiations/commands/send-message.usecase';
+import { GetMessagesUseCase } from '../../application/use-cases/negotiations/queries/get-messages.usecase';
+import { SendMessageCommand } from '../../application/use-cases/negotiations/commands/send-message.command';
+import { GetMessagesQuery } from '../../application/use-cases/negotiations/queries/get-messages.query';
 
 import { SendMessageRequest } from '../dto/requests/send-message.request';
 import {
