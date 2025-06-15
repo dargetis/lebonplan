@@ -5,6 +5,7 @@ import {
   Logger,
   UnauthorizedException,
   ForbiddenException,
+  Inject,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
@@ -21,12 +22,12 @@ import { RequestWithUser } from '../interfaces/request-with-user.interface';
 
 @Injectable()
 export class DverifyAuthGuard implements CanActivate {
-  private dataVerifier: DataVerifier;
   private readonly logger = new Logger(DverifyAuthGuard.name);
 
-  constructor(private reflector: Reflector) {
-    this.dataVerifier = new DataVerifier();
-  }
+  constructor(
+    private reflector: Reflector,
+    @Inject('DATA_VERIFIER') private dataVerifier: DataVerifier // 🔥 INJECTION au lieu de new
+  ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
