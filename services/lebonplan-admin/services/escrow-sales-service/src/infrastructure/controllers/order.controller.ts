@@ -23,6 +23,8 @@ import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
 import { CreateOrderFromCartUseCase } from '../../application/use-cases/orders/commands/create-order-from-cart.usecase';
 import { CreateOrderFromCartCommand } from '../../application/use-cases/orders/commands/create-order-from-cart.command';
+import { StartPaymentRequestUseCase } from '../../application/use-cases/orders/commands/start-payment-request.usecase';
+import { StartPaymentRequestCommand } from '../../application/use-cases/orders/commands/start-payment-request.command';
 import { GetOrderUseCase } from '../../application/use-cases/orders/queries/get-order.usecase';
 import { GetOrderQuery } from '../../application/use-cases/orders/queries/get-order.query';
 import { GetMyOrdersUseCase } from '../../application/use-cases/orders/queries/get-my-orders.usecase';
@@ -38,6 +40,7 @@ import { ApiErrorResponse } from '../dto/responses/common.response';
 export class OrderController {
     constructor(
         private readonly createOrderFromCartUseCase: CreateOrderFromCartUseCase,
+        private readonly startPaymentRequestUseCase: StartPaymentRequestUseCase,
         private readonly getOrderUseCase: GetOrderUseCase,
         private readonly getMyOrdersUseCase: GetMyOrdersUseCase,
         private readonly logger: LoggerService
@@ -138,6 +141,98 @@ export class OrderController {
 
             throw new HttpException(
                 'An unexpected error occurred while creating order from cart',
+                HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
+    }
+
+    @Post(':orderId/start-payment')
+    @ApiOperation({
+        summary: 'Start payment request for order',
+        description: 'Initiate payment process for a specific order (synchronous response with payment URL/instructions)'
+    })
+    @ApiParam({
+        name: 'orderId',
+        description: 'Order ID to start payment for',
+        example: 'order_123'
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Payment request initiated successfully'
+    })
+    @ApiResponse({
+        status: 403,
+        description: 'Not authorized to pay for this order',
+        type: ApiErrorResponse
+    })
+    @ApiResponse({
+        status: 404,
+        description: 'Order not found',
+        type: ApiErrorResponse
+    })
+    @ApiResponse({
+        status: 409,
+        description: 'Order status does not allow payment',
+        type: ApiErrorResponse
+    })
+    async startPaymentRequest(
+        @Param('orderId') orderId: string,
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any
+    ) {
+        try {
+            const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
+
+            logger.info('Start payment request received', {
+                orderId,
+                buyerId
+            });
+
+            const command = new StartPaymentRequestCommand(orderId, buyerId);
+            const result = await this.startPaymentRequestUseCase.execute(command, logger);
+
+            if (result.isFailure) {
+                logger.warn('Start payment request failed', {
+                    error: result.error,
+                    orderId,
+                    buyerId
+                });
+
+                if (result.error.includes('not found')) {
+                    throw new HttpException(result.error, HttpStatus.NOT_FOUND);
+                }
+                if (result.error.includes('Not authorized')) {
+                    throw new HttpException(result.error, HttpStatus.FORBIDDEN);
+                }
+                if (result.error.includes('Cannot start payment')) {
+                    throw new HttpException(result.error, HttpStatus.CONFLICT);
+                }
+                throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
+            }
+
+            logger.info('Payment request started successfully', {
+                orderId,
+                paymentRequestId: result.value.paymentRequestId,
+                provider: result.value.provider,
+                hasUrl: !!result.value.paymentUrl
+            });
+
+            return result.value;
+
+        } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in start payment request endpoint', error as Error, {
+                orderId,
+                buyerId: String(user.id)
+            });
+
+            throw new HttpException(
+                'An unexpected error occurred while starting payment request',
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }

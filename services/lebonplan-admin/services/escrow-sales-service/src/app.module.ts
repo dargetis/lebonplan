@@ -9,6 +9,7 @@ import { SharedModule } from './modules/shared.module';
 import { CartModule } from './modules/cart.module';
 import { NegotiationModule } from './modules/negotiation.module';
 import { OrderModule } from './modules/order.module';
+import { PaymentEventHandler } from './infrastructure/event-handlers/payment.event-handler';
 
 @Module({
   imports: [
