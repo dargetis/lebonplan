@@ -50,6 +50,7 @@ lerna-debug.log*
 .temp
 .tmp
 *.db
+*.db-journal
 
 # Runtime data
 pids
