@@ -3,15 +3,15 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { v4 as uuidv4 } from 'uuid';
 
-import { Negotiation } from '../../../domain/entities/negotiation.entity';
-import { DomainError, SelfPurchaseError } from '../../../domain/errors/domain.error';
-import { Result } from '../../common/result';
+import { Negotiation } from '../../../../domain/entities/negotiation.entity';
+import { DomainError, SelfPurchaseError } from '../../../../domain/errors/domain.error';
+import { Result } from '../../../common/result';
 import { StartNegotiationCommand } from './start-negotiation.command';
-import { NegotiationRepository } from '../../ports/negotiation.repository';
-import { AnnounceService } from '../../ports/announce.service';
+import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { AnnounceService } from '../../../ports/announce.service';
 
 // Import tokens
-import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../common/injection-tokens';
+import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface StartNegotiationResponse {
     negotiationId: string;

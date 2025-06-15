@@ -19,14 +19,14 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 
-import { StartNegotiationUseCase } from '../../application/use-cases/commands/start-negotiation.usecase';
-import { GetNegotiationUseCase } from '../../application/use-cases/queries/get-negotiation.usecase';
-import { GetUserNegotiationsUseCase } from '../../application/use-cases/queries/get-user-negotiations.usecase';
-import { GetNegotiationStatusUseCase } from '../../application/use-cases/queries/get-negotiation-status.usecase';
-import { StartNegotiationCommand } from '../../application/use-cases/commands/start-negotiation.command';
-import { GetNegotiationQuery } from '../../application/use-cases/queries/get-negotiation.query';
-import { GetUserNegotiationsQuery } from '../../application/use-cases/queries/get-user-negotiations.query';
-import { GetNegotiationStatusQuery } from '../../application/use-cases/queries/get-negotiation-status.query';
+import { StartNegotiationUseCase } from '../../application/use-cases/negotiations/commands/start-negotiation.usecase';
+import { GetNegotiationUseCase } from '../../application/use-cases/negotiations/queries/get-negotiation.usecase';
+import { GetUserNegotiationsUseCase } from '../../application/use-cases/negotiations/queries/get-user-negotiations.usecase';
+import { GetNegotiationStatusUseCase } from '../../application/use-cases/negotiations/queries/get-negotiation-status.usecase';
+import { StartNegotiationCommand } from '../../application/use-cases/negotiations/commands/start-negotiation.command';
+import { GetNegotiationQuery } from '../../application/use-cases/negotiations/queries/get-negotiation.query';
+import { GetUserNegotiationsQuery } from '../../application/use-cases/negotiations/queries/get-user-negotiations.query';
+import { GetNegotiationStatusQuery } from '../../application/use-cases/negotiations/queries/get-negotiation-status.query';
 
 import { StartNegotiationRequest } from '../dto/requests/start-negotiation.request';
 import {

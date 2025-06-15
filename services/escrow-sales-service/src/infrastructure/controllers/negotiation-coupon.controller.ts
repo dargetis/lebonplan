@@ -19,10 +19,10 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 
-import { CreateNegotiationCouponUseCase } from '../../application/use-cases/commands/create-negotiation-coupon.usecase';
-import { GetNegotiationCouponUseCase } from '../../application/use-cases/queries/get-negotiation-coupon.usecase';
-import { CreateNegotiationCouponCommand } from '../../application/use-cases/commands/create-negotiation-coupon.command';
-import { GetNegotiationCouponQuery } from '../../application/use-cases/queries/get-negotiation-coupon.query';
+import { CreateNegotiationCouponUseCase } from '../../application/use-cases/negotiations/commands/create-negotiation-coupon.usecase';
+import { GetNegotiationCouponUseCase } from '../../application/use-cases/negotiations/queries/get-negotiation-coupon.usecase';
+import { CreateNegotiationCouponCommand } from '../../application/use-cases/negotiations/commands/create-negotiation-coupon.command';
+import { GetNegotiationCouponQuery } from '../../application/use-cases/negotiations/queries/get-negotiation-coupon.query';
 
 import { CreateNegotiationCouponRequest } from '../dto/requests/create-negotiation-coupon.request';
 import {

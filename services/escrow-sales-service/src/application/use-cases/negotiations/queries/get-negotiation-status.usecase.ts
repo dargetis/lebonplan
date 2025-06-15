@@ -1,11 +1,11 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 
-import { Result } from '../../common/result';
+import { Result } from '../../../common/result';
 import { GetNegotiationStatusQuery } from './get-negotiation-status.query';
-import { NegotiationRepository } from '../../ports/negotiation.repository';
+import { NegotiationRepository } from '../../../ports/negotiation.repository';
 
-import { NEGOTIATION_REPOSITORY } from '../../common/injection-tokens';
+import { NEGOTIATION_REPOSITORY } from '../../../common/injection-tokens';
 
 export interface NegotiationStatusResponse {
     hasActiveNegotiation: boolean;

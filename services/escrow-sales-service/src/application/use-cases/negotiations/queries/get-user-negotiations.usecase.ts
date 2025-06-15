@@ -1,12 +1,12 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 
-import { Result } from '../../common/result';
+import { Result } from '../../../common/result';
 import { GetUserNegotiationsQuery } from './get-user-negotiations.query';
-import { NegotiationRepository } from '../../ports/negotiation.repository';
-import { AnnounceService } from '../../ports/announce.service';
+import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { AnnounceService } from '../../../ports/announce.service';
 
-import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../common/injection-tokens';
+import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface UserNegotiationResponse {
     negotiationId: string;

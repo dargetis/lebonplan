@@ -1,15 +1,15 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 
-import { Result } from '../../common/result';
+import { Result } from '../../../common/result';
 import { GetNegotiationCouponQuery } from './get-negotiation-coupon.query';
-import { CouponRepository } from '../../ports/coupon.repository';
-import { NegotiationRepository } from '../../ports/negotiation.repository';
+import { CouponRepository } from '../../../ports/coupon.repository';
+import { NegotiationRepository } from '../../../ports/negotiation.repository';
 
 import {
     COUPON_REPOSITORY,
     NEGOTIATION_REPOSITORY
-} from '../../common/injection-tokens';
+} from '../../../common/injection-tokens';
 
 export interface NegotiationCouponResponse {
     couponId: string;

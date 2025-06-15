@@ -22,12 +22,12 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
-import { AddToCartUseCase } from '../../application/use-cases/commands/add-to-cart.usecase';
-import { GetCartUseCase } from '../../application/use-cases/queries/get-cart.usecase';
-import { RemoveCartItemUseCase } from '../../application/use-cases/commands/remove-cart-item.usecase';
-import { AddToCartCommand } from '../../application/use-cases/commands/add-to-cart.command';
-import { GetCartQuery } from '../../application/use-cases/queries/get-cart.query';
-import { RemoveCartItemCommand } from '../../application/use-cases/commands/remove-cart-item.command';
+import { AddToCartUseCase } from '../../application/use-cases/cart/commands/add-to-cart.usecase';
+import { GetCartUseCase } from '../../application/use-cases/cart/queries/get-cart.usecase';
+import { RemoveCartItemUseCase } from '../../application/use-cases/cart/commands/remove-cart-item.usecase';
+import { AddToCartCommand } from '../../application/use-cases/cart/commands/add-to-cart.command';
+import { GetCartQuery } from '../../application/use-cases/cart/queries/get-cart.query';
+import { RemoveCartItemCommand } from '../../application/use-cases/cart/commands/remove-cart-item.command';
 
 import { AddToCartRequest } from '../dto/requests/add-to-cart.request';
 import {
