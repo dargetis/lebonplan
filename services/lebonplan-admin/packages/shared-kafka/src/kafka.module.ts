@@ -1,5 +1,5 @@
 import { Module, DynamicModule, Global } from '@nestjs/common';
-import { ClientsModule, Transport } from '@nestjs/microservices';
+import { ClientsModule, MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { LoggingModule } from '@lebonplan/shared-logging';
 import { KafkaConfig } from './types';
 import { KafkaProducerService } from './kafka-producer.service';
@@ -92,24 +92,29 @@ export class KafkaModule {
     /**
      * Helper method to get microservice options for main.ts
      */
-    static getMicroserviceOptions(config: KafkaConfig) {
+    // 🚀 NOUVELLE MÉTHODE (consumer complet)
+    static getMicroserviceOptions(config: KafkaConfig): MicroserviceOptions {
         return {
             transport: Transport.KAFKA,
             options: {
                 client: {
                     clientId: config.clientId,
                     brokers: config.brokers,
-                    retry: config.retry || {
+                    retry: {
                         retries: 5,
-                        initialRetryTime: 100,
+                        initialRetryTime: 300,
                         maxRetryTime: 30000
                     }
                 },
                 consumer: {
                     groupId: config.groupId,
-                    sessionTimeout: 25000,
+                    sessionTimeout: 30000,
                     rebalanceTimeout: 60000,
-                    heartbeatInterval: 3000
+                    heartbeatInterval: 3000,
+                    allowAutoTopicCreation: true
+                },
+                subscribe: {
+                    fromBeginning: true
                 }
             }
         };
