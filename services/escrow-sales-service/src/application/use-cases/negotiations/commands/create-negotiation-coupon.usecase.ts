@@ -3,20 +3,20 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { v4 as uuidv4 } from 'uuid';
 
-import { NegotiationCoupon } from '../../../domain/entities/negotiation-coupon.entity';
-import { DomainError } from '../../../domain/errors/domain.error';
-import { Result } from '../../common/result';
+import { NegotiationCoupon } from '../../../../domain/entities/negotiation-coupon.entity';
+import { DomainError } from '../../../../domain/errors/domain.error';
+import { Result } from '../../../common/result';
 import { CreateNegotiationCouponCommand } from './create-negotiation-coupon.command';
-import { CouponRepository } from '../../ports/coupon.repository';
-import { NegotiationRepository } from '../../ports/negotiation.repository';
-import { AnnounceService } from '../../ports/announce.service';
+import { CouponRepository } from '../../../ports/coupon.repository';
+import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { AnnounceService } from '../../../ports/announce.service';
 
 // Import tokens
 import {
     COUPON_REPOSITORY,
     NEGOTIATION_REPOSITORY,
     ANNOUNCE_SERVICE
-} from '../../common/injection-tokens';
+} from '../../../common/injection-tokens';
 
 export interface CreateNegotiationCouponResponse {
     couponId: string;

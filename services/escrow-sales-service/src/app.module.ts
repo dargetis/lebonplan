@@ -16,23 +16,23 @@ import {
 } from '@lebonplan/shared-auth';
 
 // Application Layer - Cart
-import { AddToCartUseCase } from './application/use-cases/commands/add-to-cart.usecase';
-import { GetCartUseCase } from './application/use-cases/queries/get-cart.usecase';
-import { RemoveCartItemUseCase } from './application/use-cases/commands/remove-cart-item.usecase';
+import { AddToCartUseCase } from './application/use-cases/cart/commands/add-to-cart.usecase';
+import { GetCartUseCase } from './application/use-cases/cart/queries/get-cart.usecase';
+import { RemoveCartItemUseCase } from './application/use-cases/cart/commands/remove-cart-item.usecase';
 
 // Application Layer - Negotiations
-import { StartNegotiationUseCase } from './application/use-cases/commands/start-negotiation.usecase';
-import { GetNegotiationUseCase } from './application/use-cases/queries/get-negotiation.usecase';
-import { GetUserNegotiationsUseCase } from './application/use-cases/queries/get-user-negotiations.usecase';
-import { GetNegotiationStatusUseCase } from './application/use-cases/queries/get-negotiation-status.usecase';
+import { StartNegotiationUseCase } from './application/use-cases/negotiations/commands/start-negotiation.usecase';
+import { GetNegotiationUseCase } from './application/use-cases/negotiations/queries/get-negotiation.usecase';
+import { GetUserNegotiationsUseCase } from './application/use-cases/negotiations/queries/get-user-negotiations.usecase';
+import { GetNegotiationStatusUseCase } from './application/use-cases/negotiations/queries/get-negotiation-status.usecase';
 
 // Application Layer - Messages
-import { SendMessageUseCase } from './application/use-cases/commands/send-message.usecase';
-import { GetMessagesUseCase } from './application/use-cases/queries/get-messages.usecase';
+import { SendMessageUseCase } from './application/use-cases/negotiations/commands/send-message.usecase';
+import { GetMessagesUseCase } from './application/use-cases/negotiations/queries/get-messages.usecase';
 
 // Application Layer - Negotiation Coupons
-import { CreateNegotiationCouponUseCase } from './application/use-cases/commands/create-negotiation-coupon.usecase';
-import { GetNegotiationCouponUseCase } from './application/use-cases/queries/get-negotiation-coupon.usecase';
+import { CreateNegotiationCouponUseCase } from './application/use-cases/negotiations/commands/create-negotiation-coupon.usecase';
+import { GetNegotiationCouponUseCase } from './application/use-cases/negotiations/queries/get-negotiation-coupon.usecase';
 
 // Infrastructure Layer - Controllers
 import { CartController } from './infrastructure/controllers/cart.controller';
