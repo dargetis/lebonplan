@@ -24,7 +24,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx prisma/seed.ts",
-    "db:setup": "pnpm run prisma:generate && pnpm run prisma:migrate",
+    "prisma:format": "prisma-case-format --file=prisma/schema.prisma",
+    "db:setup": "pnpm run prisma:format && pnpm run prisma:generate && pnpm run prisma:migrate",
     "dev:setup": "pnpm run db:setup && pnpm run start:dev",
     "dev:clean": "rm -rf dist node_modules/.cache && pnpm run db:setup",
     "dev:reset": "rm -rf escrow-sales.db* && pnpm run db:setup"
@@ -75,6 +76,7 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
+    "prisma-case-format": "^2.2.1",
     "typescript-eslint": "^8.20.0"
   },
   "jest": {
