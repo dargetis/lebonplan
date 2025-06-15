@@ -24,6 +24,8 @@ import { PrismaMessageRepository } from '../infrastructure/repositories/prisma-m
 import { HttpAnnounceService } from '../infrastructure/services/http-announce.service';
 import { MicroserviceAnnounceService } from '../infrastructure/services/microservice-announce.service';
 import { MockAnnounceService } from '../infrastructure/services/mock-announce.service';
+import { MockPaymentService } from '../infrastructure/services/mock-payment.service';
+import { HttpPaymentService } from '../infrastructure/services/http-payment.service';
 
 // Application Ports (interfaces)
 import { CartRepository } from '../application/ports/cart.repository';
@@ -31,6 +33,7 @@ import { CouponRepository } from '../application/ports/coupon.repository';
 import { AnnounceService } from '../application/ports/announce.service';
 import { NegotiationRepository } from '../application/ports/negotiation.repository';
 import { MessageRepository } from '../application/ports/message.repository';
+import { PaymentService } from '../application/ports/payment.service';
 
 // Tokens d'injection
 import {
@@ -38,7 +41,8 @@ import {
     ANNOUNCE_SERVICE,
     COUPON_REPOSITORY,
     NEGOTIATION_REPOSITORY,
-    MESSAGE_REPOSITORY
+    MESSAGE_REPOSITORY,
+    PAYMENT_SERVICE
 } from '../application/common/injection-tokens';
 
 @Module({
@@ -109,6 +113,13 @@ import {
             provide: ANNOUNCE_SERVICE,
             useClass: MockAnnounceService // Temporairement le mock
             // Alternatives: HttpAnnounceService ou MicroserviceAnnounceService
+        },
+
+        // Payment Service (choisir l'implémentation)
+        {
+            provide: PAYMENT_SERVICE,
+            useClass: MockPaymentService // 🔧 MOCK pour flexibilité
+            // Alternative: HttpPaymentService pour production
         }
     ],
 
@@ -120,6 +131,7 @@ import {
         NEGOTIATION_REPOSITORY,
         MESSAGE_REPOSITORY,
         ANNOUNCE_SERVICE,
+        PAYMENT_SERVICE,
         LoggingModule,
         KafkaModule,
         'DATA_VERIFIER'  // OBLIGATOIRE pour OptionalDverifyMiddleware
