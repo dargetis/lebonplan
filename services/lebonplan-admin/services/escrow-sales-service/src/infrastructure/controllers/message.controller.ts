@@ -15,7 +15,8 @@ import {
     ApiResponse,
     ApiParam,
     ApiQuery,
-    ApiBody
+    ApiBody,
+    ApiBearerAuth
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
@@ -33,6 +34,7 @@ import {
 import { ApiErrorResponse } from '../dto/responses/common.response';
 
 @ApiTags('Messages')
+@ApiBearerAuth('access-token')
 @Controller('v1/messages')
 export class MessageController {
     constructor(

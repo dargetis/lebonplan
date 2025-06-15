@@ -9,7 +9,6 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
-    // Utiliser le logger partagé comme logger par défaut
     bufferLogs: true
   });
 
@@ -17,11 +16,10 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const loggerService = app.get(LoggerService);
 
-  // Remplacer le logger par défaut
   app.useLogger(new Logger());
 
   // Configuration globale
-  const port = configService.get<number>('PORT') || 3002;
+  const port = configService.get<number>('PORT') || 3004; // Port correct pour escrow-sales
   const corsOrigin = configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
   const environment = configService.get<string>('NODE_ENV') || 'development';
 
@@ -35,20 +33,20 @@ async function bootstrap() {
 
   // Global validation pipe
   app.useGlobalPipes(new ValidationPipe({
-    transform: true, // Transformer automatiquement les types
-    whitelist: true, // Supprimer les propriétés non définies dans les DTOs
-    forbidNonWhitelisted: true, // Rejeter les propriétés non autorisées
-    disableErrorMessages: environment === 'production' // Masquer les détails en prod
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    disableErrorMessages: environment === 'production'
   }));
 
-  const config = {
+  const kafkaConfig = {
     clientId: process.env.KAFKA_CLIENT_ID || 'escrow-sales-service',
     brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
     groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
   };
 
   // Setup microservice for consuming
-  app.connectMicroservice(KafkaModule.getMicroserviceOptions(config));
+  app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
 
   // Swagger Documentation
   if (environment !== 'production') {
@@ -56,13 +54,16 @@ async function bootstrap() {
       .setTitle('LeBonPlan - Escrow Sales Service API')
       .setDescription(
         'Micro-service de gestion des ventes avec séquestre pour LeBonPlan.\n\n' +
+        '**🔐 Authentification :**\n' +
+        'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
+        'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
         '**📥 Download OpenAPI Specification:**\n' +
         '- [📄 JSON Format](/docs-json)\n' +
         '- [📄 YAML Format](/docs-yaml)\n\n' +
         '**Fonctionnalités :**\n' +
         '- Gestion des paniers d\'achat\n' +
         '- Négociations et coupons de réduction\n' +
-        '- Commandes et système de séquestre\n' +
+        '- Messages de négociation\n' +
         '- Événements Kafka pour notifications\n\n' +
         '**Architecture :**\n' +
         '- Clean Architecture + DDD\n' +
@@ -78,13 +79,24 @@ async function bootstrap() {
       )
       .addTag('Carts', 'Gestion des paniers d\'achat')
       .addTag('Negotiations', 'Négociations de prix')
-      .addTag('Orders', 'Commandes et séquestre (à venir)')
-      .addBearerAuth() // Pour authentification future
+      .addTag('Negotiation Coupons', 'Coupons de négociation')
+      .addTag('Messages', 'Messages de négociation')
+      // 🔥 CORRECTION : Retour à la config originale qui fonctionne
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'Authorization',
+          in: 'header',
+        },
+        'access-token', // Nom cohérent avec les controllers
+      )
       .build();
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);
 
-    // Setup Swagger UI
+    // Setup Swagger UI avec les mêmes options que announcements
     SwaggerModule.setup('docs', app, document, {
       customSiteTitle: 'Escrow Sales API Docs',
       customfavIcon: '/favicon.ico',
@@ -109,40 +121,12 @@ async function bootstrap() {
           background-color: #0056b3;
         }
       `,
-      customJs: `
-        window.onload = function() {
-          // Wait for Swagger UI to load
-          setTimeout(function() {
-            const infoSection = document.querySelector('.swagger-ui .info');
-            if (infoSection) {
-              const downloadWrapper = document.createElement('div');
-              downloadWrapper.className = 'download-url-wrapper';
-              downloadWrapper.innerHTML = \`
-                <strong>📥 Download OpenAPI Specification:</strong>
-                <a href="/docs-json" download="openapi.json">JSON</a>
-                <a href="/docs-yaml" download="openapi.yaml">YAML</a>
-              \`;
-              infoSection.insertAdjacentElement('afterend', downloadWrapper);
-            }
-          }, 1000);
-        }
-      `,
       swaggerOptions: {
-        persistAuthorization: true,
+        persistAuthorization: true, // 🔥 IMPORTANT : Persiste l'auth
         displayRequestDuration: true,
         filter: true,
         showExtensions: true,
         showCommonExtensions: true,
-        urls: [
-          {
-            url: '/docs-json',
-            name: 'OpenAPI JSON'
-          },
-          {
-            url: '/docs-yaml',
-            name: 'OpenAPI YAML'
-          }
-        ]
       }
     });
 
@@ -153,7 +137,7 @@ async function bootstrap() {
       res.send(JSON.stringify(document, null, 2));
     });
 
-    // Alternative: YAML endpoint (optional)
+    // YAML endpoint
     app.getHttpAdapter().get('/docs-yaml', (req, res) => {
       const yaml = require('js-yaml');
       res.setHeader('Content-Type', 'application/x-yaml');
@@ -167,9 +151,6 @@ async function bootstrap() {
       yamlUrl: `http://localhost:${port}/docs-yaml`
     });
   }
-
-  // Global exception filter (optionnel, à ajouter plus tard)
-  // app.useGlobalFilters(new AllExceptionsFilter(loggerService));
 
   // Graceful shutdown
   process.on('SIGTERM', async () => {
@@ -201,13 +182,15 @@ async function bootstrap() {
     🚀 Escrow Sales Service is running!
     
     📋 API Documentation: http://localhost:${port}/docs
+    🔐 Don't forget to authorize with your JWT token!
     📄 OpenAPI JSON: http://localhost:${port}/docs-json
     📄 OpenAPI YAML: http://localhost:${port}/docs-yaml
     🌐 Server: http://localhost:${port}
-    🔍 Health Check: http://localhost:${port}/v1/health (à implémenter)
     
     🔧 Environment: ${environment}
     📊 CORS Origin: ${corsOrigin}
+    
+    ⚠️  IMPORTANT: Utilisez le bouton "Authorize" dans Swagger UI
     `);
   }
 }
