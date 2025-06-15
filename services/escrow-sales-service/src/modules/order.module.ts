@@ -5,6 +5,8 @@ import { SharedModule } from './shared.module';
 
 // Application Layer - Order Use Cases
 import { CreateOrderFromCartUseCase } from '../application/use-cases/orders/commands/create-order-from-cart.usecase';
+import { GetOrderUseCase } from '../application/use-cases/orders/queries/get-order.usecase';
+import { GetMyOrdersUseCase } from '../application/use-cases/orders/queries/get-my-orders.usecase';
 
 // Infrastructure Layer - Controllers
 import { OrderController } from '../infrastructure/controllers/order.controller';
@@ -35,12 +37,16 @@ import { ORDER_REPOSITORY } from '../application/common/injection-tokens';
         },
 
         // Use Cases - Orders
-        CreateOrderFromCartUseCase
+        CreateOrderFromCartUseCase,
+        GetOrderUseCase,
+        GetMyOrdersUseCase
     ],
 
     exports: [
         // Exporter les Use Cases pour appels inter-modules
         CreateOrderFromCartUseCase,
+        GetOrderUseCase,
+        GetMyOrdersUseCase,
         ORDER_REPOSITORY
     ]
 })
