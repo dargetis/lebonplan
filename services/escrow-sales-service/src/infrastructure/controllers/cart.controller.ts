@@ -16,7 +16,8 @@ import {
     ApiResponse,
     ApiParam,
     ApiQuery,
-    ApiBody
+    ApiBody,
+    ApiBearerAuth
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
@@ -37,6 +38,7 @@ import { RemoveCartItemResponse } from '../dto/responses/remove-cart-item.respon
 import { ApiErrorResponse } from '../dto/responses/common.response';
 
 @ApiTags('Carts')
+@ApiBearerAuth('access-token')
 @Controller('v1/carts')
 export class CartController {
     constructor(
