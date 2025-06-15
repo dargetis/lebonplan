@@ -12,15 +12,6 @@ export class SendMessageRequest {
     negotiationId: string;
 
     @ApiProperty({
-        description: 'ID of the sender (user)',
-        example: 'user_456',
-        required: true
-    })
-    @IsString()
-    @IsNotEmpty()
-    senderId: string;
-
-    @ApiProperty({
         description: 'Message content',
         example: 'Hello, is this item still available?',
         maxLength: 1000,

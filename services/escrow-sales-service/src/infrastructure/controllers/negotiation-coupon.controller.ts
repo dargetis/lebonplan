@@ -16,6 +16,7 @@ import {
     ApiBody
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 
 import { CreateNegotiationCouponUseCase } from '../../application/use-cases/commands/create-negotiation-coupon.usecase';
 import { GetNegotiationCouponUseCase } from '../../application/use-cases/queries/get-negotiation-coupon.usecase';
@@ -41,7 +42,7 @@ export class NegotiationCouponController {
     @Post(':negotiationId/coupons')
     @ApiOperation({
         summary: 'Create negotiation coupon',
-        description: 'Seller creates a discount coupon for a negotiation with a custom final price'
+        description: 'Authenticated seller creates a discount coupon for a negotiation with a custom final price'
     })
     @ApiParam({
         name: 'negotiationId',
@@ -77,14 +78,16 @@ export class NegotiationCouponController {
     async createNegotiationCoupon(
         @Param('negotiationId') negotiationId: string,
         @Body() request: CreateNegotiationCouponRequest,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<CreateNegotiationCouponResponse> {
         try {
             const logger = req.logger || this.logger;
+            const sellerId = String(user.id);
 
             logger.info('Create negotiation coupon request received', {
                 negotiationId,
-                sellerId: request.sellerId,
+                sellerId,
                 finalPrice: request.finalPrice,
                 finalPriceInFCFA: request.finalPrice / 100
             });
@@ -102,10 +105,10 @@ export class NegotiationCouponController {
                 throw new HttpException('Negotiation ID is required', HttpStatus.BAD_REQUEST);
             }
 
-            // Create command from request
+            // Create command with authenticated user ID
             const command = new CreateNegotiationCouponCommand(
                 request.negotiationId,
-                request.sellerId,
+                sellerId,
                 request.finalPrice
             );
 
@@ -116,7 +119,7 @@ export class NegotiationCouponController {
                 logger.warn('Create negotiation coupon failed', {
                     error: result.error,
                     negotiationId,
-                    sellerId: request.sellerId
+                    sellerId
                 });
 
                 // Map business errors to appropriate HTTP status
@@ -152,7 +155,7 @@ export class NegotiationCouponController {
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in create negotiation coupon endpoint', error as Error, {
                 negotiationId,
-                sellerId: request.sellerId
+                sellerId: String(user.id)
             });
 
             throw new HttpException(
@@ -162,20 +165,15 @@ export class NegotiationCouponController {
         }
     }
 
-    @Get(':negotiationId/coupons/user/:userId')
+    @Get(':negotiationId/coupons')
     @ApiOperation({
         summary: 'Get negotiation coupon',
-        description: 'Retrieve coupon details for a specific negotiation (buyer or seller can access)'
+        description: 'Retrieve coupon details for a specific negotiation (participants only)'
     })
     @ApiParam({
         name: 'negotiationId',
         description: 'ID of the negotiation',
         example: 'nego_123'
-    })
-    @ApiParam({
-        name: 'userId',
-        description: 'ID of the requesting user (must be participant in negotiation)',
-        example: 'user_456'
     })
     @ApiResponse({
         status: 200,
@@ -205,11 +203,12 @@ export class NegotiationCouponController {
     })
     async getNegotiationCoupon(
         @Param('negotiationId') negotiationId: string,
-        @Param('userId') userId: string,
+        @CurrentUser() user: AuthPayload,
         @Req() req: any
     ): Promise<NegotiationCouponResponse | null> {
         try {
             const logger = req.logger || this.logger;
+            const userId = String(user.id);
 
             logger.info('Get negotiation coupon request received', {
                 negotiationId,
@@ -221,11 +220,7 @@ export class NegotiationCouponController {
                 throw new HttpException('Negotiation ID is required', HttpStatus.BAD_REQUEST);
             }
 
-            if (!userId || userId.trim().length === 0) {
-                throw new HttpException('User ID is required', HttpStatus.BAD_REQUEST);
-            }
-
-            // Create query
+            // Create query with authenticated user ID
             const query = new GetNegotiationCouponQuery(negotiationId, userId);
 
             // Execute use case
@@ -271,7 +266,7 @@ export class NegotiationCouponController {
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get negotiation coupon endpoint', error as Error, {
                 negotiationId,
-                userId
+                userId: String(user.id)
             });
 
             throw new HttpException(

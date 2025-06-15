@@ -12,15 +12,6 @@ export class CreateNegotiationCouponRequest {
     negotiationId: string;
 
     @ApiProperty({
-        description: 'ID of the seller creating the coupon',
-        example: 'user_456',
-        required: true
-    })
-    @IsString()
-    @IsNotEmpty()
-    sellerId: string;
-
-    @ApiProperty({
         description: 'Final price after discount in FCFA cents',
         example: 12000000,
         minimum: 1,
