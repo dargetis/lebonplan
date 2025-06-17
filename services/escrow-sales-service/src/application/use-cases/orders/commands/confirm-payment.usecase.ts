@@ -1,12 +1,13 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
-import { v4 as uuidv4 } from 'uuid';
 
 import { DomainError } from '../../../../domain/errors/domain.error';
 import { Result } from '../../../common/result';
 import { ConfirmPaymentCommand } from './confirm-payment.command';
 import { OrderRepository } from '../../../ports/order.repository';
+import { CreateEscrowUseCase } from '../../escrows/commands/create-escrow.usecase';
+import { CreateEscrowCommand } from '../../escrows/commands/create-escrow.command';
 
 import { ORDER_REPOSITORY } from '../../../common/injection-tokens';
 
@@ -31,6 +32,7 @@ export interface ConfirmPaymentResponse {
 export class ConfirmPaymentUseCase {
     constructor(
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
+        private readonly createEscrowUseCase: CreateEscrowUseCase,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
     ) { }
@@ -45,13 +47,50 @@ export class ConfirmPaymentUseCase {
         });
 
         try {
-            // 1. Récupérer la commande
-            const order = await this.orderRepository.findById(command.orderId);
+            // Validation des paramètres d'entrée
+            if (!command.orderId || typeof command.orderId !== 'string' || command.orderId.trim() === '') {
+                logger.error('Invalid orderId in ConfirmPaymentCommand', new Error('OrderId must be a non-empty string'), {
+                    orderId: command.orderId,
+                    orderIdType: typeof command.orderId,
+                    paymentId: command.paymentId
+                });
+                return Result.failure('Invalid orderId provided');
+            }
+
+            if (!command.paymentId || typeof command.paymentId !== 'string' || command.paymentId.trim() === '') {
+                logger.error('Invalid paymentId in ConfirmPaymentCommand', new Error('PaymentId must be a non-empty string'), {
+                    orderId: command.orderId,
+                    paymentId: command.paymentId,
+                    paymentIdType: typeof command.paymentId
+                });
+                return Result.failure('Invalid paymentId provided');
+            }
+
+            const cleanOrderId = command.orderId.trim();
+            const cleanPaymentId = command.paymentId.trim();
+
+            // 1. Récupérer la commande avec gestion d'erreur Prisma
+            let order;
+            try {
+                order = await this.orderRepository.findById(cleanOrderId);
+            } catch (error) {
+                logger.error('Error finding order by ID', error as Error, {
+                    orderId: cleanOrderId
+                });
+
+                // Si c'est une erreur de validation Prisma, c'est probablement un ID invalide
+                if (error.name === 'PrismaClientValidationError') {
+                    return Result.failure('Invalid order ID format');
+                }
+
+                // Pour les autres erreurs, propager l'erreur
+                throw error;
+            }
 
             if (!order) {
                 logger.warn('Order not found for payment confirmation', {
-                    orderId: command.orderId,
-                    paymentId: command.paymentId
+                    orderId: cleanOrderId,
+                    paymentId: cleanPaymentId
                 });
                 return Result.failure('Order not found');
             }
@@ -59,26 +98,36 @@ export class ConfirmPaymentUseCase {
             // 2. Vérifier l'état de la commande
             if (!order.isPaymentRequested) {
                 logger.warn('Cannot confirm payment for order not in payment requested state', {
-                    orderId: command.orderId,
-                    status: order.status
+                    orderId: cleanOrderId,
+                    currentStatus: order.status,
+                    paymentId: cleanPaymentId
                 });
                 return Result.failure(`Cannot confirm payment for order with status: ${order.status}`);
             }
 
             // 3. Confirmer le paiement et mettre à jour la commande
             const updatedOrder = order.confirmPayment();
-            await this.orderRepository.update(updatedOrder);
+
+            try {
+                await this.orderRepository.update(updatedOrder);
+            } catch (error) {
+                logger.error('Failed to update order after payment confirmation', error as Error, {
+                    orderId: cleanOrderId,
+                    paymentId: cleanPaymentId
+                });
+                return Result.failure('Failed to update order status');
+            }
 
             // 4. Demander la création des escrows pour chaque vendeur
             const escrowsCreated = await this.requestEscrowsCreation(updatedOrder, logger);
 
             // 5. Publier l'événement Kafka
-            await this.publishPaymentConfirmedEvent(updatedOrder, escrowsCreated, command.paymentId, logger);
+            await this.publishPaymentConfirmedEvent(updatedOrder, escrowsCreated, cleanPaymentId, logger);
 
             // 6. Préparer la réponse
             const response: ConfirmPaymentResponse = {
                 orderId: order.id,
-                paymentId: command.paymentId,
+                paymentId: cleanPaymentId,
                 totalAmount: order.totalAmount,
                 totalAmountInFCFA: order.totalAmountInFCFA,
                 status: updatedOrder.status,
@@ -104,7 +153,10 @@ export class ConfirmPaymentUseCase {
                 return Result.failure(error.message);
             }
 
-            logger.error('Unexpected error in ConfirmPaymentUseCase', error as Error);
+            logger.error('Unexpected error in ConfirmPaymentUseCase', error as Error, {
+                orderId: command.orderId,
+                paymentId: command.paymentId
+            });
             return Result.failure('An unexpected error occurred while confirming payment');
         }
     }
@@ -112,42 +164,88 @@ export class ConfirmPaymentUseCase {
     private async requestEscrowsCreation(order: any, logger: LoggerService): Promise<EscrowCreatedInfo[]> {
         const escrowsCreated: EscrowCreatedInfo[] = [];
 
-        // Demander la création d'un escrow pour chaque vendeur
-        for (const [sellerId, amount] of order.totalAmountBySeller) {
-            try {
-                const escrowId = uuidv4();
-
-                // Publier événement pour créer l'escrow via méthode existante
-                await this.kafkaProducer.sendEscrowFundsLocked({
-                    escrowId,
+        try {
+            // Vérifier que order.totalAmountBySeller existe et est itérable
+            if (!order.totalAmountBySeller || typeof order.totalAmountBySeller[Symbol.iterator] !== 'function') {
+                logger.warn('Order totalAmountBySeller is not iterable', {
                     orderId: order.id,
-                    buyerId: order.buyerId,
-                    sellerId,
-                    amount
-                }, logger.getCorrelationId());
-
-                escrowsCreated.push({
-                    escrowId,
-                    sellerId,
-                    amount,
-                    amountInFCFA: amount / 100
+                    totalAmountBySeller: order.totalAmountBySeller,
+                    type: typeof order.totalAmountBySeller
                 });
-
-                logger.info('Escrow funds locked event requested for seller', {
-                    escrowId,
-                    orderId: order.id,
-                    sellerId,
-                    amount
-                });
-
-            } catch (error) {
-                logger.error('Failed to request escrow funds lock for seller', error as Error, {
-                    orderId: order.id,
-                    sellerId,
-                    amount
-                });
-                // Continue avec les autres vendeurs
+                return escrowsCreated;
             }
+
+            // Créer un escrow pour chaque vendeur (appel direct)
+            for (const [sellerId, amount] of order.totalAmountBySeller) {
+                try {
+                    // Validation des données du vendeur
+                    if (!sellerId || typeof sellerId !== 'string' || sellerId.trim() === '') {
+                        logger.warn('Invalid sellerId in order, skipping escrow creation', {
+                            orderId: order.id,
+                            sellerId,
+                            amount
+                        });
+                        continue;
+                    }
+
+                    if (!amount || typeof amount !== 'number' || amount <= 0) {
+                        logger.warn('Invalid amount for seller, skipping escrow creation', {
+                            orderId: order.id,
+                            sellerId,
+                            amount,
+                            amountType: typeof amount
+                        });
+                        continue;
+                    }
+
+                    // Appel direct au CreateEscrowUseCase (au lieu de Kafka)
+                    const createEscrowCommand = new CreateEscrowCommand(
+                        order.id,
+                        order.buyerId,
+                        sellerId.trim(),
+                        amount
+                    );
+
+                    const escrowResult = await this.createEscrowUseCase.execute(createEscrowCommand, logger);
+
+                    if (escrowResult.isSuccess) {
+                        escrowsCreated.push({
+                            escrowId: escrowResult.value.escrowId,
+                            sellerId: escrowResult.value.sellerId,
+                            amount: escrowResult.value.amount,
+                            amountInFCFA: escrowResult.value.amountInFCFA
+                        });
+
+                        logger.info('Escrow created successfully for seller', {
+                            escrowId: escrowResult.value.escrowId,
+                            orderId: order.id,
+                            sellerId: sellerId.trim(),
+                            amount
+                        });
+                    } else {
+                        logger.error('Failed to create escrow for seller', new Error(escrowResult.error), {
+                            orderId: order.id,
+                            sellerId: sellerId.trim(),
+                            amount,
+                            error: new Error(escrowResult.error)
+                        });
+                        // Continue avec les autres vendeurs
+                    }
+
+                } catch (error) {
+                    logger.error('Failed to create escrow for seller', error as Error, {
+                        orderId: order.id,
+                        sellerId,
+                        amount,
+                        errorMessage: error.message
+                    });
+                    // Continue avec les autres vendeurs
+                }
+            }
+        } catch (error) {
+            logger.error('Error while processing escrows creation', error as Error, {
+                orderId: order.id
+            });
         }
 
         return escrowsCreated;
@@ -183,7 +281,8 @@ export class ConfirmPaymentUseCase {
             // Ne pas faire échouer le use case si l'événement Kafka échoue
             logger.error('Failed to publish payment confirmed event', error as Error, {
                 orderId: order.id,
-                paymentId
+                paymentId,
+                errorMessage: error.message
             });
         }
     }
