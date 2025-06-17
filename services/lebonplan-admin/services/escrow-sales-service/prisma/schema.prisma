@@ -154,6 +154,8 @@ model Escrow {
   amount   Int // Montant pour CE vendeur uniquement
   status   EscrowStatus @default(PENDING)
 
+  shippingId String? @map("shipping_id")
+
   fundsLockedAt   DateTime? @map("funds_locked_at")
   fundsReleasedAt DateTime? @map("funds_released_at")
 

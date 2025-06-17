@@ -54,19 +54,43 @@ export class PaymentEventHandler {
         const partition = context.getPartition();
         const offset = message.offset;
 
-        this.logger.info('Payment confirmed event received from Payment Service', {
-            paymentId: event.paymentId,
-            paymentRequestId: event.paymentRequestId,
+        // Validation du payload d'entrée
+        if (!event || typeof event !== 'object') {
+            this.logger.error('Invalid payment confirmed event payload', new Error('Event payload is null or not an object'));
+            throw new Error('Invalid event payload');
+        }
+
+        // Validation des champs requis
+        const requiredFields = ['paymentId', 'orderId', 'amount', 'transactionId', 'provider', 'paidAt', 'buyerId'];
+        const missingFields = requiredFields.filter(field => !event[field]);
+
+        if (missingFields.length > 0) {
+            this.logger.error('Missing required fields in payment confirmed event', new Error(`Missing fields: ${missingFields.join(', ')}`));
+            throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
+        }
+
+        // Validation du format orderId
+        if (typeof event.orderId !== 'string' || event.orderId.trim() === '') {
+            this.logger.error('Invalid orderId format in payment confirmed event', new Error('OrderId must be a non-empty string'));
+            throw new Error('Invalid orderId format');
+        }
+
+        this.logger.info('Payment confirmed event received', {
             orderId: event.orderId,
-            amount: event.amount,
-            provider: event.provider,
-            transactionId: event.transactionId,
-            topic,
-            partition,
-            offset
+            paymentId: event.paymentId,
+            amount: event.amount
         });
 
         try {
+            // Log des données reçues pour debug
+            this.logger.info('Event payload debug', {
+                eventType: typeof event,
+                eventKeys: event ? Object.keys(event) : null,
+                orderId: event?.orderId,
+                orderIdType: typeof event?.orderId,
+                fullEvent: JSON.stringify(event)
+            });
+
             // Créer la commande avec les données de vérification
             const paymentProof = {
                 transactionId: event.transactionId,
@@ -78,7 +102,7 @@ export class PaymentEventHandler {
             };
 
             const command = new ConfirmPaymentCommand(
-                event.orderId,
+                event.orderId.trim(), // S'assurer que l'orderId est nettoyé
                 event.paymentId,
                 paymentProof
             );
@@ -98,26 +122,19 @@ export class PaymentEventHandler {
                 throw new Error(`Payment confirmation failed: ${result.error}`);
             }
 
-            this.logger.info('Payment confirmed successfully via event handler', {
-                paymentId: event.paymentId,
+            this.logger.info('Payment confirmed successfully', {
                 orderId: event.orderId,
-                transactionId: event.transactionId,
+                paymentId: event.paymentId,
                 escrowsCreated: result.value.escrowsCreated.length,
                 totalAmount: result.value.totalAmount
             });
 
         } catch (error) {
-            this.logger.error('Unexpected error in payment confirmed event handler', error as Error, {
-                paymentId: event.paymentId,
+            this.logger.error('Error in payment confirmed handler', error as Error, {
                 orderId: event.orderId,
-                transactionId: event.transactionId,
-                topic,
-                partition,
-                offset
+                paymentId: event.paymentId
             });
-
-            // En production : implémenter retry logic ou DLQ
-            throw error; // Pour déclencher retry automatique de Kafka
+            throw error;
         }
     }
 
@@ -130,6 +147,32 @@ export class PaymentEventHandler {
         const topic = context.getTopic();
         const partition = context.getPartition();
         const offset = message.offset;
+
+        // Validation du payload d'entrée
+        if (!event || typeof event !== 'object') {
+            this.logger.error('Invalid payment failed event payload', new Error('Event payload is null or not an object'), {
+                event,
+                topic,
+                partition,
+                offset
+            });
+            throw new Error('Invalid event payload');
+        }
+
+        // Validation des champs requis
+        const requiredFields = ['paymentId', 'orderId', 'buyerId', 'amount', 'failureReason', 'failureCode'];
+        const missingFields = requiredFields.filter(field => !event[field]);
+
+        if (missingFields.length > 0) {
+            this.logger.error('Missing required fields in payment failed event', new Error(`Missing fields: ${missingFields.join(', ')}`), {
+                event,
+                missingFields,
+                topic,
+                partition,
+                offset
+            });
+            throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
+        }
 
         this.logger.info('Payment failed event received from Payment Service', {
             paymentId: event.paymentId,
@@ -146,8 +189,8 @@ export class PaymentEventHandler {
         });
 
         try {
-            // 1. Récupérer la commande
-            const order = await this.orderRepository.findById(event.orderId);
+            // 1. Récupérer la commande avec validation
+            const order = await this.orderRepository.findById(event.orderId.trim());
 
             if (!order) {
                 this.logger.warn('Order not found for payment failure', {
@@ -206,6 +249,8 @@ export class PaymentEventHandler {
             this.logger.error('Unexpected error in payment failed event handler', error as Error, {
                 paymentId: event.paymentId,
                 orderId: event.orderId,
+                errorMessage: error.message,
+                errorStack: error.stack,
                 topic,
                 partition,
                 offset
