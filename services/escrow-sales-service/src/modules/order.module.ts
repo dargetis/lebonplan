@@ -3,6 +3,9 @@ import { Module } from '@nestjs/common';
 // Shared Module
 import { SharedModule } from './shared.module';
 
+// Import du module Escrow
+import { EscrowModule } from './escrow.module';
+
 // Application Layer - Order Use Cases
 import { CreateOrderFromCartUseCase } from '../application/use-cases/orders/commands/create-order-from-cart.usecase';
 import { StartPaymentRequestUseCase } from '../application/use-cases/orders/commands/start-payment-request.usecase';
@@ -27,7 +30,8 @@ import { ORDER_REPOSITORY } from '../application/common/injection-tokens';
 
 @Module({
     imports: [
-        SharedModule
+        SharedModule,
+        EscrowModule // Import pour pouvoir utiliser CreateEscrowUseCase
     ],
 
     controllers: [

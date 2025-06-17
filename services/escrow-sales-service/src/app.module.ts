@@ -10,6 +10,7 @@ import { CartModule } from './modules/cart.module';
 import { NegotiationModule } from './modules/negotiation.module';
 import { OrderModule } from './modules/order.module';
 import { PaymentEventHandler } from './infrastructure/event-handlers/payment.event-handler';
+import { EscrowModule } from './modules/escrow.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { PaymentEventHandler } from './infrastructure/event-handlers/payment.eve
     SharedModule,     // Services partagés (DB, Auth, Kafka, Repositories)
     CartModule,       // Domaine Cart (Add, Remove, Get cart)
     NegotiationModule, // Domaine Negotiations + Messages + Coupons
+    EscrowModule,
     OrderModule       // Domaine Orders (Create from cart, Payment, etc.)
   ]
 })

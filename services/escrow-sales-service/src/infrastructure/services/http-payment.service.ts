@@ -4,7 +4,9 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import {
     PaymentService,
     PaymentRequestData,
-    PaymentResponse
+    PaymentResponse,
+    SendMoneyToSellerRequest,
+    SendMoneyToSellerResponse
 } from '../../application/ports/payment.service';
 
 @Injectable()
@@ -15,6 +17,15 @@ export class HttpPaymentService implements PaymentService {
     constructor(private readonly logger: LoggerService) {
         this.baseUrl = process.env.PAYMENT_SERVICE_URL || 'http://localhost:3002';
         this.apiToken = process.env.PAYMENT_SERVICE_TOKEN || 'dev-token';
+    }
+    sendMoneyToSeller(request: SendMoneyToSellerRequest): Promise<SendMoneyToSellerResponse> {
+        throw new Error('Method not implemented.');
+    }
+    getSellerTransferStatus(transferId: string): Promise<any> {
+        throw new Error('Method not implemented.');
+    }
+    isAvailable(): Promise<boolean> {
+        throw new Error('Method not implemented.');
     }
 
     async createPaymentRequest(data: PaymentRequestData): Promise<PaymentResponse> {
@@ -90,6 +101,15 @@ export class HttpPaymentService implements PaymentService {
 @Injectable()
 export class GrpcPaymentService implements PaymentService {
     constructor(private readonly logger: LoggerService) { }
+    sendMoneyToSeller(request: SendMoneyToSellerRequest): Promise<SendMoneyToSellerResponse> {
+        throw new Error('Method not implemented.');
+    }
+    getSellerTransferStatus(transferId: string): Promise<any> {
+        throw new Error('Method not implemented.');
+    }
+    isAvailable(): Promise<boolean> {
+        throw new Error('Method not implemented.');
+    }
 
     async createPaymentRequest(data: PaymentRequestData): Promise<PaymentResponse> {
         // TODO: Implémenter avec gRPC client

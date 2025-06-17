@@ -1,3 +1,4 @@
+// ===== INTERFACES EXISTANTES (conservées) =====
 export interface PaymentRequestData {
     orderId: string;
     buyerId: string;
@@ -16,7 +17,47 @@ export interface PaymentResponse {
     expiresAt: Date;
 }
 
+// ===== NOUVELLES INTERFACES (ajoutées) =====
+export interface SendMoneyToSellerRequest {
+    escrowId: string;
+    orderId: string;
+    sellerId: string;
+    amount: number; // En centimes FCFA
+    reason: string;
+    metadata?: any;
+}
+
+export interface SendMoneyToSellerResponse {
+    transferId: string;
+    escrowId: string;
+    sellerId: string;
+    amount: number;
+    amountInFCFA: number;
+    status: string;
+    estimatedArrival?: Date;
+    fee?: number;
+    message: string;
+}
+
+// ===== INTERFACE SERVICE ÉTENDUE =====
 export interface PaymentService {
-    // SEULEMENT pour démarrer le paiement (synchrone)
+    /**
+     * Créer une demande de paiement pour un acheteur (EXISTANT)
+     */
     createPaymentRequest(data: PaymentRequestData): Promise<PaymentResponse>;
+
+    /**
+     * Envoyer de l'argent à un vendeur (NOUVEAU - libération escrow)
+     */
+    sendMoneyToSeller(request: SendMoneyToSellerRequest): Promise<SendMoneyToSellerResponse>;
+
+    /**
+     * Vérifier le statut d'un transfert vendeur (NOUVEAU)
+     */
+    getSellerTransferStatus(transferId: string): Promise<any>;
+
+    /**
+     * Vérifier la disponibilité du service (NOUVEAU)
+     */
+    isAvailable(): Promise<boolean>;
 }
