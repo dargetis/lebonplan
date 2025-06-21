@@ -15,7 +15,18 @@
       "mcp__qdrant-memory__list_collections",
       "mcp__dev-memory__qdrant-store",
       "mcp__dev-memory__qdrant-find",
-      "mcp__server-memory__open_nodes"
+      "mcp__server-memory__open_nodes",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
+      "mcp__sequential-thinking__sequentialthinking",
+      "Bash(git add:*)",
+      "Bash(rsync:*)",
+      "Bash(cp:*)",
+      "Bash(tar:*)",
+      "mcp__code-search__qdrant-store",
+      "mcp__code-search__qdrant-find",
+      "Bash(rg:*)",
+      "Bash(find:*)"
     ],
     "deny": []
   }
