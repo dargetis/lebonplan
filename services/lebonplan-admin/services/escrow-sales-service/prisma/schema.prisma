@@ -45,57 +45,115 @@ model CartItem {
   @@map("cart_items")
 }
 
-model Negotiation {
-  id            String            @id @default(cuid())
-  buyerId       String            @map("buyer_id") // Reference to User
-  sellerId      String            @map("seller_id") // Reference to User
-  announceId    String            @map("announce_id") // Reference to Announce
-  proposedPrice Int               @map("proposed_price") // Price in FCFA cents
-  status        NegotiationStatus @default(PENDING)
+model Conversation {
+  id       String @id @default(cuid())
+  buyerId  String @map("buyer_id") // Reference to User
+  sellerId String @map("seller_id") // Reference to User
+
+  // Archive fields
+  archivedByBuyer  Boolean   @default(false) @map("archived_by_buyer")
+  archivedBySeller Boolean   @default(false) @map("archived_by_seller")
+  archivedAt       DateTime? @map("archived_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  messages Message[]
-  coupon   NegotiationCoupon?
+  messages     Message[]
+  negotiations Negotiation[]
+
+  @@unique([buyerId, sellerId])
+  @@map("conversations")
+}
+
+model Negotiation {
+  id             String            @id @default(cuid())
+  conversationId String            @map("conversation_id")
+  announceId     String            @map("announce_id") // Reference to Announce
+  proposedPrice  Int               @map("proposed_price") // Price in FCFA cents
+  status         NegotiationStatus @default(PENDING)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  conversation        Conversation         @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  coupon              NegotiationCoupon?
+  messageNegotiations MessageNegotiation[]
 
   @@map("negotiations")
 }
 
 model Message {
-  id            String      @id @default(cuid())
-  negotiationId String      @map("negotiation_id")
-  senderId      String      @map("sender_id") // User ID who sent the message
-  message       String
-  type          MessageType @default(USER)
+  id             String      @id @default(cuid())
+  conversationId String      @map("conversation_id")
+  senderId       String      @map("sender_id") // User ID who sent the message
+  content        String // Message content
+  type           MessageType @default(USER)
 
   createdAt DateTime @default(now()) @map("created_at")
 
   // Relations
-  negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+  conversation        Conversation         @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  messageCoupon       MessageCoupon? // Optional: 1:1 relation for coupon messages
+  messageNegotiations MessageNegotiation[] // N:N with negotiations
 
   @@map("messages")
 }
 
+model MessageNegotiation {
+  id            String @id @default(cuid())
+  messageId     String @map("message_id")
+  negotiationId String @map("negotiation_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  message     Message     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, negotiationId])
+  @@map("message_negotiations")
+}
+
+model MessageCoupon {
+  id            String @id @default(cuid())
+  messageId     String @unique @map("message_id")
+  couponId      String @map("coupon_id")
+  couponVersion Int    @map("coupon_version")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  message Message           @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  coupon  NegotiationCoupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@map("message_coupons")
+}
+
 model NegotiationCoupon {
-  id             String       @id @default(cuid())
-  code           String       @unique
-  negotiationId  String       @unique @map("negotiation_id")
-  sellerId       String       @map("seller_id") // Who created the coupon
-  buyerId        String       @map("buyer_id") // Who can use the coupon
-  announceId     String       @map("announce_id") // Which announce this coupon is for
-  discountAmount Int          @map("discount_amount") // Discount in FCFA cents
-  finalPrice     Int          @map("final_price") // Final price after discount in FCFA cents
-  expiresAt      DateTime     @map("expires_at")
-  status         CouponStatus @default(ACTIVE)
+  id            String       @id @default(cuid())
+  code          String       @unique
+  negotiationId String       @unique @map("negotiation_id")
+  finalPrice    Int          @map("final_price") // Final price after discount in FCFA cents
+  expiresAt     DateTime     @map("expires_at")
+  status        CouponStatus @default(ACTIVE)
+
+  // Usage tracking
+  usedAt        DateTime? @map("used_at")
+  usedInOrderId String?   @map("used_in_order_id")
+
+  // Update history tracking
+  updateHistory String @default("[]") @map("update_history") // JSON array of updates
+  version       Int    @default(1)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  negotiation Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
-  cartItems   CartItem[]
+  negotiation    Negotiation     @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+  cartItems      CartItem[]
+  messageCoupons MessageCoupon[] // Un coupon peut avoir plusieurs messages (historique versions)
 
   @@map("negotiation_coupons")
 }
@@ -174,8 +232,11 @@ model Escrow {
 // ================================
 
 enum NegotiationStatus {
-  PENDING // En attente / messages échangés
-  ONGOING // Messages en cours d'échange
+  PENDING // Proposition envoyée
+  ONGOING // Discussion en cours
+  ACCEPTED // Coupon généré
+  REJECTED // Refusée par vendeur
+  EXPIRED // Expirée sans réponse
   CANCELLED // Annulée par l'utilisateur
 
   @@map("negotiation_status")
