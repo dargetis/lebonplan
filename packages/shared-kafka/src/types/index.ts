@@ -30,9 +30,15 @@ export const KAFKA_EVENTS = {
     NEGOTIATION_ACCEPTED: 'negotiation.accepted',
     NEGOTIATION_REJECTED: 'negotiation.rejected',
 
+    // Conversations
+    CONVERSATION_STARTED: 'conversation.started',
+    CONVERSATION_MESSAGE_SENT: 'conversation.message.sent',
+    CONVERSATION_ARCHIVED: 'conversation.archived',
+
     // Coupons
     COUPON_GENERATED: 'coupon.generated',
     COUPON_USED: 'coupon.used',
+    COUPON_UPDATED: 'coupon.updated',
 
     // Cart
     CART_ITEM_ADDED: 'cart.item.added',

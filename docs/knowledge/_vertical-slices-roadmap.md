@@ -19,10 +19,57 @@ This roadmap defines vertical slices for LeBonPlan development following Basecam
 
 ## High Priority Vertical Slices (Must-Have for MVP)
 
+### VS0: Negotiations Architecture Refactoring
+**Appetite**: Small batch (1-2 weeks)  
+**Priority**: High (Blocking VS1)  
+**Status**: Ready to start
+
+**Problem Statement**:
+Current negotiation system couples conversations with product-specific negotiations, limiting flexibility. Users need to have general conversations with sellers while also negotiating specific products within the same conversation thread.
+
+**User Story**:
+As a buyer, I want to have ongoing conversations with sellers and negotiate multiple products within the same conversation thread, so I can build relationships and negotiate deals more naturally.
+
+**Breadboarding**:
+```
+Contact Seller → Conversation Created → General Messages → Click "Negotiate" on Product → Negotiation Created in Conversation → Product-Specific Messages + General Messages → Coupon Generated → Add to Cart
+```
+
+**Elements**:
+- Create Conversation entity (buyer-seller relationship)
+- Modify Negotiation entity to reference conversations
+- Modify Message system to support conversation-level and negotiation-specific messages
+- Migrate existing data to new structure
+- Update use cases and controllers
+- Maintain API compatibility during transition
+
+**Rabbit Holes**:
+- Over-engineering message threading systems
+- Complex UI changes during refactoring
+- Premature optimization of conversation features
+
+**No-Gos**:
+- Advanced messaging features (read receipts, typing indicators)
+- Conversation management UI enhancements
+- Multi-party conversations (buyer-seller-admin)
+
+**Done Looks Like**:
+- ✅ Conversation entity created with buyer-seller relationship
+- ✅ Negotiations properly linked to conversations
+- ✅ Messages support both conversation-level and negotiation-specific contexts
+- ✅ Existing data migrated without loss
+- ✅ All existing APIs work with new structure
+- ✅ Multiple product negotiations possible in same conversation
+- ✅ Coupon system works with new architecture
+
+**Circuit Breaker**: If data migration is complex, implement parallel system with gradual migration
+
+---
+
 ### VS1: Fix Escrow-Sales Critical Bugs
 **Appetite**: Small batch (1-2 weeks)  
 **Priority**: High  
-**Status**: Ready to start
+**Status**: Pending VS0 completion
 
 **Problem Statement**:
 Current cart functionality has critical bugs preventing reliable e-commerce operations.
@@ -298,29 +345,31 @@ Mobile app performance needs optimization.
 
 ## Implementation Strategy
 
-### Phase 1: Foundation (6-8 weeks)
-1. **VS1**: Fix Critical Bugs (1-2 weeks)
-2. **VS2**: Payment Processing (4-6 weeks)
+### Phase 1: Foundation (8-10 weeks)
+1. **VS0**: Negotiations Refactoring (1-2 weeks)
+2. **VS1**: Fix Critical Bugs (1-2 weeks)
+3. **VS2**: Payment Processing (4-6 weeks)
 
 ### Phase 2: Complete Transaction Flow (4-6 weeks)
-3. **VS3**: Logistics System (4-6 weeks)
+4. **VS3**: Logistics System (4-6 weeks)
 
 ### Phase 3: Operational Excellence (6-8 weeks)
-4. **VS4**: Enhanced Search (2-3 weeks)
-5. **VS5**: Admin Monitoring (2-3 weeks)
-6. **VS6**: Multi-Channel Notifications (2 weeks)
+5. **VS4**: Enhanced Search (2-3 weeks)
+6. **VS5**: Admin Monitoring (2-3 weeks)
+7. **VS6**: Multi-Channel Notifications (2 weeks)
 
 ### Phase 4: Seller Experience (3 weeks)
-7. **VS7**: Seller Dashboard (3 weeks)
+8. **VS7**: Seller Dashboard (3 weeks)
 
 ### Phase 5: Growth and Optimization (8-10 weeks)
-8. **VS8**: Analytics (4-5 weeks)
-9. **VS9**: Security Enhancement (2 weeks)
-10. **VS10**: Mobile Optimization (2-3 weeks)
+9. **VS8**: Analytics (4-5 weeks)
+10. **VS9**: Security Enhancement (2 weeks)
+11. **VS10**: Mobile Optimization (2-3 weeks)
 
 ## Success Metrics
 
 ### Phase 1 Success:
+- Flexible negotiation system with conversations
 - Bug-free cart operations
 - Successful payment processing with escrow
 
