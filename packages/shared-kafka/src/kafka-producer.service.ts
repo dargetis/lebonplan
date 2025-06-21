@@ -76,12 +76,28 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
         await this.emit(KAFKA_EVENTS.NEGOTIATION_REJECTED, payload, correlationId);
     }
 
+    async sendConversationStarted(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS.CONVERSATION_STARTED, payload, correlationId);
+    }
+
+    async sendConversationMessageSent(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS.CONVERSATION_MESSAGE_SENT, payload, correlationId);
+    }
+
+    async sendConversationArchived(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS.CONVERSATION_ARCHIVED, payload, correlationId);
+    }
+
     async sendCouponGenerated(payload: any, correlationId?: string): Promise<void> {
         await this.emit(KAFKA_EVENTS.COUPON_GENERATED, payload, correlationId);
     }
 
     async sendCouponUsed(payload: any, correlationId?: string): Promise<void> {
         await this.emit(KAFKA_EVENTS.COUPON_USED, payload, correlationId);
+    }
+
+    async sendCouponUpdated(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS.COUPON_UPDATED, payload, correlationId);
     }
 
     async sendCartItemAdded(payload: any, correlationId?: string): Promise<void> {
