@@ -4,23 +4,29 @@ import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { v4 as uuidv4 } from 'uuid';
 
 import { Negotiation } from '../../../../domain/entities/negotiation.entity';
+import { Conversation } from '../../../../domain/entities/conversation.entity';
+import { Message } from '../../../../domain/entities/message.entity';
 import { DomainError, SelfPurchaseError } from '../../../../domain/errors/domain.error';
 import { Result } from '../../../common/result';
 import { StartNegotiationCommand } from './start-negotiation.command';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { ConversationRepository } from '../../../ports/conversation.repository';
+import { MessageRepository } from '../../../ports/message.repository';
 import { AnnounceService } from '../../../ports/announce.service';
 
 // Import tokens
-import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
+import { NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, MESSAGE_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface StartNegotiationResponse {
     negotiationId: string;
+    conversationId: string;
     buyerId: string;
     sellerId: string;
     announceId: string;
     proposedPrice: number;
     proposedPriceInFCFA: number;
     status: string;
+    systemMessageId: string;
     message: string;
 }
 
@@ -28,6 +34,8 @@ export interface StartNegotiationResponse {
 export class StartNegotiationUseCase {
     constructor(
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
+        @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
+        @Inject(MESSAGE_REPOSITORY) private readonly messageRepository: MessageRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
@@ -72,7 +80,24 @@ export class StartNegotiationUseCase {
                 throw new SelfPurchaseError();
             }
 
-            // 3. Vérifier qu'il n'y a pas déjà une négociation active
+            // 3. Créer/récupérer la conversation
+            let conversation = await this.conversationRepository.findByParticipants(
+                command.buyerId,
+                announceInfo.sellerId
+            );
+
+            if (!conversation) {
+                conversation = Conversation.create(command.buyerId, announceInfo.sellerId, uuidv4());
+                conversation = await this.conversationRepository.save(conversation);
+                
+                logger.info('New conversation created for negotiation', {
+                    conversationId: conversation.id,
+                    buyerId: command.buyerId,
+                    sellerId: announceInfo.sellerId
+                });
+            }
+
+            // 4. Vérifier qu'il n'y a pas déjà une négociation active pour cette annonce
             const existingNegotiation = await this.negotiationRepository.findByAnnounceAndBuyer(
                 command.announceId,
                 command.buyerId
@@ -87,30 +112,40 @@ export class StartNegotiationUseCase {
                 return Result.failure('You already have an active negotiation for this announce');
             }
 
-            // 4. Créer la négociation
-            const negotiation = new Negotiation(
-                uuidv4(),
-                command.buyerId,
-                announceInfo.sellerId,
+            // 5. Créer la négociation
+            const negotiation = Negotiation.create(
+                conversation.id,
                 command.announceId,
-                command.proposedPrice
+                command.proposedPrice,
+                uuidv4()
             );
 
-            // 5. Sauvegarder
+            // 6. Sauvegarder la négociation
             const savedNegotiation = await this.negotiationRepository.save(negotiation);
 
-            // 6. Publier l'événement Kafka
-            await this.publishNegotiationStartedEvent(savedNegotiation, announceInfo, logger);
+            // 7. Créer message système de début de négociation
+            const systemMessage = Message.createSystemMessage(
+                conversation.id,
+                `🤝 Négociation démarrée pour l'annonce (${command.proposedPrice / 100}€ proposé)`,
+                uuidv4()
+            );
 
-            // 7. Préparer la réponse
+            const savedSystemMessage = await this.messageRepository.save(systemMessage);
+
+            // 8. Publier l'événement Kafka
+            await this.publishNegotiationStartedEvent(savedNegotiation, conversation, announceInfo, logger);
+
+            // 9. Préparer la réponse
             const response: StartNegotiationResponse = {
                 negotiationId: savedNegotiation.id,
-                buyerId: savedNegotiation.buyerId,
-                sellerId: savedNegotiation.sellerId,
+                conversationId: conversation.id,
+                buyerId: conversation.buyerId,
+                sellerId: conversation.sellerId,
                 announceId: savedNegotiation.announceId,
                 proposedPrice: savedNegotiation.proposedPrice,
                 proposedPriceInFCFA: savedNegotiation.proposedPriceInFCFA,
                 status: savedNegotiation.status,
+                systemMessageId: savedSystemMessage.id,
                 message: 'Negotiation started successfully'
             };
 
@@ -139,14 +174,16 @@ export class StartNegotiationUseCase {
 
     private async publishNegotiationStartedEvent(
         negotiation: Negotiation,
+        conversation: Conversation,
         announceInfo: any,
         logger: LoggerService
     ): Promise<void> {
         try {
             const payload = {
                 negotiationId: negotiation.id,
-                buyerId: negotiation.buyerId,
-                sellerId: negotiation.sellerId,
+                conversationId: negotiation.conversationId,
+                buyerId: conversation.buyerId,
+                sellerId: conversation.sellerId,
                 announceId: negotiation.announceId,
                 proposedPrice: negotiation.proposedPrice,
                 proposedPriceInFCFA: negotiation.proposedPriceInFCFA,
@@ -158,11 +195,13 @@ export class StartNegotiationUseCase {
 
             logger.info('Negotiation started event published to Kafka', {
                 negotiationId: negotiation.id,
+                conversationId: conversation.id,
                 topic: 'escrow.negotiation.started'
             });
         } catch (error) {
             logger.error('Failed to publish negotiation started event', error as Error, {
-                negotiationId: negotiation.id
+                negotiationId: negotiation.id,
+                conversationId: conversation.id
             });
         }
     }

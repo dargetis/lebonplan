@@ -9,12 +9,14 @@ import { Result } from '../../../common/result';
 import { CreateNegotiationCouponCommand } from './create-negotiation-coupon.command';
 import { CouponRepository } from '../../../ports/coupon.repository';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { ConversationRepository } from '../../../ports/conversation.repository';
 import { AnnounceService } from '../../../ports/announce.service';
 
 // Import tokens
 import {
     COUPON_REPOSITORY,
     NEGOTIATION_REPOSITORY,
+    CONVERSATION_REPOSITORY,
     ANNOUNCE_SERVICE
 } from '../../../common/injection-tokens';
 
@@ -36,6 +38,7 @@ export class CreateNegotiationCouponUseCase {
     constructor(
         @Inject(COUPON_REPOSITORY) private readonly couponRepository: CouponRepository,
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
+        @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
@@ -63,17 +66,27 @@ export class CreateNegotiationCouponUseCase {
                 return Result.failure('Negotiation not found');
             }
 
-            // 2. Vérification que le seller est bien le propriétaire de la négociation
-            if (negotiation.sellerId !== command.sellerId) {
+            // 2. Récupérer la conversation pour accéder aux participants
+            const conversation = await this.conversationRepository.findById(negotiation.conversationId);
+            if (!conversation) {
+                logger.warn('Conversation not found for negotiation', {
+                    negotiationId: command.negotiationId,
+                    conversationId: negotiation.conversationId
+                });
+                return Result.failure('Conversation not found');
+            }
+
+            // 3. Vérification que le seller est bien le vendeur de la conversation
+            if (conversation.sellerId !== command.sellerId) {
                 logger.warn('Seller not authorized to create coupon for this negotiation', {
                     negotiationId: command.negotiationId,
                     sellerId: command.sellerId,
-                    negotiationSellerId: negotiation.sellerId
+                    conversationSellerId: conversation.sellerId
                 });
                 return Result.failure('Not authorized to create coupon for this negotiation');
             }
 
-            // 3. Vérification que la négociation est active
+            // 4. Vérification que la négociation est active
             if (!negotiation.isActive) {
                 logger.warn('Cannot create coupon for inactive negotiation', {
                     negotiationId: command.negotiationId,
@@ -82,7 +95,7 @@ export class CreateNegotiationCouponUseCase {
                 return Result.failure('Cannot create coupon for inactive negotiation');
             }
 
-            // 4. Récupérer les informations de l'annonce pour le prix original
+            // 5. Récupérer les informations de l'annonce pour le prix original
             const announceInfo = await this.announceService.getAnnounceById(negotiation.announceId);
             if (!announceInfo) {
                 logger.warn('Announce not found during coupon creation', {
@@ -92,7 +105,7 @@ export class CreateNegotiationCouponUseCase {
                 return Result.failure('Announce not found');
             }
 
-            // 5. Validation que le prix final n'est pas supérieur au prix original
+            // 6. Validation que le prix final n'est pas supérieur au prix original
             if (command.finalPrice > announceInfo.price) {
                 logger.warn('Final price cannot be greater than original price', {
                     finalPrice: command.finalPrice,
@@ -102,29 +115,26 @@ export class CreateNegotiationCouponUseCase {
                 return Result.failure('Final price cannot be greater than original price');
             }
 
-            // 6. Le repository s'occupe automatiquement de remplacer l'ancien coupon
+            // 7. Le repository s'occupe automatiquement de remplacer l'ancien coupon
 
-            // 7. Créer le nouveau coupon
+            // 8. Créer le nouveau coupon
             const discountAmount = announceInfo.price - command.finalPrice;
-            const coupon = new NegotiationCoupon(
-                uuidv4(),
-                NegotiationCoupon.generateCode(),
+            const coupon = NegotiationCoupon.create(
                 command.negotiationId,
-                command.sellerId,
-                negotiation.buyerId,
-                negotiation.announceId,
-                discountAmount,
                 command.finalPrice,
-                NegotiationCoupon.getDefaultExpiration()
+                NegotiationCoupon.getDefaultExpiration(),
+                command.sellerId,
+                announceInfo.price,
+                uuidv4()
             );
 
-            // 8. Sauvegarder le coupon (remplace automatiquement l'ancien)
+            // 9. Sauvegarder le coupon (remplace automatiquement l'ancien)
             const savedCoupon = await this.couponRepository.save(coupon);
 
-            // 9. Publier l'événement Kafka
-            await this.publishCouponCreatedEvent(savedCoupon, announceInfo, logger);
+            // 10. Publier l'événement Kafka
+            await this.publishCouponCreatedEvent(savedCoupon, conversation, negotiation, announceInfo, logger);
 
-            // 10. Préparer la réponse
+            // 11. Préparer la réponse
             const response: CreateNegotiationCouponResponse = {
                 couponId: savedCoupon.id,
                 code: savedCoupon.code,
@@ -167,6 +177,8 @@ export class CreateNegotiationCouponUseCase {
 
     private async publishCouponCreatedEvent(
         coupon: NegotiationCoupon,
+        conversation: any,
+        negotiation: any,
         announceInfo: any,
         logger: LoggerService
     ): Promise<void> {
@@ -175,9 +187,9 @@ export class CreateNegotiationCouponUseCase {
                 couponId: coupon.id,
                 code: coupon.code,
                 negotiationId: coupon.negotiationId,
-                sellerId: coupon.sellerId,
-                buyerId: coupon.buyerId,
-                announceId: coupon.announceId,
+                sellerId: conversation.sellerId,
+                buyerId: conversation.buyerId,
+                announceId: negotiation.announceId,
                 announceTitle: announceInfo.title,
                 originalPrice: coupon.originalPrice,
                 finalPrice: coupon.finalPrice,

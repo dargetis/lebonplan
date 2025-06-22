@@ -18,6 +18,10 @@ export interface MessageRepository {
         negotiationId: string,
         options: PaginationOptions
     ): Promise<PaginatedMessages>;
+    findByConversationId(
+        conversationId: string,
+        options: PaginationOptions
+    ): Promise<PaginatedMessages>;
     save(message: Message): Promise<Message>;
     countByNegotiationId(negotiationId: string): Promise<number>;
 }

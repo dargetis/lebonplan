@@ -21,15 +21,15 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
-import { SendMessageUseCase } from '../../application/use-cases/negotiations/commands/send-message.usecase';
-import { GetMessagesUseCase } from '../../application/use-cases/negotiations/queries/get-messages.usecase';
-import { SendMessageCommand } from '../../application/use-cases/negotiations/commands/send-message.command';
-import { GetMessagesQuery } from '../../application/use-cases/negotiations/queries/get-messages.query';
+import { SendConversationMessageUseCase } from '../../application/use-cases/conversations/commands/send-conversation-message.usecase';
+import { GetConversationMessagesUseCase } from '../../application/use-cases/conversations/queries/get-conversation-messages.usecase';
+import { SendConversationMessageCommand } from '../../application/use-cases/conversations/commands/send-conversation-message.command';
+import { GetConversationMessagesQuery } from '../../application/use-cases/conversations/queries/get-conversation-messages.query';
 
 import { SendMessageRequest } from '../dto/requests/send-message.request';
 import {
     SendMessageResponse,
-    GetMessagesResponse
+    GetConversationMessagesResponse
 } from '../dto/responses/message.response';
 import { ApiErrorResponse } from '../dto/responses/common.response';
 
@@ -38,8 +38,8 @@ import { ApiErrorResponse } from '../dto/responses/common.response';
 @Controller('v1/messages')
 export class MessageController {
     constructor(
-        private readonly sendMessageUseCase: SendMessageUseCase,
-        private readonly getMessagesUseCase: GetMessagesUseCase,
+        private readonly sendConversationMessageUseCase: SendConversationMessageUseCase,
+        private readonly getConversationMessagesUseCase: GetConversationMessagesUseCase,
         private readonly logger: LoggerService
     ) { }
 
@@ -85,14 +85,15 @@ export class MessageController {
             });
 
             // Create command with authenticated user ID
-            const command = new SendMessageCommand(
-                request.negotiationId,
+            const command = new SendConversationMessageCommand(
+                '', // conversationId sera résolu depuis negotiationId dans le use case
                 senderId,
-                request.message
+                request.message,
+                request.negotiationId
             );
 
             // Execute use case
-            const result = await this.sendMessageUseCase.execute(command, logger);
+            const result = await this.sendConversationMessageUseCase.execute(command, logger);
 
             if (result.isFailure) {
                 logger.warn('Send message failed', {
@@ -136,15 +137,15 @@ export class MessageController {
         }
     }
 
-    @Get('negotiation/:negotiationId')
+    @Get('conversation/:conversationId')
     @ApiOperation({
-        summary: 'Get messages for negotiation',
-        description: 'Retrieve paginated messages for a specific negotiation (only for participants)'
+        summary: 'Get messages for conversation',
+        description: 'Retrieve paginated messages for a specific conversation (only for participants)'
     })
     @ApiParam({
-        name: 'negotiationId',
-        description: 'ID of the negotiation',
-        example: 'nego_123'
+        name: 'conversationId',
+        description: 'ID of the conversation',
+        example: 'conv_123'
     })
     @ApiQuery({
         name: 'limit',
@@ -161,7 +162,7 @@ export class MessageController {
     @ApiResponse({
         status: 200,
         description: 'Messages retrieved successfully',
-        type: GetMessagesResponse
+        type: GetConversationMessagesResponse
     })
     @ApiResponse({
         status: 400,
@@ -175,16 +176,16 @@ export class MessageController {
     })
     @ApiResponse({
         status: 404,
-        description: 'Negotiation not found',
+        description: 'Conversation not found',
         type: ApiErrorResponse
     })
-    async getMessages(
-        @Param('negotiationId') negotiationId: string,
+    async getConversationMessages(
+        @Param('conversationId') conversationId: string,
         @CurrentUser() user: AuthPayload,
         @Req() req: any,
         @Query('limit') limit?: string,
         @Query('cursor') cursor?: string,
-    ): Promise<GetMessagesResponse> {
+    ): Promise<GetConversationMessagesResponse> {
         try {
             const logger = req.logger || this.logger;
             const userId = String(user.id);
@@ -196,28 +197,28 @@ export class MessageController {
                 throw new HttpException('Limit must be between 1 and 50', HttpStatus.BAD_REQUEST);
             }
 
-            logger.info('Get messages request received', {
-                negotiationId,
+            logger.info('Get conversation messages request received', {
+                conversationId,
                 userId,
                 limit: parsedLimit,
                 cursor
             });
 
             // Validate parameters
-            if (!negotiationId || negotiationId.trim().length === 0) {
-                throw new HttpException('Negotiation ID is required', HttpStatus.BAD_REQUEST);
+            if (!conversationId || conversationId.trim().length === 0) {
+                throw new HttpException('Conversation ID is required', HttpStatus.BAD_REQUEST);
             }
 
             // Create query with authenticated user ID
-            const query = new GetMessagesQuery(negotiationId, userId, parsedLimit, cursor);
+            const query = new GetConversationMessagesQuery(conversationId, userId, parsedLimit, cursor);
 
             // Execute use case
-            const result = await this.getMessagesUseCase.execute(query);
+            const result = await this.getConversationMessagesUseCase.execute(query);
 
             if (result.isFailure) {
-                logger.warn('Get messages failed', {
+                logger.warn('Get conversation messages failed', {
                     error: typeof result.error === 'string' ? new Error(result.error) : result.error,
-                    negotiationId,
+                    conversationId,
                     userId
                 });
 
@@ -230,8 +231,8 @@ export class MessageController {
                 throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
             }
 
-            logger.info('Messages retrieved successfully', {
-                negotiationId,
+            logger.info('Conversation messages retrieved successfully', {
+                conversationId,
                 userId,
                 messageCount: result.value.messages.length,
                 hasMore: result.value.pagination.hasMore
@@ -245,13 +246,13 @@ export class MessageController {
             }
 
             const logger = req.logger || this.logger;
-            logger.error('Unexpected error in get messages endpoint', error as Error, {
-                negotiationId,
+            logger.error('Unexpected error in get conversation messages endpoint', error as Error, {
+                conversationId,
                 userId: String(user.id)
             });
 
             throw new HttpException(
-                'An unexpected error occurred while retrieving messages',
+                'An unexpected error occurred while retrieving conversation messages',
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }

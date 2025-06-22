@@ -12,6 +12,7 @@ import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/inject
 
 export interface NegotiationResponse {
     negotiationId: string;
+    conversationId: string;
     buyerId: string;
     sellerId: string;
     announceId: string;
@@ -79,6 +80,7 @@ export class GetNegotiationUseCase {
             // 4. Préparer la réponse
             const response: NegotiationResponse = {
                 negotiationId: negotiation.id,
+                conversationId: negotiation.conversationId,
                 buyerId: negotiation.buyerId,
                 sellerId: negotiation.sellerId,
                 announceId: negotiation.announceId,

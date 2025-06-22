@@ -9,16 +9,24 @@ import { GetNegotiationUseCase } from '../application/use-cases/negotiations/que
 import { GetUserNegotiationsUseCase } from '../application/use-cases/negotiations/queries/get-user-negotiations.usecase';
 import { GetNegotiationStatusUseCase } from '../application/use-cases/negotiations/queries/get-negotiation-status.usecase';
 
+// Application Layer - Conversation Use Cases  
+import { StartConversationUseCase } from '../application/use-cases/conversations/commands/start-conversation.usecase';
+import { ArchiveConversationUseCase } from '../application/use-cases/conversations/commands/archive-conversation.usecase';
+import { GetConversationUseCase } from '../application/use-cases/conversations/queries/get-conversation.usecase';
+import { GetUserConversationsUseCase } from '../application/use-cases/conversations/queries/get-user-conversations.usecase';
+
 // Application Layer - Messages Use Cases
-import { SendMessageUseCase } from '../application/use-cases/negotiations/commands/send-message.usecase';
-import { GetMessagesUseCase } from '../application/use-cases/negotiations/queries/get-messages.usecase';
+import { SendConversationMessageUseCase } from '../application/use-cases/conversations/commands/send-conversation-message.usecase';
+import { GetConversationMessagesUseCase } from '../application/use-cases/conversations/queries/get-conversation-messages.usecase';
 
 // Application Layer - Negotiation Coupons Use Cases
 import { CreateNegotiationCouponUseCase } from '../application/use-cases/negotiations/commands/create-negotiation-coupon.usecase';
+import { UpdateNegotiationCouponUseCase } from '../application/use-cases/negotiations/commands/update-negotiation-coupon.usecase';
 import { GetNegotiationCouponUseCase } from '../application/use-cases/negotiations/queries/get-negotiation-coupon.usecase';
 
 // Infrastructure Layer - Controllers
 import { NegotiationController } from '../infrastructure/controllers/negotiation.controller';
+import { ConversationController } from '../infrastructure/controllers/conversation.controller';
 import { MessageController } from '../infrastructure/controllers/message.controller';
 import { NegotiationCouponController } from '../infrastructure/controllers/negotiation-coupon.controller';
 
@@ -29,6 +37,7 @@ import { NegotiationCouponController } from '../infrastructure/controllers/negot
 
     controllers: [
         NegotiationController,
+        ConversationController,
         MessageController,
         NegotiationCouponController
     ],
@@ -40,12 +49,19 @@ import { NegotiationCouponController } from '../infrastructure/controllers/negot
         GetUserNegotiationsUseCase,
         GetNegotiationStatusUseCase,
 
+        // Use Cases - Conversations
+        StartConversationUseCase,
+        ArchiveConversationUseCase,
+        GetConversationUseCase,
+        GetUserConversationsUseCase,
+
         // Use Cases - Messages
-        SendMessageUseCase,
-        GetMessagesUseCase,
+        SendConversationMessageUseCase,
+        GetConversationMessagesUseCase,
 
         // Use Cases - Negotiation Coupons
         CreateNegotiationCouponUseCase,
+        UpdateNegotiationCouponUseCase,
         GetNegotiationCouponUseCase
     ],
 
@@ -55,9 +71,14 @@ import { NegotiationCouponController } from '../infrastructure/controllers/negot
         GetNegotiationUseCase,
         GetUserNegotiationsUseCase,
         GetNegotiationStatusUseCase,
-        SendMessageUseCase,
-        GetMessagesUseCase,
+        StartConversationUseCase,
+        ArchiveConversationUseCase,
+        GetConversationUseCase,
+        GetUserConversationsUseCase,
+        SendConversationMessageUseCase,
+        GetConversationMessagesUseCase,
         CreateNegotiationCouponUseCase,
+        UpdateNegotiationCouponUseCase,
         GetNegotiationCouponUseCase
     ]
 })
