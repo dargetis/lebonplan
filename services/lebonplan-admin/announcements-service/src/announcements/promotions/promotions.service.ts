@@ -11,8 +11,8 @@ export class PromotionsService {
       data: {
         announcementId,
         type: dto.type,
-        startDate: dto.startDate,
-        endDate: dto.endDate,
+        startDate: new Date(dto.startDate),
+        endDate: new Date(dto.endDate),
         paymentId: dto.paymentId,
       },
     });
