@@ -1,0 +1,230 @@
+import { applyDecorators } from '@nestjs/common';
+import {
+  ApiOperation,
+  ApiOkResponse,
+  ApiCreatedResponse,
+  ApiConsumes,
+  ApiBody,
+  ApiExtraModels,
+  getSchemaPath,
+  ApiParam,
+} from '@nestjs/swagger';
+import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
+import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
+
+// Helper to reference examples quickly
+const PAGINATION = {
+  page: 1,
+  limit: 10,
+};
+
+export function ApiSearchAnnouncements() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Recherche plein‑texte' }),
+    ApiOkResponse({
+      description: 'Liste paginée des annonces correspondant au mot‑clé',
+      schema: {
+        example: {
+          results: [
+            {
+              id: '6837e2433d75d8298e08a407',
+              title: 'iPhone 14 Pro',
+              description:
+                'Téléphone en excellent état, vendu avec accessoires.',
+              about: ['Utilisé 3 mois', 'Aucune rayure'],
+              price: 100000,
+              discount: 0,
+              stockQuantity: 1,
+              condition: 'Neuf',
+              conditionRate: 4.5,
+              tags: ['neuf', 'smartphone'],
+              images: [
+                'https://minio.lebonplan.cm/announcements/file1.jpg',
+                'https://minio.lebonplan.cm/announcements/file2.jpg',
+              ],
+              rate: 0,
+              rateCount: 0,
+              viewCount: 0,
+              interactionCount: 0,
+              cartCount: 0,
+              city: 'Paris',
+              district: 'Le Marais',
+              categoryId: '68270db20d6a9f429ee79ffd',
+              brand: 'Samsung',
+              sellerId: 1,
+              sellerUsername: 'user_2gqws1phid',
+              sellerRate: null,
+              createdAt: '2025-05-29T04:27:47.604Z',
+              updatedAt: '2025-05-29T04:27:47.604Z',
+              category: {
+                id: '68270db20d6a9f429ee79ffd',
+                name: 'Électronique',
+                parentId: null,
+                createdAt: '2025-05-16T10:04:34.947Z',
+                updatedAt: '2025-05-16T10:04:34.947Z',
+              },
+              isFavorite: false,
+            },
+          ],
+          page: 1,
+          limit: 10,
+          total: 2,
+          totalPages: 1,
+        },
+      },
+    }),
+  );
+}
+
+export function ApiCreateAnnouncement() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Créer une annonce' }),
+    ApiConsumes('multipart/form-data'),
+    ApiExtraModels(CreateAnnouncementDto),
+    ApiBody({
+      schema: {
+        allOf: [
+          { $ref: getSchemaPath(CreateAnnouncementDto) },
+          {
+            type: 'object',
+            required: ['images'],
+            properties: {
+              images: {
+                type: 'array',
+                items: { type: 'string', format: 'binary' },
+                description: '1 à 5 fichiers image',
+              },
+            },
+          },
+        ],
+      },
+    }),
+    ApiCreatedResponse({
+      description: 'Annonce créée',
+      schema: {
+        example: {
+          id: 'a1',
+          message: 'Annonce créée avec succès',
+        },
+      },
+    }),
+  );
+}
+
+export function ApiGetAnnouncement() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Lire une annonce' }),
+    ApiParam({ name: 'id', description: "ID de l'annonce" }),
+    ApiOkResponse({
+      description: 'Détails complets de l’annonce',
+      schema: {
+        example: {
+          id: 'a1',
+          title: 'iPhone 13 Pro',
+          description: 'État neuf, 256 Go',
+          price: 450000,
+          views: 10,
+        },
+      },
+    }),
+  );
+}
+
+export function ApiAddImages() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Ajouter des images' }),
+    ApiParam({ name: 'id', description: "ID de l'annonce" }),
+    ApiConsumes('multipart/form-data'),
+    ApiBody({
+      schema: {
+        type: 'object',
+        required: ['images'],
+        properties: {
+          images: {
+            type: 'array',
+            items: { type: 'string', format: 'binary' },
+          },
+        },
+      },
+    }),
+    ApiOkResponse({ description: 'Images ajoutées' }),
+  );
+}
+
+export function ApiUpdateAnnouncement() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Mettre à jour une annonce' }),
+    ApiParam({ name: 'id' }),
+    ApiBody({ type: UpdateAnnouncementDto }),
+    ApiOkResponse({ description: 'Annonce mise à jour' }),
+  );
+}
+
+export function ApiDeleteAnnouncement() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Supprimer une annonce' }),
+    ApiParam({ name: 'id' }),
+    ApiOkResponse({ description: 'Annonce supprimée' }),
+  );
+}
+
+export function ApiListAnnouncements() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Lister annonces (recherche avancée)' }),
+    ApiOkResponse({
+      description: 'Liste paginée',
+      schema: {
+        example: {
+          meta: { ...PAGINATION, total: 100 },
+          data: [],
+        },
+      },
+    }),
+  );
+}
+
+export function ApiUpdatePrice() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Changer le prix' }),
+    ApiParam({ name: 'id' }),
+    ApiBody({ schema: { example: { newPrice: 123000 } } }),
+    ApiOkResponse({ description: 'Prix mis à jour' }),
+  );
+}
+
+export function ApiIncrementView() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Incrémenter compteur de vues' }),
+    ApiParam({ name: 'id' }),
+    ApiOkResponse({ description: 'Vue +1' }),
+  );
+}
+
+export function ApiIncrementInteraction() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Incrémenter compteur d’interactions' }),
+    ApiParam({ name: 'id' }),
+    ApiOkResponse({ description: 'Interaction +1' }),
+  );
+}
+
+export function ApiToggleFavorite() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Ajouter ou retirer une annonce des favoris' }),
+    ApiParam({ name: 'announcementId', description: 'ID Mongo de l’annonce' }),
+    ApiOkResponse({
+      description:
+        'État actuel du favori après action (true = favori, false = retiré)',
+      schema: {
+        example: {
+          statusCode: 200,
+          message: 'Annonce ajoutée aux favoris',
+          data: {
+            isFavorite: true,
+          },
+        },
+      },
+    }),
+  );
+}
+

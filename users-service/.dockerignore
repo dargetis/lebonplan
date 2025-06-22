@@ -1,0 +1,22 @@
+# Ignorer les dossiers courants inutiles
+node_modules
+dist
+coverage
+.env
+.env.*
+Dockerfile
+docker-compose.yml
+
+# Ignorer les fichiers de config locales
+*.log
+*.lock
+*.tmp
+
+# Ignore les tests
+test
+__tests__
+*.spec.ts
+
+# Ignore les fichiers IDE
+.vscode
+.idea
