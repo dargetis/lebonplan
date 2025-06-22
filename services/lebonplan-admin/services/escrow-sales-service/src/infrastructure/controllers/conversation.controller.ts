@@ -319,7 +319,7 @@ export class ConversationController {
         try {
             const logger = req.logger || this.logger;
             const userId = String(user.id);
-            
+
             // Parse query parameters
             const includeArchivedBool = includeArchived === 'true';
             const limitNum = Math.min(Math.max(parseInt(limit) || 20, 1), 100);
@@ -361,7 +361,7 @@ export class ConversationController {
             const dto: UserConversationsResponse = {
                 conversations: result.value.conversations.map(conv => ({
                     conversationId: conv.conversationId,
-                    buyerId: userId === conv.otherParticipantId ? conv.otherParticipantId : userId, 
+                    buyerId: userId === conv.otherParticipantId ? conv.otherParticipantId : userId,
                     sellerId: userId === conv.otherParticipantId ? userId : conv.otherParticipantId,
                     isArchivedByUser: conv.isArchivedByUser,
                     isArchivedByBoth: false, // TODO: Get from conversation data
