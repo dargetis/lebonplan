@@ -1,13 +1,21 @@
 import { DomainError } from '../errors/domain.error';
 
+export enum NegotiationStatus {
+    PENDING = 'PENDING',
+    ONGOING = 'ONGOING',
+    ACCEPTED = 'ACCEPTED',
+    REJECTED = 'REJECTED',
+    EXPIRED = 'EXPIRED',
+    CANCELLED = 'CANCELLED'
+}
+
 export class Negotiation {
     constructor(
         public readonly id: string,
-        public readonly buyerId: string,
-        public readonly sellerId: string,
+        public readonly conversationId: string,
         public readonly announceId: string,
         public readonly proposedPrice: number, // Prix proposé en centimes FCFA
-        public readonly status: string = 'PENDING',
+        public readonly status: NegotiationStatus = NegotiationStatus.PENDING,
         public readonly createdAt: Date = new Date(),
         public readonly updatedAt: Date = new Date()
     ) {
@@ -19,20 +27,12 @@ export class Negotiation {
             throw new DomainError('Negotiation must have a valid ID');
         }
 
-        if (!this.buyerId || this.buyerId.trim().length === 0) {
-            throw new DomainError('Negotiation must have a valid buyer ID');
-        }
-
-        if (!this.sellerId || this.sellerId.trim().length === 0) {
-            throw new DomainError('Negotiation must have a valid seller ID');
+        if (!this.conversationId || this.conversationId.trim().length === 0) {
+            throw new DomainError('Negotiation must have a valid conversation ID');
         }
 
         if (!this.announceId || this.announceId.trim().length === 0) {
             throw new DomainError('Negotiation must have a valid announce ID');
-        }
-
-        if (this.buyerId === this.sellerId) {
-            throw new DomainError('Buyer and seller cannot be the same person');
         }
 
         if (this.proposedPrice <= 0) {
@@ -50,15 +50,41 @@ export class Negotiation {
     }
 
     get isActive(): boolean {
-        return this.status === 'PENDING' || this.status === 'ONGOING';
+        return this.status === NegotiationStatus.PENDING || this.status === NegotiationStatus.ONGOING;
+    }
+
+    // Note: Ces méthodes nécessitent les données de conversation
+    // Dans le contexte des use cases, il faut récupérer la conversation
+    // pour obtenir buyerId et sellerId
+    isParticipant(userId: string, conversation?: { buyerId: string; sellerId: string }): boolean {
+        if (!conversation) {
+            throw new DomainError('Conversation data required to check participation');
+        }
+        return conversation.buyerId === userId || conversation.sellerId === userId;
+    }
+
+    get buyerId(): never {
+        throw new DomainError('Use conversation.buyerId instead - negotiation no longer stores buyerId directly');
+    }
+
+    get sellerId(): never {
+        throw new DomainError('Use conversation.sellerId instead - negotiation no longer stores sellerId directly');
+    }
+
+    getOtherParticipant(userId: string, conversation?: { buyerId: string; sellerId: string }): string | null {
+        if (!conversation) {
+            throw new DomainError('Conversation data required to get other participant');
+        }
+        if (conversation.buyerId === userId) return conversation.sellerId;
+        if (conversation.sellerId === userId) return conversation.buyerId;
+        return null;
     }
 
     // Méthodes métier simples (comme Cart)
-    updateStatus(newStatus: string): Negotiation {
+    updateStatus(newStatus: NegotiationStatus): Negotiation {
         return new Negotiation(
             this.id,
-            this.buyerId,
-            this.sellerId,
+            this.conversationId,
             this.announceId,
             this.proposedPrice,
             newStatus,
@@ -67,13 +93,13 @@ export class Negotiation {
         );
     }
 
-    isParticipant(userId: string): boolean {
-        return this.buyerId === userId || this.sellerId === userId;
-    }
-
-    getOtherParticipant(userId: string): string | null {
-        if (userId === this.buyerId) return this.sellerId;
-        if (userId === this.sellerId) return this.buyerId;
-        return null;
+    // Factory method pour créer une nouvelle négociation
+    static create(conversationId: string, announceId: string, proposedPrice: number, id?: string): Negotiation {
+        return new Negotiation(
+            id || crypto.randomUUID(),
+            conversationId,
+            announceId,
+            proposedPrice
+        );
     }
 }
