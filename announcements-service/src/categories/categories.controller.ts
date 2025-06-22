@@ -25,7 +25,7 @@ import {
 
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly categoriesService: CategoriesService) {}
+  constructor(private readonly categoriesService: CategoriesService) { }
 
   @Post()
   @UseInterceptors(FileInterceptor('image'))
@@ -34,6 +34,9 @@ export class CategoriesController {
     @Body() dto: CreateCategoryDto,
     @UploadedFile() file?: Express.Multer.File,
   ) {
+    if (dto.parentId === '') {
+      dto.parentId = undefined;
+    }
     return this.categoriesService.create(dto, file);
   }
 

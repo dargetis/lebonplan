@@ -5,7 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaClient } from '../generated/prisma';
+import {
+  PrismaClient,
+  PromotionStatus,
+  PromotionType,
+  Prisma,
+} from '../../generated/prisma';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
@@ -13,7 +18,7 @@ import { KafkaService } from '../common/kafka/kafka.service';
 import { Types } from 'mongoose';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { MinioService } from '../common/minio/minio.service';
-import { Prisma } from '@prisma/client';
+import { PromotionsService } from './promotions/promotions.service';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
@@ -27,7 +32,24 @@ export class AnnouncementsService {
     private kafkaService: KafkaService,
     private elasticsearchService: ElasticsearchService,
     private minioService: MinioService,
+    private promotionsService: PromotionsService,
   ) { }
+
+  private async getActivePromotionTypes(id: string) {
+    const promotions = await this.prisma.promotion.findMany({
+      where: {
+        announcementId: id,
+        status: PromotionStatus.ACTIVE,
+      },
+      select: { type: true },
+    });
+    return promotions.map((p) => p.type);
+  }
+
+  private async hasActivePromotion(id: string) {
+    const types = await this.getActivePromotionTypes(id);
+    return types.length > 0;
+  }
 
   async create(
     dto: CreateAnnouncementDto,
@@ -60,8 +82,14 @@ export class AnnouncementsService {
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
         ...dto,
-        sellerId: user.id,
-        sellerUsername: user.username,
+        seller: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          rate: user.rate,
+          rateCount: user.rateCount,
+          profilePicture: user.profilePicture,
+        },
         images,
       },
     });
@@ -122,9 +150,11 @@ export class AnnouncementsService {
     if (!announcement) {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
+    const activePromotionTypes = await this.getActivePromotionTypes(id);
+    const hasActivePromotion = activePromotionTypes.length > 0;
 
     return apiResponse({
-      data: announcement,
+      data: { ...announcement, hasActivePromotion, activePromotionTypes },
     });
   }
 
@@ -138,7 +168,7 @@ export class AnnouncementsService {
 
     const updatedAnnouncement = await this.prisma.announcement.update({
       where: { id },
-      data: { ...dto },
+      data: dto as Prisma.AnnouncementUpdateInput,
     });
     // Publish an event
     await this.kafkaService.sendMessage('announcements', {
@@ -202,6 +232,7 @@ export class AnnouncementsService {
       whereClause.OR = [
         { title: { contains: keyword, mode: 'insensitive' } },
         { description: { contains: keyword, mode: 'insensitive' } },
+        { fullDescription: { contains: keyword, mode: 'insensitive' } },
       ];
     }
 
@@ -228,7 +259,7 @@ export class AnnouncementsService {
     }
 
     if (sellerId) {
-      whereClause.sellerId = sellerId;
+      if (whereClause.seller) whereClause.seller.id = sellerId;
     }
 
     const [results, total] = await Promise.all([
@@ -260,10 +291,17 @@ export class AnnouncementsService {
       favSet = new Set(favDocs.map((f) => f.announcementId));
     }
 
-    const resultsWithFavorite = results.map((a) => ({
-      ...a,
-      isFavorite: userId ? favSet.has(a.id) : false,
-    }));
+    const resultsWithFavorite = await Promise.all(
+      results.map(async (a) => {
+        const types = await this.getActivePromotionTypes(a.id);
+        return {
+          ...a,
+          isFavorite: userId ? favSet.has(a.id) : false,
+          hasActivePromotion: types.length > 0,
+          activePromotionTypes: types,
+        };
+      }),
+    );
 
     return {
       results: resultsWithFavorite,
@@ -293,6 +331,38 @@ export class AnnouncementsService {
       where: { id: announcementId },
       data: { interactionCount: { increment: 1 } },
     });
+  }
+
+  async recommended(limit = 10, userId?: number) {
+    const announcements = await this.prisma.announcement.findMany({
+      orderBy: { interactionCount: 'desc' },
+      take: limit,
+      include: { category: true },
+    });
+
+    let favSet = new Set<string>();
+    if (userId) {
+      const favDocs = await this.prisma.favorite.findMany({
+        where: {
+          userId,
+          announcementId: { in: announcements.map((a) => a.id) },
+        },
+        select: { announcementId: true },
+      });
+      favSet = new Set(favDocs.map((f) => f.announcementId));
+    }
+
+    return Promise.all(
+      announcements.map(async (a) => {
+        const types = await this.getActivePromotionTypes(a.id);
+        return {
+          ...a,
+          isFavorite: userId ? favSet.has(a.id) : false,
+          hasActivePromotion: types.length > 0,
+          activePromotionTypes: types,
+        };
+      }),
+    );
   }
 
   /**

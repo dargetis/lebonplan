@@ -7,14 +7,15 @@ import {
   ConflictException,
   Inject,
 } from '@nestjs/common';
-import { UserDto } from '../dto/user.dto';
+import { UserDto } from './dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 import * as bcrypt from 'bcryptjs';
 import { ClientProxy } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
 import { customAlphabet } from 'nanoid';
-import { PrismaService } from '../../prisma.service';
+import { PrismaService } from '../prisma.service';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
@@ -147,14 +148,34 @@ export class UsersService {
    */
   async updateProfile(
     id: number,
-    phone?: string,
-    profilePicture?: string,
+    updateProfileDto: UpdateProfileDto,
   ): Promise<UserDto> {
-    const updatedUser = await this.prisma.user.update({
-      where: { id },
-      data: { phone, profilePicture },
+    const user = await this.prisma.$transaction(async (tx) => {
+      const updatedUser = await tx.user.update({
+        where: { id },
+        data: updateProfileDto,
+      });
+
+      await tx.outboxEvent.create({
+        data: {
+          aggregate: 'User',
+          type: 'USER_UPDATED',
+          payload: {
+            userId: updatedUser.id,
+            username: updatedUser.username,
+            email: updatedUser.email,
+            profilePicture: updatedUser.profilePicture ?? null,
+            rate: updatedUser.rate,
+            rateCount: updatedUser.rateCount,
+            occurredAt: new Date().toISOString(),
+          },
+        },
+      });
+
+      return updatedUser;
     });
-    return plainToInstance(UserDto, updatedUser);
+
+    return plainToInstance(UserDto, user);
   }
 
   /**

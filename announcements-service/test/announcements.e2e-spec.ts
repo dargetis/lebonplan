@@ -50,6 +50,9 @@ describe('Announcements E2E with MongoDB & Kafka Testcontainers', () => {
     expect(response.body).toHaveProperty('page');
     expect(response.body).toHaveProperty('limit');
     expect(response.body).toHaveProperty('totalPages');
+    if (response.body.results.length > 0) {
+      expect(response.body.results[0]).toHaveProperty('activePromotionTypes');
+    }
   });
 
   // Ajoutez ici d'autres tests pour POST, GET by id, PATCH, DELETE, etc.
