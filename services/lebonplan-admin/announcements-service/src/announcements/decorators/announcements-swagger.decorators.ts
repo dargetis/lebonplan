@@ -5,12 +5,14 @@ import {
   ApiCreatedResponse,
   ApiConsumes,
   ApiBody,
+  ApiQuery,
   ApiExtraModels,
   getSchemaPath,
   ApiParam,
 } from '@nestjs/swagger';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
+import { PromotionType } from '../../../generated/prisma';
 
 // Helper to reference examples quickly
 const PAGINATION = {
@@ -124,6 +126,7 @@ export function ApiGetAnnouncement() {
           description: 'État neuf, 256 Go',
           price: 450000,
           views: 10,
+          activePromotionTypes: ['SPONSOR'],
         },
       },
     }),
@@ -172,11 +175,48 @@ export function ApiListAnnouncements() {
   return applyDecorators(
     ApiOperation({ summary: 'Lister annonces (recherche avancée)' }),
     ApiOkResponse({
-      description: 'Liste paginée',
+      description: 'Liste paginée des annonces avec favori',
       schema: {
         example: {
-          meta: { ...PAGINATION, total: 100 },
-          data: [],
+          results: [
+            {
+              id: '6842e7e23827a27db042edad',
+              title: 'iPhone 15 Pro',
+              description: 'Téléphone en excellent état...',
+              price: 1000,
+              discount: 10,
+              condition: 'Neuf',
+              stockQuantity: 5,
+              tags: ['neuf', 'smartphone'],
+              images: ['https://...'],
+              rate: 0,
+              rateCount: 0,
+              conditionRate: 4.5,
+              seller: {
+                id: 52,
+                username: 'user_8j8ibu9m6k',
+                email: 'darlinteuma2@gmail.com',
+                rate: null,
+                rateCount: null,
+                profilePicture: null,
+              },
+              city: 'Paris',
+              district: 'Le Marais',
+              categoryId: '67d16bf5209a4c6492072d71',
+              category: {
+                id: '67d16bf5209a4c6492072d71',
+                name: 'Informatique',
+              },
+              isFavorite: false,
+              activePromotionTypes: ['SPONSOR'],
+              createdAt: '2025-06-06T13:06:42.628Z',
+              updatedAt: '2025-06-06T13:06:42.628Z',
+            },
+          ],
+          page: 1,
+          limit: 10,
+          total: 14,
+          totalPages: 2,
         },
       },
     }),
@@ -228,3 +268,30 @@ export function ApiToggleFavorite() {
   );
 }
 
+export function ApiRecommendedAnnouncements() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Annonces les plus populaires' }),
+    ApiOkResponse({
+      description: 'Top annonces classées par interactions',
+      schema: {
+        example: [
+          {
+            id: '6837e2433d75d8298e08a407',
+            title: 'iPhone 14 Pro',
+            interactionCount: 15,
+            category: { id: '68270db20d6a9f429ee79ffd', name: 'Électronique' },
+            isFavorite: false,
+          },
+        ],
+      },
+    }),
+  );
+}
+
+export function ApiPromotedAnnouncements() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Annonces avec promotion active' }),
+    ApiQuery({ name: 'type', enum: PromotionType, required: true }),
+    ApiOkResponse({ description: 'Liste des annonces promues' }),
+  );
+}

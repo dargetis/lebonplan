@@ -5,6 +5,10 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
+  "prisma": {
+    "seed:announces": "ts-node prisma/seed/announces.seed.ts",
+    "seed:categories": "ts-node prisma/seed/categories.seed.ts"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -17,14 +21,16 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config test/jest-e2e.json",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:seed": "tsx prisma/seed.ts",
     "db:setup": "pnpm run prisma:generate && pnpm run prisma:push",
-    "dev:setup": "pnpm run db:setup && pnpm run start:dev"
+    "dev:setup": "pnpm run db:setup && pnpm run start:dev",
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "seed:categories": "ts-node prisma/seed/categories.seed.ts",
+    "seed:announcements": "ts-node prisma/seed/announces.seed.ts"
   },
   "dependencies": {
     "@elastic/elasticsearch": "^8.17.1",
@@ -34,6 +40,7 @@
     "@nestjs/microservices": "^11.0.11",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.0.6",
+    "@nestjs/schedule": "^3.0.0",
     "@prisma/client": "6.4.1",
     "@testcontainers/mongodb": "^10.19.0",
     "class-transformer": "^0.5.1",

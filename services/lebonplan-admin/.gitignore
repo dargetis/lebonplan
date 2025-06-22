@@ -26,6 +26,7 @@ lerna-debug.log*
 
 # IDEs and editors
 /.idea
+/.claude
 .project
 .classpath
 .c9/
@@ -64,4 +65,4 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Development Data
 CLAUDE.md
-/.claude
+.claude
