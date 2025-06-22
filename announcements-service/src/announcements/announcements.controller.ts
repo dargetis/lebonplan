@@ -27,6 +27,8 @@ import {
   ApiIncrementView,
   ApiIncrementInteraction,
   ApiToggleFavorite,
+  ApiRecommendedAnnouncements,
+  ApiPromotedAnnouncements,
 } from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
@@ -34,12 +36,18 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtPayload } from '../common/interfaces/jwt-payload.interface';
 import { Public } from '../common/decorators/public.decorator';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
+import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
+import { PromotionsService } from './promotions/promotions.service';
+import { PromotionType } from '../../generated/prisma';
 
 @UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')
 @Controller('announcements')
 export class AnnouncementsController {
-  constructor(private readonly service: AnnouncementsService) {}
+  constructor(
+    private readonly service: AnnouncementsService,
+    private readonly promotionsService: PromotionsService,
+  ) { }
 
   // ─── Search by free‑text query ───────────────────────────
   @Get('search')
@@ -53,10 +61,26 @@ export class AnnouncementsController {
     return this.service.search(query, page, limit);
   }
 
+  // ─── Recommended announcements ─────────────────────────────
+  @Get('recommended')
+  @Public()
+  @ApiRecommendedAnnouncements()
+  recommended(@Query('limit') limit = 10, @CurrentUser() user?: JwtPayload) {
+    return this.service.recommended(Number(limit), user?.id);
+  }
+
+  // ─── Announcements with active promotions ─────────────────
+  @Get('promoted')
+  @Public()
+  @ApiPromotedAnnouncements()
+  promoted(@Query('type') type: PromotionType) {
+    return this.promotionsService.findActiveAnnouncements(type);
+  }
+
   // ─── Create ───────────────────────────────────────────────
   @Post()
   @ApiCreateAnnouncement()
-  @UseInterceptors(FilesInterceptor('images', 5))
+  @UseInterceptors(ImageFilesInterceptor())
   create(
     @Body() dto: CreateAnnouncementDto,
     @CurrentUser() user: AuthPayload,
