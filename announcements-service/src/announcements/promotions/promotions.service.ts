@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaClient, PromotionStatus, PromotionType } from '@prisma/client';
 import { CreatePromotionDto } from './dtos/create-promotion.dto';
 
@@ -10,7 +14,7 @@ export class PromotionsService {
     const now = new Date();
     const start = new Date(dto.startDate);
     const end = new Date(dto.endDate);
-    let status = PromotionStatus.PENDING;
+    let status: PromotionStatus = PromotionStatus.PENDING;
     if (dto.paymentId) {
       status = start <= now ? PromotionStatus.ACTIVE : PromotionStatus.PAID;
     }
@@ -27,13 +31,18 @@ export class PromotionsService {
   }
 
   async activate(promotionId: string) {
-    const promo = await this.prisma.promotion.findUnique({ where: { id: promotionId } });
-    if (!promo) throw new NotFoundException(`Promotion ${promotionId} not found`);
+    const promo = await this.prisma.promotion.findUnique({
+      where: { id: promotionId },
+    });
+    if (!promo)
+      throw new NotFoundException(`Promotion ${promotionId} not found`);
     if (!promo.paymentId) {
       throw new BadRequestException('Promotion has not been paid');
     }
     if (promo.startDate > new Date()) {
-      throw new BadRequestException('Promotion start date has not been reached');
+      throw new BadRequestException(
+        'Promotion start date has not been reached',
+      );
     }
     return this.prisma.promotion.update({
       where: { id: promotionId },
