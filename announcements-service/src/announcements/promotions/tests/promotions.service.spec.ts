@@ -23,8 +23,9 @@ describe('PromotionsService', () => {
   it('should create a promotion', async () => {
     const dto: CreatePromotionDto = {
       type: PromotionType.BOOST,
-      startDate: new Date('2025-01-01'),
-      endDate: new Date('2025-01-02'),
+      startDate: '2025-01-01',
+      endDate: '2025-01-02',
+      paymentId: 'pay1',
     };
     const result = { id: '1' } as Promotion;
     jest.spyOn(prisma.promotion, 'create').mockResolvedValue(result);
@@ -55,6 +56,13 @@ describe('PromotionsService', () => {
     jest.spyOn(prisma.promotion, 'updateMany').mockResolvedValue({ count: 1 });
 
     await service.expirePastPromotions();
+    expect(prisma.promotion.updateMany).toHaveBeenCalled();
+  });
+
+  it('should activate due promotions', async () => {
+    jest.spyOn(prisma.promotion, 'updateMany').mockResolvedValue({ count: 1 });
+
+    await service.activateDuePromotions();
     expect(prisma.promotion.updateMany).toHaveBeenCalled();
   });
 
