@@ -5,7 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import {
+  PrismaClient,
+  PromotionStatus,
+  PromotionType,
+  Prisma,
+} from '@prisma/client';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
@@ -13,7 +18,7 @@ import { KafkaService } from '../common/kafka/kafka.service';
 import { Types } from 'mongoose';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { MinioService } from '../common/minio/minio.service';
-import { Prisma } from '@prisma/client';
+import { PromotionsService } from './promotions/promotions.service';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
@@ -27,7 +32,24 @@ export class AnnouncementsService {
     private kafkaService: KafkaService,
     private elasticsearchService: ElasticsearchService,
     private minioService: MinioService,
+    private promotionsService: PromotionsService,
   ) {}
+
+  private async getActivePromotionTypes(id: string) {
+    const promotions = await this.prisma.promotion.findMany({
+      where: {
+        announcementId: id,
+        status: PromotionStatus.ACTIVE,
+      },
+      select: { type: true },
+    });
+    return promotions.map((p) => p.type);
+  }
+
+  private async hasActivePromotion(id: string) {
+    const types = await this.getActivePromotionTypes(id);
+    return types.length > 0;
+  }
 
   async create(
     dto: CreateAnnouncementDto,
@@ -128,9 +150,11 @@ export class AnnouncementsService {
     if (!announcement) {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
+    const activePromotionTypes = await this.getActivePromotionTypes(id);
+    const hasActivePromotion = activePromotionTypes.length > 0;
 
     return apiResponse({
-      data: announcement,
+      data: { ...announcement, hasActivePromotion, activePromotionTypes },
     });
   }
 
@@ -267,10 +291,17 @@ export class AnnouncementsService {
       favSet = new Set(favDocs.map((f) => f.announcementId));
     }
 
-    const resultsWithFavorite = results.map((a) => ({
-      ...a,
-      isFavorite: userId ? favSet.has(a.id) : false,
-    }));
+    const resultsWithFavorite = await Promise.all(
+      results.map(async (a) => {
+        const types = await this.getActivePromotionTypes(a.id);
+        return {
+          ...a,
+          isFavorite: userId ? favSet.has(a.id) : false,
+          hasActivePromotion: types.length > 0,
+          activePromotionTypes: types,
+        };
+      }),
+    );
 
     return {
       results: resultsWithFavorite,
@@ -321,10 +352,17 @@ export class AnnouncementsService {
       favSet = new Set(favDocs.map((f) => f.announcementId));
     }
 
-    return announcements.map((a) => ({
-      ...a,
-      isFavorite: userId ? favSet.has(a.id) : false,
-    }));
+    return Promise.all(
+      announcements.map(async (a) => {
+        const types = await this.getActivePromotionTypes(a.id);
+        return {
+          ...a,
+          isFavorite: userId ? favSet.has(a.id) : false,
+          hasActivePromotion: types.length > 0,
+          activePromotionTypes: types,
+        };
+      }),
+    );
   }
 
   /**
