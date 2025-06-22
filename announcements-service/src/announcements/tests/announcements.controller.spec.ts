@@ -4,12 +4,15 @@ import { AnnouncementsService } from '../announcements.service';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
+import { Readable } from 'stream';
 import { createMock } from '@golevelup/ts-jest';
-import { Announcement } from '@prisma/client';
+import { Announcement, PromotionType } from '@prisma/client';
+import { PromotionsService } from '../promotions/promotions.service';
 
 describe('AnnouncementsController', () => {
   let controller: AnnouncementsController;
   let service: AnnouncementsService;
+  let promotionsService: PromotionsService;
 
   const mockCategory = {
     id: '60d5ec4f8f1d2c6f8f1d2c6f',
@@ -48,11 +51,16 @@ describe('AnnouncementsController', () => {
           provide: AnnouncementsService,
           useValue: createMock<AnnouncementsService>(),
         },
+        {
+          provide: PromotionsService,
+          useValue: createMock<PromotionsService>(),
+        },
       ],
     }).compile();
 
     controller = module.get<AnnouncementsController>(AnnouncementsController);
     service = module.get<AnnouncementsService>(AnnouncementsService);
+    promotionsService = module.get<PromotionsService>(PromotionsService);
   });
 
   describe('searchAnnouncements (GET /announcements/search)', () => {
@@ -104,8 +112,7 @@ describe('AnnouncementsController', () => {
           mimetype: 'image/png',
           size: 12345,
           buffer: Buffer.from(''),
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          stream: undefined as any,
+          stream: Readable.from([]),
           destination: '',
           filename: '',
           path: '',
@@ -139,11 +146,13 @@ describe('AnnouncementsController', () => {
   describe('getOne (GET /announcements/:id)', () => {
     it('should call service.findOne with id', async () => {
       const id = '1';
-      const expectedResult = mockAnnouncement;
+      const expectedResult = {
+        data: { ...mockAnnouncement, hasActivePromotion: false, activePromotionTypes: [] },
+      } as any;
 
       jest.spyOn(service, 'findOne').mockResolvedValue(expectedResult);
 
-      const result = await controller.getOne(id);
+      const result = await controller.findOne(id);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(service.findOne).toHaveBeenCalledWith(id);
@@ -162,8 +171,7 @@ describe('AnnouncementsController', () => {
           mimetype: 'image/png',
           size: 12345,
           buffer: Buffer.from(''),
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          stream: undefined as any,
+          stream: Readable.from([]),
           destination: '',
           filename: '',
           path: '',
@@ -297,7 +305,7 @@ describe('AnnouncementsController', () => {
   describe('recommended (GET /announcements/recommended)', () => {
     it('should call service.recommended with limit', async () => {
       const limit = 10;
-      const expectedResult: any[] = [];
+      const expectedResult: Announcement[] = [];
 
       jest.spyOn(service, 'recommended').mockResolvedValue(expectedResult);
 
@@ -305,6 +313,22 @@ describe('AnnouncementsController', () => {
 
       expect(service.recommended).toHaveBeenCalledWith(limit);
       expect(result).toEqual(expectedResult);
+    });
+  });
+
+  describe('promoted (GET /announcements/promoted)', () => {
+    it('should call promotionsService.findActiveAnnouncements with type', async () => {
+      const type = PromotionType.SPONSOR;
+      const expected: Announcement[] = [];
+      jest
+        .spyOn(promotionsService, 'findActiveAnnouncements')
+        .mockResolvedValue(expected);
+
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      const result = await controller.promoted(type);
+
+      expect(promotionsService.findActiveAnnouncements).toHaveBeenCalledWith(type);
+      expect(result).toEqual(expected);
     });
   });
 });

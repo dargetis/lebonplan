@@ -6,12 +6,14 @@ import { KafkaService } from '../common/kafka/kafka.service';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { AnnouncementConsumer } from './events/announcement.consumer';
 import { MinioService } from '../common/minio/minio.service';
+import { PromotionsModule } from './promotions/promotions.module';
+import { PromotionsService } from './promotions/promotions.service';
 import { OptionalDverifyMiddleware } from '../common/middleware/optional-dverify.middleware';
 import { UserUpdatedHandler } from './events/user-updated.handler';
 import { KafkaModule } from '../common/kafka/kafka.module';
 
 @Module({
-  imports: [KafkaModule],
+  imports: [KafkaModule, PromotionsModule],
   controllers: [AnnouncementsController],
   providers: [
     AnnouncementsService,
@@ -20,8 +22,9 @@ import { KafkaModule } from '../common/kafka/kafka.module';
     AnnouncementConsumer,
     MinioService,
     UserUpdatedHandler,
+    PromotionsService,
   ],
-  exports: [AnnouncementsService],
+  exports: [AnnouncementsService, PromotionsService],
 })
 export class AnnouncementsModule implements OnModuleInit {
   constructor(
