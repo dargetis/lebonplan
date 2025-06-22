@@ -15,6 +15,7 @@ lerna-debug.log*
 
 # Data Store
 **/data-lmdb
+**/.mdb
 
 # OS
 .DS_Store
