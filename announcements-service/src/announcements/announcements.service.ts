@@ -1,0 +1,344 @@
+// src/announcements/announcements.service.ts
+
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaClient } from '../generated/prisma';
+import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
+import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
+import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
+import { KafkaService } from '../common/kafka/kafka.service';
+import { Types } from 'mongoose';
+import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
+import { MinioService } from '../common/minio/minio.service';
+import { Prisma } from '@prisma/client';
+import { AuthPayload } from '../common/interfaces/auth-payload.interface';
+import { apiResponse } from '../common/responses/api-response.util';
+import { ApiResponse } from '../common/responses/api-response.interface';
+
+type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
+
+@Injectable()
+export class AnnouncementsService {
+  constructor(
+    private prisma: PrismaClient,
+    private kafkaService: KafkaService,
+    private elasticsearchService: ElasticsearchService,
+    private minioService: MinioService,
+  ) { }
+
+  async create(
+    dto: CreateAnnouncementDto,
+    user: AuthPayload,
+    files?: Express.Multer.File[],
+  ) {
+    if (!Types.ObjectId.isValid(dto.categoryId)) {
+      throw new BadRequestException('Invalid categoryId format.');
+    }
+
+    const category = await this.prisma.category.findUnique({
+      where: { id: dto.categoryId },
+    });
+
+    if (!category) {
+      throw new NotFoundException(
+        `Category with ID ${dto.categoryId} does not exist.`,
+      );
+    }
+
+    const images: string[] = [];
+
+    if (files && files.length > 0) {
+      for (const file of files) {
+        const imageUrl = await this.minioService.upload(file);
+        images.push(imageUrl);
+      }
+    }
+
+    const newAnnouncement = await this.prisma.announcement.create({
+      data: {
+        ...dto,
+        sellerId: user.id,
+        sellerUsername: user.username,
+        images,
+      },
+    });
+
+    await this.kafkaService.sendMessage('announcements', {
+      event: 'AnnouncementCreated',
+      payload: { ...newAnnouncement, category },
+    });
+
+    return apiResponse({
+      data: newAnnouncement,
+      message: 'Annonce créée avec succès',
+    });
+  }
+
+  // Add images on existing announcement
+  async addImages(id: string, files: Express.Multer.File[]) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid announcement ID format.');
+    }
+
+    const announcement = await this.prisma.announcement.findUnique({
+      where: { id },
+    });
+
+    if (!announcement) {
+      throw new NotFoundException(`Announcement with ID ${id} not found.`);
+    }
+
+    const newImages: string[] = [];
+
+    for (const file of files) {
+      const imageUrl = await this.minioService.upload(file);
+      newImages.push(imageUrl);
+    }
+
+    const updatedAnnouncement = await this.prisma.announcement.update({
+      where: { id },
+      data: { images: { push: newImages } },
+      include: { category: true },
+    });
+
+    await this.kafkaService.sendMessage('announcements', {
+      event: 'AnnouncementUpdated',
+      payload: updatedAnnouncement,
+    });
+
+    return apiResponse({
+      data: updatedAnnouncement,
+      message: 'Images ajoutées avec succès',
+    });
+  }
+
+  async findOne(id: string) {
+    const announcement = await this.prisma.announcement.findUnique({
+      where: { id },
+    });
+    if (!announcement) {
+      throw new NotFoundException(`Announcement with id ${id} not found`);
+    }
+
+    return apiResponse({
+      data: announcement,
+    });
+  }
+
+  async update(id: string, dto: UpdateAnnouncementDto) {
+    const announcement = await this.prisma.announcement.findUnique({
+      where: { id },
+    });
+    if (!announcement) {
+      throw new NotFoundException(`Announcement with id ${id} not found`);
+    }
+
+    const updatedAnnouncement = await this.prisma.announcement.update({
+      where: { id },
+      data: { ...dto },
+    });
+    // Publish an event
+    await this.kafkaService.sendMessage('announcements', {
+      event: 'AnnouncementUpdated',
+      payload: updatedAnnouncement,
+    });
+
+    return apiResponse({
+      data: updatedAnnouncement,
+      message: 'Annonce mise à jour avec succès',
+    });
+  }
+
+  async remove(id: string) {
+    const announcement = await this.prisma.announcement.findUnique({
+      where: { id },
+    });
+    if (!announcement) {
+      throw new NotFoundException(`Announcement with id ${id} not found`);
+    }
+    await this.prisma.announcement.delete({ where: { id } });
+    // Publish an event
+    await this.kafkaService.sendMessage('announcements', {
+      event: 'AnnouncementDeleted',
+      payload: { id },
+    });
+
+    return apiResponse({
+      message: 'Annonce supprimée avec succès',
+      data: { id },
+    });
+  }
+
+  async search(query: string, page: number, limit: number) {
+    return this.elasticsearchService.searchAnnouncements(query, page, limit);
+  }
+
+  /**
+   * Pagination + filtration
+   */
+  async list(searchDto: SearchAnnouncementDto, userId?: number) {
+    const {
+      keyword,
+      city,
+      district,
+      minPrice,
+      maxPrice,
+      categoryId,
+      sellerId,
+      page = 1,
+      limit = 10,
+    } = searchDto;
+
+    const skip = (page - 1) * limit;
+    const take = limit;
+
+    const whereClause: AnnouncementWhereClause = {};
+
+    if (keyword) {
+      // Search inside title or description
+      whereClause.OR = [
+        { title: { contains: keyword, mode: 'insensitive' } },
+        { description: { contains: keyword, mode: 'insensitive' } },
+      ];
+    }
+
+    if (city) {
+      whereClause.city = { contains: city, mode: 'insensitive' };
+    }
+
+    if (district) {
+      whereClause.district = { contains: district, mode: 'insensitive' };
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      whereClause.price = {};
+      if (minPrice !== undefined) {
+        whereClause.price.gte = Number(minPrice);
+      }
+      if (maxPrice !== undefined) {
+        whereClause.price.lte = Number(maxPrice);
+      }
+    }
+
+    if (categoryId) {
+      whereClause.categoryId = categoryId;
+    }
+
+    if (sellerId) {
+      whereClause.sellerId = sellerId;
+    }
+
+    const [results, total] = await Promise.all([
+      this.prisma.announcement.findMany({
+        where: whereClause,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: { category: true },
+      }),
+      this.prisma.announcement.count({ where: whereClause }),
+    ]);
+
+    let favSet = new Set<string>();
+    if (userId) {
+      const favDocs: { announcementId: string }[] =
+        await this.prisma.favorite.findMany({
+          where: {
+            userId: userId,
+            announcementId: {
+              in: results.map((a: { id: string }) => a.id),
+            },
+          },
+          select: {
+            announcementId: true,
+          },
+        });
+
+      favSet = new Set(favDocs.map((f) => f.announcementId));
+    }
+
+    const resultsWithFavorite = results.map((a) => ({
+      ...a,
+      isFavorite: userId ? favSet.has(a.id) : false,
+    }));
+
+    return {
+      results: resultsWithFavorite,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  async updatePrice(announcementId: string, newPrice: number) {
+    return this.prisma.announcement.update({
+      where: { id: announcementId },
+      data: { price: newPrice },
+    });
+  }
+
+  async incrementViewCount(announcementId: string) {
+    return this.prisma.announcement.update({
+      where: { id: announcementId },
+      data: { viewCount: { increment: 1 } },
+    });
+  }
+
+  async incrementInteractionCount(announcementId: string) {
+    return this.prisma.announcement.update({
+      where: { id: announcementId },
+      data: { interactionCount: { increment: 1 } },
+    });
+  }
+
+  /**
+   * Ajoute ou retire une annonce des favoris selon son état actuel
+   * @param userId ID de l'utilisateur connecté
+   * @param announcementId ID de l'annonce (ObjectId Mongo sous forme de string)
+   * @returns { isFavorite: boolean }
+   */
+  async toggleFavorite(
+    userId: number,
+    announcementId: string,
+  ): Promise<ApiResponse<{ isFavorite: boolean }>> {
+    // Vérifie si l'annonce existe
+    const announcement = await this.prisma.announcement.findUnique({
+      where: { id: announcementId },
+    });
+
+    if (!announcement) {
+      throw new NotFoundException('Annonce non trouvée');
+    }
+
+    // Cherche un favori existant
+    const existing = await this.prisma.favorite.findFirst({
+      where: { userId, announcementId },
+    });
+
+    if (existing) {
+      // Supprime le favori existant
+      await this.prisma.favorite.delete({
+        where: { id: existing.id },
+      });
+
+      return apiResponse({
+        data: { isFavorite: false },
+        message: 'Annonce retirée des favoris',
+      });
+    } else {
+      // Crée un favori
+      await this.prisma.favorite.create({
+        data: { userId, announcementId },
+      });
+
+      return apiResponse({
+        data: { isFavorite: true },
+        message: 'Annonce ajoutée aux favoris',
+      });
+    }
+  }
+}
