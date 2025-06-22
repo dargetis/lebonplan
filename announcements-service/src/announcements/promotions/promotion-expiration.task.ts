@@ -6,7 +6,7 @@ import { PromotionsService } from './promotions.service';
 export class PromotionExpirationTask {
   constructor(private readonly service: PromotionsService) {}
 
-  @Cron('0 * * * *')
+  @Cron('* * * * *')
   handleCron() {
     return this.service.expirePastPromotions();
   }
