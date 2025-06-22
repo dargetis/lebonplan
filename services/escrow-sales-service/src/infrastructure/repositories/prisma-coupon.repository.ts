@@ -234,10 +234,6 @@ export class PrismaCouponRepository implements CouponRepository {
                     where: { id: coupon.id },
                     data: {
                         code: coupon.code,
-                        sellerId: coupon.sellerId,
-                        buyerId: coupon.buyerId,
-                        announceId: coupon.announceId,
-                        discountAmount: coupon.discountAmount,
                         finalPrice: coupon.finalPrice,
                         expiresAt: coupon.expiresAt,
                         status: coupon.status as CouponStatus,
@@ -256,10 +252,6 @@ export class PrismaCouponRepository implements CouponRepository {
                         id: coupon.id,
                         code: coupon.code,
                         negotiationId: coupon.negotiationId,
-                        sellerId: coupon.sellerId,
-                        buyerId: coupon.buyerId,
-                        announceId: coupon.announceId,
-                        discountAmount: coupon.discountAmount,
                         finalPrice: coupon.finalPrice,
                         expiresAt: coupon.expiresAt,
                         status: coupon.status as CouponStatus,
@@ -339,10 +331,21 @@ export class PrismaCouponRepository implements CouponRepository {
 
             const coupons = await this.prisma.negotiationCoupon.findMany({
                 where: {
-                    buyerId,
+                    negotiation: {
+                        conversation: {
+                            buyerId: buyerId
+                        }
+                    },
                     status: 'ACTIVE',
                     expiresAt: {
                         gt: new Date()
+                    }
+                },
+                include: {
+                    negotiation: {
+                        include: {
+                            conversation: true
+                        }
                     }
                 },
                 orderBy: { expiresAt: 'asc' }
@@ -391,13 +394,15 @@ export class PrismaCouponRepository implements CouponRepository {
 
     // Mapping pour CouponInfo (AddToCartUseCase)
     private mapToCouponInfo(couponData: any): CouponInfo {
+        const conversation = couponData.negotiation?.conversation;
+        const negotiation = couponData.negotiation;
         return {
             id: couponData.id,
             code: couponData.code,
-            announceId: couponData.announceId,
-            sellerId: couponData.sellerId,
-            buyerId: couponData.buyerId,
-            discountAmount: couponData.discountAmount,
+            announceId: negotiation?.announceId || '',
+            sellerId: conversation?.sellerId || '',
+            buyerId: conversation?.buyerId || '',
+            discountAmount: 0, // Sera calculé côté domain si nécessaire
             finalPrice: couponData.finalPrice,
             expiresAt: couponData.expiresAt,
             isActive: couponData.status === 'ACTIVE'
@@ -406,17 +411,24 @@ export class PrismaCouponRepository implements CouponRepository {
 
     // Mapping pour NegotiationCoupon (NegotiationCouponUseCase)
     private mapToDomain(couponData: any): NegotiationCoupon {
+        let updateHistory = [];
+        try {
+            updateHistory = JSON.parse(couponData.updateHistory || '[]');
+        } catch (error) {
+            this.logger.warn('Invalid update history JSON for coupon', { couponId: couponData.id });
+        }
+
         return new NegotiationCoupon(
             couponData.id,
             couponData.code,
             couponData.negotiationId,
-            couponData.sellerId,
-            couponData.buyerId,
-            couponData.announceId,
-            couponData.discountAmount,
             couponData.finalPrice,
             couponData.expiresAt,
             couponData.status,
+            couponData.usedAt,
+            couponData.usedInOrderId,
+            updateHistory,
+            couponData.version,
             couponData.createdAt,
             couponData.updatedAt
         );

@@ -38,14 +38,20 @@ export class PrismaMessageRepository implements MessageRepository {
         options: PaginationOptions
     ): Promise<PaginatedMessages> {
         try {
-            this.logger.debug('Finding messages by negotiation ID', {
+            this.logger.debug('Finding messages by negotiation ID via MessageNegotiation', {
                 negotiationId,
                 limit: options.limit,
                 cursor: options.cursor
             });
 
-            // Construire la condition where avec cursor
-            const where: any = { negotiationId };
+            // Use MessageNegotiation association table to find messages
+            const where: any = {
+                messageNegotiations: {
+                    some: {
+                        negotiationId: negotiationId
+                    }
+                }
+            };
 
             if (options.cursor) {
                 where.id = {
@@ -97,11 +103,73 @@ export class PrismaMessageRepository implements MessageRepository {
         }
     }
 
+    async findByConversationId(
+        conversationId: string,
+        options: PaginationOptions
+    ): Promise<PaginatedMessages> {
+        try {
+            this.logger.debug('Finding messages by conversation ID', {
+                conversationId,
+                limit: options.limit,
+                cursor: options.cursor
+            });
+
+            // Direct query on conversation_id
+            const where: any = { conversationId };
+
+            if (options.cursor) {
+                where.id = {
+                    lt: options.cursor // Messages plus anciens que le cursor
+                };
+            }
+
+            // Récupérer les messages avec le limit + 1 pour savoir s'il y en a plus
+            const actualLimit = options.limit + 1;
+
+            const [messages, totalCount] = await Promise.all([
+                this.prisma.message.findMany({
+                    where,
+                    orderBy: { createdAt: 'desc' },
+                    take: actualLimit
+                }),
+                this.prisma.message.count({ where: { conversationId } })
+            ]);
+
+            // Déterminer s'il y a plus de messages
+            const hasMore = messages.length > options.limit;
+            const actualMessages = hasMore ? messages.slice(0, -1) : messages;
+            const nextCursor = hasMore ? actualMessages[actualMessages.length - 1]?.id : undefined;
+
+            const result: PaginatedMessages = {
+                messages: actualMessages.map(msg => this.mapToDomain(msg)),
+                hasMore,
+                nextCursor,
+                totalCount
+            };
+
+            this.logger.debug('Messages found by conversation ID', {
+                conversationId,
+                count: actualMessages.length,
+                hasMore,
+                totalCount
+            });
+
+            return result;
+
+        } catch (error) {
+            this.logger.error('Error finding messages by conversation ID', error as Error, {
+                conversationId,
+                options
+            });
+            throw error;
+        }
+    }
+
     async save(message: Message): Promise<Message> {
         try {
             this.logger.debug('Saving message', {
                 messageId: message.id,
-                negotiationId: message.negotiationId,
+                conversationId: message.conversationId,
                 senderId: message.senderId,
                 type: message.type
             });
@@ -109,9 +177,9 @@ export class PrismaMessageRepository implements MessageRepository {
             const savedMessage = await this.prisma.message.create({
                 data: {
                     id: message.id,
-                    negotiationId: message.negotiationId,
+                    conversationId: message.conversationId,
                     senderId: message.senderId,
-                    message: message.message,
+                    content: message.content,
                     type: message.type as MessageType,
                     createdAt: message.createdAt
                 }
@@ -121,7 +189,7 @@ export class PrismaMessageRepository implements MessageRepository {
 
             this.logger.info('Message saved successfully', {
                 messageId: result.id,
-                negotiationId: result.negotiationId,
+                conversationId: result.conversationId,
                 senderId: result.senderId
             });
 
@@ -130,7 +198,7 @@ export class PrismaMessageRepository implements MessageRepository {
         } catch (error) {
             this.logger.error('Error saving message', error as Error, {
                 messageId: message.id,
-                negotiationId: message.negotiationId
+                conversationId: message.conversationId
             });
             throw error;
         }
@@ -139,7 +207,13 @@ export class PrismaMessageRepository implements MessageRepository {
     async countByNegotiationId(negotiationId: string): Promise<number> {
         try {
             const count = await this.prisma.message.count({
-                where: { negotiationId }
+                where: {
+                    messageNegotiations: {
+                        some: {
+                            negotiationId: negotiationId
+                        }
+                    }
+                }
             });
 
             this.logger.debug('Message count for negotiation', {
@@ -159,7 +233,7 @@ export class PrismaMessageRepository implements MessageRepository {
     private mapToDomain(messageData: any): Message {
         return new Message(
             messageData.id,
-            messageData.negotiationId,
+            messageData.conversationId,
             messageData.senderId,
             messageData.message,
             messageData.type,

@@ -9,6 +9,12 @@ export class StartNegotiationResponse {
     negotiationId: string;
 
     @ApiProperty({
+        description: 'Conversation ID',
+        example: 'conv_456'
+    })
+    conversationId: string;
+
+    @ApiProperty({
         description: 'Buyer ID',
         example: 'user_456'
     })
@@ -45,6 +51,12 @@ export class StartNegotiationResponse {
     status: string;
 
     @ApiProperty({
+        description: 'System message ID for negotiation start',
+        example: 'msg_789'
+    })
+    systemMessageId: string;
+
+    @ApiProperty({
         description: 'Success message',
         example: 'Negotiation started successfully'
     })
@@ -57,6 +69,12 @@ export class NegotiationResponse {
         example: 'nego_123'
     })
     negotiationId: string;
+
+    @ApiProperty({
+        description: 'Conversation ID',
+        example: 'conv_456'
+    })
+    conversationId: string;
 
     @ApiProperty({
         description: 'Buyer ID',

@@ -29,8 +29,7 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
 
             this.logger.debug('Negotiation found', {
                 negotiationId: negotiation.id,
-                buyerId: negotiation.buyerId,
-                sellerId: negotiation.sellerId,
+                conversationId: negotiation.conversationId,
                 status: negotiation.status
             });
 
@@ -49,7 +48,9 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
             const negotiationData = await this.prisma.negotiation.findFirst({
                 where: {
                     announceId,
-                    buyerId
+                    conversation: {
+                        buyerId: buyerId
+                    }
                 },
                 orderBy: { createdAt: 'desc' } // La plus récente
             });
@@ -85,10 +86,12 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
 
             const negotiationsData = await this.prisma.negotiation.findMany({
                 where: {
-                    OR: [
-                        { buyerId: userId },
-                        { sellerId: userId }
-                    ]
+                    conversation: {
+                        OR: [
+                            { buyerId: userId },
+                            { sellerId: userId }
+                        ]
+                    }
                 },
                 orderBy: { createdAt: 'desc' }
             });
@@ -108,12 +111,35 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
         }
     }
 
+    async findByConversationId(conversationId: string): Promise<Negotiation[]> {
+        try {
+            this.logger.debug('Finding negotiations by conversation ID', { conversationId });
+
+            const negotiationsData = await this.prisma.negotiation.findMany({
+                where: { conversationId },
+                orderBy: { createdAt: 'desc' }
+            });
+
+            const negotiations = negotiationsData.map(data => this.mapToDomain(data));
+
+            this.logger.debug('Negotiations found for conversation', {
+                conversationId,
+                count: negotiations.length
+            });
+
+            return negotiations;
+
+        } catch (error) {
+            this.logger.error('Error finding negotiations by conversation ID', error as Error, { conversationId });
+            throw error;
+        }
+    }
+
     async save(negotiation: Negotiation): Promise<Negotiation> {
         try {
             this.logger.debug('Saving negotiation', {
                 negotiationId: negotiation.id,
-                buyerId: negotiation.buyerId,
-                sellerId: negotiation.sellerId,
+                conversationId: negotiation.conversationId,
                 status: negotiation.status
             });
 
@@ -121,8 +147,7 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
                 where: { id: negotiation.id },
                 create: {
                     id: negotiation.id,
-                    buyerId: negotiation.buyerId,
-                    sellerId: negotiation.sellerId,
+                    conversationId: negotiation.conversationId,
                     announceId: negotiation.announceId,
                     proposedPrice: negotiation.proposedPrice,
                     status: negotiation.status as NegotiationStatus,
@@ -139,8 +164,7 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
 
             this.logger.info('Negotiation saved successfully', {
                 negotiationId: result.id,
-                buyerId: result.buyerId,
-                sellerId: result.sellerId,
+                conversationId: result.conversationId,
                 status: result.status
             });
 
@@ -149,7 +173,7 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
         } catch (error) {
             this.logger.error('Error saving negotiation', error as Error, {
                 negotiationId: negotiation.id,
-                buyerId: negotiation.buyerId
+                conversationId: negotiation.conversationId
             });
             throw error;
         }
@@ -175,8 +199,7 @@ export class PrismaNegotiationRepository implements NegotiationRepository {
     private mapToDomain(negotiationData: any): Negotiation {
         return new Negotiation(
             negotiationData.id,
-            negotiationData.buyerId,
-            negotiationData.sellerId,
+            negotiationData.conversationId,
             negotiationData.announceId,
             negotiationData.proposedPrice,
             negotiationData.status,

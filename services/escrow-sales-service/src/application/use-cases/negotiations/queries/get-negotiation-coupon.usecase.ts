@@ -5,10 +5,12 @@ import { Result } from '../../../common/result';
 import { GetNegotiationCouponQuery } from './get-negotiation-coupon.query';
 import { CouponRepository } from '../../../ports/coupon.repository';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { ConversationRepository } from '../../../ports/conversation.repository';
 
 import {
     COUPON_REPOSITORY,
-    NEGOTIATION_REPOSITORY
+    NEGOTIATION_REPOSITORY,
+    CONVERSATION_REPOSITORY
 } from '../../../common/injection-tokens';
 
 export interface NegotiationCouponResponse {
@@ -39,6 +41,7 @@ export class GetNegotiationCouponUseCase {
     constructor(
         @Inject(COUPON_REPOSITORY) private readonly couponRepository: CouponRepository,
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
+        @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         private readonly logger: LoggerService
     ) { }
 
@@ -61,18 +64,28 @@ export class GetNegotiationCouponUseCase {
                 return Result.failure('Negotiation not found');
             }
 
-            // 2. Vérifier l'autorisation (buyer ou seller de la négociation)
-            if (!negotiation.isParticipant(query.userId)) {
+            // 2. Récupérer la conversation pour vérifier l'autorisation
+            const conversation = await this.conversationRepository.findById(negotiation.conversationId);
+            if (!conversation) {
+                this.logger.warn('Conversation not found for negotiation', {
+                    negotiationId: query.negotiationId,
+                    conversationId: negotiation.conversationId
+                });
+                return Result.failure('Conversation not found');
+            }
+
+            // 3. Vérifier l'autorisation (buyer ou seller de la conversation)
+            if (!negotiation.isParticipant(query.userId, conversation)) {
                 this.logger.warn('User not authorized to view coupon for this negotiation', {
                     negotiationId: query.negotiationId,
                     userId: query.userId,
-                    buyerId: negotiation.buyerId,
-                    sellerId: negotiation.sellerId
+                    buyerId: conversation.buyerId,
+                    sellerId: conversation.sellerId
                 });
                 return Result.failure('Not authorized to view coupon for this negotiation');
             }
 
-            // 3. Chercher le coupon actuel pour cette négociation
+            // 4. Chercher le coupon actuel pour cette négociation
             const coupon = await this.couponRepository.findByNegotiationId(query.negotiationId);
 
             if (!coupon) {
@@ -91,14 +104,14 @@ export class GetNegotiationCouponUseCase {
                 return Result.success(null);
             }
 
-            // 4. Préparer la réponse
+            // 5. Préparer la réponse
             const response: NegotiationCouponResponse = {
                 couponId: coupon.id,
                 code: coupon.code,
                 negotiationId: coupon.negotiationId,
-                sellerId: coupon.sellerId,
-                buyerId: coupon.buyerId,
-                announceId: coupon.announceId,
+                sellerId: conversation.sellerId,
+                buyerId: conversation.buyerId,
+                announceId: negotiation.announceId,
                 originalPrice: coupon.originalPrice,
                 originalPriceInFCFA: coupon.originalPriceInFCFA,
                 finalPrice: coupon.finalPrice,
