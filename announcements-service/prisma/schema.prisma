@@ -105,6 +105,7 @@ enum PromotionType {
 
 enum PromotionStatus {
   PENDING
+  PAID
   ACTIVE
   CANCELED
   EXPIRED

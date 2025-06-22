@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaClient, PromotionStatus, PromotionType } from '@prisma/client';
 import { CreatePromotionDto } from './dtos/create-promotion.dto';
 
@@ -7,19 +7,34 @@ export class PromotionsService {
   constructor(private prisma: PrismaClient) {}
 
   create(announcementId: string, dto: CreatePromotionDto) {
+    const now = new Date();
+    const start = new Date(dto.startDate);
+    const end = new Date(dto.endDate);
+    let status = PromotionStatus.PENDING;
+    if (dto.paymentId) {
+      status = start <= now ? PromotionStatus.ACTIVE : PromotionStatus.PAID;
+    }
     return this.prisma.promotion.create({
       data: {
         announcementId,
         type: dto.type,
-        startDate: new Date(dto.startDate),
-        endDate: new Date(dto.endDate),
+        startDate: start,
+        endDate: end,
         paymentId: dto.paymentId,
+        status,
       },
     });
   }
 
   async activate(promotionId: string) {
-    await this.ensureExists(promotionId);
+    const promo = await this.prisma.promotion.findUnique({ where: { id: promotionId } });
+    if (!promo) throw new NotFoundException(`Promotion ${promotionId} not found`);
+    if (!promo.paymentId) {
+      throw new BadRequestException('Promotion has not been paid');
+    }
+    if (promo.startDate > new Date()) {
+      throw new BadRequestException('Promotion start date has not been reached');
+    }
     return this.prisma.promotion.update({
       where: { id: promotionId },
       data: { status: PromotionStatus.ACTIVE },
@@ -65,6 +80,16 @@ export class PromotionsService {
         endDate: { lt: new Date() },
       },
       data: { status: PromotionStatus.EXPIRED },
+    });
+  }
+
+  activateDuePromotions() {
+    return this.prisma.promotion.updateMany({
+      where: {
+        status: PromotionStatus.PAID,
+        startDate: { lte: new Date() },
+      },
+      data: { status: PromotionStatus.ACTIVE },
     });
   }
 
