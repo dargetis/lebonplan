@@ -1,4 +1,4 @@
-import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { PromotionType } from '@prisma/client';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -8,12 +8,12 @@ export class CreatePromotionDto {
   type: PromotionType;
 
   @ApiProperty()
-  @IsDateString()
-  startDate: Date;
+  @IsString()
+  startDate: string;
 
   @ApiProperty()
-  @IsDateString()
-  endDate: Date;
+  @IsString()
+  endDate: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
