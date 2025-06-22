@@ -5,7 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaClient, PromotionStatus, PromotionType, Prisma } from '@prisma/client';
+import {
+  PrismaClient,
+  PromotionStatus,
+  PromotionType,
+  Prisma,
+} from '@prisma/client';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
@@ -31,13 +36,10 @@ export class AnnouncementsService {
   ) {}
 
   private async getActivePromotionTypes(id: string) {
-    const now = new Date();
     const promotions = await this.prisma.promotion.findMany({
       where: {
         announcementId: id,
         status: PromotionStatus.ACTIVE,
-        startDate: { lte: now },
-        endDate: { gte: now },
       },
       select: { type: true },
     });
