@@ -14,6 +14,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
 
 
 /**
+ * Model EmbeddedSeller
+ * 
+ */
+export type EmbeddedSeller = $Result.DefaultSelection<Prisma.$EmbeddedSellerPayload>
+/**
  * Model Announcement
  * 
  */
@@ -33,6 +38,43 @@ export type Attribute = $Result.DefaultSelection<Prisma.$AttributePayload>
  * 
  */
 export type Favorite = $Result.DefaultSelection<Prisma.$FavoritePayload>
+/**
+ * Model Promotion
+ * 
+ */
+export type Promotion = $Result.DefaultSelection<Prisma.$PromotionPayload>
+
+/**
+ * Enums
+ */
+export namespace $Enums {
+  export const PromotionType: {
+  BOOST: 'BOOST',
+  SPONSOR: 'SPONSOR'
+};
+
+export type PromotionType = (typeof PromotionType)[keyof typeof PromotionType]
+
+
+export const PromotionStatus: {
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  ACTIVE: 'ACTIVE',
+  CANCELED: 'CANCELED',
+  EXPIRED: 'EXPIRED'
+};
+
+export type PromotionStatus = (typeof PromotionStatus)[keyof typeof PromotionStatus]
+
+}
+
+export type PromotionType = $Enums.PromotionType
+
+export const PromotionType: typeof $Enums.PromotionType
+
+export type PromotionStatus = $Enums.PromotionStatus
+
+export const PromotionStatus: typeof $Enums.PromotionStatus
 
 /**
  * ##  Prisma Client ʲˢ
@@ -165,6 +207,16 @@ export class PrismaClient<
     * ```
     */
   get favorite(): Prisma.FavoriteDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.promotion`: Exposes CRUD operations for the **Promotion** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Promotions
+    * const promotions = await prisma.promotion.findMany()
+    * ```
+    */
+  get promotion(): Prisma.PromotionDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -608,7 +660,8 @@ export namespace Prisma {
     Announcement: 'Announcement',
     Category: 'Category',
     Attribute: 'Attribute',
-    Favorite: 'Favorite'
+    Favorite: 'Favorite',
+    Promotion: 'Promotion'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -624,7 +677,7 @@ export namespace Prisma {
 
   export type TypeMap<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> = {
     meta: {
-      modelProps: "announcement" | "category" | "attribute" | "favorite"
+      modelProps: "announcement" | "category" | "attribute" | "favorite" | "promotion"
       txIsolationLevel: never
     }
     model: {
@@ -924,6 +977,80 @@ export namespace Prisma {
           }
         }
       }
+      Promotion: {
+        payload: Prisma.$PromotionPayload<ExtArgs>
+        fields: Prisma.PromotionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PromotionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PromotionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload>
+          }
+          findFirst: {
+            args: Prisma.PromotionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PromotionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload>
+          }
+          findMany: {
+            args: Prisma.PromotionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload>[]
+          }
+          create: {
+            args: Prisma.PromotionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload>
+          }
+          createMany: {
+            args: Prisma.PromotionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          delete: {
+            args: Prisma.PromotionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload>
+          }
+          update: {
+            args: Prisma.PromotionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload>
+          }
+          deleteMany: {
+            args: Prisma.PromotionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PromotionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.PromotionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PromotionPayload>
+          }
+          aggregate: {
+            args: Prisma.PromotionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePromotion>
+          }
+          groupBy: {
+            args: Prisma.PromotionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PromotionGroupByOutputType>[]
+          }
+          findRaw: {
+            args: Prisma.PromotionFindRawArgs<ExtArgs>
+            result: JsonObject
+          }
+          aggregateRaw: {
+            args: Prisma.PromotionAggregateRawArgs<ExtArgs>
+            result: JsonObject
+          }
+          count: {
+            args: Prisma.PromotionCountArgs<ExtArgs>
+            result: $Utils.Optional<PromotionCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -999,6 +1126,7 @@ export namespace Prisma {
     category?: CategoryOmit
     attribute?: AttributeOmit
     favorite?: FavoriteOmit
+    promotion?: PromotionOmit
   }
 
   /* Types for Logging */
@@ -1094,10 +1222,12 @@ export namespace Prisma {
 
   export type AnnouncementCountOutputType = {
     attributes: number
+    promotions: number
   }
 
   export type AnnouncementCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     attributes?: boolean | AnnouncementCountOutputTypeCountAttributesArgs
+    promotions?: boolean | AnnouncementCountOutputTypeCountPromotionsArgs
   }
 
   // Custom InputTypes
@@ -1116,6 +1246,13 @@ export namespace Prisma {
    */
   export type AnnouncementCountOutputTypeCountAttributesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: AttributeWhereInput
+  }
+
+  /**
+   * AnnouncementCountOutputType without action
+   */
+  export type AnnouncementCountOutputTypeCountPromotionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PromotionWhereInput
   }
 
 
@@ -1164,6 +1301,85 @@ export namespace Prisma {
    */
 
   /**
+   * Model EmbeddedSeller
+   */
+
+
+
+
+
+  export type EmbeddedSellerSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    username?: boolean
+    email?: boolean
+    rate?: boolean
+    rateCount?: boolean
+    profilePicture?: boolean
+  }, ExtArgs["result"]["embeddedSeller"]>
+
+
+
+  export type EmbeddedSellerSelectScalar = {
+    id?: boolean
+    username?: boolean
+    email?: boolean
+    rate?: boolean
+    rateCount?: boolean
+    profilePicture?: boolean
+  }
+
+  export type EmbeddedSellerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "email" | "rate" | "rateCount" | "profilePicture", ExtArgs["result"]["embeddedSeller"]>
+
+  export type $EmbeddedSellerPayload = {
+    name: "EmbeddedSeller"
+    objects: {}
+    scalars: {
+      id: number
+      username: string
+      email: string
+      rate: number
+      rateCount: number
+      profilePicture: string | null
+    }
+    composites: {}
+  }
+
+  type EmbeddedSellerGetPayload<S extends boolean | null | undefined | EmbeddedSellerDefaultArgs> = $Result.GetResult<Prisma.$EmbeddedSellerPayload, S>
+
+
+
+
+
+  /**
+   * Fields of the EmbeddedSeller model
+   */ 
+  interface EmbeddedSellerFieldRefs {
+    readonly id: FieldRef<"EmbeddedSeller", 'Int'>
+    readonly username: FieldRef<"EmbeddedSeller", 'String'>
+    readonly email: FieldRef<"EmbeddedSeller", 'String'>
+    readonly rate: FieldRef<"EmbeddedSeller", 'Float'>
+    readonly rateCount: FieldRef<"EmbeddedSeller", 'Int'>
+    readonly profilePicture: FieldRef<"EmbeddedSeller", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EmbeddedSeller without action
+   */
+  export type EmbeddedSellerDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmbeddedSeller
+     */
+    select?: EmbeddedSellerSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmbeddedSeller
+     */
+    omit?: EmbeddedSellerOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Model Announcement
    */
 
@@ -1185,8 +1401,9 @@ export namespace Prisma {
     viewCount: number | null
     interactionCount: number | null
     cartCount: number | null
-    sellerId: number | null
-    sellerRate: number | null
+    weight: number | null
+    length: number | null
+    thickness: number | null
   }
 
   export type AnnouncementSumAggregateOutputType = {
@@ -1199,14 +1416,16 @@ export namespace Prisma {
     viewCount: number | null
     interactionCount: number | null
     cartCount: number | null
-    sellerId: number | null
-    sellerRate: number | null
+    weight: number | null
+    length: number | null
+    thickness: number | null
   }
 
   export type AnnouncementMinAggregateOutputType = {
     id: string | null
     title: string | null
     description: string | null
+    fullDescription: string | null
     price: number | null
     discount: number | null
     stockQuantity: number | null
@@ -1221,9 +1440,12 @@ export namespace Prisma {
     district: string | null
     categoryId: string | null
     brand: string | null
-    sellerId: number | null
-    sellerUsername: string | null
-    sellerRate: number | null
+    weight: number | null
+    length: number | null
+    thickness: number | null
+    freeDelivery: boolean | null
+    acceptHandDelivery: boolean | null
+    currency: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1232,6 +1454,7 @@ export namespace Prisma {
     id: string | null
     title: string | null
     description: string | null
+    fullDescription: string | null
     price: number | null
     discount: number | null
     stockQuantity: number | null
@@ -1246,9 +1469,12 @@ export namespace Prisma {
     district: string | null
     categoryId: string | null
     brand: string | null
-    sellerId: number | null
-    sellerUsername: string | null
-    sellerRate: number | null
+    weight: number | null
+    length: number | null
+    thickness: number | null
+    freeDelivery: boolean | null
+    acceptHandDelivery: boolean | null
+    currency: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1257,7 +1483,7 @@ export namespace Prisma {
     id: number
     title: number
     description: number
-    about: number
+    fullDescription: number
     price: number
     discount: number
     stockQuantity: number
@@ -1274,9 +1500,12 @@ export namespace Prisma {
     district: number
     categoryId: number
     brand: number
-    sellerId: number
-    sellerUsername: number
-    sellerRate: number
+    weight: number
+    length: number
+    thickness: number
+    freeDelivery: number
+    acceptHandDelivery: number
+    currency: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -1293,8 +1522,9 @@ export namespace Prisma {
     viewCount?: true
     interactionCount?: true
     cartCount?: true
-    sellerId?: true
-    sellerRate?: true
+    weight?: true
+    length?: true
+    thickness?: true
   }
 
   export type AnnouncementSumAggregateInputType = {
@@ -1307,14 +1537,16 @@ export namespace Prisma {
     viewCount?: true
     interactionCount?: true
     cartCount?: true
-    sellerId?: true
-    sellerRate?: true
+    weight?: true
+    length?: true
+    thickness?: true
   }
 
   export type AnnouncementMinAggregateInputType = {
     id?: true
     title?: true
     description?: true
+    fullDescription?: true
     price?: true
     discount?: true
     stockQuantity?: true
@@ -1329,9 +1561,12 @@ export namespace Prisma {
     district?: true
     categoryId?: true
     brand?: true
-    sellerId?: true
-    sellerUsername?: true
-    sellerRate?: true
+    weight?: true
+    length?: true
+    thickness?: true
+    freeDelivery?: true
+    acceptHandDelivery?: true
+    currency?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1340,6 +1575,7 @@ export namespace Prisma {
     id?: true
     title?: true
     description?: true
+    fullDescription?: true
     price?: true
     discount?: true
     stockQuantity?: true
@@ -1354,9 +1590,12 @@ export namespace Prisma {
     district?: true
     categoryId?: true
     brand?: true
-    sellerId?: true
-    sellerUsername?: true
-    sellerRate?: true
+    weight?: true
+    length?: true
+    thickness?: true
+    freeDelivery?: true
+    acceptHandDelivery?: true
+    currency?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1365,7 +1604,7 @@ export namespace Prisma {
     id?: true
     title?: true
     description?: true
-    about?: true
+    fullDescription?: true
     price?: true
     discount?: true
     stockQuantity?: true
@@ -1382,9 +1621,12 @@ export namespace Prisma {
     district?: true
     categoryId?: true
     brand?: true
-    sellerId?: true
-    sellerUsername?: true
-    sellerRate?: true
+    weight?: true
+    length?: true
+    thickness?: true
+    freeDelivery?: true
+    acceptHandDelivery?: true
+    currency?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -1480,7 +1722,7 @@ export namespace Prisma {
     id: string
     title: string
     description: string
-    about: string[]
+    fullDescription: string
     price: number
     discount: number
     stockQuantity: number
@@ -1497,9 +1739,12 @@ export namespace Prisma {
     district: string
     categoryId: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate: number | null
+    weight: number | null
+    length: number | null
+    thickness: number | null
+    freeDelivery: boolean
+    acceptHandDelivery: boolean
+    currency: string | null
     createdAt: Date
     updatedAt: Date
     _count: AnnouncementCountAggregateOutputType | null
@@ -1527,7 +1772,7 @@ export namespace Prisma {
     id?: boolean
     title?: boolean
     description?: boolean
-    about?: boolean
+    fullDescription?: boolean
     price?: boolean
     discount?: boolean
     stockQuantity?: boolean
@@ -1544,13 +1789,18 @@ export namespace Prisma {
     district?: boolean
     categoryId?: boolean
     brand?: boolean
-    sellerId?: boolean
-    sellerUsername?: boolean
-    sellerRate?: boolean
+    seller?: boolean | EmbeddedSellerDefaultArgs<ExtArgs>
+    weight?: boolean
+    length?: boolean
+    thickness?: boolean
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     category?: boolean | CategoryDefaultArgs<ExtArgs>
     attributes?: boolean | Announcement$attributesArgs<ExtArgs>
+    promotions?: boolean | Announcement$promotionsArgs<ExtArgs>
     _count?: boolean | AnnouncementCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["announcement"]>
 
@@ -1560,7 +1810,7 @@ export namespace Prisma {
     id?: boolean
     title?: boolean
     description?: boolean
-    about?: boolean
+    fullDescription?: boolean
     price?: boolean
     discount?: boolean
     stockQuantity?: boolean
@@ -1577,17 +1827,21 @@ export namespace Prisma {
     district?: boolean
     categoryId?: boolean
     brand?: boolean
-    sellerId?: boolean
-    sellerUsername?: boolean
-    sellerRate?: boolean
+    weight?: boolean
+    length?: boolean
+    thickness?: boolean
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type AnnouncementOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "description" | "about" | "price" | "discount" | "stockQuantity" | "condition" | "conditionRate" | "tags" | "images" | "rate" | "rateCount" | "viewCount" | "interactionCount" | "cartCount" | "city" | "district" | "categoryId" | "brand" | "sellerId" | "sellerUsername" | "sellerRate" | "createdAt" | "updatedAt", ExtArgs["result"]["announcement"]>
+  export type AnnouncementOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "description" | "fullDescription" | "price" | "discount" | "stockQuantity" | "condition" | "conditionRate" | "tags" | "images" | "rate" | "rateCount" | "viewCount" | "interactionCount" | "cartCount" | "city" | "district" | "categoryId" | "brand" | "seller" | "weight" | "length" | "thickness" | "freeDelivery" | "acceptHandDelivery" | "currency" | "createdAt" | "updatedAt", ExtArgs["result"]["announcement"]>
   export type AnnouncementInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     category?: boolean | CategoryDefaultArgs<ExtArgs>
     attributes?: boolean | Announcement$attributesArgs<ExtArgs>
+    promotions?: boolean | Announcement$promotionsArgs<ExtArgs>
     _count?: boolean | AnnouncementCountOutputTypeDefaultArgs<ExtArgs>
   }
 
@@ -1596,12 +1850,13 @@ export namespace Prisma {
     objects: {
       category: Prisma.$CategoryPayload<ExtArgs>
       attributes: Prisma.$AttributePayload<ExtArgs>[]
+      promotions: Prisma.$PromotionPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       title: string
       description: string
-      about: string[]
+      fullDescription: string
       price: number
       discount: number
       stockQuantity: number
@@ -1618,13 +1873,18 @@ export namespace Prisma {
       district: string
       categoryId: string
       brand: string
-      sellerId: number
-      sellerUsername: string
-      sellerRate: number | null
+      weight: number | null
+      length: number | null
+      thickness: number | null
+      freeDelivery: boolean
+      acceptHandDelivery: boolean
+      currency: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["announcement"]>
-    composites: {}
+    composites: {
+      seller: Prisma.$EmbeddedSellerPayload
+    }
   }
 
   type AnnouncementGetPayload<S extends boolean | null | undefined | AnnouncementDefaultArgs> = $Result.GetResult<Prisma.$AnnouncementPayload, S>
@@ -1988,6 +2248,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     category<T extends CategoryDefaultArgs<ExtArgs> = {}>(args?: Subset<T, CategoryDefaultArgs<ExtArgs>>): Prisma__CategoryClient<$Result.GetResult<Prisma.$CategoryPayload<ExtArgs>, T, "findUniqueOrThrow", ClientOptions> | Null, Null, ExtArgs, ClientOptions>
     attributes<T extends Announcement$attributesArgs<ExtArgs> = {}>(args?: Subset<T, Announcement$attributesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AttributePayload<ExtArgs>, T, "findMany", ClientOptions> | Null>
+    promotions<T extends Announcement$promotionsArgs<ExtArgs> = {}>(args?: Subset<T, Announcement$promotionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findMany", ClientOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2020,7 +2281,7 @@ export namespace Prisma {
     readonly id: FieldRef<"Announcement", 'String'>
     readonly title: FieldRef<"Announcement", 'String'>
     readonly description: FieldRef<"Announcement", 'String'>
-    readonly about: FieldRef<"Announcement", 'String[]'>
+    readonly fullDescription: FieldRef<"Announcement", 'String'>
     readonly price: FieldRef<"Announcement", 'Float'>
     readonly discount: FieldRef<"Announcement", 'Float'>
     readonly stockQuantity: FieldRef<"Announcement", 'Int'>
@@ -2037,9 +2298,12 @@ export namespace Prisma {
     readonly district: FieldRef<"Announcement", 'String'>
     readonly categoryId: FieldRef<"Announcement", 'String'>
     readonly brand: FieldRef<"Announcement", 'String'>
-    readonly sellerId: FieldRef<"Announcement", 'Int'>
-    readonly sellerUsername: FieldRef<"Announcement", 'String'>
-    readonly sellerRate: FieldRef<"Announcement", 'Float'>
+    readonly weight: FieldRef<"Announcement", 'Float'>
+    readonly length: FieldRef<"Announcement", 'Float'>
+    readonly thickness: FieldRef<"Announcement", 'Float'>
+    readonly freeDelivery: FieldRef<"Announcement", 'Boolean'>
+    readonly acceptHandDelivery: FieldRef<"Announcement", 'Boolean'>
+    readonly currency: FieldRef<"Announcement", 'String'>
     readonly createdAt: FieldRef<"Announcement", 'DateTime'>
     readonly updatedAt: FieldRef<"Announcement", 'DateTime'>
   }
@@ -2433,6 +2697,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: AttributeScalarFieldEnum | AttributeScalarFieldEnum[]
+  }
+
+  /**
+   * Announcement.promotions
+   */
+  export type Announcement$promotionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    where?: PromotionWhereInput
+    orderBy?: PromotionOrderByWithRelationInput | PromotionOrderByWithRelationInput[]
+    cursor?: PromotionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PromotionScalarFieldEnum | PromotionScalarFieldEnum[]
   }
 
   /**
@@ -5467,6 +5755,1029 @@ export namespace Prisma {
 
 
   /**
+   * Model Promotion
+   */
+
+  export type AggregatePromotion = {
+    _count: PromotionCountAggregateOutputType | null
+    _min: PromotionMinAggregateOutputType | null
+    _max: PromotionMaxAggregateOutputType | null
+  }
+
+  export type PromotionMinAggregateOutputType = {
+    id: string | null
+    type: $Enums.PromotionType | null
+    status: $Enums.PromotionStatus | null
+    startDate: Date | null
+    endDate: Date | null
+    paymentId: string | null
+    announcementId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PromotionMaxAggregateOutputType = {
+    id: string | null
+    type: $Enums.PromotionType | null
+    status: $Enums.PromotionStatus | null
+    startDate: Date | null
+    endDate: Date | null
+    paymentId: string | null
+    announcementId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PromotionCountAggregateOutputType = {
+    id: number
+    type: number
+    status: number
+    startDate: number
+    endDate: number
+    paymentId: number
+    announcementId: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type PromotionMinAggregateInputType = {
+    id?: true
+    type?: true
+    status?: true
+    startDate?: true
+    endDate?: true
+    paymentId?: true
+    announcementId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PromotionMaxAggregateInputType = {
+    id?: true
+    type?: true
+    status?: true
+    startDate?: true
+    endDate?: true
+    paymentId?: true
+    announcementId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PromotionCountAggregateInputType = {
+    id?: true
+    type?: true
+    status?: true
+    startDate?: true
+    endDate?: true
+    paymentId?: true
+    announcementId?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type PromotionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Promotion to aggregate.
+     */
+    where?: PromotionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Promotions to fetch.
+     */
+    orderBy?: PromotionOrderByWithRelationInput | PromotionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PromotionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Promotions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Promotions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Promotions
+    **/
+    _count?: true | PromotionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PromotionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PromotionMaxAggregateInputType
+  }
+
+  export type GetPromotionAggregateType<T extends PromotionAggregateArgs> = {
+        [P in keyof T & keyof AggregatePromotion]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePromotion[P]>
+      : GetScalarType<T[P], AggregatePromotion[P]>
+  }
+
+
+
+
+  export type PromotionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PromotionWhereInput
+    orderBy?: PromotionOrderByWithAggregationInput | PromotionOrderByWithAggregationInput[]
+    by: PromotionScalarFieldEnum[] | PromotionScalarFieldEnum
+    having?: PromotionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PromotionCountAggregateInputType | true
+    _min?: PromotionMinAggregateInputType
+    _max?: PromotionMaxAggregateInputType
+  }
+
+  export type PromotionGroupByOutputType = {
+    id: string
+    type: $Enums.PromotionType
+    status: $Enums.PromotionStatus
+    startDate: Date
+    endDate: Date
+    paymentId: string | null
+    announcementId: string
+    createdAt: Date
+    updatedAt: Date
+    _count: PromotionCountAggregateOutputType | null
+    _min: PromotionMinAggregateOutputType | null
+    _max: PromotionMaxAggregateOutputType | null
+  }
+
+  type GetPromotionGroupByPayload<T extends PromotionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PromotionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PromotionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PromotionGroupByOutputType[P]>
+            : GetScalarType<T[P], PromotionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PromotionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    status?: boolean
+    startDate?: boolean
+    endDate?: boolean
+    paymentId?: boolean
+    announcementId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    announcement?: boolean | AnnouncementDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["promotion"]>
+
+
+
+  export type PromotionSelectScalar = {
+    id?: boolean
+    type?: boolean
+    status?: boolean
+    startDate?: boolean
+    endDate?: boolean
+    paymentId?: boolean
+    announcementId?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type PromotionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "status" | "startDate" | "endDate" | "paymentId" | "announcementId" | "createdAt" | "updatedAt", ExtArgs["result"]["promotion"]>
+  export type PromotionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    announcement?: boolean | AnnouncementDefaultArgs<ExtArgs>
+  }
+
+  export type $PromotionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Promotion"
+    objects: {
+      announcement: Prisma.$AnnouncementPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      type: $Enums.PromotionType
+      status: $Enums.PromotionStatus
+      startDate: Date
+      endDate: Date
+      paymentId: string | null
+      announcementId: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["promotion"]>
+    composites: {}
+  }
+
+  type PromotionGetPayload<S extends boolean | null | undefined | PromotionDefaultArgs> = $Result.GetResult<Prisma.$PromotionPayload, S>
+
+  type PromotionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PromotionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PromotionCountAggregateInputType | true
+    }
+
+  export interface PromotionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Promotion'], meta: { name: 'Promotion' } }
+    /**
+     * Find zero or one Promotion that matches the filter.
+     * @param {PromotionFindUniqueArgs} args - Arguments to find a Promotion
+     * @example
+     * // Get one Promotion
+     * const promotion = await prisma.promotion.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PromotionFindUniqueArgs>(args: SelectSubset<T, PromotionFindUniqueArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findUnique", ClientOptions> | null, null, ExtArgs, ClientOptions>
+
+    /**
+     * Find one Promotion that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PromotionFindUniqueOrThrowArgs} args - Arguments to find a Promotion
+     * @example
+     * // Get one Promotion
+     * const promotion = await prisma.promotion.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PromotionFindUniqueOrThrowArgs>(args: SelectSubset<T, PromotionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findUniqueOrThrow", ClientOptions>, never, ExtArgs, ClientOptions>
+
+    /**
+     * Find the first Promotion that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PromotionFindFirstArgs} args - Arguments to find a Promotion
+     * @example
+     * // Get one Promotion
+     * const promotion = await prisma.promotion.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PromotionFindFirstArgs>(args?: SelectSubset<T, PromotionFindFirstArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findFirst", ClientOptions> | null, null, ExtArgs, ClientOptions>
+
+    /**
+     * Find the first Promotion that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PromotionFindFirstOrThrowArgs} args - Arguments to find a Promotion
+     * @example
+     * // Get one Promotion
+     * const promotion = await prisma.promotion.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PromotionFindFirstOrThrowArgs>(args?: SelectSubset<T, PromotionFindFirstOrThrowArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findFirstOrThrow", ClientOptions>, never, ExtArgs, ClientOptions>
+
+    /**
+     * Find zero or more Promotions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PromotionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Promotions
+     * const promotions = await prisma.promotion.findMany()
+     * 
+     * // Get first 10 Promotions
+     * const promotions = await prisma.promotion.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const promotionWithIdOnly = await prisma.promotion.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PromotionFindManyArgs>(args?: SelectSubset<T, PromotionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findMany", ClientOptions>>
+
+    /**
+     * Create a Promotion.
+     * @param {PromotionCreateArgs} args - Arguments to create a Promotion.
+     * @example
+     * // Create one Promotion
+     * const Promotion = await prisma.promotion.create({
+     *   data: {
+     *     // ... data to create a Promotion
+     *   }
+     * })
+     * 
+     */
+    create<T extends PromotionCreateArgs>(args: SelectSubset<T, PromotionCreateArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "create", ClientOptions>, never, ExtArgs, ClientOptions>
+
+    /**
+     * Create many Promotions.
+     * @param {PromotionCreateManyArgs} args - Arguments to create many Promotions.
+     * @example
+     * // Create many Promotions
+     * const promotion = await prisma.promotion.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PromotionCreateManyArgs>(args?: SelectSubset<T, PromotionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Delete a Promotion.
+     * @param {PromotionDeleteArgs} args - Arguments to delete one Promotion.
+     * @example
+     * // Delete one Promotion
+     * const Promotion = await prisma.promotion.delete({
+     *   where: {
+     *     // ... filter to delete one Promotion
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PromotionDeleteArgs>(args: SelectSubset<T, PromotionDeleteArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "delete", ClientOptions>, never, ExtArgs, ClientOptions>
+
+    /**
+     * Update one Promotion.
+     * @param {PromotionUpdateArgs} args - Arguments to update one Promotion.
+     * @example
+     * // Update one Promotion
+     * const promotion = await prisma.promotion.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PromotionUpdateArgs>(args: SelectSubset<T, PromotionUpdateArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "update", ClientOptions>, never, ExtArgs, ClientOptions>
+
+    /**
+     * Delete zero or more Promotions.
+     * @param {PromotionDeleteManyArgs} args - Arguments to filter Promotions to delete.
+     * @example
+     * // Delete a few Promotions
+     * const { count } = await prisma.promotion.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PromotionDeleteManyArgs>(args?: SelectSubset<T, PromotionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Promotions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PromotionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Promotions
+     * const promotion = await prisma.promotion.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PromotionUpdateManyArgs>(args: SelectSubset<T, PromotionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one Promotion.
+     * @param {PromotionUpsertArgs} args - Arguments to update or create a Promotion.
+     * @example
+     * // Update or create a Promotion
+     * const promotion = await prisma.promotion.upsert({
+     *   create: {
+     *     // ... data to create a Promotion
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Promotion we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PromotionUpsertArgs>(args: SelectSubset<T, PromotionUpsertArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "upsert", ClientOptions>, never, ExtArgs, ClientOptions>
+
+    /**
+     * Find zero or more Promotions that matches the filter.
+     * @param {PromotionFindRawArgs} args - Select which filters you would like to apply.
+     * @example
+     * const promotion = await prisma.promotion.findRaw({
+     *   filter: { age: { $gt: 25 } }
+     * })
+     */
+    findRaw(args?: PromotionFindRawArgs): Prisma.PrismaPromise<JsonObject>
+
+    /**
+     * Perform aggregation operations on a Promotion.
+     * @param {PromotionAggregateRawArgs} args - Select which aggregations you would like to apply.
+     * @example
+     * const promotion = await prisma.promotion.aggregateRaw({
+     *   pipeline: [
+     *     { $match: { status: "registered" } },
+     *     { $group: { _id: "$country", total: { $sum: 1 } } }
+     *   ]
+     * })
+     */
+    aggregateRaw(args?: PromotionAggregateRawArgs): Prisma.PrismaPromise<JsonObject>
+
+
+    /**
+     * Count the number of Promotions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PromotionCountArgs} args - Arguments to filter Promotions to count.
+     * @example
+     * // Count the number of Promotions
+     * const count = await prisma.promotion.count({
+     *   where: {
+     *     // ... the filter for the Promotions we want to count
+     *   }
+     * })
+    **/
+    count<T extends PromotionCountArgs>(
+      args?: Subset<T, PromotionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PromotionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Promotion.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PromotionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PromotionAggregateArgs>(args: Subset<T, PromotionAggregateArgs>): Prisma.PrismaPromise<GetPromotionAggregateType<T>>
+
+    /**
+     * Group by Promotion.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PromotionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PromotionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PromotionGroupByArgs['orderBy'] }
+        : { orderBy?: PromotionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PromotionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPromotionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Promotion model
+   */
+  readonly fields: PromotionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Promotion.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PromotionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    announcement<T extends AnnouncementDefaultArgs<ExtArgs> = {}>(args?: Subset<T, AnnouncementDefaultArgs<ExtArgs>>): Prisma__AnnouncementClient<$Result.GetResult<Prisma.$AnnouncementPayload<ExtArgs>, T, "findUniqueOrThrow", ClientOptions> | Null, Null, ExtArgs, ClientOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Promotion model
+   */ 
+  interface PromotionFieldRefs {
+    readonly id: FieldRef<"Promotion", 'String'>
+    readonly type: FieldRef<"Promotion", 'PromotionType'>
+    readonly status: FieldRef<"Promotion", 'PromotionStatus'>
+    readonly startDate: FieldRef<"Promotion", 'DateTime'>
+    readonly endDate: FieldRef<"Promotion", 'DateTime'>
+    readonly paymentId: FieldRef<"Promotion", 'String'>
+    readonly announcementId: FieldRef<"Promotion", 'String'>
+    readonly createdAt: FieldRef<"Promotion", 'DateTime'>
+    readonly updatedAt: FieldRef<"Promotion", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Promotion findUnique
+   */
+  export type PromotionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * Filter, which Promotion to fetch.
+     */
+    where: PromotionWhereUniqueInput
+  }
+
+  /**
+   * Promotion findUniqueOrThrow
+   */
+  export type PromotionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * Filter, which Promotion to fetch.
+     */
+    where: PromotionWhereUniqueInput
+  }
+
+  /**
+   * Promotion findFirst
+   */
+  export type PromotionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * Filter, which Promotion to fetch.
+     */
+    where?: PromotionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Promotions to fetch.
+     */
+    orderBy?: PromotionOrderByWithRelationInput | PromotionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Promotions.
+     */
+    cursor?: PromotionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Promotions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Promotions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Promotions.
+     */
+    distinct?: PromotionScalarFieldEnum | PromotionScalarFieldEnum[]
+  }
+
+  /**
+   * Promotion findFirstOrThrow
+   */
+  export type PromotionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * Filter, which Promotion to fetch.
+     */
+    where?: PromotionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Promotions to fetch.
+     */
+    orderBy?: PromotionOrderByWithRelationInput | PromotionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Promotions.
+     */
+    cursor?: PromotionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Promotions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Promotions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Promotions.
+     */
+    distinct?: PromotionScalarFieldEnum | PromotionScalarFieldEnum[]
+  }
+
+  /**
+   * Promotion findMany
+   */
+  export type PromotionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * Filter, which Promotions to fetch.
+     */
+    where?: PromotionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Promotions to fetch.
+     */
+    orderBy?: PromotionOrderByWithRelationInput | PromotionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Promotions.
+     */
+    cursor?: PromotionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Promotions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Promotions.
+     */
+    skip?: number
+    distinct?: PromotionScalarFieldEnum | PromotionScalarFieldEnum[]
+  }
+
+  /**
+   * Promotion create
+   */
+  export type PromotionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Promotion.
+     */
+    data: XOR<PromotionCreateInput, PromotionUncheckedCreateInput>
+  }
+
+  /**
+   * Promotion createMany
+   */
+  export type PromotionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Promotions.
+     */
+    data: PromotionCreateManyInput | PromotionCreateManyInput[]
+  }
+
+  /**
+   * Promotion update
+   */
+  export type PromotionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Promotion.
+     */
+    data: XOR<PromotionUpdateInput, PromotionUncheckedUpdateInput>
+    /**
+     * Choose, which Promotion to update.
+     */
+    where: PromotionWhereUniqueInput
+  }
+
+  /**
+   * Promotion updateMany
+   */
+  export type PromotionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Promotions.
+     */
+    data: XOR<PromotionUpdateManyMutationInput, PromotionUncheckedUpdateManyInput>
+    /**
+     * Filter which Promotions to update
+     */
+    where?: PromotionWhereInput
+    /**
+     * Limit how many Promotions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Promotion upsert
+   */
+  export type PromotionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Promotion to update in case it exists.
+     */
+    where: PromotionWhereUniqueInput
+    /**
+     * In case the Promotion found by the `where` argument doesn't exist, create a new Promotion with this data.
+     */
+    create: XOR<PromotionCreateInput, PromotionUncheckedCreateInput>
+    /**
+     * In case the Promotion was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PromotionUpdateInput, PromotionUncheckedUpdateInput>
+  }
+
+  /**
+   * Promotion delete
+   */
+  export type PromotionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+    /**
+     * Filter which Promotion to delete.
+     */
+    where: PromotionWhereUniqueInput
+  }
+
+  /**
+   * Promotion deleteMany
+   */
+  export type PromotionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Promotions to delete
+     */
+    where?: PromotionWhereInput
+    /**
+     * Limit how many Promotions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Promotion findRaw
+   */
+  export type PromotionFindRawArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The query predicate filter. If unspecified, then all documents in the collection will match the predicate. ${@link https://docs.mongodb.com/manual/reference/operator/query MongoDB Docs}.
+     */
+    filter?: InputJsonValue
+    /**
+     * Additional options to pass to the `find` command ${@link https://docs.mongodb.com/manual/reference/command/find/#command-fields MongoDB Docs}.
+     */
+    options?: InputJsonValue
+  }
+
+  /**
+   * Promotion aggregateRaw
+   */
+  export type PromotionAggregateRawArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * An array of aggregation stages to process and transform the document stream via the aggregation pipeline. ${@link https://docs.mongodb.com/manual/reference/operator/aggregation-pipeline MongoDB Docs}.
+     */
+    pipeline?: InputJsonValue[]
+    /**
+     * Additional options to pass to the `aggregate` command ${@link https://docs.mongodb.com/manual/reference/command/aggregate/#command-fields MongoDB Docs}.
+     */
+    options?: InputJsonValue
+  }
+
+  /**
+   * Promotion without action
+   */
+  export type PromotionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Promotion
+     */
+    select?: PromotionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Promotion
+     */
+    omit?: PromotionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PromotionInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -5474,7 +6785,7 @@ export namespace Prisma {
     id: 'id',
     title: 'title',
     description: 'description',
-    about: 'about',
+    fullDescription: 'fullDescription',
     price: 'price',
     discount: 'discount',
     stockQuantity: 'stockQuantity',
@@ -5491,9 +6802,12 @@ export namespace Prisma {
     district: 'district',
     categoryId: 'categoryId',
     brand: 'brand',
-    sellerId: 'sellerId',
-    sellerUsername: 'sellerUsername',
-    sellerRate: 'sellerRate',
+    weight: 'weight',
+    length: 'length',
+    thickness: 'thickness',
+    freeDelivery: 'freeDelivery',
+    acceptHandDelivery: 'acceptHandDelivery',
+    currency: 'currency',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -5533,6 +6847,21 @@ export namespace Prisma {
   };
 
   export type FavoriteScalarFieldEnum = (typeof FavoriteScalarFieldEnum)[keyof typeof FavoriteScalarFieldEnum]
+
+
+  export const PromotionScalarFieldEnum: {
+    id: 'id',
+    type: 'type',
+    status: 'status',
+    startDate: 'startDate',
+    endDate: 'endDate',
+    paymentId: 'paymentId',
+    announcementId: 'announcementId',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type PromotionScalarFieldEnum = (typeof PromotionScalarFieldEnum)[keyof typeof PromotionScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -5599,6 +6928,13 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Boolean'
+   */
+  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+  /**
    * Reference to a field of type 'DateTime'
    */
   export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -5609,6 +6945,34 @@ export namespace Prisma {
    * Reference to a field of type 'DateTime[]'
    */
   export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'PromotionType'
+   */
+  export type EnumPromotionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PromotionType'>
+    
+
+
+  /**
+   * Reference to a field of type 'PromotionType[]'
+   */
+  export type ListEnumPromotionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PromotionType[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'PromotionStatus'
+   */
+  export type EnumPromotionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PromotionStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'PromotionStatus[]'
+   */
+  export type ListEnumPromotionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PromotionStatus[]'>
     
   /**
    * Deep Input Types
@@ -5622,7 +6986,7 @@ export namespace Prisma {
     id?: StringFilter<"Announcement"> | string
     title?: StringFilter<"Announcement"> | string
     description?: StringFilter<"Announcement"> | string
-    about?: StringNullableListFilter<"Announcement">
+    fullDescription?: StringFilter<"Announcement"> | string
     price?: FloatFilter<"Announcement"> | number
     discount?: FloatFilter<"Announcement"> | number
     stockQuantity?: IntFilter<"Announcement"> | number
@@ -5639,20 +7003,25 @@ export namespace Prisma {
     district?: StringFilter<"Announcement"> | string
     categoryId?: StringFilter<"Announcement"> | string
     brand?: StringFilter<"Announcement"> | string
-    sellerId?: IntFilter<"Announcement"> | number
-    sellerUsername?: StringFilter<"Announcement"> | string
-    sellerRate?: FloatNullableFilter<"Announcement"> | number | null
+    seller?: XOR<EmbeddedSellerCompositeFilter, EmbeddedSellerObjectEqualityInput>
+    weight?: FloatNullableFilter<"Announcement"> | number | null
+    length?: FloatNullableFilter<"Announcement"> | number | null
+    thickness?: FloatNullableFilter<"Announcement"> | number | null
+    freeDelivery?: BoolFilter<"Announcement"> | boolean
+    acceptHandDelivery?: BoolFilter<"Announcement"> | boolean
+    currency?: StringNullableFilter<"Announcement"> | string | null
     createdAt?: DateTimeFilter<"Announcement"> | Date | string
     updatedAt?: DateTimeFilter<"Announcement"> | Date | string
     category?: XOR<CategoryScalarRelationFilter, CategoryWhereInput>
     attributes?: AttributeListRelationFilter
+    promotions?: PromotionListRelationFilter
   }
 
   export type AnnouncementOrderByWithRelationInput = {
     id?: SortOrder
     title?: SortOrder
     description?: SortOrder
-    about?: SortOrder
+    fullDescription?: SortOrder
     price?: SortOrder
     discount?: SortOrder
     stockQuantity?: SortOrder
@@ -5669,13 +7038,18 @@ export namespace Prisma {
     district?: SortOrder
     categoryId?: SortOrder
     brand?: SortOrder
-    sellerId?: SortOrder
-    sellerUsername?: SortOrder
-    sellerRate?: SortOrder
+    seller?: EmbeddedSellerOrderByInput
+    weight?: SortOrder
+    length?: SortOrder
+    thickness?: SortOrder
+    freeDelivery?: SortOrder
+    acceptHandDelivery?: SortOrder
+    currency?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     category?: CategoryOrderByWithRelationInput
     attributes?: AttributeOrderByRelationAggregateInput
+    promotions?: PromotionOrderByRelationAggregateInput
   }
 
   export type AnnouncementWhereUniqueInput = Prisma.AtLeast<{
@@ -5685,7 +7059,7 @@ export namespace Prisma {
     NOT?: AnnouncementWhereInput | AnnouncementWhereInput[]
     title?: StringFilter<"Announcement"> | string
     description?: StringFilter<"Announcement"> | string
-    about?: StringNullableListFilter<"Announcement">
+    fullDescription?: StringFilter<"Announcement"> | string
     price?: FloatFilter<"Announcement"> | number
     discount?: FloatFilter<"Announcement"> | number
     stockQuantity?: IntFilter<"Announcement"> | number
@@ -5702,20 +7076,25 @@ export namespace Prisma {
     district?: StringFilter<"Announcement"> | string
     categoryId?: StringFilter<"Announcement"> | string
     brand?: StringFilter<"Announcement"> | string
-    sellerId?: IntFilter<"Announcement"> | number
-    sellerUsername?: StringFilter<"Announcement"> | string
-    sellerRate?: FloatNullableFilter<"Announcement"> | number | null
+    seller?: XOR<EmbeddedSellerCompositeFilter, EmbeddedSellerObjectEqualityInput>
+    weight?: FloatNullableFilter<"Announcement"> | number | null
+    length?: FloatNullableFilter<"Announcement"> | number | null
+    thickness?: FloatNullableFilter<"Announcement"> | number | null
+    freeDelivery?: BoolFilter<"Announcement"> | boolean
+    acceptHandDelivery?: BoolFilter<"Announcement"> | boolean
+    currency?: StringNullableFilter<"Announcement"> | string | null
     createdAt?: DateTimeFilter<"Announcement"> | Date | string
     updatedAt?: DateTimeFilter<"Announcement"> | Date | string
     category?: XOR<CategoryScalarRelationFilter, CategoryWhereInput>
     attributes?: AttributeListRelationFilter
+    promotions?: PromotionListRelationFilter
   }, "id">
 
   export type AnnouncementOrderByWithAggregationInput = {
     id?: SortOrder
     title?: SortOrder
     description?: SortOrder
-    about?: SortOrder
+    fullDescription?: SortOrder
     price?: SortOrder
     discount?: SortOrder
     stockQuantity?: SortOrder
@@ -5732,9 +7111,12 @@ export namespace Prisma {
     district?: SortOrder
     categoryId?: SortOrder
     brand?: SortOrder
-    sellerId?: SortOrder
-    sellerUsername?: SortOrder
-    sellerRate?: SortOrder
+    weight?: SortOrder
+    length?: SortOrder
+    thickness?: SortOrder
+    freeDelivery?: SortOrder
+    acceptHandDelivery?: SortOrder
+    currency?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: AnnouncementCountOrderByAggregateInput
@@ -5751,7 +7133,7 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"Announcement"> | string
     title?: StringWithAggregatesFilter<"Announcement"> | string
     description?: StringWithAggregatesFilter<"Announcement"> | string
-    about?: StringNullableListFilter<"Announcement">
+    fullDescription?: StringWithAggregatesFilter<"Announcement"> | string
     price?: FloatWithAggregatesFilter<"Announcement"> | number
     discount?: FloatWithAggregatesFilter<"Announcement"> | number
     stockQuantity?: IntWithAggregatesFilter<"Announcement"> | number
@@ -5768,9 +7150,12 @@ export namespace Prisma {
     district?: StringWithAggregatesFilter<"Announcement"> | string
     categoryId?: StringWithAggregatesFilter<"Announcement"> | string
     brand?: StringWithAggregatesFilter<"Announcement"> | string
-    sellerId?: IntWithAggregatesFilter<"Announcement"> | number
-    sellerUsername?: StringWithAggregatesFilter<"Announcement"> | string
-    sellerRate?: FloatNullableWithAggregatesFilter<"Announcement"> | number | null
+    weight?: FloatNullableWithAggregatesFilter<"Announcement"> | number | null
+    length?: FloatNullableWithAggregatesFilter<"Announcement"> | number | null
+    thickness?: FloatNullableWithAggregatesFilter<"Announcement"> | number | null
+    freeDelivery?: BoolWithAggregatesFilter<"Announcement"> | boolean
+    acceptHandDelivery?: BoolWithAggregatesFilter<"Announcement"> | boolean
+    currency?: StringNullableWithAggregatesFilter<"Announcement"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Announcement"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Announcement"> | Date | string
   }
@@ -5951,11 +7336,86 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"Favorite"> | Date | string
   }
 
+  export type PromotionWhereInput = {
+    AND?: PromotionWhereInput | PromotionWhereInput[]
+    OR?: PromotionWhereInput[]
+    NOT?: PromotionWhereInput | PromotionWhereInput[]
+    id?: StringFilter<"Promotion"> | string
+    type?: EnumPromotionTypeFilter<"Promotion"> | $Enums.PromotionType
+    status?: EnumPromotionStatusFilter<"Promotion"> | $Enums.PromotionStatus
+    startDate?: DateTimeFilter<"Promotion"> | Date | string
+    endDate?: DateTimeFilter<"Promotion"> | Date | string
+    paymentId?: StringNullableFilter<"Promotion"> | string | null
+    announcementId?: StringFilter<"Promotion"> | string
+    createdAt?: DateTimeFilter<"Promotion"> | Date | string
+    updatedAt?: DateTimeFilter<"Promotion"> | Date | string
+    announcement?: XOR<AnnouncementScalarRelationFilter, AnnouncementWhereInput>
+  }
+
+  export type PromotionOrderByWithRelationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    startDate?: SortOrder
+    endDate?: SortOrder
+    paymentId?: SortOrder
+    announcementId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    announcement?: AnnouncementOrderByWithRelationInput
+  }
+
+  export type PromotionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: PromotionWhereInput | PromotionWhereInput[]
+    OR?: PromotionWhereInput[]
+    NOT?: PromotionWhereInput | PromotionWhereInput[]
+    type?: EnumPromotionTypeFilter<"Promotion"> | $Enums.PromotionType
+    status?: EnumPromotionStatusFilter<"Promotion"> | $Enums.PromotionStatus
+    startDate?: DateTimeFilter<"Promotion"> | Date | string
+    endDate?: DateTimeFilter<"Promotion"> | Date | string
+    paymentId?: StringNullableFilter<"Promotion"> | string | null
+    announcementId?: StringFilter<"Promotion"> | string
+    createdAt?: DateTimeFilter<"Promotion"> | Date | string
+    updatedAt?: DateTimeFilter<"Promotion"> | Date | string
+    announcement?: XOR<AnnouncementScalarRelationFilter, AnnouncementWhereInput>
+  }, "id">
+
+  export type PromotionOrderByWithAggregationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    startDate?: SortOrder
+    endDate?: SortOrder
+    paymentId?: SortOrder
+    announcementId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: PromotionCountOrderByAggregateInput
+    _max?: PromotionMaxOrderByAggregateInput
+    _min?: PromotionMinOrderByAggregateInput
+  }
+
+  export type PromotionScalarWhereWithAggregatesInput = {
+    AND?: PromotionScalarWhereWithAggregatesInput | PromotionScalarWhereWithAggregatesInput[]
+    OR?: PromotionScalarWhereWithAggregatesInput[]
+    NOT?: PromotionScalarWhereWithAggregatesInput | PromotionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Promotion"> | string
+    type?: EnumPromotionTypeWithAggregatesFilter<"Promotion"> | $Enums.PromotionType
+    status?: EnumPromotionStatusWithAggregatesFilter<"Promotion"> | $Enums.PromotionStatus
+    startDate?: DateTimeWithAggregatesFilter<"Promotion"> | Date | string
+    endDate?: DateTimeWithAggregatesFilter<"Promotion"> | Date | string
+    paymentId?: StringNullableWithAggregatesFilter<"Promotion"> | string | null
+    announcementId?: StringWithAggregatesFilter<"Promotion"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"Promotion"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Promotion"> | Date | string
+  }
+
   export type AnnouncementCreateInput = {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -5971,20 +7431,25 @@ export namespace Prisma {
     city: string
     district: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     category: CategoryCreateNestedOneWithoutAnnouncementsInput
     attributes?: AttributeCreateNestedManyWithoutAnnouncementInput
+    promotions?: PromotionCreateNestedManyWithoutAnnouncementInput
   }
 
   export type AnnouncementUncheckedCreateInput = {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -6001,18 +7466,23 @@ export namespace Prisma {
     district: string
     categoryId: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     attributes?: AttributeUncheckedCreateNestedManyWithoutAnnouncementInput
+    promotions?: PromotionUncheckedCreateNestedManyWithoutAnnouncementInput
   }
 
   export type AnnouncementUpdateInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -6028,19 +7498,24 @@ export namespace Prisma {
     city?: StringFieldUpdateOperationsInput | string
     district?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     category?: CategoryUpdateOneRequiredWithoutAnnouncementsNestedInput
     attributes?: AttributeUpdateManyWithoutAnnouncementNestedInput
+    promotions?: PromotionUpdateManyWithoutAnnouncementNestedInput
   }
 
   export type AnnouncementUncheckedUpdateInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -6057,19 +7532,24 @@ export namespace Prisma {
     district?: StringFieldUpdateOperationsInput | string
     categoryId?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     attributes?: AttributeUncheckedUpdateManyWithoutAnnouncementNestedInput
+    promotions?: PromotionUncheckedUpdateManyWithoutAnnouncementNestedInput
   }
 
   export type AnnouncementCreateManyInput = {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -6086,9 +7566,13 @@ export namespace Prisma {
     district: string
     categoryId: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -6096,7 +7580,7 @@ export namespace Prisma {
   export type AnnouncementUpdateManyMutationInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -6112,9 +7596,13 @@ export namespace Prisma {
     city?: StringFieldUpdateOperationsInput | string
     district?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -6122,7 +7610,7 @@ export namespace Prisma {
   export type AnnouncementUncheckedUpdateManyInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -6139,9 +7627,13 @@ export namespace Prisma {
     district?: StringFieldUpdateOperationsInput | string
     categoryId?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -6315,6 +7807,85 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type PromotionCreateInput = {
+    id?: string
+    type: $Enums.PromotionType
+    status?: $Enums.PromotionStatus
+    startDate: Date | string
+    endDate: Date | string
+    paymentId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    announcement: AnnouncementCreateNestedOneWithoutPromotionsInput
+  }
+
+  export type PromotionUncheckedCreateInput = {
+    id?: string
+    type: $Enums.PromotionType
+    status?: $Enums.PromotionStatus
+    startDate: Date | string
+    endDate: Date | string
+    paymentId?: string | null
+    announcementId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PromotionUpdateInput = {
+    type?: EnumPromotionTypeFieldUpdateOperationsInput | $Enums.PromotionType
+    status?: EnumPromotionStatusFieldUpdateOperationsInput | $Enums.PromotionStatus
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    announcement?: AnnouncementUpdateOneRequiredWithoutPromotionsNestedInput
+  }
+
+  export type PromotionUncheckedUpdateInput = {
+    type?: EnumPromotionTypeFieldUpdateOperationsInput | $Enums.PromotionType
+    status?: EnumPromotionStatusFieldUpdateOperationsInput | $Enums.PromotionStatus
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    announcementId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PromotionCreateManyInput = {
+    id?: string
+    type: $Enums.PromotionType
+    status?: $Enums.PromotionStatus
+    startDate: Date | string
+    endDate: Date | string
+    paymentId?: string | null
+    announcementId: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PromotionUpdateManyMutationInput = {
+    type?: EnumPromotionTypeFieldUpdateOperationsInput | $Enums.PromotionType
+    status?: EnumPromotionStatusFieldUpdateOperationsInput | $Enums.PromotionStatus
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PromotionUncheckedUpdateManyInput = {
+    type?: EnumPromotionTypeFieldUpdateOperationsInput | $Enums.PromotionType
+    status?: EnumPromotionStatusFieldUpdateOperationsInput | $Enums.PromotionStatus
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    announcementId?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -6328,14 +7899,6 @@ export namespace Prisma {
     endsWith?: string | StringFieldRefInput<$PrismaModel>
     mode?: QueryMode
     not?: NestedStringFilter<$PrismaModel> | string
-  }
-
-  export type StringNullableListFilter<$PrismaModel = never> = {
-    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    has?: string | StringFieldRefInput<$PrismaModel> | null
-    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
-    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
-    isEmpty?: boolean
   }
 
   export type FloatFilter<$PrismaModel = never> = {
@@ -6372,6 +7935,50 @@ export namespace Prisma {
     isSet?: boolean
   }
 
+  export type StringNullableListFilter<$PrismaModel = never> = {
+    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    has?: string | StringFieldRefInput<$PrismaModel> | null
+    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
+    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
+  export type EmbeddedSellerCompositeFilter = {
+    equals?: EmbeddedSellerObjectEqualityInput
+    is?: EmbeddedSellerWhereInput
+    isNot?: EmbeddedSellerWhereInput
+  }
+
+  export type EmbeddedSellerObjectEqualityInput = {
+    id: number
+    username: string
+    email: string
+    rate: number
+    rateCount: number
+    profilePicture?: string | null
+  }
+
+  export type BoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type StringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+    isSet?: boolean
+  }
+
   export type DateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -6394,7 +8001,26 @@ export namespace Prisma {
     none?: AttributeWhereInput
   }
 
+  export type PromotionListRelationFilter = {
+    every?: PromotionWhereInput
+    some?: PromotionWhereInput
+    none?: PromotionWhereInput
+  }
+
+  export type EmbeddedSellerOrderByInput = {
+    id?: SortOrder
+    username?: SortOrder
+    email?: SortOrder
+    rate?: SortOrder
+    rateCount?: SortOrder
+    profilePicture?: SortOrder
+  }
+
   export type AttributeOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type PromotionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -6402,7 +8028,7 @@ export namespace Prisma {
     id?: SortOrder
     title?: SortOrder
     description?: SortOrder
-    about?: SortOrder
+    fullDescription?: SortOrder
     price?: SortOrder
     discount?: SortOrder
     stockQuantity?: SortOrder
@@ -6419,9 +8045,12 @@ export namespace Prisma {
     district?: SortOrder
     categoryId?: SortOrder
     brand?: SortOrder
-    sellerId?: SortOrder
-    sellerUsername?: SortOrder
-    sellerRate?: SortOrder
+    weight?: SortOrder
+    length?: SortOrder
+    thickness?: SortOrder
+    freeDelivery?: SortOrder
+    acceptHandDelivery?: SortOrder
+    currency?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -6436,14 +8065,16 @@ export namespace Prisma {
     viewCount?: SortOrder
     interactionCount?: SortOrder
     cartCount?: SortOrder
-    sellerId?: SortOrder
-    sellerRate?: SortOrder
+    weight?: SortOrder
+    length?: SortOrder
+    thickness?: SortOrder
   }
 
   export type AnnouncementMaxOrderByAggregateInput = {
     id?: SortOrder
     title?: SortOrder
     description?: SortOrder
+    fullDescription?: SortOrder
     price?: SortOrder
     discount?: SortOrder
     stockQuantity?: SortOrder
@@ -6458,9 +8089,12 @@ export namespace Prisma {
     district?: SortOrder
     categoryId?: SortOrder
     brand?: SortOrder
-    sellerId?: SortOrder
-    sellerUsername?: SortOrder
-    sellerRate?: SortOrder
+    weight?: SortOrder
+    length?: SortOrder
+    thickness?: SortOrder
+    freeDelivery?: SortOrder
+    acceptHandDelivery?: SortOrder
+    currency?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -6469,6 +8103,7 @@ export namespace Prisma {
     id?: SortOrder
     title?: SortOrder
     description?: SortOrder
+    fullDescription?: SortOrder
     price?: SortOrder
     discount?: SortOrder
     stockQuantity?: SortOrder
@@ -6483,9 +8118,12 @@ export namespace Prisma {
     district?: SortOrder
     categoryId?: SortOrder
     brand?: SortOrder
-    sellerId?: SortOrder
-    sellerUsername?: SortOrder
-    sellerRate?: SortOrder
+    weight?: SortOrder
+    length?: SortOrder
+    thickness?: SortOrder
+    freeDelivery?: SortOrder
+    acceptHandDelivery?: SortOrder
+    currency?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -6500,8 +8138,9 @@ export namespace Prisma {
     viewCount?: SortOrder
     interactionCount?: SortOrder
     cartCount?: SortOrder
-    sellerId?: SortOrder
-    sellerRate?: SortOrder
+    weight?: SortOrder
+    length?: SortOrder
+    thickness?: SortOrder
   }
 
   export type StringWithAggregatesFilter<$PrismaModel = never> = {
@@ -6571,6 +8210,33 @@ export namespace Prisma {
     isSet?: boolean
   }
 
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+    isSet?: boolean
+  }
+
   export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -6583,22 +8249,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedDateTimeFilter<$PrismaModel>
     _max?: NestedDateTimeFilter<$PrismaModel>
-  }
-
-  export type StringNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringNullableFilter<$PrismaModel> | string | null
-    isSet?: boolean
   }
 
   export type AnnouncementListRelationFilter = {
@@ -6654,25 +8304,6 @@ export namespace Prisma {
     parentId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-  }
-
-  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
-    isSet?: boolean
   }
 
   export type AnnouncementScalarRelationFilter = {
@@ -6738,8 +8369,74 @@ export namespace Prisma {
     userId?: SortOrder
   }
 
-  export type AnnouncementCreateaboutInput = {
-    set: string[]
+  export type EnumPromotionTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionType | EnumPromotionTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionTypeFilter<$PrismaModel> | $Enums.PromotionType
+  }
+
+  export type EnumPromotionStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionStatus | EnumPromotionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionStatusFilter<$PrismaModel> | $Enums.PromotionStatus
+  }
+
+  export type PromotionCountOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    startDate?: SortOrder
+    endDate?: SortOrder
+    paymentId?: SortOrder
+    announcementId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PromotionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    startDate?: SortOrder
+    endDate?: SortOrder
+    paymentId?: SortOrder
+    announcementId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PromotionMinOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    status?: SortOrder
+    startDate?: SortOrder
+    endDate?: SortOrder
+    paymentId?: SortOrder
+    announcementId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumPromotionTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionType | EnumPromotionTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionTypeWithAggregatesFilter<$PrismaModel> | $Enums.PromotionType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPromotionTypeFilter<$PrismaModel>
+    _max?: NestedEnumPromotionTypeFilter<$PrismaModel>
+  }
+
+  export type EnumPromotionStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionStatus | EnumPromotionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionStatusWithAggregatesFilter<$PrismaModel> | $Enums.PromotionStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPromotionStatusFilter<$PrismaModel>
+    _max?: NestedEnumPromotionStatusFilter<$PrismaModel>
   }
 
   export type AnnouncementCreatetagsInput = {
@@ -6748,6 +8445,19 @@ export namespace Prisma {
 
   export type AnnouncementCreateimagesInput = {
     set: string[]
+  }
+
+  export type EmbeddedSellerCreateEnvelopeInput = {
+    set?: EmbeddedSellerCreateInput
+  }
+
+  export type EmbeddedSellerCreateInput = {
+    id: number
+    username: string
+    email: string
+    rate?: number
+    rateCount?: number
+    profilePicture?: string | null
   }
 
   export type CategoryCreateNestedOneWithoutAnnouncementsInput = {
@@ -6763,6 +8473,13 @@ export namespace Prisma {
     connect?: AttributeWhereUniqueInput | AttributeWhereUniqueInput[]
   }
 
+  export type PromotionCreateNestedManyWithoutAnnouncementInput = {
+    create?: XOR<PromotionCreateWithoutAnnouncementInput, PromotionUncheckedCreateWithoutAnnouncementInput> | PromotionCreateWithoutAnnouncementInput[] | PromotionUncheckedCreateWithoutAnnouncementInput[]
+    connectOrCreate?: PromotionCreateOrConnectWithoutAnnouncementInput | PromotionCreateOrConnectWithoutAnnouncementInput[]
+    createMany?: PromotionCreateManyAnnouncementInputEnvelope
+    connect?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+  }
+
   export type AttributeUncheckedCreateNestedManyWithoutAnnouncementInput = {
     create?: XOR<AttributeCreateWithoutAnnouncementInput, AttributeUncheckedCreateWithoutAnnouncementInput> | AttributeCreateWithoutAnnouncementInput[] | AttributeUncheckedCreateWithoutAnnouncementInput[]
     connectOrCreate?: AttributeCreateOrConnectWithoutAnnouncementInput | AttributeCreateOrConnectWithoutAnnouncementInput[]
@@ -6770,13 +8487,15 @@ export namespace Prisma {
     connect?: AttributeWhereUniqueInput | AttributeWhereUniqueInput[]
   }
 
-  export type StringFieldUpdateOperationsInput = {
-    set?: string
+  export type PromotionUncheckedCreateNestedManyWithoutAnnouncementInput = {
+    create?: XOR<PromotionCreateWithoutAnnouncementInput, PromotionUncheckedCreateWithoutAnnouncementInput> | PromotionCreateWithoutAnnouncementInput[] | PromotionUncheckedCreateWithoutAnnouncementInput[]
+    connectOrCreate?: PromotionCreateOrConnectWithoutAnnouncementInput | PromotionCreateOrConnectWithoutAnnouncementInput[]
+    createMany?: PromotionCreateManyAnnouncementInputEnvelope
+    connect?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
   }
 
-  export type AnnouncementUpdateaboutInput = {
-    set?: string[]
-    push?: string | string[]
+  export type StringFieldUpdateOperationsInput = {
+    set?: string
   }
 
   export type FloatFieldUpdateOperationsInput = {
@@ -6814,6 +8533,20 @@ export namespace Prisma {
     push?: string | string[]
   }
 
+  export type EmbeddedSellerUpdateEnvelopeInput = {
+    set?: EmbeddedSellerCreateInput
+    update?: EmbeddedSellerUpdateInput
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
+  }
+
+  export type NullableStringFieldUpdateOperationsInput = {
+    set?: string | null
+    unset?: boolean
+  }
+
   export type DateTimeFieldUpdateOperationsInput = {
     set?: Date | string
   }
@@ -6840,6 +8573,20 @@ export namespace Prisma {
     deleteMany?: AttributeScalarWhereInput | AttributeScalarWhereInput[]
   }
 
+  export type PromotionUpdateManyWithoutAnnouncementNestedInput = {
+    create?: XOR<PromotionCreateWithoutAnnouncementInput, PromotionUncheckedCreateWithoutAnnouncementInput> | PromotionCreateWithoutAnnouncementInput[] | PromotionUncheckedCreateWithoutAnnouncementInput[]
+    connectOrCreate?: PromotionCreateOrConnectWithoutAnnouncementInput | PromotionCreateOrConnectWithoutAnnouncementInput[]
+    upsert?: PromotionUpsertWithWhereUniqueWithoutAnnouncementInput | PromotionUpsertWithWhereUniqueWithoutAnnouncementInput[]
+    createMany?: PromotionCreateManyAnnouncementInputEnvelope
+    set?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    disconnect?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    delete?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    connect?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    update?: PromotionUpdateWithWhereUniqueWithoutAnnouncementInput | PromotionUpdateWithWhereUniqueWithoutAnnouncementInput[]
+    updateMany?: PromotionUpdateManyWithWhereWithoutAnnouncementInput | PromotionUpdateManyWithWhereWithoutAnnouncementInput[]
+    deleteMany?: PromotionScalarWhereInput | PromotionScalarWhereInput[]
+  }
+
   export type AttributeUncheckedUpdateManyWithoutAnnouncementNestedInput = {
     create?: XOR<AttributeCreateWithoutAnnouncementInput, AttributeUncheckedCreateWithoutAnnouncementInput> | AttributeCreateWithoutAnnouncementInput[] | AttributeUncheckedCreateWithoutAnnouncementInput[]
     connectOrCreate?: AttributeCreateOrConnectWithoutAnnouncementInput | AttributeCreateOrConnectWithoutAnnouncementInput[]
@@ -6852,6 +8599,20 @@ export namespace Prisma {
     update?: AttributeUpdateWithWhereUniqueWithoutAnnouncementInput | AttributeUpdateWithWhereUniqueWithoutAnnouncementInput[]
     updateMany?: AttributeUpdateManyWithWhereWithoutAnnouncementInput | AttributeUpdateManyWithWhereWithoutAnnouncementInput[]
     deleteMany?: AttributeScalarWhereInput | AttributeScalarWhereInput[]
+  }
+
+  export type PromotionUncheckedUpdateManyWithoutAnnouncementNestedInput = {
+    create?: XOR<PromotionCreateWithoutAnnouncementInput, PromotionUncheckedCreateWithoutAnnouncementInput> | PromotionCreateWithoutAnnouncementInput[] | PromotionUncheckedCreateWithoutAnnouncementInput[]
+    connectOrCreate?: PromotionCreateOrConnectWithoutAnnouncementInput | PromotionCreateOrConnectWithoutAnnouncementInput[]
+    upsert?: PromotionUpsertWithWhereUniqueWithoutAnnouncementInput | PromotionUpsertWithWhereUniqueWithoutAnnouncementInput[]
+    createMany?: PromotionCreateManyAnnouncementInputEnvelope
+    set?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    disconnect?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    delete?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    connect?: PromotionWhereUniqueInput | PromotionWhereUniqueInput[]
+    update?: PromotionUpdateWithWhereUniqueWithoutAnnouncementInput | PromotionUpdateWithWhereUniqueWithoutAnnouncementInput[]
+    updateMany?: PromotionUpdateManyWithWhereWithoutAnnouncementInput | PromotionUpdateManyWithWhereWithoutAnnouncementInput[]
+    deleteMany?: PromotionScalarWhereInput | PromotionScalarWhereInput[]
   }
 
   export type AnnouncementCreateNestedManyWithoutCategoryInput = {
@@ -6886,11 +8647,6 @@ export namespace Prisma {
     connectOrCreate?: CategoryCreateOrConnectWithoutParentInput | CategoryCreateOrConnectWithoutParentInput[]
     createMany?: CategoryCreateManyParentInputEnvelope
     connect?: CategoryWhereUniqueInput | CategoryWhereUniqueInput[]
-  }
-
-  export type NullableStringFieldUpdateOperationsInput = {
-    set?: string | null
-    unset?: boolean
   }
 
   export type AnnouncementUpdateManyWithoutCategoryNestedInput = {
@@ -6973,6 +8729,28 @@ export namespace Prisma {
     update?: XOR<XOR<AnnouncementUpdateToOneWithWhereWithoutAttributesInput, AnnouncementUpdateWithoutAttributesInput>, AnnouncementUncheckedUpdateWithoutAttributesInput>
   }
 
+  export type AnnouncementCreateNestedOneWithoutPromotionsInput = {
+    create?: XOR<AnnouncementCreateWithoutPromotionsInput, AnnouncementUncheckedCreateWithoutPromotionsInput>
+    connectOrCreate?: AnnouncementCreateOrConnectWithoutPromotionsInput
+    connect?: AnnouncementWhereUniqueInput
+  }
+
+  export type EnumPromotionTypeFieldUpdateOperationsInput = {
+    set?: $Enums.PromotionType
+  }
+
+  export type EnumPromotionStatusFieldUpdateOperationsInput = {
+    set?: $Enums.PromotionStatus
+  }
+
+  export type AnnouncementUpdateOneRequiredWithoutPromotionsNestedInput = {
+    create?: XOR<AnnouncementCreateWithoutPromotionsInput, AnnouncementUncheckedCreateWithoutPromotionsInput>
+    connectOrCreate?: AnnouncementCreateOrConnectWithoutPromotionsInput
+    upsert?: AnnouncementUpsertWithoutPromotionsInput
+    connect?: AnnouncementWhereUniqueInput
+    update?: XOR<XOR<AnnouncementUpdateToOneWithWhereWithoutPromotionsInput, AnnouncementUpdateWithoutPromotionsInput>, AnnouncementUncheckedUpdateWithoutPromotionsInput>
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -7018,6 +8796,38 @@ export namespace Prisma {
     gt?: number | FloatFieldRefInput<$PrismaModel>
     gte?: number | FloatFieldRefInput<$PrismaModel>
     not?: NestedFloatNullableFilter<$PrismaModel> | number | null
+    isSet?: boolean
+  }
+
+  export type EmbeddedSellerWhereInput = {
+    AND?: EmbeddedSellerWhereInput | EmbeddedSellerWhereInput[]
+    OR?: EmbeddedSellerWhereInput[]
+    NOT?: EmbeddedSellerWhereInput | EmbeddedSellerWhereInput[]
+    id?: IntFilter<"EmbeddedSeller"> | number
+    username?: StringFilter<"EmbeddedSeller"> | string
+    email?: StringFilter<"EmbeddedSeller"> | string
+    rate?: FloatFilter<"EmbeddedSeller"> | number
+    rateCount?: IntFilter<"EmbeddedSeller"> | number
+    profilePicture?: StringNullableFilter<"EmbeddedSeller"> | string | null
+  }
+
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type NestedStringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
     isSet?: boolean
   }
 
@@ -7110,33 +8920,12 @@ export namespace Prisma {
     isSet?: boolean
   }
 
-  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
     _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedDateTimeFilter<$PrismaModel>
-    _max?: NestedDateTimeFilter<$PrismaModel>
-  }
-
-  export type NestedStringNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringNullableFilter<$PrismaModel> | string | null
-    isSet?: boolean
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
   }
 
   export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -7155,6 +8944,54 @@ export namespace Prisma {
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
     isSet?: boolean
+  }
+
+  export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeWithAggregatesFilter<$PrismaModel> | Date | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedDateTimeFilter<$PrismaModel>
+    _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumPromotionTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionType | EnumPromotionTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionTypeFilter<$PrismaModel> | $Enums.PromotionType
+  }
+
+  export type NestedEnumPromotionStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionStatus | EnumPromotionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionStatusFilter<$PrismaModel> | $Enums.PromotionStatus
+  }
+
+  export type NestedEnumPromotionTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionType | EnumPromotionTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionType[] | ListEnumPromotionTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionTypeWithAggregatesFilter<$PrismaModel> | $Enums.PromotionType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPromotionTypeFilter<$PrismaModel>
+    _max?: NestedEnumPromotionTypeFilter<$PrismaModel>
+  }
+
+  export type NestedEnumPromotionStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.PromotionStatus | EnumPromotionStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.PromotionStatus[] | ListEnumPromotionStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumPromotionStatusWithAggregatesFilter<$PrismaModel> | $Enums.PromotionStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumPromotionStatusFilter<$PrismaModel>
+    _max?: NestedEnumPromotionStatusFilter<$PrismaModel>
   }
 
   export type CategoryCreateWithoutAnnouncementsInput = {
@@ -7205,6 +9042,46 @@ export namespace Prisma {
 
   export type AttributeCreateManyAnnouncementInputEnvelope = {
     data: AttributeCreateManyAnnouncementInput | AttributeCreateManyAnnouncementInput[]
+  }
+
+  export type PromotionCreateWithoutAnnouncementInput = {
+    id?: string
+    type: $Enums.PromotionType
+    status?: $Enums.PromotionStatus
+    startDate: Date | string
+    endDate: Date | string
+    paymentId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PromotionUncheckedCreateWithoutAnnouncementInput = {
+    id?: string
+    type: $Enums.PromotionType
+    status?: $Enums.PromotionStatus
+    startDate: Date | string
+    endDate: Date | string
+    paymentId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PromotionCreateOrConnectWithoutAnnouncementInput = {
+    where: PromotionWhereUniqueInput
+    create: XOR<PromotionCreateWithoutAnnouncementInput, PromotionUncheckedCreateWithoutAnnouncementInput>
+  }
+
+  export type PromotionCreateManyAnnouncementInputEnvelope = {
+    data: PromotionCreateManyAnnouncementInput | PromotionCreateManyAnnouncementInput[]
+  }
+
+  export type EmbeddedSellerUpdateInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    username?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    rate?: FloatFieldUpdateOperationsInput | number
+    rateCount?: IntFieldUpdateOperationsInput | number
+    profilePicture?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type CategoryUpsertWithoutAnnouncementsInput = {
@@ -7265,11 +9142,42 @@ export namespace Prisma {
     announcementId?: StringFilter<"Attribute"> | string
   }
 
+  export type PromotionUpsertWithWhereUniqueWithoutAnnouncementInput = {
+    where: PromotionWhereUniqueInput
+    update: XOR<PromotionUpdateWithoutAnnouncementInput, PromotionUncheckedUpdateWithoutAnnouncementInput>
+    create: XOR<PromotionCreateWithoutAnnouncementInput, PromotionUncheckedCreateWithoutAnnouncementInput>
+  }
+
+  export type PromotionUpdateWithWhereUniqueWithoutAnnouncementInput = {
+    where: PromotionWhereUniqueInput
+    data: XOR<PromotionUpdateWithoutAnnouncementInput, PromotionUncheckedUpdateWithoutAnnouncementInput>
+  }
+
+  export type PromotionUpdateManyWithWhereWithoutAnnouncementInput = {
+    where: PromotionScalarWhereInput
+    data: XOR<PromotionUpdateManyMutationInput, PromotionUncheckedUpdateManyWithoutAnnouncementInput>
+  }
+
+  export type PromotionScalarWhereInput = {
+    AND?: PromotionScalarWhereInput | PromotionScalarWhereInput[]
+    OR?: PromotionScalarWhereInput[]
+    NOT?: PromotionScalarWhereInput | PromotionScalarWhereInput[]
+    id?: StringFilter<"Promotion"> | string
+    type?: EnumPromotionTypeFilter<"Promotion"> | $Enums.PromotionType
+    status?: EnumPromotionStatusFilter<"Promotion"> | $Enums.PromotionStatus
+    startDate?: DateTimeFilter<"Promotion"> | Date | string
+    endDate?: DateTimeFilter<"Promotion"> | Date | string
+    paymentId?: StringNullableFilter<"Promotion"> | string | null
+    announcementId?: StringFilter<"Promotion"> | string
+    createdAt?: DateTimeFilter<"Promotion"> | Date | string
+    updatedAt?: DateTimeFilter<"Promotion"> | Date | string
+  }
+
   export type AnnouncementCreateWithoutCategoryInput = {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -7285,19 +9193,24 @@ export namespace Prisma {
     city: string
     district: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     attributes?: AttributeCreateNestedManyWithoutAnnouncementInput
+    promotions?: PromotionCreateNestedManyWithoutAnnouncementInput
   }
 
   export type AnnouncementUncheckedCreateWithoutCategoryInput = {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -7313,12 +9226,17 @@ export namespace Prisma {
     city: string
     district: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     attributes?: AttributeUncheckedCreateNestedManyWithoutAnnouncementInput
+    promotions?: PromotionUncheckedCreateNestedManyWithoutAnnouncementInput
   }
 
   export type AnnouncementCreateOrConnectWithoutCategoryInput = {
@@ -7411,7 +9329,7 @@ export namespace Prisma {
     id?: StringFilter<"Announcement"> | string
     title?: StringFilter<"Announcement"> | string
     description?: StringFilter<"Announcement"> | string
-    about?: StringNullableListFilter<"Announcement">
+    fullDescription?: StringFilter<"Announcement"> | string
     price?: FloatFilter<"Announcement"> | number
     discount?: FloatFilter<"Announcement"> | number
     stockQuantity?: IntFilter<"Announcement"> | number
@@ -7428,9 +9346,12 @@ export namespace Prisma {
     district?: StringFilter<"Announcement"> | string
     categoryId?: StringFilter<"Announcement"> | string
     brand?: StringFilter<"Announcement"> | string
-    sellerId?: IntFilter<"Announcement"> | number
-    sellerUsername?: StringFilter<"Announcement"> | string
-    sellerRate?: FloatNullableFilter<"Announcement"> | number | null
+    weight?: FloatNullableFilter<"Announcement"> | number | null
+    length?: FloatNullableFilter<"Announcement"> | number | null
+    thickness?: FloatNullableFilter<"Announcement"> | number | null
+    freeDelivery?: BoolFilter<"Announcement"> | boolean
+    acceptHandDelivery?: BoolFilter<"Announcement"> | boolean
+    currency?: StringNullableFilter<"Announcement"> | string | null
     createdAt?: DateTimeFilter<"Announcement"> | Date | string
     updatedAt?: DateTimeFilter<"Announcement"> | Date | string
   }
@@ -7499,7 +9420,7 @@ export namespace Prisma {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -7515,19 +9436,24 @@ export namespace Prisma {
     city: string
     district: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     category: CategoryCreateNestedOneWithoutAnnouncementsInput
+    promotions?: PromotionCreateNestedManyWithoutAnnouncementInput
   }
 
   export type AnnouncementUncheckedCreateWithoutAttributesInput = {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -7544,11 +9470,16 @@ export namespace Prisma {
     district: string
     categoryId: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    promotions?: PromotionUncheckedCreateNestedManyWithoutAnnouncementInput
   }
 
   export type AnnouncementCreateOrConnectWithoutAttributesInput = {
@@ -7570,7 +9501,7 @@ export namespace Prisma {
   export type AnnouncementUpdateWithoutAttributesInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -7586,18 +9517,23 @@ export namespace Prisma {
     city?: StringFieldUpdateOperationsInput | string
     district?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     category?: CategoryUpdateOneRequiredWithoutAnnouncementsNestedInput
+    promotions?: PromotionUpdateManyWithoutAnnouncementNestedInput
   }
 
   export type AnnouncementUncheckedUpdateWithoutAttributesInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -7614,11 +9550,162 @@ export namespace Prisma {
     district?: StringFieldUpdateOperationsInput | string
     categoryId?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    promotions?: PromotionUncheckedUpdateManyWithoutAnnouncementNestedInput
+  }
+
+  export type AnnouncementCreateWithoutPromotionsInput = {
+    id?: string
+    title: string
+    description: string
+    fullDescription?: string
+    price: number
+    discount?: number
+    stockQuantity?: number
+    condition: string
+    conditionRate?: number | null
+    tags?: AnnouncementCreatetagsInput | string[]
+    images?: AnnouncementCreateimagesInput | string[]
+    rate?: number
+    rateCount?: number
+    viewCount?: number
+    interactionCount?: number
+    cartCount?: number
+    city: string
+    district: string
+    brand: string
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    category: CategoryCreateNestedOneWithoutAnnouncementsInput
+    attributes?: AttributeCreateNestedManyWithoutAnnouncementInput
+  }
+
+  export type AnnouncementUncheckedCreateWithoutPromotionsInput = {
+    id?: string
+    title: string
+    description: string
+    fullDescription?: string
+    price: number
+    discount?: number
+    stockQuantity?: number
+    condition: string
+    conditionRate?: number | null
+    tags?: AnnouncementCreatetagsInput | string[]
+    images?: AnnouncementCreateimagesInput | string[]
+    rate?: number
+    rateCount?: number
+    viewCount?: number
+    interactionCount?: number
+    cartCount?: number
+    city: string
+    district: string
+    categoryId: string
+    brand: string
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    attributes?: AttributeUncheckedCreateNestedManyWithoutAnnouncementInput
+  }
+
+  export type AnnouncementCreateOrConnectWithoutPromotionsInput = {
+    where: AnnouncementWhereUniqueInput
+    create: XOR<AnnouncementCreateWithoutPromotionsInput, AnnouncementUncheckedCreateWithoutPromotionsInput>
+  }
+
+  export type AnnouncementUpsertWithoutPromotionsInput = {
+    update: XOR<AnnouncementUpdateWithoutPromotionsInput, AnnouncementUncheckedUpdateWithoutPromotionsInput>
+    create: XOR<AnnouncementCreateWithoutPromotionsInput, AnnouncementUncheckedCreateWithoutPromotionsInput>
+    where?: AnnouncementWhereInput
+  }
+
+  export type AnnouncementUpdateToOneWithWhereWithoutPromotionsInput = {
+    where?: AnnouncementWhereInput
+    data: XOR<AnnouncementUpdateWithoutPromotionsInput, AnnouncementUncheckedUpdateWithoutPromotionsInput>
+  }
+
+  export type AnnouncementUpdateWithoutPromotionsInput = {
+    title?: StringFieldUpdateOperationsInput | string
+    description?: StringFieldUpdateOperationsInput | string
+    fullDescription?: StringFieldUpdateOperationsInput | string
+    price?: FloatFieldUpdateOperationsInput | number
+    discount?: FloatFieldUpdateOperationsInput | number
+    stockQuantity?: IntFieldUpdateOperationsInput | number
+    condition?: StringFieldUpdateOperationsInput | string
+    conditionRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    tags?: AnnouncementUpdatetagsInput | string[]
+    images?: AnnouncementUpdateimagesInput | string[]
+    rate?: FloatFieldUpdateOperationsInput | number
+    rateCount?: IntFieldUpdateOperationsInput | number
+    viewCount?: IntFieldUpdateOperationsInput | number
+    interactionCount?: IntFieldUpdateOperationsInput | number
+    cartCount?: IntFieldUpdateOperationsInput | number
+    city?: StringFieldUpdateOperationsInput | string
+    district?: StringFieldUpdateOperationsInput | string
+    brand?: StringFieldUpdateOperationsInput | string
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    category?: CategoryUpdateOneRequiredWithoutAnnouncementsNestedInput
+    attributes?: AttributeUpdateManyWithoutAnnouncementNestedInput
+  }
+
+  export type AnnouncementUncheckedUpdateWithoutPromotionsInput = {
+    title?: StringFieldUpdateOperationsInput | string
+    description?: StringFieldUpdateOperationsInput | string
+    fullDescription?: StringFieldUpdateOperationsInput | string
+    price?: FloatFieldUpdateOperationsInput | number
+    discount?: FloatFieldUpdateOperationsInput | number
+    stockQuantity?: IntFieldUpdateOperationsInput | number
+    condition?: StringFieldUpdateOperationsInput | string
+    conditionRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    tags?: AnnouncementUpdatetagsInput | string[]
+    images?: AnnouncementUpdateimagesInput | string[]
+    rate?: FloatFieldUpdateOperationsInput | number
+    rateCount?: IntFieldUpdateOperationsInput | number
+    viewCount?: IntFieldUpdateOperationsInput | number
+    interactionCount?: IntFieldUpdateOperationsInput | number
+    cartCount?: IntFieldUpdateOperationsInput | number
+    city?: StringFieldUpdateOperationsInput | string
+    district?: StringFieldUpdateOperationsInput | string
+    categoryId?: StringFieldUpdateOperationsInput | string
+    brand?: StringFieldUpdateOperationsInput | string
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    attributes?: AttributeUncheckedUpdateManyWithoutAnnouncementNestedInput
   }
 
   export type AttributeCreateManyAnnouncementInput = {
@@ -7626,6 +9713,17 @@ export namespace Prisma {
     name: string
     value: string
     createdAt?: Date | string
+  }
+
+  export type PromotionCreateManyAnnouncementInput = {
+    id?: string
+    type: $Enums.PromotionType
+    status?: $Enums.PromotionStatus
+    startDate: Date | string
+    endDate: Date | string
+    paymentId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type AttributeUpdateWithoutAnnouncementInput = {
@@ -7646,11 +9744,41 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type PromotionUpdateWithoutAnnouncementInput = {
+    type?: EnumPromotionTypeFieldUpdateOperationsInput | $Enums.PromotionType
+    status?: EnumPromotionStatusFieldUpdateOperationsInput | $Enums.PromotionStatus
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PromotionUncheckedUpdateWithoutAnnouncementInput = {
+    type?: EnumPromotionTypeFieldUpdateOperationsInput | $Enums.PromotionType
+    status?: EnumPromotionStatusFieldUpdateOperationsInput | $Enums.PromotionStatus
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PromotionUncheckedUpdateManyWithoutAnnouncementInput = {
+    type?: EnumPromotionTypeFieldUpdateOperationsInput | $Enums.PromotionType
+    status?: EnumPromotionStatusFieldUpdateOperationsInput | $Enums.PromotionStatus
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type AnnouncementCreateManyCategoryInput = {
     id?: string
     title: string
     description: string
-    about?: AnnouncementCreateaboutInput | string[]
+    fullDescription?: string
     price: number
     discount?: number
     stockQuantity?: number
@@ -7666,9 +9794,13 @@ export namespace Prisma {
     city: string
     district: string
     brand: string
-    sellerId: number
-    sellerUsername: string
-    sellerRate?: number | null
+    seller: XOR<EmbeddedSellerCreateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: number | null
+    length?: number | null
+    thickness?: number | null
+    freeDelivery?: boolean
+    acceptHandDelivery?: boolean
+    currency?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -7685,7 +9817,7 @@ export namespace Prisma {
   export type AnnouncementUpdateWithoutCategoryInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -7701,18 +9833,23 @@ export namespace Prisma {
     city?: StringFieldUpdateOperationsInput | string
     district?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     attributes?: AttributeUpdateManyWithoutAnnouncementNestedInput
+    promotions?: PromotionUpdateManyWithoutAnnouncementNestedInput
   }
 
   export type AnnouncementUncheckedUpdateWithoutCategoryInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -7728,18 +9865,23 @@ export namespace Prisma {
     city?: StringFieldUpdateOperationsInput | string
     district?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     attributes?: AttributeUncheckedUpdateManyWithoutAnnouncementNestedInput
+    promotions?: PromotionUncheckedUpdateManyWithoutAnnouncementNestedInput
   }
 
   export type AnnouncementUncheckedUpdateManyWithoutCategoryInput = {
     title?: StringFieldUpdateOperationsInput | string
     description?: StringFieldUpdateOperationsInput | string
-    about?: AnnouncementUpdateaboutInput | string[]
+    fullDescription?: StringFieldUpdateOperationsInput | string
     price?: FloatFieldUpdateOperationsInput | number
     discount?: FloatFieldUpdateOperationsInput | number
     stockQuantity?: IntFieldUpdateOperationsInput | number
@@ -7755,9 +9897,13 @@ export namespace Prisma {
     city?: StringFieldUpdateOperationsInput | string
     district?: StringFieldUpdateOperationsInput | string
     brand?: StringFieldUpdateOperationsInput | string
-    sellerId?: IntFieldUpdateOperationsInput | number
-    sellerUsername?: StringFieldUpdateOperationsInput | string
-    sellerRate?: NullableFloatFieldUpdateOperationsInput | number | null
+    seller?: XOR<EmbeddedSellerUpdateEnvelopeInput, EmbeddedSellerCreateInput>
+    weight?: NullableFloatFieldUpdateOperationsInput | number | null
+    length?: NullableFloatFieldUpdateOperationsInput | number | null
+    thickness?: NullableFloatFieldUpdateOperationsInput | number | null
+    freeDelivery?: BoolFieldUpdateOperationsInput | boolean
+    acceptHandDelivery?: BoolFieldUpdateOperationsInput | boolean
+    currency?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
