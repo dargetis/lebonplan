@@ -16,7 +16,7 @@ services:
       - "traefik.http.routers.users.middlewares=users-strip"
       - "traefik.http.middlewares.users-strip.stripPrefix.prefixes=/v1/users-service"
     env_file:
-      - .env
+      - environnements/.env
     networks:
       - lebonplan
 
@@ -36,7 +36,7 @@ services:
       - "traefik.http.routers.notifications.middlewares=notifications-strip"
       - "traefik.http.middlewares.notifications-strip.stripPrefix.prefixes=/v1/notifications-service"
     env_file:
-      - .env
+      - environnements/.env
     environment:
       DATABASE_URL: ${NOTIFICATION_DATABASE_URL}
     networks:
@@ -58,7 +58,27 @@ services:
       - "traefik.http.routers.announcements.middlewares=announcements-strip"
       - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announces-service"
     env_file:
-      - .env
+      - environnements/.env
+    networks:
+      - lebonplan
+
+  escrow-sales-service:
+    build:
+      context: ../../services/escrow-sales-service
+      dockerfile: Dockerfile
+      args:
+        - MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
+    container_name: announcements-service
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/announces-service`)"
+      - "traefik.http.routers.announcements.entrypoints=websecure"
+      - "traefik.http.routers.announcements.tls.certresolver=letsencrypt"
+      - "traefik.http.services.announcements.loadbalancer.server.port=3000"
+      - "traefik.http.routers.announcements.middlewares=announcements-strip"
+      - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announces-service"
+    env_file:
+      - environnements/.env
     networks:
       - lebonplan
 
