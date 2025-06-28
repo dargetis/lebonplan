@@ -128,6 +128,8 @@ exports.Prisma.UserScalarFieldEnum = {
   phone: 'phone',
   profilePicture: 'profilePicture',
   emailVerified: 'emailVerified',
+  rate: 'rate',
+  rateCount: 'rateCount',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -138,9 +140,32 @@ exports.Prisma.RoleScalarFieldEnum = {
   description: 'description'
 };
 
+exports.Prisma.ReviewScalarFieldEnum = {
+  id: 'id',
+  reviewerId: 'reviewerId',
+  sellerId: 'sellerId',
+  score: 'score',
+  comment: 'comment',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.OutboxEventScalarFieldEnum = {
+  id: 'id',
+  aggregate: 'aggregate',
+  type: 'type',
+  payload: 'payload',
+  emitted: 'emitted',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
+};
+
+exports.Prisma.JsonNullValueInput = {
+  JsonNull: Prisma.JsonNull
 };
 
 exports.Prisma.QueryMode = {
@@ -153,10 +178,18 @@ exports.Prisma.NullsOrder = {
   last: 'last'
 };
 
+exports.Prisma.JsonNullValueFilter = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull,
+  AnyNull: Prisma.AnyNull
+};
+
 
 exports.Prisma.ModelName = {
   User: 'User',
-  Role: 'Role'
+  Role: 'Role',
+  Review: 'Review',
+  OutboxEvent: 'OutboxEvent'
 };
 
 /**

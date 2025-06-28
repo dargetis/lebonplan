@@ -31,3 +31,5 @@ fi
 
 # Run official entrypoint with replSet and keyFile
 exec docker-entrypoint.sh mongod --replSet rs0 --keyFile "$KEYFILE" --bind_ip_all
+
+# dos2unix ./docker/mongo-dev/custom-entrypoint.sh
