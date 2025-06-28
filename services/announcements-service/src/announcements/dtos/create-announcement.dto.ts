@@ -7,11 +7,13 @@ import {
   IsArray,
   IsString as VString,
   IsMongoId,
+  IsBoolean,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
 import { Transform } from 'class-transformer';
 import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
+import { IsFileArray } from '../../common/utils/is-file-array.util';
 
 export class CreateAnnouncementDto {
   @ApiProperty({ example: 'iPhone 14 Pro', description: "Titre de l'annonce" })
@@ -26,6 +28,14 @@ export class CreateAnnouncementDto {
   @IsNotEmpty({ message: validationMessages.isNotEmpty('Description') })
   @VString({ message: validationMessages.isString('Description') })
   description: string;
+
+  @ApiProperty({
+    example: 'Téléphone en excellent état, vendu avec accessoires.',
+    description: 'Description détaillée de l’annonce',
+  })
+  @IsNotEmpty({ message: validationMessages.isNotEmpty('fullDescription') })
+  @VString({ message: validationMessages.isString('fullDescription') })
+  fullDescription: string;
 
   @ApiProperty({
     example: 1000,
@@ -105,14 +115,63 @@ export class CreateAnnouncementDto {
   @VString({ each: true, message: validationMessages.isString('Tag') })
   tags?: string[];
 
-  @ApiProperty({
-    description: 'À propos (liste descriptive du produit)',
-    type: [String],
-    example: ['Utilisé 3 mois', 'Aucune rayure'],
+  @ApiPropertyOptional({
+    example: 0.4,
+    description: 'Poids du produit en kilogrammes',
   })
   @IsOptional()
-  @IsArray({ message: validationMessages.isArray('About') })
-  @Transform(({ value }) => parseToStringArray(value))
-  @VString({ each: true, message: validationMessages.isString('À propos') })
-  about?: string[];
+  @IsNumber({}, { message: validationMessages.isNumber('Poids') })
+  weight?: number;
+
+  @ApiPropertyOptional({
+    example: 15,
+    description: 'Longueur du produit en centimètres',
+  })
+  @IsOptional()
+  @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
+  length?: number;
+
+  @ApiPropertyOptional({
+    example: 0.7,
+    description: 'Épaisseur du produit en centimètres',
+  })
+  @IsOptional()
+  @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
+  thickness?: number;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Livraison gratuite disponible',
+  })
+  @IsOptional()
+  @IsBoolean({ message: validationMessages.isBoolean('Livraison gratuite') })
+  freeDelivery?: boolean;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Accepte la remise en main propre',
+  })
+  @IsOptional()
+  @IsBoolean({ message: validationMessages.isBoolean('Remise en main propre') })
+  acceptHandDelivery?: boolean;
+
+  @ApiPropertyOptional({
+    example: 'XAF',
+    description: 'Devise utilisée pour le prix (XAF, EUR, USD, etc.)',
+  })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Devise') })
+  currency?: string;
+
+  @ApiPropertyOptional({
+    type: 'array',
+    items: {
+      type: 'string',
+      format: 'binary',
+    },
+    description: 'Jusqu’à 5 images',
+  })
+  @IsOptional()
+  @IsFileArray({ message: 'Les images doivent être des fichiers valides' })
+  images?: Express.Multer.File[];
 }

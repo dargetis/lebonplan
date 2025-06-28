@@ -114,7 +114,7 @@ exports.Prisma.AnnouncementScalarFieldEnum = {
   id: 'id',
   title: 'title',
   description: 'description',
-  about: 'about',
+  fullDescription: 'fullDescription',
   price: 'price',
   discount: 'discount',
   stockQuantity: 'stockQuantity',
@@ -131,9 +131,12 @@ exports.Prisma.AnnouncementScalarFieldEnum = {
   district: 'district',
   categoryId: 'categoryId',
   brand: 'brand',
-  sellerId: 'sellerId',
-  sellerUsername: 'sellerUsername',
-  sellerRate: 'sellerRate',
+  weight: 'weight',
+  length: 'length',
+  thickness: 'thickness',
+  freeDelivery: 'freeDelivery',
+  acceptHandDelivery: 'acceptHandDelivery',
+  currency: 'currency',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -163,6 +166,18 @@ exports.Prisma.FavoriteScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.PromotionScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  status: 'status',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  paymentId: 'paymentId',
+  announcementId: 'announcementId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -172,13 +187,25 @@ exports.Prisma.QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 };
+exports.PromotionType = exports.$Enums.PromotionType = {
+  BOOST: 'BOOST',
+  SPONSOR: 'SPONSOR'
+};
 
+exports.PromotionStatus = exports.$Enums.PromotionStatus = {
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  ACTIVE: 'ACTIVE',
+  CANCELED: 'CANCELED',
+  EXPIRED: 'EXPIRED'
+};
 
 exports.Prisma.ModelName = {
   Announcement: 'Announcement',
   Category: 'Category',
   Attribute: 'Attribute',
-  Favorite: 'Favorite'
+  Favorite: 'Favorite',
+  Promotion: 'Promotion'
 };
 
 /**

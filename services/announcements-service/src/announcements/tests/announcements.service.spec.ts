@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnnouncementsService } from '../announcements.service';
-import { PrismaClient, Announcement } from '@prisma/client';
+import { PrismaClient } from '../../../generated/prisma';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createMock } from '@golevelup/ts-jest';
 import { KafkaService } from '../../common/kafka/kafka.service';
@@ -37,7 +37,7 @@ describe('AnnouncementsService', () => {
     about: [],
   };
 
-  const mockAnnouncement: Announcement = {
+  const mockAnnouncement = {
     id: '1',
     title: 'Test Announcement',
     description: 'A detailed description of the announcement',
@@ -85,10 +85,17 @@ describe('AnnouncementsService', () => {
     jest
       .spyOn(prisma.announcement, 'findUnique')
       .mockResolvedValue(mockAnnouncement);
+    jest
+      .spyOn<any, any>(service as any, 'getActivePromotionTypes')
+      .mockResolvedValue([]);
 
     const result = await service.findOne(mockAnnouncement.id);
 
-    expect(result).toEqual(mockAnnouncement);
+    expect(result.data).toEqual({
+      ...mockAnnouncement,
+      hasActivePromotion: false,
+      activePromotionTypes: [],
+    });
 
     expect(prisma.announcement.findUnique).toHaveBeenCalledWith({
       where: { id: mockAnnouncement.id },
@@ -204,5 +211,150 @@ describe('AnnouncementsService', () => {
       10,
     );
     expect(result).toEqual(mockSearchResults);
+  });
+
+  /**
+   * ✅ Test de `recommended()`
+   */
+  it('should return announcements ordered by interactions', async () => {
+    const announcements = [
+      { ...mockAnnouncement, id: 'a1', interactionCount: 5 },
+      { ...mockAnnouncement, id: 'a2', interactionCount: 3 },
+    ];
+
+    jest
+      .spyOn(prisma.announcement, 'findMany')
+      .mockResolvedValue(announcements);
+
+    const result = await service.recommended(10);
+
+    expect(prisma.announcement.findMany).toHaveBeenCalledWith({
+      orderBy: { interactionCount: 'desc' },
+      take: 10,
+      include: { category: true },
+    });
+    expect(result).toEqual(announcements);
+  });
+
+  /**
+   * ✅ Test de `updatePrice()`
+   */
+  it('should update the price of an announcement', async () => {
+    const newPrice = 999;
+    const updated = { ...mockAnnouncement, price: newPrice };
+
+    jest.spyOn(prisma.announcement, 'update').mockResolvedValue(updated);
+
+    const result = await service.updatePrice(mockAnnouncement.id, newPrice);
+
+    expect(prisma.announcement.update).toHaveBeenCalledWith({
+      where: { id: mockAnnouncement.id },
+      data: { price: newPrice },
+    });
+    expect(result).toEqual(updated);
+  });
+
+  /**
+   * ✅ Test de `incrementViewCount()`
+   */
+  it('should increment the view count of an announcement', async () => {
+    const updated = {
+      ...mockAnnouncement,
+      viewCount: mockAnnouncement.viewCount + 1,
+    };
+
+    jest.spyOn(prisma.announcement, 'update').mockResolvedValue(updated);
+
+    const result = await service.incrementViewCount(mockAnnouncement.id);
+
+    expect(prisma.announcement.update).toHaveBeenCalledWith({
+      where: { id: mockAnnouncement.id },
+      data: { viewCount: { increment: 1 } },
+    });
+    expect(result).toEqual(updated);
+  });
+
+  /**
+   * ✅ Test de `incrementInteractionCount()`
+   */
+  it('should increment the interaction count of an announcement', async () => {
+    const updated = {
+      ...mockAnnouncement,
+      interactionCount: mockAnnouncement.interactionCount + 1,
+    };
+
+    jest.spyOn(prisma.announcement, 'update').mockResolvedValue(updated);
+
+    const result = await service.incrementInteractionCount(mockAnnouncement.id);
+
+    expect(prisma.announcement.update).toHaveBeenCalledWith({
+      where: { id: mockAnnouncement.id },
+      data: { interactionCount: { increment: 1 } },
+    });
+    expect(result).toEqual(updated);
+  });
+
+  /**
+   * ✅ Test de `toggleFavorite()`
+   */
+  describe('toggleFavorite', () => {
+    it('should create a favorite if none exists', async () => {
+      jest
+        .spyOn(prisma.announcement, 'findUnique')
+        .mockResolvedValue(mockAnnouncement);
+      jest.spyOn(prisma.favorite, 'findFirst').mockResolvedValue(null);
+      jest
+        .spyOn(prisma.favorite, 'create')
+        .mockResolvedValue({
+          id: 'fav1',
+          userId: 1,
+          announcementId: mockAnnouncement.id,
+          createdAt: new Date(),
+        });
+
+      const result = await service.toggleFavorite(1, mockAnnouncement.id);
+
+      expect(prisma.favorite.create).toHaveBeenCalledWith({
+        data: { userId: 1, announcementId: mockAnnouncement.id },
+      });
+      expect(result).toEqual({
+        statusCode: 200,
+        message: 'Annonce ajoutée aux favoris',
+        data: { isFavorite: true },
+      });
+    });
+
+    it('should remove the favorite if it exists', async () => {
+      jest
+        .spyOn(prisma.announcement, 'findUnique')
+        .mockResolvedValue(mockAnnouncement);
+      const existing = {
+        id: 'fav1',
+        userId: 1,
+        announcementId: mockAnnouncement.id,
+        createdAt: new Date(),
+      };
+      jest.spyOn(prisma.favorite, 'findFirst').mockResolvedValue(existing);
+      jest.spyOn(prisma.favorite, 'delete').mockResolvedValue(existing);
+
+      const result = await service.toggleFavorite(1, mockAnnouncement.id);
+
+      expect(prisma.favorite.delete).toHaveBeenCalledWith({
+        where: { id: existing.id },
+      });
+      expect(result).toEqual({
+        statusCode: 200,
+        message: 'Annonce retirée des favoris',
+        data: { isFavorite: false },
+      });
+    });
+
+    it('should throw NotFoundException if announcement is not found', async () => {
+      jest.spyOn(prisma.announcement, 'findUnique').mockResolvedValue(null);
+
+      await expect(service.toggleFavorite(1, 'bad')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
   });
 });
