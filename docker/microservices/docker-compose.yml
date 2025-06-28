@@ -75,10 +75,10 @@ services:
     container_name: escrow-sales-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/escrow-sales-service`)"
-      - "traefik.http.routers.announcements.entrypoints=websecure"
-      - "traefik.http.routers.announcements.tls.certresolver=letsencrypt"
-      - "traefik.http.services.announcements.loadbalancer.server.port=3004"
+      - "traefik.http.routers.escrow.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/escrow-sales-service`)"
+      - "traefik.http.routers.escrow.entrypoints=websecure"
+      - "traefik.http.routers.escrow.tls.certresolver=letsencrypt"
+      - "traefik.http.services.escrow.loadbalancer.server.port=3004"
     env_file:
       - environnements/.env
       - environnements/.env.escrow
