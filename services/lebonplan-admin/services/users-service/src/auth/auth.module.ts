@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AuthService } from './services/auth.service';
-import { AuthController } from './controllers/auth.controller';
+import { AuthService } from './auth.service';
+import { AuthController } from './auth.controller';
 import { PrismaService } from '../prisma.service';
-import { UsersService } from '../users/services/users.service';
+import { UsersService } from '../users/users.service';
 import { RedisService } from '../redis/redis.service';
 import { DataSigner, DataVerifier } from 'dverify';
 import { DVerify } from 'dverify';
