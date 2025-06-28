@@ -1,6 +1,6 @@
 // src/attributes/attributes.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaClient } from '../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 import { CreateAttributeDto } from './dtos/create-attribute.dto';
 import { UpdateAttributeDto } from './dtos/update-attribute.dto';
 

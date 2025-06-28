@@ -2,7 +2,7 @@
 import { Module } from '@nestjs/common';
 import { AttributesService } from './attributes.service';
 import { AttributesController } from './attributes.controller';
-import { PrismaClient } from '../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 
 @Module({
   controllers: [AttributesController],

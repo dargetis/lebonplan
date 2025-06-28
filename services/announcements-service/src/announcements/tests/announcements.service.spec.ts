@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnnouncementsService } from '../announcements.service';
-import { PrismaClient } from '../../../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createMock } from '@golevelup/ts-jest';
 import { KafkaService } from '../../common/kafka/kafka.service';

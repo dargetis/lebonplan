@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, NegotiationStatus } from '../../../generated/prisma';
+import { PrismaClient, NegotiationStatus } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Negotiation } from '../../domain/entities/negotiation.entity';

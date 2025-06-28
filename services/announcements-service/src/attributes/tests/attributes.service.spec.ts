@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttributesService } from '../attributes.service';
-import { PrismaClient } from '../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 import { createMock } from '@golevelup/ts-jest';
 
 describe('AttributesService', () => {
