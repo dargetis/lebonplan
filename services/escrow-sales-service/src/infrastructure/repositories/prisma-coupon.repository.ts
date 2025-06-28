@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, CouponStatus } from '../../../generated/prisma';
+import { PrismaClient, CouponStatus } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { NegotiationCoupon } from '../../domain/entities/negotiation-coupon.entity';

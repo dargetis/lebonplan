@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, MessageType } from '../../../generated/prisma';
+import { PrismaClient, MessageType } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Message } from '../../domain/entities/message.entity';

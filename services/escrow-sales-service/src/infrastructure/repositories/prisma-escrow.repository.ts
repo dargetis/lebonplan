@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, EscrowStatus } from '../../../generated/prisma';
+import { PrismaClient, EscrowStatus } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Escrow } from '../../domain/entities/escrow.entity';
