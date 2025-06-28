@@ -1,5 +1,5 @@
 import { MiddlewareConsumer, Module, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '../../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 import { AnnouncementsService } from './announcements.service';
 import { AnnouncementsController } from './announcements.controller';
 import { KafkaService } from '../common/kafka/kafka.service';

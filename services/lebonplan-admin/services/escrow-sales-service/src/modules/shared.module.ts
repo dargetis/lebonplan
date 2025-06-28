@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PrismaClient } from '../../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 import { APP_GUARD } from '@nestjs/core';
 
 // Modules partagés

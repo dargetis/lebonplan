@@ -12,7 +12,7 @@ import {
 } from '@nestjs/swagger';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
-import { PromotionType } from '../../../generated/prisma';
+import { PromotionType } from '@generated/prisma';
 
 // Helper to reference examples quickly
 const PAGINATION = {
