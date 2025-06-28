@@ -19,7 +19,7 @@ export class MinioService {
   }
 
   async onModuleInit() {
-    await this.ensureBucketExists();
+    // await this.ensureBucketExists();
   }
 
   async ensureBucketExists() {
