@@ -1,7 +1,697 @@
 [
   {
+    "description": "  En tant qu'utilisateur authentifié\n  Je veux récupérer les détails d'une conversation\n  Pour voir les messages et négociations associées",
+    "elements": [
+      {
+        "description": "",
+        "id": "récupérer-les-détails-d'une-conversation;récupérer-une-conversation-existante-avec-succès",
+        "keyword": "Scenario",
+        "line": 10,
+        "name": "Récupérer une conversation existante avec succès",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 3418200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 586299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 11,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 435000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 12,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Hello, interested in your item\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 120906699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 13,
+            "name": "I GET to \"/v1/conversations/{conversationId}\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation.steps.ts:45"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 23370299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 14,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 532100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 15,
+            "name": "the response should have field \"conversationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1651600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 16,
+            "name": "the response should have field \"buyerId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 547199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 17,
+            "name": "the response should have field \"sellerId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 717099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 18,
+            "name": "the response should have field \"recentMessages\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 481300
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "récupérer-les-détails-d'une-conversation;tentative-d'accès-à-une-conversation-inexistante",
+        "keyword": "Scenario",
+        "line": 20,
+        "name": "Tentative d'accès à une conversation inexistante",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 675400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 511100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 21,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 372000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 22,
+            "name": "I GET to \"/v1/conversations/nonexistent-conversation-id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation.steps.ts:45"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 15369400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 23,
+            "name": "the response status should be 404",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 444300
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "récupérer-les-détails-d'une-conversation;tentative-d'accès-à-une-conversation-d'autres-utilisateurs",
+        "keyword": "Scenario",
+        "line": 25,
+        "name": "Tentative d'accès à une conversation d'autres utilisateurs",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 619999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 496899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 26,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 299399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 27,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Buyer conversation\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 32584300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 28,
+            "name": "I am authenticated as a \"buyer2\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 450600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 29,
+            "name": "I GET to \"/v1/conversations/{conversationId}\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation.steps.ts:45"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 16980999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 30,
+            "name": "the response status should be 403",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 259900
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      }
+    ],
+    "id": "récupérer-les-détails-d'une-conversation",
+    "line": 1,
+    "keyword": "Feature",
+    "name": "Récupérer les détails d'une conversation",
+    "tags": [],
+    "uri": "test\\blackbox\\features\\get-conversation.feature"
+  },
+  {
     "description": "  As a buyer\n  I want to start a conversation with a seller\n  So that I can discuss about a product",
     "elements": [
+      {
+        "description": "",
+        "id": "start-conversation;successfully-start-new-conversation-with-seller",
+        "keyword": "Scenario",
+        "line": 9,
+        "name": "Successfully start new conversation with seller",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 223899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 10,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 169700
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"sellerId\": \"seller1\"\n}",
+                "line": 12
+              }
+            ],
+            "keyword": "When ",
+            "line": 11,
+            "name": "I POST to \"/v1/conversations\" with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 22595699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 17,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 359400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 18,
+            "name": "the response should have field \"conversationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 518100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 19,
+            "name": "the response should have field \"buyerId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 277200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 20,
+            "name": "the response should have field \"sellerId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 169600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 21,
+            "name": "the response should have field \"isExisting\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 290500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 22,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 341699
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-conversation;successfully-start-conversation-with-specific-buyer-email",
+        "keyword": "Scenario",
+        "line": 24,
+        "name": "Successfully start conversation with specific buyer email",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 436999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 25,
+            "name": "I am authenticated as a \"buyer1@lebonplan.cm\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 315700
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"sellerId\": \"seller1\"\n}",
+                "line": 27
+              }
+            ],
+            "keyword": "When ",
+            "line": 26,
+            "name": "I POST to \"/v1/conversations\" with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 59725900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 32,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 242400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 33,
+            "name": "the response should have field \"conversationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 360200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 34,
+            "name": "the response should have field \"buyerId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 304000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 35,
+            "name": "the response should have field \"sellerId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 314200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 36,
+            "name": "the response should have field \"isExisting\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 360000
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-conversation;successfully-start-conversation-with-initial-message",
+        "keyword": "Scenario",
+        "line": 38,
+        "name": "Successfully start conversation with initial message",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 303499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 39,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 245800
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"sellerId\": \"seller1\",\n  \"initialMessage\": \"Hello seller, I'm interested in your product\"\n}",
+                "line": 41
+              }
+            ],
+            "keyword": "When ",
+            "line": 40,
+            "name": "I POST to \"/v1/conversations\" with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 51653899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 47,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 252700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 48,
+            "name": "the response should have field \"conversationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 294900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 49,
+            "name": "the response should have field \"initialMessageId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 334499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 50,
+            "name": "the response should have field \"isExisting\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 275899
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
       {
         "description": "",
         "id": "start-conversation;fail-to-start-conversation-with-same-user",
@@ -13,26 +703,26 @@
             "arguments": [],
             "keyword": "Given ",
             "line": 7,
-            "name": "I ensure a \"seller\" is authenticated for testing",
+            "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
               "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
             },
             "result": {
               "status": "passed",
-              "duration": 11672499
+              "duration": 511599
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
             "line": 53,
-            "name": "I am authenticated as a \"buyer\"",
+            "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
             },
             "result": {
               "status": "passed",
-              "duration": 664200
+              "duration": 453899
             }
           },
           {
@@ -46,11 +736,11 @@
             "line": 54,
             "name": "I POST to \"/v1/conversations\" with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:22"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
             },
             "result": {
               "status": "passed",
-              "duration": 227359300
+              "duration": 20597700
             }
           },
           {
@@ -59,11 +749,11 @@
             "line": 60,
             "name": "the response status should be 409",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:70"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
             },
             "result": {
               "status": "passed",
-              "duration": 1468799
+              "duration": 454099
             }
           },
           {
@@ -72,11 +762,215 @@
             "line": 61,
             "name": "the response should contain error about \"same person\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:91"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:92"
             },
             "result": {
               "status": "passed",
-              "duration": 2444199
+              "duration": 1301599
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-conversation;fail-with-invalid-sellerid",
+        "keyword": "Scenario",
+        "line": 63,
+        "name": "Fail with invalid sellerId",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 354000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 64,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 272800
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"sellerId\": \"\"\n}",
+                "line": 66
+              }
+            ],
+            "keyword": "When ",
+            "line": 65,
+            "name": "I POST to \"/v1/conversations\" with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 19523099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 71,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 292699
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-conversation;fail-with-missing-sellerid",
+        "keyword": "Scenario",
+        "line": 73,
+        "name": "Fail with missing sellerId",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 329899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 74,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1244399
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{}",
+                "line": 76
+              }
+            ],
+            "keyword": "When ",
+            "line": 75,
+            "name": "I POST to \"/v1/conversations\" with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 20758799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 79,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 266300
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-conversation;fail-without-authentication",
+        "keyword": "Scenario",
+        "line": 81,
+        "name": "Fail without authentication",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 330500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 82,
+            "name": "I have no authentication",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:19"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 215599
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"sellerId\": \"seller1\"\n}",
+                "line": 84
+              }
+            ],
+            "keyword": "When ",
+            "line": 83,
+            "name": "I POST to \"/v1/conversations\" with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 12833400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 89,
+            "name": "the response status should be 401",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 263299
             }
           }
         ],

@@ -2,13 +2,14 @@ import { Given, When, Then } from '@cucumber/cucumber';
 const request = require('supertest');
 const { expect } = require('chai');
 
-Given('I ensure a {string} is authenticated for testing', async function (profile: string) {
-  // S'assurer qu'un utilisateur de ce profil est authentifié dans le cache
-  await this.getToken(profile, 0);
+Given('I ensure a {string} is authenticated for testing', async function (userKey: string) {
+  // S'assurer qu'un utilisateur avec cette clé est authentifié dans le cache
+  await this.getTokenByKey(userKey);
 });
 
-Given('I am authenticated as a {string}', async function (profile: string) {
-  await this.getToken(profile);
+Given('I am authenticated as a {string}', async function (userKey: string) {
+  // Utiliser le nouveau système basé sur l'email
+  await this.getTokenByKey(userKey);
 });
 
 Given('I am authenticated as a {string} with email {string}', async function (profile: string, email: string) {
@@ -28,11 +29,11 @@ When('I POST to {string} with payload:', async function (endpoint: string, docSt
     // Remplacer les valeurs dynamiques si nécessaire
     if (data.sellerId === 'my_user_id') {
       data.sellerId = this.userId;
-    } else if (data.sellerId === 'other_seller') {
-      // Récupérer un autre seller depuis le cache
-      const sellerId = await this.getOtherUserId('seller', 0);
+    } else if (data.sellerId && typeof data.sellerId === 'string') {
+      // Utiliser le nouveau système de clés (seller1, buyer2, etc.)
+      const sellerId = this.getUserIdFromCache(data.sellerId);
       if (!sellerId) {
-        throw new Error('Seller not found in cache. Make sure seller is authenticated first.');
+        throw new Error(`User not found in cache for key: ${data.sellerId}. Make sure user is authenticated first.`);
       }
       data.sellerId = sellerId;
     }

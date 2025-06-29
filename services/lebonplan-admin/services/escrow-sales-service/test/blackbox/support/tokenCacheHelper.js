@@ -91,6 +91,43 @@ module.exports = {
     save();
   },
 
+  // Helper pour déterminer le profil et l'email à partir d'une clé
+  parseUserKey(userKey) {
+    // Si c'est déjà un email complet
+    if (userKey.includes('@')) {
+      // Déterminer le profil à partir de l'email
+      if (userKey.includes('seller') || userKey.includes('vendeur')) {
+        return { profile: 'seller', email: userKey };
+      } else if (userKey.includes('buyer') || userKey.includes('acheteur')) {
+        return { profile: 'buyer', email: userKey };
+      } else {
+        // Fallback - chercher dans tous les profils
+        for (const profile of ['seller', 'buyer']) {
+          const list = cache.users[profile] ?? [];
+          if (list.find(u => u.email === userKey)) {
+            return { profile, email: userKey };
+          }
+        }
+        throw new Error(`Cannot determine profile for email: ${userKey}`);
+      }
+    }
+    
+    // Format: buyer1, seller2, etc.
+    if (userKey.match(/^(buyer|seller)\d*$/)) {
+      const profile = userKey.replace(/\d+$/, ''); // buyer1 -> buyer
+      const email = userKey + '@lebonplan.cm'; // buyer1 -> buyer1@lebonplan.cm
+      return { profile, email };
+    }
+    
+    throw new Error(`Invalid user key format: ${userKey}. Use 'buyer1', 'seller2', or 'email@domain.com'`);
+  },
+
+  // Helper pour récupérer userId par clé
+  getUserIdByKey(userKey) {
+    const { profile, email } = this.parseUserKey(userKey);
+    return this.getUserIdByEmail(profile, email);
+  },
+
   clearAll() {
     cache.users = {};
     save();
