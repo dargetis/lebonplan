@@ -101,6 +101,17 @@ class CustomUserWorld {
   async getOtherUserId(profile, index = 0) {
     return tokenCache.getUserId(profile, index);
   }
+
+  // Helper pour récupérer l'ID d'un utilisateur depuis le cache par clé
+  getUserIdFromCache(userKey) {
+    return tokenCache.getUserIdByKey(userKey);
+  }
+
+  // Helper pour s'authentifier avec une clé (buyer1, seller2, ou email complet)
+  async getTokenByKey(userKey) {
+    const { profile, email } = tokenCache.parseUserKey(userKey);
+    return await this.getTokenWithEmail(profile, email);
+  }
 }
 
 setWorldConstructor(CustomUserWorld);
