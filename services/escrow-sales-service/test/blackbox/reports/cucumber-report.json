@@ -1,0 +1,94 @@
+[
+  {
+    "description": "  As a buyer\n  I want to start a conversation with a seller\n  So that I can discuss about a product",
+    "elements": [
+      {
+        "description": "",
+        "id": "start-conversation;fail-to-start-conversation-with-same-user",
+        "keyword": "Scenario",
+        "line": 52,
+        "name": "Fail to start conversation with same user",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 11672499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 53,
+            "name": "I am authenticated as a \"buyer\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 664200
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"sellerId\": \"my_user_id\"\n}",
+                "line": 55
+              }
+            ],
+            "keyword": "When ",
+            "line": 54,
+            "name": "I POST to \"/v1/conversations\" with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:22"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 227359300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 60,
+            "name": "the response status should be 409",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:70"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1468799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 61,
+            "name": "the response should contain error about \"same person\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:91"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 2444199
+            }
+          }
+        ],
+        "tags": [],
+        "type": "scenario"
+      }
+    ],
+    "id": "start-conversation",
+    "line": 1,
+    "keyword": "Feature",
+    "name": "Start Conversation",
+    "tags": [],
+    "uri": "test\\blackbox\\features\\start-conversation.feature"
+  }
+]
