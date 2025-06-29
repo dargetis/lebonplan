@@ -24,6 +24,8 @@
     "db:reset:escrow": "turbo run dev:reset --filter=escrow-sales-service",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:blackbox:escrow": "turbo run test:blackbox --filter=escrow-sales-service",
+    "test:blackbox:escrow:watch": "turbo run test:blackbox:watch --filter=escrow-sales-service",
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },
   "keywords": [],

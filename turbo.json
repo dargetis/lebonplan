@@ -154,6 +154,19 @@
         "^build"
       ]
     },
+    "test:blackbox": {
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "test:blackbox:watch": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": [
+        "^build"
+      ]
+    },
     "db:setup": {
       "cache": false,
       "dependsOn": [
