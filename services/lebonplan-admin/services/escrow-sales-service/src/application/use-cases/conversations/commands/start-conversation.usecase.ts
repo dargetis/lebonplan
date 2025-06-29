@@ -44,7 +44,16 @@ export class StartConversationUseCase {
         });
 
         try {
-            // 1. Vérifier si une conversation existe déjà
+            // 1. Validate business rules first
+            if (command.buyerId === command.sellerId) {
+                logger.warn('Attempt to create conversation with same user', {
+                    buyerId: command.buyerId,
+                    sellerId: command.sellerId
+                });
+                return Result.failure('Buyer and seller cannot be the same person');
+            }
+
+            // 2. Vérifier si une conversation existe déjà
             let conversation = await this.conversationRepository.findByParticipants(
                 command.buyerId,
                 command.sellerId
@@ -52,7 +61,7 @@ export class StartConversationUseCase {
 
             let isExisting = true;
             
-            // 2. Créer nouvelle conversation si nécessaire
+            // 3. Créer nouvelle conversation si nécessaire
             if (!conversation) {
                 conversation = Conversation.create(command.buyerId, command.sellerId, uuidv4());
                 conversation = await this.conversationRepository.save(conversation);
@@ -71,7 +80,7 @@ export class StartConversationUseCase {
                 });
             }
 
-            // 3. Créer message initial si fourni
+            // 4. Créer message initial si fourni
             let initialMessageId: string | undefined;
             if (command.initialMessage) {
                 const initialMessage = Message.createUserMessage(
@@ -91,10 +100,10 @@ export class StartConversationUseCase {
                 });
             }
 
-            // 4. Publier événement Kafka
+            // 5. Publier événement Kafka
             await this.publishConversationEvent(conversation, isExisting, logger);
 
-            // 5. Préparer la réponse
+            // 6. Préparer la réponse
             const response: StartConversationResponse = {
                 conversationId: conversation.id,
                 buyerId: conversation.buyerId,

@@ -235,7 +235,7 @@ export class PrismaMessageRepository implements MessageRepository {
             messageData.id,
             messageData.conversationId,
             messageData.senderId,
-            messageData.message,
+            messageData.content,
             messageData.type,
             messageData.createdAt
         );

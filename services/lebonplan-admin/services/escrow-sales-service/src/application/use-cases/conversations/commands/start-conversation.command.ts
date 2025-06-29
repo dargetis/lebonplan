@@ -1,3 +1,5 @@
+import { DomainError } from '../../../../domain/errors/domain.error';
+
 export class StartConversationCommand {
     constructor(
         public readonly buyerId: string,
@@ -16,9 +18,7 @@ export class StartConversationCommand {
             throw new Error('Seller ID is required');
         }
 
-        if (this.buyerId === this.sellerId) {
-            throw new Error('Buyer and seller cannot be the same person');
-        }
+        // Validation moved to use case for proper error handling
 
         if (this.initialMessage && this.initialMessage.length > 1000) {
             throw new Error('Initial message cannot exceed 1000 characters');
