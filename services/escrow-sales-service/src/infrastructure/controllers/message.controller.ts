@@ -45,8 +45,8 @@ export class MessageController {
 
     @Post()
     @ApiOperation({
-        summary: 'Send a message in negotiation',
-        description: 'Send a new message in an active negotiation as authenticated user'
+        summary: 'Send a message in conversation',
+        description: 'Send a new message in an active conversation as authenticated user'
     })
     @ApiBody({ type: SendMessageRequest })
     @ApiResponse({
@@ -66,7 +66,7 @@ export class MessageController {
     })
     @ApiResponse({
         status: 404,
-        description: 'Negotiation not found',
+        description: 'Conversation not found',
         type: ApiErrorResponse
     })
     async sendMessage(
@@ -79,17 +79,16 @@ export class MessageController {
             const senderId = String(user.id);
 
             logger.info('Send message request received', {
-                negotiationId: request.negotiationId,
+                conversationId: request.conversationId,
                 senderId,
                 messageLength: request.message.length
             });
 
             // Create command with authenticated user ID
             const command = new SendConversationMessageCommand(
-                '', // conversationId sera résolu depuis negotiationId dans le use case
+                request.conversationId,
                 senderId,
-                request.message,
-                request.negotiationId
+                request.message
             );
 
             // Execute use case
@@ -98,7 +97,7 @@ export class MessageController {
             if (result.isFailure) {
                 logger.warn('Send message failed', {
                     error: typeof result.error === 'string' ? new Error(result.error) : result.error,
-                    negotiationId: request.negotiationId,
+                    conversationId: request.conversationId,
                     senderId
                 });
 
@@ -126,7 +125,7 @@ export class MessageController {
 
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in send message endpoint', error as Error, {
-                negotiationId: request.negotiationId,
+                conversationId: request.conversationId,
                 senderId: String(user.id)
             });
 

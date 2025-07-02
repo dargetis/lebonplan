@@ -1,3 +1,4 @@
+@get-conversation @conversation
 Feature: Récupérer les détails d'une conversation
   En tant qu'utilisateur authentifié
   Je veux récupérer les détails d'une conversation
@@ -7,6 +8,7 @@ Feature: Récupérer les détails d'une conversation
     Given I ensure a "seller1" is authenticated for testing
     Given I ensure a "buyer1" is authenticated for testing
 
+  @get-details @critical
   Scenario: Récupérer une conversation existante avec succès
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello, interested in your item"
@@ -17,11 +19,13 @@ Feature: Récupérer les détails d'une conversation
     And the response should have field "sellerId"
     And the response should have field "recentMessages"
 
+  @error @404
   Scenario: Tentative d'accès à une conversation inexistante
     Given I am authenticated as a "buyer1"
     When I GET to "/v1/conversations/nonexistent-conversation-id"
     Then the response status should be 404
 
+  @error @403
   Scenario: Tentative d'accès à une conversation d'autres utilisateurs
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Buyer conversation"

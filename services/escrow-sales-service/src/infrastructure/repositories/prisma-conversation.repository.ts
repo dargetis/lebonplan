@@ -83,39 +83,64 @@ export class PrismaConversationRepository implements ConversationRepository {
         try {
             this.logger.debug('Finding conversations for user', { userId, includeArchived, limit, offset });
 
-            const whereClause: any = {
-                OR: [
-                    { buyerId: userId },
-                    { sellerId: userId }
-                ]
-            };
+            let whereClause: any;
 
             if (!includeArchived) {
-                whereClause.AND = [
-                    {
-                        OR: [
-                            {
-                                AND: [
-                                    { buyerId: userId },
-                                    { archivedByBuyer: false }
-                                ]
-                            },
-                            {
-                                AND: [
-                                    { sellerId: userId },
-                                    { archivedBySeller: false }
-                                ]
-                            }
-                        ]
-                    }
-                ];
+                // Pour les conversations non archivées, on veut les conversations où :
+                // - L'utilisateur est buyer ET n'a pas archivé OU
+                // - L'utilisateur est seller ET n'a pas archivé
+                whereClause = {
+                    OR: [
+                        {
+                            AND: [
+                                { buyerId: userId },
+                                { archivedByBuyer: false }
+                            ]
+                        },
+                        {
+                            AND: [
+                                { sellerId: userId },
+                                { archivedBySeller: false }
+                            ]
+                        }
+                    ]
+                };
+            } else {
+                // Pour toutes les conversations (incluant archivées)
+                whereClause = {
+                    OR: [
+                        { buyerId: userId },
+                        { sellerId: userId }
+                    ]
+                };
             }
+
+            this.logger.debug('Executing query with whereClause', {
+                userId,
+                whereClause: JSON.stringify(whereClause, null, 2),
+                includeArchived,
+                limit,
+                offset
+            });
 
             const conversationsData = await this.prisma.conversation.findMany({
                 where: whereClause,
                 orderBy: { updatedAt: 'desc' },
                 take: limit,
                 skip: offset
+            });
+
+
+            this.logger.debug('Raw conversations data from database', {
+                userId,
+                rawCount: conversationsData.length,
+                rawData: conversationsData.map(c => ({
+                    id: c.id,
+                    buyerId: c.buyerId,
+                    sellerId: c.sellerId,
+                    archivedByBuyer: c.archivedByBuyer,
+                    archivedBySeller: c.archivedBySeller
+                }))
             });
 
             const conversations = conversationsData.map(data => this.mapToDomain(data));
@@ -138,32 +163,36 @@ export class PrismaConversationRepository implements ConversationRepository {
         try {
             this.logger.debug('Counting conversations for user', { userId, includeArchived });
 
-            const whereClause: any = {
-                OR: [
-                    { buyerId: userId },
-                    { sellerId: userId }
-                ]
-            };
+            let whereClause: any;
 
             if (!includeArchived) {
-                whereClause.AND = [
-                    {
-                        OR: [
-                            {
-                                AND: [
-                                    { buyerId: userId },
-                                    { archivedByBuyer: false }
-                                ]
-                            },
-                            {
-                                AND: [
-                                    { sellerId: userId },
-                                    { archivedBySeller: false }
-                                ]
-                            }
-                        ]
-                    }
-                ];
+                // Pour les conversations non archivées, on veut les conversations où :
+                // - L'utilisateur est buyer ET n'a pas archivé OU
+                // - L'utilisateur est seller ET n'a pas archivé
+                whereClause = {
+                    OR: [
+                        {
+                            AND: [
+                                { buyerId: userId },
+                                { archivedByBuyer: false }
+                            ]
+                        },
+                        {
+                            AND: [
+                                { sellerId: userId },
+                                { archivedBySeller: false }
+                            ]
+                        }
+                    ]
+                };
+            } else {
+                // Pour toutes les conversations (incluant archivées)
+                whereClause = {
+                    OR: [
+                        { buyerId: userId },
+                        { sellerId: userId }
+                    ]
+                };
             }
 
             const count = await this.prisma.conversation.count({

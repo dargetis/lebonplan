@@ -16,21 +16,37 @@ Les tests blackbox capturent **l'intention métier** d'une fonctionnalité, pas 
 ## Stack Technique
 
 - **Cucumber.js** + **Gherkin** : BDD et scénarios lisibles
-- **Supertest** : Requêtes HTTP + assertions natives
+- **Supertest** : Requêtes HTTP + assertions natives  
 - **Chai** : Assertions complémentaires (propriétés d'objets)
 - **Authentication universelle** : Cache des tokens avec TTL
+- **TypeScript** : Step definitions et hooks en TypeScript
+- **Prisma** : Accès direct à la base de données pour setup/cleanup
 
 ## Architecture
 
 ```
 test/blackbox/
 ├── features/           # Scénarios Gherkin (.feature)
+│   ├── archive-conversation.feature
+│   ├── get-conversation.feature  
+│   ├── get-my-conversations.feature
+│   └── start-conversation.feature
 ├── step-definitions/   # Implémentation des steps (.ts)
+│   ├── archive-conversation.steps.ts
+│   ├── common-conversation.steps.ts
+│   ├── get-conversation.steps.ts
+│   ├── get-my-conversations.steps.ts
+│   └── start-conversation.steps.ts
 ├── support/           # Helpers et configuration
 │   ├── CustomUserWorld.js      # Auth universelle + cache
+│   ├── hooks.ts                # Database setup/cleanup avec Prisma
 │   ├── tokenCacheHelper.js     # Gestion cache tokens
 │   └── userCache.json          # Config utilisateurs test
+├── reports/           # Rapports générés
+│   ├── cucumber-report.html
+│   └── cucumber-report.json
 └── docs/              # Documentation
+    └── blackbox-testing-methodology.md
 ```
 
 ## Processus de Développement
@@ -45,10 +61,10 @@ test/blackbox/
 Feature: [Intention métier]
   
   Background:
-    Given I ensure a "seller" is authenticated for testing
+    Given I ensure a "seller1" is authenticated for testing
   
   Scenario: [Cas nominal]
-    Given I am authenticated as a "buyer"
+    Given I am authenticated as a "buyer1"
     When I POST to "/endpoint" with payload:
     """
     {
@@ -73,22 +89,29 @@ Feature: [Intention métier]
 
 ### Authentication
 ```gherkin
-# Par profil (premier user du cache)
-Given I am authenticated as a "buyer"
+# Par clé utilisateur (recommandé)
+Given I am authenticated as a "buyer1"    # → buyer1@lebonplan.cm
+Given I am authenticated as a "seller2"   # → seller2@lebonplan.cm
 
 # Par email spécifique  
 Given I am authenticated as a "buyer" with email "buyer1@lebonplan.cm"
 
 # Setup automatique d'autres profils
-Given I ensure a "seller" is authenticated for testing
+Given I ensure a "seller1" is authenticated for testing
 ```
+
+### Système de clés utilisateur
+Le cache utilisateur supporte un système de clés intelligentes :
+- **Format clé** : `buyer1`, `seller2`, etc. → automatiquement converti en `buyer1@lebonplan.cm`
+- **Format email** : `buyer1@lebonplan.cm` → utilisé directement
+- **Cache structure** : profiles (`buyer`, `seller`, `admin`) avec arrays d'utilisateurs
 
 ### Données dynamiques
 ```gherkin
 # Dans les payloads JSON
 {
-  "sellerId": "other_seller",    # → ID du seller en cache
-  "buyerId": "my_user_id"        # → ID de l'user connecté
+  "sellerId": "seller1",         # → ID du seller1 depuis le cache
+  "buyerId": "my_user_id"        # → ID de l'user connecté actuellement
 }
 ```
 
@@ -114,12 +137,28 @@ Given I ensure a "seller" is authenticated for testing
 # Tous les tests blackbox
 pnpm test:blackbox
 
+# Une feature spécifique
+pnpm test:blackbox:feature "nom-de-la-feature"
+
 # Un scénario spécifique (debug)
 pnpm test:blackbox:scenario "nom du scénario"
-
-# Mode watch
-pnpm test:blackbox:watch
 ```
+
+## Hooks et Cleanup
+
+Le système utilise des hooks Cucumber pour maintenir un état propre :
+
+### Tags de cleanup
+- `@conversation` : Cleanup des conversations avant test
+- `@archive` : Cleanup spécifique pour tests d'archivage
+- `@critical` : Cleanup complet pour tests critiques
+- `@integration` : Cleanup de toutes les entités (négociations, commandes, escrows)
+
+### Hooks implémentés
+- `BeforeAll` : Connection à la base de données SQLite de test
+- `Before` : Cleanup conditionnel basé sur les tags
+- `After` : Debug des échecs de scénarios
+- `AfterAll` : Fermeture de la connexion base de données
 
 ## Configuration Environnement
 
