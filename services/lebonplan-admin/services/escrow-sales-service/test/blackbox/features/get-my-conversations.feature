@@ -13,7 +13,7 @@ Feature: Récupérer mes conversations
   Scenario: Récupérer mes conversations avec succès
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "First conversation"
-    When I GET to "/v1/conversations"
+    When I get my conversations list
     Then the response status should be 200
     And the response should have field "conversations"
     And the response field "conversations" should be an array with at least 1 items
@@ -22,7 +22,7 @@ Feature: Récupérer mes conversations
   Scenario: Récupérer mes conversations avec pagination
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Test conversation"
-    When I GET to "/v1/conversations?limit=1&offset=0"
+    When I get my conversations list with parameters "limit=1&offset=0"
     Then the response status should be 200
     And the response should have field "conversations"
     And the response should have field "totalCount"
@@ -35,7 +35,7 @@ Feature: Récupérer mes conversations
     And I have started a conversation with seller "seller1" with message "Active conversation"
     And I have archived the conversation
     And I have started a conversation with seller "seller1" with message "New active conversation"
-    When I GET to "/v1/conversations"
+    When I get my conversations list
     Then the response status should be 200
     And the response should have field "conversations"
     And the response field "conversations" should be an array with 1 items
@@ -47,7 +47,7 @@ Feature: Récupérer mes conversations
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Active conversation"
     And I have archived the conversation
-    When I GET to "/v1/conversations?includeArchived=true"
+    When I get my conversations list with parameters "includeArchived=true"
     Then the response status should be 200
     And the response should have field "conversations"
     And the response field "conversations" should be an array with at least 1 items
@@ -59,17 +59,17 @@ Feature: Récupérer mes conversations
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Initial conversation"
     And I have archived the conversation
-    When I GET to "/v1/conversations"
+    When I get my conversations list
     Then the response field "conversations" should be an array with 0 items
     When I have started a conversation with seller "seller1" with message "Restart conversation"
-    And I GET to "/v1/conversations"
+    And I get my conversations list
     Then the response status should be 200
     And the response field "conversations" should be an array with 1 items
 
   @validation @integration
   Scenario: Validation des limites de pagination
     Given I am authenticated as a "buyer1"
-    When I GET to "/v1/conversations?limit=150&offset=-5"
+    When I get my conversations list with parameters "limit=150&offset=-5"
     Then the response status should be 200
     And the response field "limit" should be "100"
     And the response field "offset" should be "0"
@@ -77,5 +77,5 @@ Feature: Récupérer mes conversations
   @error @401
   Scenario: Tentative de récupération sans authentification
     Given I have no authentication
-    When I GET to "/v1/conversations"
+    When I get my conversations list
     Then the response status should be 401

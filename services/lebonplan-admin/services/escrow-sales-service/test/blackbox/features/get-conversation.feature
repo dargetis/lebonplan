@@ -12,7 +12,7 @@ Feature: Récupérer les détails d'une conversation
   Scenario: Récupérer une conversation existante avec succès
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello, interested in your item"
-    When I GET to "/v1/conversations/{conversationId}"
+    When I get details of current conversation
     Then the response status should be 200
     And the response should have field "conversationId"
     And the response should have field "buyerId"
@@ -22,7 +22,7 @@ Feature: Récupérer les détails d'une conversation
   @error @404
   Scenario: Tentative d'accès à une conversation inexistante
     Given I am authenticated as a "buyer1"
-    When I GET to "/v1/conversations/nonexistent-conversation-id"
+    When I get details of non-existent conversation with ID "nonexistent-conversation-id"
     Then the response status should be 404
 
   @error @403
@@ -30,5 +30,5 @@ Feature: Récupérer les détails d'une conversation
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Buyer conversation"
     Given I am authenticated as a "buyer2"
-    When I GET to "/v1/conversations/{conversationId}"
+    When I get details of current conversation
     Then the response status should be 403

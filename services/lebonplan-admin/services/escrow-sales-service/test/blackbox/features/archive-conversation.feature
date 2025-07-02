@@ -13,7 +13,7 @@ Feature: Archiver une conversation
   Scenario: Archivage par l'acheteur uniquement
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Conversation buyer archives"
-    When I PUT to "/v1/conversations/{conversationId}/archive"
+    When I archive the current conversation
     Then the response status should be 200
     And the response should have field "isArchivedByUser"
     And the response field "isArchivedByUser" should be "true"
@@ -26,7 +26,7 @@ Feature: Archiver une conversation
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Conversation seller will archive"
     Given I am authenticated as a "seller1"
-    When I PUT to "/v1/conversations/{conversationId}/archive"
+    When I archive the current conversation
     Then the response status should be 200
     And the response should have field "isArchivedByUser"
     And the response field "isArchivedByUser" should be "true"
@@ -37,12 +37,12 @@ Feature: Archiver une conversation
   Scenario: Archivage par les deux participants (complet)
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Conversation both will archive"
-    When I PUT to "/v1/conversations/{conversationId}/archive"
+    When I archive the current conversation
     Then the response status should be 200
     And the response field "isArchivedByUser" should be "true"
     And the response field "isArchivedByBoth" should be "false"
     Given I am authenticated as a "seller1"
-    When I PUT to "/v1/conversations/{conversationId}/archive"
+    When I archive the current conversation
     Then the response status should be 200
     And the response field "isArchivedByUser" should be "true"
     And the response field "isArchivedByBoth" should be "true"
@@ -52,8 +52,8 @@ Feature: Archiver une conversation
   Scenario: Vérification des champs DTO dans get conversation après archivage
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Check DTO fields"
-    And I PUT to "/v1/conversations/{conversationId}/archive"
-    When I GET to "/v1/conversations/{conversationId}"
+    And I archive the current conversation
+    When I get details of current conversation
     Then the response status should be 200
     And the response field "isArchivedByUser" should be "true"
     And the response field "isArchivedByOther" should be "false"
@@ -63,11 +63,11 @@ Feature: Archiver une conversation
   Scenario: Vérification des champs DTO quand les deux ont archivé
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Both archived DTO check"
-    And I PUT to "/v1/conversations/{conversationId}/archive"
+    And I archive the current conversation
     Given I am authenticated as a "seller1"
-    And I PUT to "/v1/conversations/{conversationId}/archive"
+    And I archive the current conversation
     Given I am authenticated as a "buyer1"
-    When I GET to "/v1/conversations/{conversationId}"
+    When I get details of current conversation
     Then the response status should be 200
     And the response field "isArchivedByUser" should be "true"
     And the response field "isArchivedByOther" should be "true"
@@ -76,7 +76,7 @@ Feature: Archiver une conversation
   @error @404
   Scenario: Tentative d'archivage d'une conversation inexistante
     Given I am authenticated as a "buyer1"
-    When I PUT to "/v1/conversations/nonexistent-conversation-id/archive"
+    When I archive non-existent conversation with ID "nonexistent-conversation-id"
     Then the response status should be 404
 
   @error @403
@@ -84,11 +84,11 @@ Feature: Archiver une conversation
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Private conversation"
     Given I am authenticated as a "buyer2"
-    When I PUT to "/v1/conversations/{conversationId}/archive"
+    When I archive the current conversation
     Then the response status should be 403
 
   @error @401
   Scenario: Tentative d'archivage sans authentification
     Given I have no authentication
-    When I PUT to "/v1/conversations/some-conversation-id/archive"
+    When I archive conversation without authentication with ID "some-conversation-id"
     Then the response status should be 401

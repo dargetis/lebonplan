@@ -2,6 +2,62 @@ import { Given, When, Then } from '@cucumber/cucumber';
 const request = require('supertest');
 const { expect } = require('chai');
 
+// Steps spécifiques pour récupérer mes conversations
+
+When('I get my conversations list', async function () {
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+  
+  const endpoint = '/v1/conversations';
+
+  console.log('📋 Getting my conversations');
+  console.log('🚀 Sending GET request to:', endpoint);
+  console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
+
+  let req = api.get(endpoint);
+  
+  if (this.token) {
+    req = req.set('Authorization', `Bearer ${this.token}`);
+  }
+
+  try {
+    this.response = await req.timeout(10000);
+  } catch (error) {
+    console.error('❌ Error in get my conversations request:', error);
+    this.response = error.response || { status: 500, body: { message: 'Request failed' } };
+  }
+
+  console.log('✅ Response status:', this.response.status);
+  console.log('📄 Response body:', JSON.stringify(this.response.body, null, 2));
+});
+
+When('I get my conversations list with parameters {string}', async function (queryParams: string) {
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+  
+  const endpoint = `/v1/conversations?${queryParams}`;
+
+  console.log('📋 Getting my conversations with params:', queryParams);
+  console.log('🚀 Sending GET request to:', endpoint);
+  console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
+
+  let req = api.get(endpoint);
+  
+  if (this.token) {
+    req = req.set('Authorization', `Bearer ${this.token}`);
+  }
+
+  try {
+    this.response = await req.timeout(10000);
+  } catch (error) {
+    console.error('❌ Error in get my conversations request:', error);
+    this.response = error.response || { status: 500, body: { message: 'Request failed' } };
+  }
+
+  console.log('✅ Response status:', this.response.status);
+  console.log('📄 Response body:', JSON.stringify(this.response.body, null, 2));
+});
+
 
 Then('the response field {string} should be an array with at least {int} items', function (fieldName: string, minCount: number) {
   const fieldValue = this.response.body[fieldName];

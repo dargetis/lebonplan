@@ -10,7 +10,7 @@ Feature: Start Conversation
   @basic-start @critical
   Scenario: Successfully start new conversation with seller
     Given I am authenticated as a "buyer1"
-    When I POST to "/v1/conversations" with payload:
+    When I start a new conversation with payload:
     """
     {
       "sellerId": "seller1"
@@ -26,7 +26,7 @@ Feature: Start Conversation
   @email-auth @integration
   Scenario: Successfully start conversation with specific buyer email
     Given I am authenticated as a "buyer1@lebonplan.cm"
-    When I POST to "/v1/conversations" with payload:
+    When I start a new conversation with payload:
     """
     {
       "sellerId": "seller1"
@@ -41,7 +41,7 @@ Feature: Start Conversation
   @initial-message @integration
   Scenario: Successfully start conversation with initial message
     Given I am authenticated as a "buyer1"
-    When I POST to "/v1/conversations" with payload:
+    When I start a new conversation with payload:
     """
     {
       "sellerId": "seller1",
@@ -56,7 +56,7 @@ Feature: Start Conversation
   @error @409
   Scenario: Fail to start conversation with same user
     Given I am authenticated as a "buyer1"
-    When I POST to "/v1/conversations" with payload:
+    When I start a new conversation with payload:
     """
     {
       "sellerId": "my_user_id"
@@ -68,7 +68,7 @@ Feature: Start Conversation
   @error @400
   Scenario: Fail with invalid sellerId
     Given I am authenticated as a "buyer1"
-    When I POST to "/v1/conversations" with payload:
+    When I start a new conversation with payload:
     """
     {
       "sellerId": ""
@@ -79,7 +79,7 @@ Feature: Start Conversation
   @error @400
   Scenario: Fail with missing sellerId
     Given I am authenticated as a "buyer1"
-    When I POST to "/v1/conversations" with payload:
+    When I start a new conversation with payload:
     """
     {}
     """
@@ -88,7 +88,7 @@ Feature: Start Conversation
   @error @401
   Scenario: Fail without authentication
     Given I have no authentication
-    When I POST to "/v1/conversations" with payload:
+    When I start a new conversation with payload:
     """
     {
       "sellerId": "seller1"
