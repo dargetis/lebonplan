@@ -11,7 +11,7 @@ Feature: Send Message in Conversation
   Scenario: Send message successfully in active conversation
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Initial message"
-    When I POST to "/v1/messages" with payload:
+    When I POST to messages endpoint with valid conversation payload:
     """
     {
       "conversationId": "my_conversation_id",
@@ -28,7 +28,7 @@ Feature: Send Message in Conversation
   Scenario: Cannot send message with empty content
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Initial message"
-    When I POST to "/v1/messages" with payload:
+    When I POST to messages endpoint with empty message payload:
     """
     {
       "conversationId": "my_conversation_id",
@@ -41,7 +41,7 @@ Feature: Send Message in Conversation
   @message @validation  
   Scenario: Cannot send message without conversation ID
     Given I am authenticated as a "buyer1"
-    When I POST to "/v1/messages" with payload:
+    When I POST to messages endpoint with missing conversationId payload:
     """
     {
       "message": "Hello, I would like to discuss the price"
@@ -52,7 +52,7 @@ Feature: Send Message in Conversation
 
   @message @authorization
   Scenario: Cannot send message without authentication
-    When I POST to "/v1/messages" with payload:
+    When I POST to messages endpoint without authentication with payload:
     """
     {
       "conversationId": "some_conversation_id",
@@ -66,7 +66,7 @@ Feature: Send Message in Conversation
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Initial message"
     And I am authenticated as a "buyer2"
-    When I POST to "/v1/messages" with payload:
+    When I POST to messages endpoint with other user conversation payload:
     """
     {
       "conversationId": "my_conversation_id",
@@ -79,7 +79,7 @@ Feature: Send Message in Conversation
   @message @not-found
   Scenario: Cannot send message to non-existent conversation
     Given I am authenticated as a "buyer1"
-    When I POST to "/v1/messages" with payload:
+    When I POST to messages endpoint with non-existent conversation payload:
     """
     {
       "conversationId": "non_existent_conversation",

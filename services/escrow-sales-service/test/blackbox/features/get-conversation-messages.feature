@@ -11,7 +11,7 @@ Feature: Get Conversation Messages
   Scenario: Get messages from conversation I participate in
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello seller!"
-    When I GET to "/v1/messages/conversation/{conversationId}"
+    When I get messages from current conversation
     Then the response status should be 200
     And the response should have field "messages"
     And the response should have field "pagination"
@@ -22,7 +22,7 @@ Feature: Get Conversation Messages
   Scenario: Get messages with pagination limit
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello seller!"
-    When I GET to "/v1/messages/conversation/{conversationId}?limit=5"
+    When I get messages from current conversation with parameters "limit=5"
     Then the response status should be 200
     And the response should have field "messages"
     And the response should have field "pagination"
@@ -32,7 +32,7 @@ Feature: Get Conversation Messages
   Scenario: Cannot get messages with invalid limit (too high)
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello seller!"
-    When I GET to "/v1/messages/conversation/{conversationId}?limit=100"
+    When I get messages from current conversation with parameters "limit=100"
     Then the response status should be 400
     And the response should have field "message"
 
@@ -40,19 +40,20 @@ Feature: Get Conversation Messages
   Scenario: Cannot get messages with invalid limit (too low)
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello seller!"
-    When I GET to "/v1/messages/conversation/{conversationId}?limit=0"
+    When I get messages from current conversation with parameters "limit=0"
     Then the response status should be 400
     And the response should have field "message"
 
   @message @conversation @validation
   Scenario: Cannot get messages with empty conversation ID
     Given I am authenticated as a "buyer1"
-    When I GET to "/v1/messages/conversation/"
+    When I get messages from empty conversation endpoint
     Then the response status should be 404
 
   @message @conversation @authorization
   Scenario: Cannot get messages without authentication
-    When I GET to "/v1/messages/conversation/some_conversation_id"
+    Given I have no authentication
+    When I get messages from conversation with ID "some_conversation_id"
     Then the response status should be 401
 
   @message @conversation @authorization
@@ -60,14 +61,14 @@ Feature: Get Conversation Messages
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello seller!"
     And I am authenticated as a "buyer2"
-    When I GET to "/v1/messages/conversation/{conversationId}"
+    When I get messages from current conversation
     Then the response status should be 403
     And the response should have field "message"
 
   @message @conversation @not-found
   Scenario: Cannot get messages from non-existent conversation
     Given I am authenticated as a "buyer1"
-    When I GET to "/v1/messages/conversation/non_existent_conversation"
+    When I get messages from conversation with ID "non_existent_conversation"
     Then the response status should be 404
     And the response should have field "message"
 
@@ -76,7 +77,7 @@ Feature: Get Conversation Messages
     Given I am authenticated as a "buyer1"
     And I have started a conversation with seller "seller1" with message "Hello seller!"
     And I am authenticated as a "seller1"
-    When I GET to "/v1/messages/conversation/{conversationId}"
+    When I get messages from current conversation
     Then the response status should be 200
     And the response should have field "messages"
     And the response should have field "pagination"
