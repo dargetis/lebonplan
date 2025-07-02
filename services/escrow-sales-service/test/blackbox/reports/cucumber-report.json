@@ -14,7 +14,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 7885199
+              "duration": 50071899
             }
           },
           {
@@ -22,7 +22,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2965299
+              "duration": 12246900
             }
           },
           {
@@ -30,7 +30,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2868699
+              "duration": 10484200
             }
           },
           {
@@ -39,11 +39,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 984199
+              "duration": 1324899
             }
           },
           {
@@ -52,11 +52,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 322299
+              "duration": 453599
             }
           },
           {
@@ -65,11 +65,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 280099
+              "duration": 240299
             }
           },
           {
@@ -78,11 +78,11 @@
             "line": 14,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 264700
+              "duration": 391499
             }
           },
           {
@@ -91,24 +91,24 @@
             "line": 15,
             "name": "I have started a conversation with seller \"seller1\" with message \"Conversation buyer archives\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 72115099
+              "duration": 111370899
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 16,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 33504399
+              "duration": 38372599
             }
           },
           {
@@ -117,11 +117,11 @@
             "line": 17,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 1749400
+              "duration": 911799
             }
           },
           {
@@ -130,11 +130,11 @@
             "line": 18,
             "name": "the response should have field \"isArchivedByUser\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 2203099
+              "duration": 1194199
             }
           },
           {
@@ -143,11 +143,11 @@
             "line": 19,
             "name": "the response field \"isArchivedByUser\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 755100
+              "duration": 519900
             }
           },
           {
@@ -156,11 +156,11 @@
             "line": 20,
             "name": "the response should have field \"isArchivedByBoth\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 627300
+              "duration": 246200
             }
           },
           {
@@ -169,11 +169,11 @@
             "line": 21,
             "name": "the response field \"isArchivedByBoth\" should be \"false\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 353399
+              "duration": 254899
             }
           },
           {
@@ -182,11 +182,11 @@
             "line": 22,
             "name": "the response should have field \"message\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 493599
+              "duration": 243099
             }
           },
           {
@@ -194,7 +194,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 446699
+              "duration": 289600
             }
           }
         ],
@@ -230,7 +230,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22405299
+              "duration": 26970699
             }
           },
           {
@@ -238,7 +238,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 19955999
+              "duration": 31619900
             }
           },
           {
@@ -246,7 +246,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 18889900
+              "duration": 28520999
             }
           },
           {
@@ -255,11 +255,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 377199
+              "duration": 194600
             }
           },
           {
@@ -268,11 +268,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 347699
+              "duration": 145999
             }
           },
           {
@@ -281,11 +281,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 335400
+              "duration": 134300
             }
           },
           {
@@ -294,11 +294,11 @@
             "line": 26,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 321999
+              "duration": 127999
             }
           },
           {
@@ -307,11 +307,11 @@
             "line": 27,
             "name": "I have started a conversation with seller \"seller1\" with message \"Conversation seller will archive\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 39994400
+              "duration": 40513500
             }
           },
           {
@@ -320,24 +320,24 @@
             "line": 28,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 631600
+              "duration": 373399
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 29,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 65557000
+              "duration": 61221199
             }
           },
           {
@@ -346,11 +346,11 @@
             "line": 30,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 296999
+              "duration": 538099
             }
           },
           {
@@ -359,11 +359,11 @@
             "line": 31,
             "name": "the response should have field \"isArchivedByUser\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 917999
+              "duration": 446799
             }
           },
           {
@@ -372,11 +372,11 @@
             "line": 32,
             "name": "the response field \"isArchivedByUser\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 348100
+              "duration": 304799
             }
           },
           {
@@ -385,11 +385,11 @@
             "line": 33,
             "name": "the response should have field \"isArchivedByBoth\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 522700
+              "duration": 448999
             }
           },
           {
@@ -398,11 +398,11 @@
             "line": 34,
             "name": "the response field \"isArchivedByBoth\" should be \"false\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 213599
+              "duration": 139000
             }
           },
           {
@@ -410,7 +410,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 207899
+              "duration": 299500
             }
           }
         ],
@@ -446,7 +446,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28430599
+              "duration": 35762600
             }
           },
           {
@@ -454,7 +454,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 16904099
+              "duration": 37744599
             }
           },
           {
@@ -462,7 +462,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 23777299
+              "duration": 26302599
             }
           },
           {
@@ -471,11 +471,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 336900
+              "duration": 430499
             }
           },
           {
@@ -484,11 +484,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 482400
+              "duration": 365899
             }
           },
           {
@@ -497,11 +497,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 378800
+              "duration": 189499
             }
           },
           {
@@ -510,11 +510,11 @@
             "line": 38,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 253099
+              "duration": 131800
             }
           },
           {
@@ -523,24 +523,24 @@
             "line": 39,
             "name": "I have started a conversation with seller \"seller1\" with message \"Conversation both will archive\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 60178299
+              "duration": 45326499
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 40,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 57211400
+              "duration": 40818100
             }
           },
           {
@@ -549,11 +549,11 @@
             "line": 41,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 382500
+              "duration": 539500
             }
           },
           {
@@ -562,11 +562,11 @@
             "line": 42,
             "name": "the response field \"isArchivedByUser\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 231600
+              "duration": 130799
             }
           },
           {
@@ -575,11 +575,11 @@
             "line": 43,
             "name": "the response field \"isArchivedByBoth\" should be \"false\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 210399
+              "duration": 160400
             }
           },
           {
@@ -588,24 +588,24 @@
             "line": 44,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 316499
+              "duration": 223799
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 45,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 44953000
+              "duration": 58466399
             }
           },
           {
@@ -614,11 +614,11 @@
             "line": 46,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 189100
+              "duration": 296599
             }
           },
           {
@@ -627,11 +627,11 @@
             "line": 47,
             "name": "the response field \"isArchivedByUser\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 177800
+              "duration": 231299
             }
           },
           {
@@ -640,11 +640,11 @@
             "line": 48,
             "name": "the response field \"isArchivedByBoth\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 203599
+              "duration": 268699
             }
           },
           {
@@ -653,11 +653,11 @@
             "line": 49,
             "name": "the response should contain message about \"both participants\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:119"
             },
             "result": {
               "status": "passed",
-              "duration": 1816700
+              "duration": 1120600
             }
           },
           {
@@ -665,7 +665,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 149600
+              "duration": 236499
             }
           }
         ],
@@ -701,7 +701,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22001600
+              "duration": 32053899
             }
           },
           {
@@ -709,7 +709,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28883100
+              "duration": 31945999
             }
           },
           {
@@ -717,7 +717,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 30787299
+              "duration": 90615400
             }
           },
           {
@@ -726,11 +726,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 240099
+              "duration": 466999
             }
           },
           {
@@ -739,11 +739,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 214699
+              "duration": 333599
             }
           },
           {
@@ -752,11 +752,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 349500
+              "duration": 727499
             }
           },
           {
@@ -765,11 +765,11 @@
             "line": 53,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 209199
+              "duration": 432700
             }
           },
           {
@@ -778,37 +778,37 @@
             "line": 54,
             "name": "I have started a conversation with seller \"seller1\" with message \"Check DTO fields\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 32185399
+              "duration": 91111699
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 55,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 42427599
+              "duration": 80911199
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 56,
-            "name": "I GET to \"/v1/conversations/{conversationId}\"",
+            "name": "I get details of current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:86"
             },
             "result": {
               "status": "passed",
-              "duration": 31644600
+              "duration": 63184200
             }
           },
           {
@@ -817,11 +817,11 @@
             "line": 57,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 232200
+              "duration": 215900
             }
           },
           {
@@ -830,11 +830,11 @@
             "line": 58,
             "name": "the response field \"isArchivedByUser\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 494599
+              "duration": 207899
             }
           },
           {
@@ -843,11 +843,11 @@
             "line": 59,
             "name": "the response field \"isArchivedByOther\" should be \"false\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 431899
+              "duration": 198899
             }
           },
           {
@@ -856,11 +856,11 @@
             "line": 60,
             "name": "the response field \"isArchivedByBoth\" should be \"false\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 342500
+              "duration": 182600
             }
           },
           {
@@ -868,7 +868,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 178499
+              "duration": 205299
             }
           }
         ],
@@ -904,7 +904,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 29175999
+              "duration": 41507100
             }
           },
           {
@@ -912,7 +912,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 17343299
+              "duration": 41046299
             }
           },
           {
@@ -920,7 +920,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28610999
+              "duration": 53170200
             }
           },
           {
@@ -929,11 +929,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 356799
+              "duration": 304099
             }
           },
           {
@@ -942,11 +942,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 265199
+              "duration": 500600
             }
           },
           {
@@ -955,11 +955,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 206400
+              "duration": 232399
             }
           },
           {
@@ -968,11 +968,11 @@
             "line": 64,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 201099
+              "duration": 186299
             }
           },
           {
@@ -981,24 +981,24 @@
             "line": 65,
             "name": "I have started a conversation with seller \"seller1\" with message \"Both archived DTO check\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 41430600
+              "duration": 61428200
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 66,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 55281200
+              "duration": 70907499
             }
           },
           {
@@ -1007,24 +1007,24 @@
             "line": 67,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 414400
+              "duration": 215700
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 68,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 72654099
+              "duration": 87702100
             }
           },
           {
@@ -1033,24 +1033,24 @@
             "line": 69,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 305899
+              "duration": 353200
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 70,
-            "name": "I GET to \"/v1/conversations/{conversationId}\"",
+            "name": "I get details of current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:86"
             },
             "result": {
               "status": "passed",
-              "duration": 96301800
+              "duration": 46843000
             }
           },
           {
@@ -1059,11 +1059,11 @@
             "line": 71,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 228699
+              "duration": 144200
             }
           },
           {
@@ -1072,11 +1072,11 @@
             "line": 72,
             "name": "the response field \"isArchivedByUser\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 402000
+              "duration": 138499
             }
           },
           {
@@ -1085,11 +1085,11 @@
             "line": 73,
             "name": "the response field \"isArchivedByOther\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 214700
+              "duration": 358299
             }
           },
           {
@@ -1098,11 +1098,11 @@
             "line": 74,
             "name": "the response field \"isArchivedByBoth\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 190999
+              "duration": 268000
             }
           },
           {
@@ -1110,7 +1110,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 165700
+              "duration": 176699
             }
           }
         ],
@@ -1146,7 +1146,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 23551000
+              "duration": 34002700
             }
           },
           {
@@ -1154,7 +1154,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 35671499
+              "duration": 32654899
             }
           },
           {
@@ -1163,11 +1163,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 343200
+              "duration": 314699
             }
           },
           {
@@ -1176,11 +1176,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 283800
+              "duration": 1058699
             }
           },
           {
@@ -1189,11 +1189,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 187899
+              "duration": 210399
             }
           },
           {
@@ -1202,24 +1202,24 @@
             "line": 78,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 191899
+              "duration": 228100
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 79,
-            "name": "I PUT to \"/v1/conversations/nonexistent-conversation-id/archive\"",
+            "name": "I archive non-existent conversation with ID \"nonexistent-conversation-id\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:39"
             },
             "result": {
               "status": "passed",
-              "duration": 23824599
+              "duration": 33238899
             }
           },
           {
@@ -1228,11 +1228,11 @@
             "line": 80,
             "name": "the response status should be 404",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 337800
+              "duration": 319400
             }
           },
           {
@@ -1240,7 +1240,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 145700
+              "duration": 183300
             }
           }
         ],
@@ -1276,7 +1276,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 25340200
+              "duration": 26658799
             }
           },
           {
@@ -1284,7 +1284,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 20745700
+              "duration": 35508499
             }
           },
           {
@@ -1293,11 +1293,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 227899
+              "duration": 215899
             }
           },
           {
@@ -1306,11 +1306,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 183600
+              "duration": 288899
             }
           },
           {
@@ -1319,11 +1319,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 138799
+              "duration": 164899
             }
           },
           {
@@ -1332,11 +1332,11 @@
             "line": 84,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 154999
+              "duration": 187500
             }
           },
           {
@@ -1345,11 +1345,11 @@
             "line": 85,
             "name": "I have started a conversation with seller \"seller1\" with message \"Private conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 35866599
+              "duration": 59563200
             }
           },
           {
@@ -1358,24 +1358,24 @@
             "line": 86,
             "name": "I am authenticated as a \"buyer2\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 287400
+              "duration": 286500
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 87,
-            "name": "I PUT to \"/v1/conversations/{conversationId}/archive\"",
+            "name": "I archive the current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 31451199
+              "duration": 24401400
             }
           },
           {
@@ -1384,11 +1384,11 @@
             "line": 88,
             "name": "the response status should be 403",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 273200
+              "duration": 180299
             }
           },
           {
@@ -1396,7 +1396,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 147799
+              "duration": 157499
             }
           }
         ],
@@ -1432,7 +1432,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 29021400
+              "duration": 36457300
             }
           },
           {
@@ -1440,7 +1440,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 17990499
+              "duration": 29599199
             }
           },
           {
@@ -1449,11 +1449,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 240399
+              "duration": 203700
             }
           },
           {
@@ -1462,11 +1462,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 276600
+              "duration": 200000
             }
           },
           {
@@ -1475,11 +1475,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 195200
+              "duration": 144500
             }
           },
           {
@@ -1488,24 +1488,24 @@
             "line": 92,
             "name": "I have no authentication",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
             },
             "result": {
               "status": "passed",
-              "duration": 168400
+              "duration": 502800
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 93,
-            "name": "I PUT to \"/v1/conversations/some-conversation-id/archive\"",
+            "name": "I archive conversation without authentication with ID \"some-conversation-id\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:72"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:65"
             },
             "result": {
               "status": "passed",
-              "duration": 12012300
+              "duration": 18415699
             }
           },
           {
@@ -1514,11 +1514,11 @@
             "line": 94,
             "name": "the response status should be 401",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 220199
+              "duration": 251699
             }
           },
           {
@@ -1526,7 +1526,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 137999
+              "duration": 220999
             }
           }
         ],
@@ -1568,6 +1568,1243 @@
     "uri": "test\\blackbox\\features\\archive-conversation.feature"
   },
   {
+    "description": "  En tant qu'utilisateur authentifié participant à une conversation\n  Je veux pouvoir récupérer les messages de la conversation\n  Pour voir l'historique des échanges",
+    "elements": [
+      {
+        "description": "",
+        "id": "get-conversation-messages;get-messages-from-conversation-i-participate-in",
+        "keyword": "Scenario",
+        "line": 11,
+        "name": "Get messages from conversation I participate in",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 59049099
+            }
+          },
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 135453399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1051099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 532400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 12,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 289399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 13,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Hello seller!\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 128981299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 14,
+            "name": "I get messages from current conversation",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 68473500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 15,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 243500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 16,
+            "name": "the response should have field \"messages\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 326100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 17,
+            "name": "the response should have field \"pagination\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 301699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 18,
+            "name": "the response field \"messages\" should be an array",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:124"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 694100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 19,
+            "name": "the messages array should contain at least 1 message",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:129"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 819999
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 153000
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 10
+          },
+          {
+            "name": "@conversation",
+            "line": 10
+          },
+          {
+            "name": "@critical",
+            "line": 10
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;get-messages-with-pagination-limit",
+        "keyword": "Scenario",
+        "line": 22,
+        "name": "Get messages with pagination limit",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 89446500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 319999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 254799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 23,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 276600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 24,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Hello seller!\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 113463399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 25,
+            "name": "I get messages from current conversation with parameters \"limit=5\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:38"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 39031399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 26,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 194499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 27,
+            "name": "the response should have field \"messages\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 489100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 28,
+            "name": "the response should have field \"pagination\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 278599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 29,
+            "name": "the pagination should have field \"limit\" with value 5",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:135"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 442300
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 150200
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 21
+          },
+          {
+            "name": "@conversation",
+            "line": 21
+          },
+          {
+            "name": "@pagination",
+            "line": 21
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;cannot-get-messages-with-invalid-limit-(too-high)",
+        "keyword": "Scenario",
+        "line": 32,
+        "name": "Cannot get messages with invalid limit (too high)",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 77135999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 195799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 200499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 33,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 167100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 34,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Hello seller!\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 62879399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 35,
+            "name": "I get messages from current conversation with parameters \"limit=100\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:38"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 31811900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 36,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 193400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 37,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 358299
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 161799
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 31
+          },
+          {
+            "name": "@conversation",
+            "line": 31
+          },
+          {
+            "name": "@validation",
+            "line": 31
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;cannot-get-messages-with-invalid-limit-(too-low)",
+        "keyword": "Scenario",
+        "line": 40,
+        "name": "Cannot get messages with invalid limit (too low)",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 35837299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 281300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 334399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 41,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 186599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 42,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Hello seller!\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 77349000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 43,
+            "name": "I get messages from current conversation with parameters \"limit=0\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:38"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 18211100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 44,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 265499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 45,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 271699
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 167400
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 39
+          },
+          {
+            "name": "@conversation",
+            "line": 39
+          },
+          {
+            "name": "@validation",
+            "line": 39
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;cannot-get-messages-with-empty-conversation-id",
+        "keyword": "Scenario",
+        "line": 48,
+        "name": "Cannot get messages with empty conversation ID",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 35511899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 233799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 200899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 49,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 167100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 50,
+            "name": "I get messages from empty conversation endpoint",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:96"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 10224299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 51,
+            "name": "the response status should be 404",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 196099
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 115699
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 47
+          },
+          {
+            "name": "@conversation",
+            "line": 47
+          },
+          {
+            "name": "@validation",
+            "line": 47
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;cannot-get-messages-without-authentication",
+        "keyword": "Scenario",
+        "line": 54,
+        "name": "Cannot get messages without authentication",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 38997600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 221400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 251399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 55,
+            "name": "I have no authentication",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 404099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 56,
+            "name": "I get messages from conversation with ID \"some_conversation_id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:69"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 16836600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 57,
+            "name": "the response status should be 401",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 191199
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 252099
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 53
+          },
+          {
+            "name": "@conversation",
+            "line": 53
+          },
+          {
+            "name": "@authorization",
+            "line": 53
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;cannot-get-messages-from-conversation-i-don't-participate-in",
+        "keyword": "Scenario",
+        "line": 60,
+        "name": "Cannot get messages from conversation I don't participate in",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 40143099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 258499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 267499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 61,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 179299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 62,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Hello seller!\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 53606400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 63,
+            "name": "I am authenticated as a \"buyer2\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 298899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 64,
+            "name": "I get messages from current conversation",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 29049399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 65,
+            "name": "the response status should be 403",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 197699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 66,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 274900
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 124800
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 59
+          },
+          {
+            "name": "@conversation",
+            "line": 59
+          },
+          {
+            "name": "@authorization",
+            "line": 59
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;cannot-get-messages-from-non-existent-conversation",
+        "keyword": "Scenario",
+        "line": 69,
+        "name": "Cannot get messages from non-existent conversation",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 46659300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 229400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 283000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 70,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 211100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 71,
+            "name": "I get messages from conversation with ID \"non_existent_conversation\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:69"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 31919299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 72,
+            "name": "the response status should be 404",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 206699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 73,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 315000
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 141700
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 68
+          },
+          {
+            "name": "@conversation",
+            "line": 68
+          },
+          {
+            "name": "@not-found",
+            "line": 68
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-conversation-messages;seller-can-also-get-messages-from-conversation-they-participate-in",
+        "keyword": "Scenario",
+        "line": 76,
+        "name": "Seller can also get messages from conversation they participate in",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 37096400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 482400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 282100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 77,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 316800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 78,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Hello seller!\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 78112100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 79,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 222399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 80,
+            "name": "I get messages from current conversation",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\get-conversation-messages.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 66678299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 81,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 174699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 82,
+            "name": "the response should have field \"messages\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 311600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 83,
+            "name": "the response should have field \"pagination\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 232399
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 139299
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 75
+          },
+          {
+            "name": "@conversation",
+            "line": 75
+          },
+          {
+            "name": "@seller-access",
+            "line": 75
+          }
+        ],
+        "type": "scenario"
+      }
+    ],
+    "id": "get-conversation-messages",
+    "line": 1,
+    "keyword": "Feature",
+    "name": "Get Conversation Messages",
+    "tags": [],
+    "uri": "test\\blackbox\\features\\get-conversation-messages.feature"
+  },
+  {
     "description": "  En tant qu'utilisateur authentifié\n  Je veux récupérer les détails d'une conversation\n  Pour voir les messages et négociations associées",
     "elements": [
       {
@@ -1582,7 +2819,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 21878300
+              "duration": 32270900
             }
           },
           {
@@ -1590,7 +2827,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 24978100
+              "duration": 35636500
             }
           },
           {
@@ -1599,11 +2836,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 232799
+              "duration": 238400
             }
           },
           {
@@ -1612,11 +2849,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 240999
+              "duration": 187599
             }
           },
           {
@@ -1625,11 +2862,11 @@
             "line": 13,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 190499
+              "duration": 153899
             }
           },
           {
@@ -1638,24 +2875,24 @@
             "line": 14,
             "name": "I have started a conversation with seller \"seller1\" with message \"Hello, interested in your item\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 38291599
+              "duration": 63763899
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 15,
-            "name": "I GET to \"/v1/conversations/{conversationId}\"",
+            "name": "I get details of current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:86"
             },
             "result": {
               "status": "passed",
-              "duration": 41899399
+              "duration": 48323800
             }
           },
           {
@@ -1664,11 +2901,11 @@
             "line": 16,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 740400
+              "duration": 234300
             }
           },
           {
@@ -1677,11 +2914,11 @@
             "line": 17,
             "name": "the response should have field \"conversationId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 804300
+              "duration": 310399
             }
           },
           {
@@ -1690,11 +2927,11 @@
             "line": 18,
             "name": "the response should have field \"buyerId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 373599
+              "duration": 344799
             }
           },
           {
@@ -1703,11 +2940,11 @@
             "line": 19,
             "name": "the response should have field \"sellerId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 434500
+              "duration": 303399
             }
           },
           {
@@ -1716,11 +2953,11 @@
             "line": 20,
             "name": "the response should have field \"recentMessages\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 253799
+              "duration": 303400
             }
           },
           {
@@ -1728,7 +2965,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 113400
+              "duration": 123499
             }
           }
         ],
@@ -1764,7 +3001,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 19552099
+              "duration": 35103799
             }
           },
           {
@@ -1773,11 +3010,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 257399
+              "duration": 259799
             }
           },
           {
@@ -1786,11 +3023,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 268400
+              "duration": 253500
             }
           },
           {
@@ -1799,24 +3036,24 @@
             "line": 24,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 150399
+              "duration": 161100
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 25,
-            "name": "I GET to \"/v1/conversations/nonexistent-conversation-id\"",
+            "name": "I get details of non-existent conversation with ID \"nonexistent-conversation-id\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 28614700
+              "duration": 26022199
             }
           },
           {
@@ -1825,11 +3062,11 @@
             "line": 26,
             "name": "the response status should be 404",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 173700
+              "duration": 159200
             }
           },
           {
@@ -1837,7 +3074,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 108099
+              "duration": 211299
             }
           }
         ],
@@ -1873,7 +3110,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22288599
+              "duration": 32027000
             }
           },
           {
@@ -1882,11 +3119,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 256199
+              "duration": 253100
             }
           },
           {
@@ -1895,11 +3132,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 282900
+              "duration": 239199
             }
           },
           {
@@ -1908,11 +3145,11 @@
             "line": 30,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 179899
+              "duration": 196500
             }
           },
           {
@@ -1921,11 +3158,11 @@
             "line": 31,
             "name": "I have started a conversation with seller \"seller1\" with message \"Buyer conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 49054399
+              "duration": 83002599
             }
           },
           {
@@ -1934,24 +3171,24 @@
             "line": 32,
             "name": "I am authenticated as a \"buyer2\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 244899
+              "duration": 233799
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 33,
-            "name": "I GET to \"/v1/conversations/{conversationId}\"",
+            "name": "I get details of current conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\archive-conversation.steps.ts:86"
             },
             "result": {
               "status": "passed",
-              "duration": 31057499
+              "duration": 48750500
             }
           },
           {
@@ -1960,11 +3197,11 @@
             "line": 34,
             "name": "the response status should be 403",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 188500
+              "duration": 224599
             }
           },
           {
@@ -1972,7 +3209,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 123399
+              "duration": 137900
             }
           }
         ],
@@ -2028,7 +3265,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 17057800
+              "duration": 541148400
             }
           },
           {
@@ -2036,7 +3273,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 30288999
+              "duration": 79984500
             }
           },
           {
@@ -2044,7 +3281,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22254600
+              "duration": 38718699
             }
           },
           {
@@ -2053,11 +3290,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 349799
+              "duration": 245399
             }
           },
           {
@@ -2066,11 +3303,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 176200
+              "duration": 431200
             }
           },
           {
@@ -2079,11 +3316,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 563099
+              "duration": 589099
             }
           },
           {
@@ -2092,11 +3329,11 @@
             "line": 14,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 930699
+              "duration": 204300
             }
           },
           {
@@ -2105,24 +3342,24 @@
             "line": 15,
             "name": "I have started a conversation with seller \"seller1\" with message \"First conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 60912100
+              "duration": 78257200
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 16,
-            "name": "I GET to \"/v1/conversations\"",
+            "name": "I get my conversations list",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 47948000
+              "duration": 52360099
             }
           },
           {
@@ -2131,11 +3368,11 @@
             "line": 17,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 186999
+              "duration": 196200
             }
           },
           {
@@ -2144,11 +3381,11 @@
             "line": 18,
             "name": "the response should have field \"conversations\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 566299
+              "duration": 342000
             }
           },
           {
@@ -2157,11 +3394,11 @@
             "line": 19,
             "name": "the response field \"conversations\" should be an array with at least 1 items",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 918299
+              "duration": 688799
             }
           },
           {
@@ -2169,7 +3406,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 143100
+              "duration": 231999
             }
           }
         ],
@@ -2205,7 +3442,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 46515800
+              "duration": 48472099
             }
           },
           {
@@ -2213,7 +3450,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 45387099
+              "duration": 40092500
             }
           },
           {
@@ -2221,7 +3458,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 43375799
+              "duration": 63167799
             }
           },
           {
@@ -2230,11 +3467,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 241899
+              "duration": 259600
             }
           },
           {
@@ -2243,11 +3480,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 283599
+              "duration": 184499
             }
           },
           {
@@ -2256,11 +3493,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 152399
+              "duration": 950499
             }
           },
           {
@@ -2269,11 +3506,11 @@
             "line": 23,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 222399
+              "duration": 782100
             }
           },
           {
@@ -2282,24 +3519,24 @@
             "line": 24,
             "name": "I have started a conversation with seller \"seller1\" with message \"Test conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 40409200
+              "duration": 54332000
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 25,
-            "name": "I GET to \"/v1/conversations?limit=1&offset=0\"",
+            "name": "I get my conversations list with parameters \"limit=1&offset=0\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:34"
             },
             "result": {
               "status": "passed",
-              "duration": 30841000
+              "duration": 47289800
             }
           },
           {
@@ -2308,11 +3545,11 @@
             "line": 26,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 169600
+              "duration": 177700
             }
           },
           {
@@ -2321,11 +3558,11 @@
             "line": 27,
             "name": "the response should have field \"conversations\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 253600
+              "duration": 252500
             }
           },
           {
@@ -2334,11 +3571,11 @@
             "line": 28,
             "name": "the response should have field \"totalCount\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 247099
+              "duration": 212600
             }
           },
           {
@@ -2347,11 +3584,11 @@
             "line": 29,
             "name": "the response should have field \"limit\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 232799
+              "duration": 228000
             }
           },
           {
@@ -2360,11 +3597,11 @@
             "line": 30,
             "name": "the response should have field \"offset\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 216699
+              "duration": 218100
             }
           },
           {
@@ -2372,7 +3609,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 113600
+              "duration": 149000
             }
           }
         ],
@@ -2408,7 +3645,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28364499
+              "duration": 68908400
             }
           },
           {
@@ -2416,7 +3653,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 23673600
+              "duration": 38278599
             }
           },
           {
@@ -2424,7 +3661,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 15265800
+              "duration": 41057000
             }
           },
           {
@@ -2433,11 +3670,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 226599
+              "duration": 215299
             }
           },
           {
@@ -2446,11 +3683,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 253099
+              "duration": 354800
             }
           },
           {
@@ -2459,11 +3696,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 168900
+              "duration": 147700
             }
           },
           {
@@ -2472,11 +3709,11 @@
             "line": 34,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 208599
+              "duration": 126299
             }
           },
           {
@@ -2485,11 +3722,11 @@
             "line": 35,
             "name": "I have started a conversation with seller \"seller1\" with message \"Active conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 38192699
+              "duration": 50222999
             }
           },
           {
@@ -2498,11 +3735,11 @@
             "line": 36,
             "name": "I have archived the conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:75"
             },
             "result": {
               "status": "passed",
-              "duration": 36208099
+              "duration": 60023300
             }
           },
           {
@@ -2511,24 +3748,24 @@
             "line": 37,
             "name": "I have started a conversation with seller \"seller1\" with message \"New active conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 54500599
+              "duration": 90404100
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 38,
-            "name": "I GET to \"/v1/conversations\"",
+            "name": "I get my conversations list",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 21148799
+              "duration": 42430899
             }
           },
           {
@@ -2537,11 +3774,11 @@
             "line": 39,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 171299
+              "duration": 271699
             }
           },
           {
@@ -2550,11 +3787,11 @@
             "line": 40,
             "name": "the response should have field \"conversations\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 245600
+              "duration": 369099
             }
           },
           {
@@ -2563,11 +3800,11 @@
             "line": 41,
             "name": "the response field \"conversations\" should be an array with 1 items",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:12"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:68"
             },
             "result": {
               "status": "passed",
-              "duration": 462799
+              "duration": 491099
             }
           },
           {
@@ -2576,11 +3813,11 @@
             "line": 42,
             "name": "the response should have field \"includeArchived\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 263599
+              "duration": 277499
             }
           },
           {
@@ -2589,11 +3826,11 @@
             "line": 43,
             "name": "the response field \"includeArchived\" should be \"false\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 143200
+              "duration": 154599
             }
           },
           {
@@ -2601,7 +3838,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 147999
+              "duration": 133799
             }
           }
         ],
@@ -2637,7 +3874,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 15910899
+              "duration": 38182799
             }
           },
           {
@@ -2645,7 +3882,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 16915699
+              "duration": 39331500
             }
           },
           {
@@ -2653,7 +3890,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 27801600
+              "duration": 64480700
             }
           },
           {
@@ -2662,11 +3899,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 216500
+              "duration": 207200
             }
           },
           {
@@ -2675,11 +3912,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 187799
+              "duration": 269100
             }
           },
           {
@@ -2688,11 +3925,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 184699
+              "duration": 1225199
             }
           },
           {
@@ -2701,11 +3938,11 @@
             "line": 47,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 143299
+              "duration": 190200
             }
           },
           {
@@ -2714,11 +3951,11 @@
             "line": 48,
             "name": "I have started a conversation with seller \"seller1\" with message \"Active conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 36955099
+              "duration": 65797899
             }
           },
           {
@@ -2727,24 +3964,24 @@
             "line": 49,
             "name": "I have archived the conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:75"
             },
             "result": {
               "status": "passed",
-              "duration": 48676499
+              "duration": 69592800
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 50,
-            "name": "I GET to \"/v1/conversations?includeArchived=true\"",
+            "name": "I get my conversations list with parameters \"includeArchived=true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:34"
             },
             "result": {
               "status": "passed",
-              "duration": 17881499
+              "duration": 65720400
             }
           },
           {
@@ -2753,11 +3990,11 @@
             "line": 51,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 181800
+              "duration": 193500
             }
           },
           {
@@ -2766,11 +4003,11 @@
             "line": 52,
             "name": "the response should have field \"conversations\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 327999
+              "duration": 244500
             }
           },
           {
@@ -2779,11 +4016,11 @@
             "line": 53,
             "name": "the response field \"conversations\" should be an array with at least 1 items",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 361199
+              "duration": 335100
             }
           },
           {
@@ -2792,11 +4029,11 @@
             "line": 54,
             "name": "the response should have field \"includeArchived\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 407999
+              "duration": 274100
             }
           },
           {
@@ -2805,11 +4042,11 @@
             "line": 55,
             "name": "the response field \"includeArchived\" should be \"true\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 313599
+              "duration": 160499
             }
           },
           {
@@ -2817,7 +4054,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 207699
+              "duration": 124600
             }
           }
         ],
@@ -2853,7 +4090,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22740399
+              "duration": 40580099
             }
           },
           {
@@ -2861,7 +4098,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 16596700
+              "duration": 38926600
             }
           },
           {
@@ -2869,7 +4106,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 18248299
+              "duration": 41703700
             }
           },
           {
@@ -2878,11 +4115,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 225499
+              "duration": 327299
             }
           },
           {
@@ -2891,11 +4128,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 656699
+              "duration": 276299
             }
           },
           {
@@ -2904,11 +4141,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 204399
+              "duration": 176300
             }
           },
           {
@@ -2917,11 +4154,11 @@
             "line": 59,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 166199
+              "duration": 176400
             }
           },
           {
@@ -2930,11 +4167,11 @@
             "line": 60,
             "name": "I have started a conversation with seller \"seller1\" with message \"Initial conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 56820100
+              "duration": 73640499
             }
           },
           {
@@ -2943,24 +4180,24 @@
             "line": 61,
             "name": "I have archived the conversation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:75"
             },
             "result": {
               "status": "passed",
-              "duration": 60801400
+              "duration": 81209100
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 62,
-            "name": "I GET to \"/v1/conversations\"",
+            "name": "I get my conversations list",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 35493000
+              "duration": 38413599
             }
           },
           {
@@ -2969,11 +4206,11 @@
             "line": 63,
             "name": "the response field \"conversations\" should be an array with 0 items",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:12"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:68"
             },
             "result": {
               "status": "passed",
-              "duration": 307899
+              "duration": 365999
             }
           },
           {
@@ -2982,24 +4219,24 @@
             "line": 64,
             "name": "I have started a conversation with seller \"seller1\" with message \"Restart conversation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:6"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
             },
             "result": {
               "status": "passed",
-              "duration": 50819999
+              "duration": 110044900
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 65,
-            "name": "I GET to \"/v1/conversations\"",
+            "name": "I get my conversations list",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 30552399
+              "duration": 32488400
             }
           },
           {
@@ -3008,11 +4245,11 @@
             "line": 66,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 276099
+              "duration": 171599
             }
           },
           {
@@ -3021,11 +4258,11 @@
             "line": 67,
             "name": "the response field \"conversations\" should be an array with 1 items",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:12"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:68"
             },
             "result": {
               "status": "passed",
-              "duration": 310400
+              "duration": 236000
             }
           },
           {
@@ -3033,7 +4270,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 116799
+              "duration": 135899
             }
           }
         ],
@@ -3069,7 +4306,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 27589299
+              "duration": 35859000
             }
           },
           {
@@ -3077,7 +4314,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 23517599
+              "duration": 43184499
             }
           },
           {
@@ -3085,7 +4322,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 25693599
+              "duration": 61290100
             }
           },
           {
@@ -3094,11 +4331,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 213499
+              "duration": 223799
             }
           },
           {
@@ -3107,11 +4344,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 224099
+              "duration": 268599
             }
           },
           {
@@ -3120,11 +4357,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 207999
+              "duration": 167600
             }
           },
           {
@@ -3133,24 +4370,24 @@
             "line": 71,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 166700
+              "duration": 177299
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 72,
-            "name": "I GET to \"/v1/conversations?limit=150&offset=-5\"",
+            "name": "I get my conversations list with parameters \"limit=150&offset=-5\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:34"
             },
             "result": {
               "status": "passed",
-              "duration": 17352399
+              "duration": 28062799
             }
           },
           {
@@ -3159,11 +4396,11 @@
             "line": 73,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 238199
+              "duration": 168700
             }
           },
           {
@@ -3172,11 +4409,11 @@
             "line": 74,
             "name": "the response field \"limit\" should be \"100\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 160700
+              "duration": 178700
             }
           },
           {
@@ -3185,11 +4422,11 @@
             "line": 75,
             "name": "the response field \"offset\" should be \"0\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:103"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
             },
             "result": {
               "status": "passed",
-              "duration": 122800
+              "duration": 145899
             }
           },
           {
@@ -3197,7 +4434,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 108299
+              "duration": 122100
             }
           }
         ],
@@ -3233,7 +4470,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 19435099
+              "duration": 42911399
             }
           },
           {
@@ -3241,7 +4478,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 17418499
+              "duration": 26115499
             }
           },
           {
@@ -3250,11 +4487,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 240400
+              "duration": 243399
             }
           },
           {
@@ -3263,11 +4500,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 217800
+              "duration": 378500
             }
           },
           {
@@ -3276,11 +4513,11 @@
             "line": 10,
             "name": "I ensure a \"buyer2\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 140600
+              "duration": 173499
             }
           },
           {
@@ -3289,24 +4526,24 @@
             "line": 79,
             "name": "I have no authentication",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
             },
             "result": {
               "status": "passed",
-              "duration": 50199
+              "duration": 353199
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 80,
-            "name": "I GET to \"/v1/conversations\"",
+            "name": "I get my conversations list",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common-conversation.steps.ts:41"
+              "location": "test\\blackbox\\step-definitions\\get-my-conversations.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 8795299
+              "duration": 7173099
             }
           },
           {
@@ -3315,11 +4552,11 @@
             "line": 81,
             "name": "the response status should be 401",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 168999
+              "duration": 148699
             }
           },
           {
@@ -3369,6 +4606,756 @@
     "uri": "test\\blackbox\\features\\get-my-conversations.feature"
   },
   {
+    "description": "  En tant qu'utilisateur authentifié\n  Je veux pouvoir envoyer un message dans une conversation\n  Pour communiquer avec l'autre partie",
+    "elements": [
+      {
+        "description": "",
+        "id": "send-message-in-conversation;send-message-successfully-in-active-conversation",
+        "keyword": "Scenario",
+        "line": 11,
+        "name": "Send message successfully in active conversation",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 32940399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 228999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 332300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 12,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 203300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 13,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Initial message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 60068400
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"conversationId\": \"my_conversation_id\",\n  \"message\": \"Hello, I would like to discuss the price\"\n}",
+                "line": 15
+              }
+            ],
+            "keyword": "When ",
+            "line": 14,
+            "name": "I POST to messages endpoint with valid conversation payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\send-message.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 66784799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 21,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 145900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 22,
+            "name": "the response should have field \"messageId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 207300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 23,
+            "name": "the response should have field \"conversationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 178499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 24,
+            "name": "the response should have field \"senderId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 186999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 25,
+            "name": "the response field \"senderId\" should be \"my_user_id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:60"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 160099
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 107299
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 10
+          },
+          {
+            "name": "@critical",
+            "line": 10
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "send-message-in-conversation;cannot-send-message-with-empty-content",
+        "keyword": "Scenario",
+        "line": 28,
+        "name": "Cannot send message with empty content",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 166600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 182399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 29,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 160600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 30,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Initial message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 65769599
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"conversationId\": \"my_conversation_id\",\n  \"message\": \"\"\n}",
+                "line": 32
+              }
+            ],
+            "keyword": "When ",
+            "line": 31,
+            "name": "I POST to messages endpoint with empty message payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\send-message.steps.ts:46"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 17552700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 38,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 400400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 39,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 264099
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 130300
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 27
+          },
+          {
+            "name": "@validation",
+            "line": 27
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "send-message-in-conversation;cannot-send-message-without-conversation-id",
+        "keyword": "Scenario",
+        "line": 42,
+        "name": "Cannot send message without conversation ID",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 188700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 134200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 43,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 152299
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"message\": \"Hello, I would like to discuss the price\"\n}",
+                "line": 45
+              }
+            ],
+            "keyword": "When ",
+            "line": 44,
+            "name": "I POST to messages endpoint with missing conversationId payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\send-message.steps.ts:82"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 56228499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 50,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 146399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 51,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 202300
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 102499
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 41
+          },
+          {
+            "name": "@validation",
+            "line": 41
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "send-message-in-conversation;cannot-send-message-without-authentication",
+        "keyword": "Scenario",
+        "line": 54,
+        "name": "Cannot send message without authentication",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 154199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 140999
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"conversationId\": \"some_conversation_id\",\n  \"message\": \"Hello, I would like to discuss the price\"\n}",
+                "line": 56
+              }
+            ],
+            "keyword": "When ",
+            "line": 55,
+            "name": "I POST to messages endpoint without authentication with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\send-message.steps.ts:114"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 30744499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 62,
+            "name": "the response status should be 401",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 178299
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 121200
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 53
+          },
+          {
+            "name": "@authorization",
+            "line": 53
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "send-message-in-conversation;cannot-send-message-in-conversation-i-don't-participate-in",
+        "keyword": "Scenario",
+        "line": 65,
+        "name": "Cannot send message in conversation I don't participate in",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 232100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 166800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 66,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 164899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 67,
+            "name": "I have started a conversation with seller \"seller1\" with message \"Initial message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 75347700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 68,
+            "name": "I am authenticated as a \"buyer2\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 222400
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"conversationId\": \"my_conversation_id\",\n  \"message\": \"Hello, I would like to discuss the price\"\n}",
+                "line": 70
+              }
+            ],
+            "keyword": "When ",
+            "line": 69,
+            "name": "I POST to messages endpoint with other user conversation payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\send-message.steps.ts:141"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 17795199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 76,
+            "name": "the response status should be 403",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 189699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 77,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 236199
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 136899
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 64
+          },
+          {
+            "name": "@authorization",
+            "line": 64
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "send-message-in-conversation;cannot-send-message-to-non-existent-conversation",
+        "keyword": "Scenario",
+        "line": 80,
+        "name": "Cannot send message to non-existent conversation",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 170400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "I ensure a \"buyer2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 164600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 81,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 176900
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"conversationId\": \"non_existent_conversation\",\n  \"message\": \"Hello, I would like to discuss the price\"\n}",
+                "line": 83
+              }
+            ],
+            "keyword": "When ",
+            "line": 82,
+            "name": "I POST to messages endpoint with non-existent conversation payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\send-message.steps.ts:177"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 31978399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 89,
+            "name": "the response status should be 404",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 166800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 90,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 264400
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 119899
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@message",
+            "line": 79
+          },
+          {
+            "name": "@not-found",
+            "line": 79
+          }
+        ],
+        "type": "scenario"
+      }
+    ],
+    "id": "send-message-in-conversation",
+    "line": 1,
+    "keyword": "Feature",
+    "name": "Send Message in Conversation",
+    "tags": [],
+    "uri": "test\\blackbox\\features\\send-message.feature"
+  },
+  {
     "description": "  As a buyer\n  I want to start a conversation with a seller\n  So that I can discuss about a product",
     "elements": [
       {
@@ -3383,7 +5370,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 15417900
+              "duration": 45071899
             }
           },
           {
@@ -3391,7 +5378,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 15189399
+              "duration": 85551299
             }
           },
           {
@@ -3400,11 +5387,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 253600
+              "duration": 438099
             }
           },
           {
@@ -3413,11 +5400,11 @@
             "line": 12,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 306599
+              "duration": 1337100
             }
           },
           {
@@ -3429,13 +5416,13 @@
             ],
             "keyword": "When ",
             "line": 13,
-            "name": "I POST to \"/v1/conversations\" with payload:",
+            "name": "I start a new conversation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 19171900
+              "duration": 33549299
             }
           },
           {
@@ -3444,11 +5431,11 @@
             "line": 19,
             "name": "the response status should be 201",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 164300
+              "duration": 227199
             }
           },
           {
@@ -3457,11 +5444,11 @@
             "line": 20,
             "name": "the response should have field \"conversationId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 336500
+              "duration": 264199
             }
           },
           {
@@ -3470,11 +5457,11 @@
             "line": 21,
             "name": "the response should have field \"buyerId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 249499
+              "duration": 244399
             }
           },
           {
@@ -3483,11 +5470,11 @@
             "line": 22,
             "name": "the response should have field \"sellerId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 231000
+              "duration": 208500
             }
           },
           {
@@ -3496,11 +5483,11 @@
             "line": 23,
             "name": "the response should have field \"isExisting\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 227999
+              "duration": 423000
             }
           },
           {
@@ -3509,11 +5496,11 @@
             "line": 24,
             "name": "the response should have field \"message\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 205200
+              "duration": 259600
             }
           },
           {
@@ -3521,7 +5508,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 110899
+              "duration": 127000
             }
           }
         ],
@@ -3557,7 +5544,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 19748600
+              "duration": 34171399
             }
           },
           {
@@ -3565,7 +5552,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 25203800
+              "duration": 62444299
             }
           },
           {
@@ -3574,11 +5561,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 200499
+              "duration": 444299
             }
           },
           {
@@ -3587,11 +5574,11 @@
             "line": 28,
             "name": "I am authenticated as a \"buyer1@lebonplan.cm\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 165899
+              "duration": 542999
             }
           },
           {
@@ -3603,13 +5590,13 @@
             ],
             "keyword": "When ",
             "line": 29,
-            "name": "I POST to \"/v1/conversations\" with payload:",
+            "name": "I start a new conversation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 13628799
+              "duration": 45794400
             }
           },
           {
@@ -3618,11 +5605,11 @@
             "line": 35,
             "name": "the response status should be 201",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 154599
+              "duration": 199599
             }
           },
           {
@@ -3631,11 +5618,11 @@
             "line": 36,
             "name": "the response should have field \"conversationId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 201600
+              "duration": 312599
             }
           },
           {
@@ -3644,11 +5631,11 @@
             "line": 37,
             "name": "the response should have field \"buyerId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 179899
+              "duration": 287499
             }
           },
           {
@@ -3657,11 +5644,11 @@
             "line": 38,
             "name": "the response should have field \"sellerId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 195000
+              "duration": 225500
             }
           },
           {
@@ -3670,11 +5657,11 @@
             "line": 39,
             "name": "the response should have field \"isExisting\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 215899
+              "duration": 240099
             }
           },
           {
@@ -3682,7 +5669,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 123499
+              "duration": 132799
             }
           }
         ],
@@ -3718,7 +5705,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 19437799
+              "duration": 44298399
             }
           },
           {
@@ -3726,7 +5713,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22242400
+              "duration": 82931300
             }
           },
           {
@@ -3735,11 +5722,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 172400
+              "duration": 292400
             }
           },
           {
@@ -3748,11 +5735,11 @@
             "line": 43,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 297399
+              "duration": 511099
             }
           },
           {
@@ -3764,13 +5751,13 @@
             ],
             "keyword": "When ",
             "line": 44,
-            "name": "I POST to \"/v1/conversations\" with payload:",
+            "name": "I start a new conversation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 40923700
+              "duration": 87427900
             }
           },
           {
@@ -3779,11 +5766,11 @@
             "line": 51,
             "name": "the response status should be 201",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 171700
+              "duration": 159200
             }
           },
           {
@@ -3792,11 +5779,11 @@
             "line": 52,
             "name": "the response should have field \"conversationId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 250599
+              "duration": 230599
             }
           },
           {
@@ -3805,11 +5792,11 @@
             "line": 53,
             "name": "the response should have field \"initialMessageId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 216699
+              "duration": 191600
             }
           },
           {
@@ -3818,11 +5805,11 @@
             "line": 54,
             "name": "the response should have field \"isExisting\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:75"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 181800
+              "duration": 188700
             }
           },
           {
@@ -3830,7 +5817,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 110800
+              "duration": 120999
             }
           }
         ],
@@ -3866,7 +5853,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 18342999
+              "duration": 41030099
             }
           },
           {
@@ -3875,11 +5862,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 202199
+              "duration": 213700
             }
           },
           {
@@ -3888,11 +5875,11 @@
             "line": 58,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 346600
+              "duration": 271699
             }
           },
           {
@@ -3904,13 +5891,13 @@
             ],
             "keyword": "When ",
             "line": 59,
-            "name": "I POST to \"/v1/conversations\" with payload:",
+            "name": "I start a new conversation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 23857799
+              "duration": 19132400
             }
           },
           {
@@ -3919,11 +5906,11 @@
             "line": 65,
             "name": "the response status should be 409",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 174800
+              "duration": 142299
             }
           },
           {
@@ -3932,11 +5919,11 @@
             "line": 66,
             "name": "the response should contain error about \"same person\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:56"
             },
             "result": {
               "status": "passed",
-              "duration": 376100
+              "duration": 402700
             }
           },
           {
@@ -3944,7 +5931,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 116100
+              "duration": 126500
             }
           }
         ],
@@ -3980,7 +5967,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 21129599
+              "duration": 39389100
             }
           },
           {
@@ -3989,11 +5976,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 218499
+              "duration": 270400
             }
           },
           {
@@ -4002,11 +5989,11 @@
             "line": 70,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 196599
+              "duration": 262099
             }
           },
           {
@@ -4018,13 +6005,13 @@
             ],
             "keyword": "When ",
             "line": 71,
-            "name": "I POST to \"/v1/conversations\" with payload:",
+            "name": "I start a new conversation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 17349700
+              "duration": 11621399
             }
           },
           {
@@ -4033,11 +6020,11 @@
             "line": 77,
             "name": "the response status should be 400",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 168700
+              "duration": 151100
             }
           },
           {
@@ -4045,7 +6032,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 120300
+              "duration": 116500
             }
           }
         ],
@@ -4081,7 +6068,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 23518299
+              "duration": 34508400
             }
           },
           {
@@ -4090,11 +6077,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 238899
+              "duration": 315399
             }
           },
           {
@@ -4103,11 +6090,11 @@
             "line": 81,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 278199
+              "duration": 275099
             }
           },
           {
@@ -4119,13 +6106,13 @@
             ],
             "keyword": "When ",
             "line": 82,
-            "name": "I POST to \"/v1/conversations\" with payload:",
+            "name": "I start a new conversation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 27120899
+              "duration": 15666600
             }
           },
           {
@@ -4134,11 +6121,11 @@
             "line": 86,
             "name": "the response status should be 400",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 171699
+              "duration": 180599
             }
           },
           {
@@ -4146,7 +6133,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 139099
+              "duration": 131199
             }
           }
         ],
@@ -4182,7 +6169,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 20557899
+              "duration": 34591099
             }
           },
           {
@@ -4191,11 +6178,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 243300
+              "duration": 192900
             }
           },
           {
@@ -4204,11 +6191,11 @@
             "line": 90,
             "name": "I have no authentication",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
             },
             "result": {
               "status": "passed",
-              "duration": 109500
+              "duration": 674399
             }
           },
           {
@@ -4220,13 +6207,13 @@
             ],
             "keyword": "When ",
             "line": 91,
-            "name": "I POST to \"/v1/conversations\" with payload:",
+            "name": "I start a new conversation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:23"
+              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 14340899
+              "duration": 8431599
             }
           },
           {
@@ -4235,11 +6222,11 @@
             "line": 97,
             "name": "the response status should be 401",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\start-conversation.steps.ts:71"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 193299
+              "duration": 151699
             }
           },
           {
@@ -4247,7 +6234,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 129800
+              "duration": 143899
             }
           }
         ],
