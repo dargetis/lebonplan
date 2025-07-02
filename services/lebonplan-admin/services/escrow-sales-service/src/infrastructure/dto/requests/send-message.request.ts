@@ -3,13 +3,13 @@ import { IsString, IsNotEmpty, MaxLength } from 'class-validator';
 
 export class SendMessageRequest {
     @ApiProperty({
-        description: 'ID of the negotiation',
-        example: 'nego_123',
+        description: 'ID of the conversation',
+        example: 'conv_123',
         required: true
     })
     @IsString()
     @IsNotEmpty()
-    negotiationId: string;
+    conversationId: string;
 
     @ApiProperty({
         description: 'Message content',

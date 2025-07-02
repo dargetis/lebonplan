@@ -53,36 +53,20 @@ export class SendConversationMessageUseCase {
         });
 
         try {
-            let conversationId = command.conversationId;
-            let conversation;
-
-            // 1. Si negotiationId fourni, résoudre le conversationId
-            if (command.negotiationId) {
-                const negotiation = await this.negotiationRepository.findById(command.negotiationId);
-                if (!negotiation) {
-                    logger.warn('Negotiation not found', {
-                        negotiationId: command.negotiationId,
-                        senderId: command.senderId
-                    });
-                    return Result.failure('Negotiation not found');
-                }
-                conversationId = negotiation.conversationId;
-            }
-
-            // 2. Vérifier que la conversation existe
-            conversation = await this.conversationRepository.findById(conversationId);
+            // 1. Vérifier que la conversation existe
+            const conversation = await this.conversationRepository.findById(command.conversationId);
             if (!conversation) {
                 logger.warn('Conversation not found', {
-                    conversationId: conversationId,
+                    conversationId: command.conversationId,
                     senderId: command.senderId
                 });
                 return Result.failure('Conversation not found');
             }
 
-            // 3. Vérifier que l'expéditeur est participant
+            // 2. Vérifier que l'expéditeur est participant
             if (conversation.buyerId !== command.senderId && conversation.sellerId !== command.senderId) {
                 logger.warn('User not authorized to send message in this conversation', {
-                    conversationId: conversationId,
+                    conversationId: command.conversationId,
                     senderId: command.senderId,
                     buyerId: conversation.buyerId,
                     sellerId: conversation.sellerId
@@ -90,27 +74,27 @@ export class SendConversationMessageUseCase {
                 return Result.failure('Not authorized to send message in this conversation');
             }
 
-            // 4. Vérifier que la conversation est active pour cet utilisateur
+            // 3. Vérifier que la conversation est active pour cet utilisateur
             if (!conversation.isActiveForUser(command.senderId)) {
                 logger.warn('Cannot send message to archived conversation', {
-                    conversationId: conversationId,
+                    conversationId: command.conversationId,
                     senderId: command.senderId
                 });
                 return Result.failure('Cannot send message to archived conversation');
             }
 
-            // 5. Créer le message
+            // 4. Créer le message
             const message = Message.createUserMessage(
-                conversationId,
+                command.conversationId,
                 command.senderId,
                 command.message.trim(),
                 uuidv4()
             );
 
-            // 6. Sauvegarder le message
+            // 5. Sauvegarder le message
             const savedMessage = await this.messageRepository.save(message);
 
-            // 7. Si lié à une négociation, créer l'association
+            // 6. Si lié à une négociation, créer l'association
             if (command.negotiationId) {
                 const messageNegotiation = new MessageNegotiation(
                     uuidv4(),
@@ -120,13 +104,13 @@ export class SendConversationMessageUseCase {
                 await this.messageNegotiationRepository.save(messageNegotiation);
             }
 
-            // 8. Publier l'événement Kafka
+            // 7. Publier l'événement Kafka
             await this.publishMessageSentEvent(savedMessage, conversation, command.negotiationId, logger);
 
-            // 9. Préparer la réponse
+            // 8. Préparer la réponse
             const response: SendConversationMessageResponse = {
                 messageId: savedMessage.id,
-                conversationId: conversationId,
+                conversationId: command.conversationId,
                 senderId: savedMessage.senderId,
                 message: savedMessage.content,
                 type: savedMessage.type,

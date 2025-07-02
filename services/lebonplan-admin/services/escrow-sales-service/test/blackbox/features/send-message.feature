@@ -1,0 +1,90 @@
+Feature: Send Message in Conversation
+  En tant qu'utilisateur authentifié
+  Je veux pouvoir envoyer un message dans une conversation
+  Pour communiquer avec l'autre partie
+
+  Background:
+    Given I ensure a "seller1" is authenticated for testing
+    And I ensure a "buyer2" is authenticated for testing
+
+  @message @critical
+  Scenario: Send message successfully in active conversation
+    Given I am authenticated as a "buyer1"
+    And I have started a conversation with seller "seller1" with message "Initial message"
+    When I POST to "/v1/messages" with payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Hello, I would like to discuss the price"
+    }
+    """
+    Then the response status should be 201
+    And the response should have field "messageId"
+    And the response should have field "conversationId"
+    And the response should have field "senderId"
+    And the response field "senderId" should be "my_user_id"
+
+  @message @validation
+  Scenario: Cannot send message with empty content
+    Given I am authenticated as a "buyer1"
+    And I have started a conversation with seller "seller1" with message "Initial message"
+    When I POST to "/v1/messages" with payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": ""
+    }
+    """
+    Then the response status should be 400
+    And the response should have field "message"
+
+  @message @validation  
+  Scenario: Cannot send message without conversation ID
+    Given I am authenticated as a "buyer1"
+    When I POST to "/v1/messages" with payload:
+    """
+    {
+      "message": "Hello, I would like to discuss the price"
+    }
+    """
+    Then the response status should be 400
+    And the response should have field "message"
+
+  @message @authorization
+  Scenario: Cannot send message without authentication
+    When I POST to "/v1/messages" with payload:
+    """
+    {
+      "conversationId": "some_conversation_id",
+      "message": "Hello, I would like to discuss the price"
+    }
+    """
+    Then the response status should be 401
+
+  @message @authorization
+  Scenario: Cannot send message in conversation I don't participate in
+    Given I am authenticated as a "buyer1"
+    And I have started a conversation with seller "seller1" with message "Initial message"
+    And I am authenticated as a "buyer2"
+    When I POST to "/v1/messages" with payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Hello, I would like to discuss the price"
+    }
+    """
+    Then the response status should be 403
+    And the response should have field "message"
+
+  @message @not-found
+  Scenario: Cannot send message to non-existent conversation
+    Given I am authenticated as a "buyer1"
+    When I POST to "/v1/messages" with payload:
+    """
+    {
+      "conversationId": "non_existent_conversation",
+      "message": "Hello, I would like to discuss the price"
+    }
+    """
+    Then the response status should be 404
+    And the response should have field "message"

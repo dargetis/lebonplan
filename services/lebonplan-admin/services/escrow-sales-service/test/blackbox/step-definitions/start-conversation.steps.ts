@@ -80,15 +80,6 @@ Then('the response should have field {string}', function (fieldName: string) {
   expect(fieldValue).to.not.be.null;
 });
 
-Then('the response field {string} should be {string}', function (fieldName: string, expectedValue: string) {
-  const actualValue = this.response.body[fieldName];
-  if (expectedValue === 'my_user_id') {
-    expect(actualValue).to.equal(this.userId);
-  } else {
-    expect(actualValue).to.equal(expectedValue);
-  }
-});
-
 Then('the response should contain error about {string}', function (errorKeyword: string) {
   expect(this.response.body).to.have.property('message');
   const message = this.response.body.message;

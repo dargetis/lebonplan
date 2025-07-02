@@ -9,7 +9,7 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
-    bufferLogs: true
+    bufferLogs: true,
   });
 
   // Configuration des services
@@ -20,7 +20,8 @@ async function bootstrap() {
 
   // Configuration globale
   const port = configService.get<number>('PORT') || 3004; // Port correct pour escrow-sales
-  const corsOrigin = configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
+  const corsOrigin =
+    configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
   const environment = configService.get<string>('NODE_ENV') || 'development';
 
   // CORS
@@ -28,21 +29,23 @@ async function bootstrap() {
     origin: corsOrigin,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
-    credentials: true
+    credentials: true,
   });
 
   // Global validation pipe
-  app.useGlobalPipes(new ValidationPipe({
-    transform: true,
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    disableErrorMessages: environment === 'production'
-  }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      disableErrorMessages: environment === 'production',
+    }),
+  );
 
   const kafkaConfig = {
     clientId: process.env.KAFKA_CLIENT_ID || 'escrow-sales-service',
     brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
-    groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
+    groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group',
   };
 
   // Setup microservice for consuming
@@ -56,33 +59,33 @@ async function bootstrap() {
       .setTitle('LeBonPlan - Escrow Sales Service API')
       .setDescription(
         'Micro-service de gestion des ventes avec séquestre pour LeBonPlan.\n\n' +
-        '**🔐 Authentification :**\n' +
-        'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
-        'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
-        '**📥 Download OpenAPI Specification:**\n' +
-        '- [📄 JSON Format](/docs-json)\n' +
-        '- [📄 YAML Format](/docs-yaml)\n\n' +
-        '**Fonctionnalités :**\n' +
-        '- Gestion des paniers d\'achat\n' +
-        '- Négociations et coupons de réduction\n' +
-        '- Messages de négociation\n' +
-        '- Événements Kafka pour notifications\n\n' +
-        '**Architecture :**\n' +
-        '- Clean Architecture + DDD\n' +
-        '- Use Cases pattern\n' +
-        '- Repository pattern\n' +
-        '- Event-driven avec Kafka'
+          '**🔐 Authentification :**\n' +
+          'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
+          'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
+          '**📥 Download OpenAPI Specification:**\n' +
+          '- [📄 JSON Format](/docs-json)\n' +
+          '- [📄 YAML Format](/docs-yaml)\n\n' +
+          '**Fonctionnalités :**\n' +
+          "- Gestion des paniers d'achat\n" +
+          '- Négociations et coupons de réduction\n' +
+          '- Messages de conversation\n' +
+          '- Événements Kafka pour notifications\n\n' +
+          '**Architecture :**\n' +
+          '- Clean Architecture + DDD\n' +
+          '- Use Cases pattern\n' +
+          '- Repository pattern\n' +
+          '- Event-driven avec Kafka',
       )
       .setVersion('1.0.0')
       .setContact(
         'LeBonPlan Team',
         'https://lebonplan.cm',
-        'contact@lebonplan.cm'
+        'contact@lebonplan.cm',
       )
-      .addTag('Carts', 'Gestion des paniers d\'achat')
+      .addTag('Carts', "Gestion des paniers d'achat")
       .addTag('Negotiations', 'Négociations de prix')
       .addTag('Negotiation Coupons', 'Coupons de négociation')
-      .addTag('Messages', 'Messages de négociation')
+      .addTag('Messages', 'Messages de conversation')
       // 🔥 CORRECTION : Retour à la config originale qui fonctionne
       .addBearerAuth(
         {
@@ -129,13 +132,16 @@ async function bootstrap() {
         filter: true,
         showExtensions: true,
         showCommonExtensions: true,
-      }
+      },
     });
 
     // Add OpenAPI JSON endpoint
     app.getHttpAdapter().get('/docs-json', (req, res) => {
       res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Content-Disposition', 'attachment; filename="openapi.json"');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="openapi.json"',
+      );
       res.send(JSON.stringify(document, null, 2));
     });
 
@@ -143,14 +149,17 @@ async function bootstrap() {
     app.getHttpAdapter().get('/docs-yaml', (req, res) => {
       const yaml = require('js-yaml');
       res.setHeader('Content-Type', 'application/x-yaml');
-      res.setHeader('Content-Disposition', 'attachment; filename="openapi.yaml"');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="openapi.yaml"',
+      );
       res.send(yaml.dump(document));
     });
 
     loggerService.info('Swagger documentation available', {
       docsUrl: `http://localhost:${port}/docs`,
       jsonUrl: `http://localhost:${port}/docs-json`,
-      yamlUrl: `http://localhost:${port}/docs-yaml`
+      yamlUrl: `http://localhost:${port}/docs-yaml`,
     });
   }
 
@@ -176,7 +185,7 @@ async function bootstrap() {
     swaggerEnabled: environment !== 'production',
     pid: process.pid,
     nodeVersion: process.version,
-    memoryUsage: process.memoryUsage()
+    memoryUsage: process.memoryUsage(),
   });
 
   if (environment !== 'production') {

@@ -73,6 +73,27 @@ export class StartConversationUseCase {
                     sellerId: command.sellerId
                 });
             } else {
+                // Si la conversation existante est archivée par l'utilisateur actuel, la désarchiver
+                if (!conversation.isActiveForUser(command.buyerId)) {
+                    logger.info('Conversation was archived by user, restoring it', {
+                        conversationId: conversation.id,
+                        buyerId: command.buyerId,
+                        sellerId: command.sellerId,
+                        wasArchivedByBuyer: conversation.archivedByBuyer,
+                        wasArchivedBySeller: conversation.archivedBySeller
+                    });
+
+                    conversation = conversation.restoreForUser(command.buyerId);
+                    conversation = await this.conversationRepository.save(conversation);
+
+                    logger.info('Conversation restored for user', {
+                        conversationId: conversation.id,
+                        buyerId: command.buyerId,
+                        nowArchivedByBuyer: conversation.archivedByBuyer,
+                        nowArchivedBySeller: conversation.archivedBySeller
+                    });
+                }
+
                 logger.info('Using existing conversation', {
                     conversationId: conversation.id,
                     buyerId: command.buyerId,
