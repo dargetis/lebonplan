@@ -88,3 +88,36 @@ Feature: Send Message in Conversation
     """
     Then the response status should be 404
     And the response should have field "message"
+
+  @message @exchange @critical
+  Scenario: Multiple message exchange between buyer and seller
+    Given I am authenticated as a "buyer1"
+    And I have started a conversation with seller "seller1" with message "Hello, I'm interested in your product"
+    When I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "What's the best price you can offer?"
+    }
+    """
+    Then the response status should be 201
+    And the response should have field "messageId"
+    When I am authenticated as a "seller1"
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Thanks for your interest! I can offer 15000 FCFA"
+    }
+    """
+    Then the response status should be 201
+    And the response should have field "messageId"
+    When I am authenticated as a "buyer1"
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "That sounds good, when can we meet?"
+    }
+    """
+    Then the response status should be 201

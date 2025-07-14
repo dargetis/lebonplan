@@ -50,7 +50,7 @@ lerna-debug.log*
 
 # temp directory
 .temp
-.tmp
+.tmp9
 *.db
 *.mdb
 *.db-journal

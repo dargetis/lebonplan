@@ -26,7 +26,7 @@ Feature: Get Conversation Messages
     Then the response status should be 200
     And the response should have field "messages"
     And the response should have field "pagination"
-    And the pagination should have field "limit" with value 5
+    And the pagination should have field "limit" with numeric value 5
 
   @message @conversation @validation
   Scenario: Cannot get messages with invalid limit (too high)
@@ -81,3 +81,72 @@ Feature: Get Conversation Messages
     Then the response status should be 200
     And the response should have field "messages"
     And the response should have field "pagination"
+
+  @message @pagination @integration
+  Scenario: Test message pagination with multiple messages
+    Given I am authenticated as a "buyer1"
+    And I have started a conversation with seller "seller1" with message "Message 1"
+    When I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Message 2"
+    }
+    """
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Message 3"
+    }
+    """
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Message 4"
+    }
+    """
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Message 5"
+    }
+    """
+    When I get messages from current conversation with parameters "limit=3"
+    Then the response status should be 200
+    And the response field "messages" should be an array with 3 items
+    And the pagination should have field "totalCount" with numeric value 5
+
+  @message @ordering @validation
+  Scenario: Messages appear in correct chronological order
+    Given I am authenticated as a "buyer1"
+    And I have started a conversation with seller "seller1" with message "First message"
+    When I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Second message"
+    }
+    """
+    And I am authenticated as a "seller1"
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Third message"
+    }
+    """
+    And I am authenticated as a "buyer1"
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Fourth message"
+    }
+    """
+    When I get messages from current conversation
+    Then the response status should be 200
+    And the response field "messages" should be an array with 4 items
+    And the messages should be in chronological order
