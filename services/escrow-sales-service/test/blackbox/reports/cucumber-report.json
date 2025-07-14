@@ -14,7 +14,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 72706700
+              "duration": 10702400
             }
           },
           {
@@ -22,7 +22,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 10747599
+              "duration": 2153000
             }
           },
           {
@@ -35,7 +35,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 2546899
+              "duration": 1124499
             }
           },
           {
@@ -48,7 +48,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 784499
+              "duration": 344099
             }
           },
           {
@@ -66,7 +66,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 188726899
+              "duration": 182220100
             }
           },
           {
@@ -79,7 +79,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1613199
+              "duration": 1114899
             }
           },
           {
@@ -92,7 +92,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1814000
+              "duration": 1260500
             }
           },
           {
@@ -105,7 +105,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 592200
+              "duration": 442799
             }
           },
           {
@@ -118,7 +118,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 778000
+              "duration": 657600
             }
           },
           {
@@ -126,7 +126,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 917499
+              "duration": 871299
             }
           }
         ],
@@ -154,7 +154,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 75030300
+              "duration": 71888899
             }
           },
           {
@@ -167,7 +167,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1117099
+              "duration": 849899
             }
           },
           {
@@ -180,7 +180,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 391300
+              "duration": 418600
             }
           },
           {
@@ -198,7 +198,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 148177500
+              "duration": 70781800
             }
           },
           {
@@ -211,7 +211,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 510599
+              "duration": 212700
             }
           },
           {
@@ -224,7 +224,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 465700
+              "duration": 221600
             }
           },
           {
@@ -237,7 +237,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 652299
+              "duration": 411299
             }
           },
           {
@@ -245,7 +245,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 247900
+              "duration": 209600
             }
           }
         ],
@@ -269,7 +269,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 66918900
+              "duration": 58273199
             }
           },
           {
@@ -282,7 +282,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 379899
+              "duration": 280099
             }
           },
           {
@@ -295,7 +295,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 376200
+              "duration": 236399
             }
           },
           {
@@ -313,7 +313,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 24300199
+              "duration": 17591800
             }
           },
           {
@@ -326,7 +326,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 1758499,
+              "duration": 812500,
               "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +201\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -361,7 +361,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 4846799
+              "duration": 2364799
             }
           }
         ],
@@ -385,7 +385,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 5855799
+              "duration": 1730400
             }
           },
           {
@@ -398,7 +398,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 672599
+              "duration": 183399
             }
           },
           {
@@ -411,7 +411,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 513600
+              "duration": 247199
             }
           },
           {
@@ -429,7 +429,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 13482599
+              "duration": 10124600
             }
           },
           {
@@ -442,7 +442,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 238800
+              "duration": 135399
             }
           },
           {
@@ -455,7 +455,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 322200
+              "duration": 183299
             }
           },
           {
@@ -463,7 +463,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 193999
+              "duration": 101499
             }
           }
         ],
@@ -487,7 +487,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 3090700
+              "duration": 1544300
             }
           },
           {
@@ -500,7 +500,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 240200
+              "duration": 177300
             }
           },
           {
@@ -513,7 +513,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 561900
+              "duration": 223799
             }
           },
           {
@@ -531,7 +531,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 11765900
+              "duration": 12856200
             }
           },
           {
@@ -544,7 +544,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 338400
+              "duration": 189599
             }
           },
           {
@@ -557,7 +557,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 262600
+              "duration": 440499
             }
           },
           {
@@ -565,7 +565,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 199599
+              "duration": 221600
             }
           }
         ],
@@ -589,7 +589,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1977399
+              "duration": 2330799
             }
           },
           {
@@ -602,7 +602,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 552799
+              "duration": 287399
             }
           },
           {
@@ -615,7 +615,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 306399
+              "duration": 201100
             }
           },
           {
@@ -633,7 +633,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 10256499
+              "duration": 5603699
             }
           },
           {
@@ -646,7 +646,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 254300
+              "duration": 122700
             }
           },
           {
@@ -654,7 +654,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 561099
+              "duration": 170000
             }
           }
         ],
@@ -678,7 +678,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2440099
+              "duration": 3042100
             }
           },
           {
@@ -691,7 +691,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 393200
+              "duration": 278800
             }
           },
           {
@@ -704,7 +704,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 249900
+              "duration": 401700
             }
           },
           {
@@ -722,7 +722,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 17791300
+              "duration": 11504300
             }
           },
           {
@@ -735,7 +735,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 321299
+              "duration": 157000
             }
           },
           {
@@ -748,7 +748,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 374499
+              "duration": 1168899
             }
           },
           {
@@ -756,7 +756,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 430299
+              "duration": 268900
             }
           }
         ],
@@ -780,7 +780,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 3577600
+              "duration": 3588600
             }
           },
           {
@@ -793,7 +793,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 347599
+              "duration": 351499
             }
           },
           {
@@ -806,7 +806,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 182099
+              "duration": 318100
             }
           },
           {
@@ -824,7 +824,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 10271899
+              "duration": 11607900
             }
           },
           {
@@ -837,7 +837,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 411899
+              "duration": 267600
             }
           },
           {
@@ -850,7 +850,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 471499
+              "duration": 1511800
             }
           },
           {
@@ -858,7 +858,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 232499
+              "duration": 322700
             }
           }
         ],
@@ -882,7 +882,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 3694800
+              "duration": 3877700
             }
           },
           {
@@ -895,7 +895,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 281899
+              "duration": 317300
             }
           },
           {
@@ -908,7 +908,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 139800
+              "duration": 180499
             }
           },
           {
@@ -970,7 +970,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 137200
+              "duration": 148900
             }
           }
         ],
@@ -994,7 +994,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2177100
+              "duration": 1912000
             }
           },
           {
@@ -1007,7 +1007,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 292299
+              "duration": 300199
             }
           },
           {
@@ -1020,7 +1020,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 217199
+              "duration": 396899
             }
           },
           {
@@ -1038,7 +1038,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 14987000
+              "duration": 22855599
             }
           },
           {
@@ -1051,7 +1051,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 197799
+              "duration": 189599
             }
           },
           {
@@ -1064,7 +1064,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 335700
+              "duration": 258100
             }
           },
           {
@@ -1072,7 +1072,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 146099
+              "duration": 173099
             }
           }
         ],
@@ -1096,7 +1096,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 4642400
+              "duration": 1591399
             }
           },
           {
@@ -1109,7 +1109,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 694799
+              "duration": 332899
             }
           },
           {
@@ -1122,7 +1122,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 309100
+              "duration": 162599
             }
           },
           {
@@ -1140,7 +1140,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 9624900
+              "duration": 15201000
             }
           },
           {
@@ -1153,7 +1153,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 147100
+              "duration": 184999
             }
           },
           {
@@ -1166,7 +1166,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 170299
+              "duration": 198599
             }
           },
           {
@@ -1174,7 +1174,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 127800
+              "duration": 124799
             }
           }
         ],
@@ -1198,7 +1198,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 4676099
+              "duration": 1681099
             }
           },
           {
@@ -1211,7 +1211,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 278599
+              "duration": 234599
             }
           },
           {
@@ -1224,7 +1224,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 243500
+              "duration": 132099
             }
           },
           {
@@ -1283,7 +1283,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 182399
+              "duration": 78499
             }
           }
         ],
@@ -1318,7 +1318,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 4192699
+              "duration": 5298699
             }
           },
           {
@@ -1326,7 +1326,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2242700
+              "duration": 2987499
             }
           },
           {
@@ -1339,7 +1339,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 259599
+              "duration": 323499
             }
           },
           {
@@ -1352,7 +1352,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 241799
+              "duration": 343000
             }
           },
           {
@@ -1365,7 +1365,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 85687100
+              "duration": 50461900
             }
           },
           {
@@ -1378,7 +1378,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 65508200
+              "duration": 48888700
             }
           },
           {
@@ -1391,7 +1391,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 11517899
+              "duration": 13771699
             }
           },
           {
@@ -1404,7 +1404,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 640100,
+              "duration": 537000,
               "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -1436,7 +1436,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 5519800
+              "duration": 1339199
             }
           }
         ],
@@ -1468,7 +1468,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 202461599
+              "duration": 61336900
             }
           },
           {
@@ -1481,7 +1481,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 276499
+              "duration": 222999
             }
           },
           {
@@ -1494,7 +1494,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 166400
+              "duration": 154000
             }
           },
           {
@@ -1507,7 +1507,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 89352899
+              "duration": 7177099
             }
           },
           {
@@ -1520,7 +1520,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 432899,
+              "duration": 238999,
               "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -1542,7 +1542,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 25032100
+              "duration": 1126999
             }
           }
         ],
@@ -1566,7 +1566,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 33546800
+              "duration": 2534400
             }
           },
           {
@@ -1579,7 +1579,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 4396799
+              "duration": 666099
             }
           },
           {
@@ -1592,7 +1592,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 520699
+              "duration": 375199
             }
           },
           {
@@ -1605,7 +1605,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 114372099
+              "duration": 61456299
             }
           },
           {
@@ -1618,7 +1618,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 12423099
+              "duration": 10515100
             }
           },
           {
@@ -1631,7 +1631,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 301100,
+              "duration": 267400,
               "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -1692,7 +1692,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 9321299
+              "duration": 1495499
             }
           }
         ],
@@ -1716,7 +1716,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 333557100
+              "duration": 63331700
             }
           },
           {
@@ -1729,7 +1729,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 2095499
+              "duration": 254799
             }
           },
           {
@@ -1742,7 +1742,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 286200
+              "duration": 113299
             }
           },
           {
@@ -1755,7 +1755,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 41194199
+              "duration": 4184399
             }
           },
           {
@@ -1768,7 +1768,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 149600
+              "duration": 154499
             }
           },
           {
@@ -1776,7 +1776,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 117400
+              "duration": 61100
             }
           }
         ],
@@ -1800,7 +1800,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 4811099
+              "duration": 2540100
             }
           },
           {
@@ -1813,7 +1813,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 294799
+              "duration": 233899
             }
           },
           {
@@ -1826,7 +1826,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 296500
+              "duration": 122900
             }
           },
           {
@@ -1839,7 +1839,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 11747799
+              "duration": 5859300
             }
           },
           {
@@ -1852,7 +1852,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 771600,
+              "duration": 401499,
               "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -1900,7 +1900,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2621799
+              "duration": 1461400
             }
           }
         ],
@@ -1935,7 +1935,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 4084800
+              "duration": 2372999
             }
           },
           {
@@ -1943,7 +1943,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2363600
+              "duration": 1085200
             }
           },
           {
@@ -1956,7 +1956,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 231400
+              "duration": 122400
             }
           },
           {
@@ -1969,7 +1969,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 308899
+              "duration": 201199
             }
           },
           {
@@ -1982,7 +1982,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 19769000
+              "duration": 12783999
             }
           },
           {
@@ -1995,7 +1995,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 168799
+              "duration": 165899
             }
           },
           {
@@ -2008,7 +2008,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 235599
+              "duration": 177999
             }
           },
           {
@@ -2021,7 +2021,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 240499
+              "duration": 170000
             }
           },
           {
@@ -2034,7 +2034,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 216799
+              "duration": 126300
             }
           },
           {
@@ -2047,7 +2047,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 913799
+              "duration": 240700
             }
           },
           {
@@ -2060,7 +2060,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 323000
+              "duration": 126399
             }
           },
           {
@@ -2073,7 +2073,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 359899
+              "duration": 161200
             }
           },
           {
@@ -2081,7 +2081,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 120300
+              "duration": 138300
             }
           }
         ],
@@ -2109,7 +2109,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2311499
+              "duration": 2985199
             }
           },
           {
@@ -2122,7 +2122,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 224000
+              "duration": 213899
             }
           },
           {
@@ -2135,7 +2135,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 137899
+              "duration": 104100
             }
           },
           {
@@ -2148,7 +2148,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 89556899
+              "duration": 44274199
             }
           },
           {
@@ -2161,7 +2161,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 24017899
+              "duration": 20604800
             }
           },
           {
@@ -2174,7 +2174,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 168900
+              "duration": 264200
             }
           },
           {
@@ -2187,7 +2187,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 744000
+              "duration": 399499
             }
           },
           {
@@ -2200,7 +2200,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1534700
+              "duration": 1425999
             }
           },
           {
@@ -2213,7 +2213,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 358500
+              "duration": 377300
             }
           },
           {
@@ -2226,7 +2226,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 264599
+              "duration": 278200
             }
           },
           {
@@ -2239,7 +2239,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 445200
+              "duration": 254700
             }
           },
           {
@@ -2247,7 +2247,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 271200
+              "duration": 127200
             }
           }
         ],
@@ -2271,7 +2271,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 114273799
+              "duration": 79422099
             }
           },
           {
@@ -2284,7 +2284,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 211499
+              "duration": 227600
             }
           },
           {
@@ -2297,7 +2297,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 224799
+              "duration": 154199
             }
           },
           {
@@ -2310,7 +2310,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 197550799
+              "duration": 70405899
             }
           },
           {
@@ -2323,7 +2323,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 69890900
+              "duration": 47243900
             }
           },
           {
@@ -2336,7 +2336,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 20551900
+              "duration": 11684099
             }
           },
           {
@@ -2349,7 +2349,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 321099
+              "duration": 190399
             }
           },
           {
@@ -2362,7 +2362,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 500700
+              "duration": 361000
             }
           },
           {
@@ -2375,7 +2375,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 321299
+              "duration": 261000
             }
           },
           {
@@ -2383,7 +2383,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 128600
+              "duration": 135099
             }
           }
         ],
@@ -2407,7 +2407,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 85851699
+              "duration": 67236600
             }
           },
           {
@@ -2420,7 +2420,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 253099
+              "duration": 551799
             }
           },
           {
@@ -2433,7 +2433,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 433000
+              "duration": 247400
             }
           },
           {
@@ -2446,7 +2446,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 53451799
+              "duration": 58050199
             }
           },
           {
@@ -2459,7 +2459,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 19823199
+              "duration": 17361699
             }
           },
           {
@@ -2472,7 +2472,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 307899
+              "duration": 194999
             }
           },
           {
@@ -2485,7 +2485,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1334799
+              "duration": 1363799
             }
           },
           {
@@ -2498,7 +2498,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 475900
+              "duration": 508299
             }
           },
           {
@@ -2511,7 +2511,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 505299
+              "duration": 349399
             }
           },
           {
@@ -2524,7 +2524,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 377899
+              "duration": 379999
             }
           },
           {
@@ -2537,7 +2537,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 542999
+              "duration": 340799
             }
           },
           {
@@ -2550,7 +2550,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 547799
+              "duration": 677200
             }
           },
           {
@@ -2558,7 +2558,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 229000
+              "duration": 213499
             }
           }
         ],
@@ -2582,7 +2582,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 62562700
+              "duration": 54515699
             }
           },
           {
@@ -2595,7 +2595,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1308300
+              "duration": 279800
             }
           },
           {
@@ -2608,7 +2608,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 186899
+              "duration": 153800
             }
           },
           {
@@ -2621,7 +2621,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 10287099
+              "duration": 4509400
             }
           },
           {
@@ -2634,7 +2634,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 207099
+              "duration": 94900
             }
           },
           {
@@ -2642,7 +2642,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 126400
+              "duration": 99299
             }
           }
         ],
@@ -2677,7 +2677,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 6002399
+              "duration": 3041900
             }
           },
           {
@@ -2685,7 +2685,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2680699
+              "duration": 1544600
             }
           },
           {
@@ -2698,7 +2698,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 235300
+              "duration": 181899
             }
           },
           {
@@ -2711,7 +2711,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 185900
+              "duration": 119999
             }
           },
           {
@@ -2724,7 +2724,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 66578599
+              "duration": 40934999
             }
           },
           {
@@ -2737,7 +2737,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 21189400
+              "duration": 22491500
             }
           },
           {
@@ -2750,7 +2750,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 354400,
+              "duration": 553799,
               "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -2798,7 +2798,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 35957899
+              "duration": 1486200
             }
           }
         ],
@@ -2826,7 +2826,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 87602499
+              "duration": 53837400
             }
           },
           {
@@ -2839,7 +2839,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 213900
+              "duration": 167699
             }
           },
           {
@@ -2852,7 +2852,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 161899
+              "duration": 97100
             }
           },
           {
@@ -2865,7 +2865,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 125831199
+              "duration": 43310099
             }
           },
           {
@@ -2878,7 +2878,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 16128000
+              "duration": 12162099
             }
           },
           {
@@ -2891,7 +2891,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 432699,
+              "duration": 251699,
               "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -2913,7 +2913,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1686299
+              "duration": 1596600
             }
           }
         ],
@@ -2937,7 +2937,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 69607100
+              "duration": 55880500
             }
           },
           {
@@ -2950,7 +2950,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 563699
+              "duration": 181199
             }
           },
           {
@@ -2963,7 +2963,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 235099
+              "duration": 90999
             }
           },
           {
@@ -2976,7 +2976,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 20022899
+              "duration": 12219199
             }
           },
           {
@@ -2989,7 +2989,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 192499
+              "duration": 116299
             }
           },
           {
@@ -3002,7 +3002,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 272899
+              "duration": 163300
             }
           },
           {
@@ -3010,7 +3010,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 153000
+              "duration": 71199
             }
           }
         ],
@@ -3034,7 +3034,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2601300
+              "duration": 1511999
             }
           },
           {
@@ -3047,7 +3047,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 214799
+              "duration": 146699
             }
           },
           {
@@ -3060,7 +3060,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 165199
+              "duration": 101000
             }
           },
           {
@@ -3073,7 +3073,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 10841300
+              "duration": 9114000
             }
           },
           {
@@ -3086,7 +3086,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 294100,
+              "duration": 296200,
               "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +400\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
             }
           },
@@ -3108,7 +3108,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 6993199
+              "duration": 1413099
             }
           }
         ],
@@ -3132,7 +3132,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 11592399
+              "duration": 2593699
             }
           },
           {
@@ -3145,7 +3145,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 252099
+              "duration": 176900
             }
           },
           {
@@ -3158,7 +3158,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 126899
+              "duration": 84100
             }
           },
           {
@@ -3171,7 +3171,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 10057899
+              "duration": 9529300
             }
           },
           {
@@ -3184,7 +3184,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 158600
+              "duration": 108199
             }
           },
           {
@@ -3192,7 +3192,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 128600
+              "duration": 68100
             }
           }
         ],
@@ -3216,7 +3216,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 23690000
+              "duration": 1595100
             }
           },
           {
@@ -3229,7 +3229,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 280800
+              "duration": 191199
             }
           },
           {
@@ -3242,7 +3242,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 167200
+              "duration": 161599
             }
           },
           {
@@ -3255,7 +3255,7 @@
             },
             "result": {
               "status": "failed",
-              "duration": 13385199,
+              "duration": 11968199,
               "error_message": "Error: Failed to add item to cart for setup: Cannot add own announce to cart. Buyers cannot purchase their own items.\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:52:13)\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)"
             }
           },
@@ -3316,7 +3316,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 15500000
+              "duration": 2100300
             }
           }
         ],
