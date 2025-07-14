@@ -241,12 +241,7 @@ export class PrismaCouponRepository implements CouponRepository {
                     }
                 });
             } else {
-                // Nouveau coupon - d'abord supprimer tout coupon existant pour cette négociation
-                await this.prisma.negotiationCoupon.deleteMany({
-                    where: { negotiationId: coupon.negotiationId }
-                });
-
-                // Puis créer le nouveau
+                // Nouveau coupon - créer directement (plus de suppression automatique)
                 savedCoupon = await this.prisma.negotiationCoupon.create({
                     data: {
                         id: coupon.id,
