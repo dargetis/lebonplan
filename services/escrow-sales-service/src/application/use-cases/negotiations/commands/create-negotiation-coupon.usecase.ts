@@ -7,6 +7,8 @@ import { NegotiationCoupon } from '../../../../domain/entities/negotiation-coupo
 import { DomainError } from '../../../../domain/errors/domain.error';
 import { Result } from '../../../common/result';
 import { CreateNegotiationCouponCommand } from './create-negotiation-coupon.command';
+import { UpdateNegotiationCouponCommand } from './update-negotiation-coupon.command';
+import { UpdateNegotiationCouponUseCase } from './update-negotiation-coupon.usecase';
 import { CouponRepository } from '../../../ports/coupon.repository';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
 import { ConversationRepository } from '../../../ports/conversation.repository';
@@ -30,6 +32,8 @@ export interface CreateNegotiationCouponResponse {
     discountAmountInFCFA: number;
     discountPercentage: number;
     expiresAt: Date;
+    version: number;
+    isUpdate: boolean;
     message: string;
 }
 
@@ -40,6 +44,7 @@ export class CreateNegotiationCouponUseCase {
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
         @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
+        private readonly updateNegotiationCouponUseCase: UpdateNegotiationCouponUseCase,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
     ) { }
@@ -115,9 +120,59 @@ export class CreateNegotiationCouponUseCase {
                 return Result.failure('Final price cannot be greater than original price');
             }
 
-            // 7. Le repository s'occupe automatiquement de remplacer l'ancien coupon
+            // 7. Vérifier si un coupon existe déjà pour cette négociation
+            const existingCoupon = await this.couponRepository.findByNegotiationId(command.negotiationId);
+            
+            if (existingCoupon) {
+                logger.info('Coupon already exists, updating instead of creating', {
+                    existingCouponId: existingCoupon.id,
+                    negotiationId: command.negotiationId,
+                    currentVersion: existingCoupon.version
+                });
+                
+                // Appeler le UpdateNegotiationCouponUseCase
+                const updateCommand = new UpdateNegotiationCouponCommand(
+                    existingCoupon.id,
+                    command.sellerId,
+                    command.finalPrice,
+                    NegotiationCoupon.getDefaultExpiration(),
+                    'Update via coupon creation'
+                );
+                
+                const updateResult = await this.updateNegotiationCouponUseCase.execute(updateCommand, logger);
+                
+                if (updateResult.isFailure) {
+                    return Result.failure(updateResult.error);
+                }
+                
+                // Convertir la réponse d'update en réponse de create
+                const updateResponse = updateResult.value;
+                const response: CreateNegotiationCouponResponse = {
+                    couponId: updateResponse.couponId,
+                    code: updateResponse.code,
+                    negotiationId: updateResponse.negotiationId,
+                    finalPrice: updateResponse.finalPrice,
+                    finalPriceInFCFA: updateResponse.finalPriceInFCFA,
+                    discountAmount: announceInfo.price - updateResponse.finalPrice,
+                    discountAmountInFCFA: (announceInfo.price - updateResponse.finalPrice) / 100,
+                    discountPercentage: Math.round(((announceInfo.price - updateResponse.finalPrice) / announceInfo.price) * 100),
+                    expiresAt: updateResponse.expiresAt,
+                    version: updateResponse.version,
+                    isUpdate: true,
+                    message: `Existing coupon updated successfully. Code: ${updateResponse.code} (v${updateResponse.version})`
+                };
+                
+                const duration = Date.now() - startTime;
+                logger.logUseCaseEnd('CreateNegotiationCouponUseCase', true, duration, {
+                    action: 'updated_existing',
+                    couponId: response.couponId,
+                    version: response.version
+                });
+                
+                return Result.success(response);
+            }
 
-            // 8. Créer le nouveau coupon
+            // 8. Créer un nouveau coupon (aucun coupon existant)
             const discountAmount = announceInfo.price - command.finalPrice;
             const coupon = NegotiationCoupon.create(
                 command.negotiationId,
@@ -145,13 +200,17 @@ export class CreateNegotiationCouponUseCase {
                 discountAmountInFCFA: savedCoupon.discountAmountInFCFA,
                 discountPercentage: savedCoupon.discountPercentage,
                 expiresAt: savedCoupon.expiresAt,
-                message: `Coupon created successfully. ${savedCoupon.discountPercentage}% discount - Code: ${savedCoupon.code}`
+                version: savedCoupon.version,
+                isUpdate: false,
+                message: `New coupon created successfully. ${savedCoupon.discountPercentage}% discount - Code: ${savedCoupon.code}`
             };
 
             const duration = Date.now() - startTime;
             logger.logUseCaseEnd('CreateNegotiationCouponUseCase', true, duration, {
+                action: 'created_new',
                 couponId: savedCoupon.id,
                 code: savedCoupon.code,
+                version: savedCoupon.version,
                 discountPercentage: savedCoupon.discountPercentage
             });
 
