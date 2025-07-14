@@ -10,18 +10,14 @@ export class MockAnnounceService implements AnnounceService {
 
     async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
         this.logger.debug('Mock: Getting announce by ID', { announceId });
-
-        return {
-            id: announceId,
-            sellerId: 'seller-' + announceId,
-            title: `Mock Product ${announceId}`,
-            price: 15000000, // 150,000 FCFA en centimes
-            isAvailable: true,
-            categoryId: 'electronics'
-        };
+        return this.createMockAnnounce(announceId);
     }
 
     async isAnnounceAvailable(announceId: string): Promise<boolean> {
+        // Pattern-based logic for blackbox testing
+        if (announceId.startsWith('NOT_FOUND_') || announceId.startsWith('non_existent')) {
+            return false;
+        }
         return true;
     }
 
@@ -36,20 +32,55 @@ export class MockAnnounceService implements AnnounceService {
             count: announceIds.length
         });
 
-        // Retourner un mock pour chaque ID demandé
-        const result = announceIds.map(id => ({
-            id,
-            sellerId: 'seller-' + id,
-            title: `Mock Product ${id}`,
-            price: 15000000,
-            isAvailable: true,
-            categoryId: 'electronics'
-        }));
+        // Use same pattern logic as getAnnounceById
+        const result = announceIds
+            .map(id => this.createMockAnnounce(id))
+            .filter(announce => announce !== null) as AnnounceInfo[];
 
         console.log('Mock service returning:', result);
         console.log('Mock service result length:', result.length);
         console.log('=== END MOCK SERVICE DEBUG ===');
 
         return result;
+    }
+
+    private createMockAnnounce(announceId: string): AnnounceInfo | null {
+        // Pattern-based logic for blackbox testing
+        if (announceId.startsWith('NOT_FOUND_') || announceId.startsWith('non_existent')) {
+            return null;
+        }
+
+        // Handle self-purchase test patterns (buyer owns the announce)
+        if (announceId.includes('buyer1_own_') || announceId.startsWith('buyer1_')) {
+            return {
+                id: announceId,
+                sellerId: '2', // buyer1 has ID 2 in test cache
+                title: `Mock Product ${announceId}`,
+                price: 15000000,
+                isAvailable: true,
+                categoryId: 'electronics'
+            };
+        }
+
+        if (announceId.includes('buyer2_own_') || announceId.startsWith('buyer2_')) {
+            return {
+                id: announceId,
+                sellerId: '3', // buyer2 has ID 3 in test cache
+                title: `Mock Product ${announceId}`,
+                price: 15000000,
+                isAvailable: true,
+                categoryId: 'electronics'
+            };
+        }
+
+        // Regular announces from sellers
+        return {
+            id: announceId,
+            sellerId: 'seller-' + announceId,
+            title: `Mock Product ${announceId}`,
+            price: 15000000,
+            isAvailable: true,
+            categoryId: 'electronics'
+        };
     }
 }
