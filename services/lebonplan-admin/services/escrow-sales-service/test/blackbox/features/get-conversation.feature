@@ -32,3 +32,30 @@ Feature: Récupérer les détails d'une conversation
     Given I am authenticated as a "buyer2"
     When I get details of current conversation
     Then the response status should be 403
+
+  @message-count @integration
+  Scenario: Verify message count increases with multiple messages
+    Given I am authenticated as a "buyer1"
+    And I have started a conversation with seller "seller1" with message "Initial message"
+    When I get details of current conversation
+    Then the response status should be 200
+    And the response field "messageCount" should be "1"
+    When I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Second message from buyer"
+    }
+    """
+    And I get details of current conversation
+    Then the response field "messageCount" should be "2"
+    When I am authenticated as a "seller1"
+    And I POST to messages endpoint with valid conversation payload:
+    """
+    {
+      "conversationId": "my_conversation_id",
+      "message": "Reply from seller"
+    }
+    """
+    And I get details of current conversation
+    Then the response field "messageCount" should be "3"

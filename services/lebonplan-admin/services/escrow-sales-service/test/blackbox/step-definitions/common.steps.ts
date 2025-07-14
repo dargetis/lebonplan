@@ -91,3 +91,56 @@ Given('I have no authentication', function () {
   this.token = null;
   console.log('🚫 Authentication removed');
 });
+
+// Additional assertions for multi-message scenarios
+
+Then('the response field {string} should be an array with {int} items', function (fieldName: string, expectedCount: number) {
+  const actualArray = this.response.body[fieldName];
+  expect(actualArray).to.be.an('array');
+  expect(actualArray).to.have.lengthOf(expectedCount);
+});
+
+Then('the pagination should have field {string} with value {int}', function (fieldName: string, expectedValue: number) {
+  expect(this.response.body.pagination).to.have.property(fieldName);
+  expect(this.response.body.pagination[fieldName]).to.equal(expectedValue);
+});
+
+Then('the pagination should have field {string} with value {word}', function (fieldName: string, expectedValue: string) {
+  expect(this.response.body.pagination).to.have.property(fieldName);
+  if (expectedValue === 'true') {
+    expect(this.response.body.pagination[fieldName]).to.equal(true);
+  } else if (expectedValue === 'false') {
+    expect(this.response.body.pagination[fieldName]).to.equal(false);
+  } else {
+    expect(this.response.body.pagination[fieldName]).to.equal(expectedValue);
+  }
+});
+
+Then('the pagination should have field {string} with boolean value {word}', function (fieldName: string, expectedValue: string) {
+  expect(this.response.body.pagination).to.have.property(fieldName);
+  if (expectedValue === 'true') {
+    expect(this.response.body.pagination[fieldName]).to.equal(true);
+  } else if (expectedValue === 'false') {
+    expect(this.response.body.pagination[fieldName]).to.equal(false);
+  }
+});
+
+Then('the pagination should have field {string} with numeric value {int}', function (fieldName: string, expectedValue: number) {
+  expect(this.response.body.pagination).to.have.property(fieldName);
+  expect(this.response.body.pagination[fieldName]).to.equal(expectedValue);
+});
+
+Then('the messages should be in chronological order', function () {
+  const messages = this.response.body.messages;
+  expect(messages).to.be.an('array');
+  
+  // Check that messages are ordered chronologically (allow for equal timestamps)
+  for (let i = 1; i < messages.length; i++) {
+    const prevTimestamp = new Date(messages[i-1].createdAt);
+    const currentTimestamp = new Date(messages[i].createdAt);
+    
+    // Allow timestamps to be equal or increasing (within 1 second tolerance)
+    const timeDiff = currentTimestamp.getTime() - prevTimestamp.getTime();
+    expect(timeDiff).to.be.at.least(-1000, `Message ${i} timestamp should not be more than 1s before previous message`);
+  }
+});

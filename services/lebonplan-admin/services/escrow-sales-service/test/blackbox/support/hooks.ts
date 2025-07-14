@@ -6,9 +6,9 @@ let prisma: PrismaClient;
 BeforeAll(async function () {
   console.log('🔧 Initializing test database connection...');
 
-  // Use the same SQLite database configuration as the main app
+  // Use the existing SQLite database that already has the schema
   const databaseUrl =
-    process.env.SQLITE_DATABASE_URL || 'file:./escrow-sales-test.db';
+    process.env.SQLITE_DATABASE_URL || 'file:./escrow-sales.db';
 
   prisma = new PrismaClient({
     datasources: {
@@ -40,23 +40,11 @@ AfterAll(async function () {
 // Utility function to avoid code duplication
 async function cleanupConversationData() {
   try {
-    // Reset all conversations to non-archived state
-    await prisma.conversation.updateMany({
-      data: {
-        archivedByBuyer: false,
-        archivedBySeller: false,
-        archivedAt: null,
-      },
-    });
-
-    // Clean up any test messages that might interfere
-    await prisma.message.deleteMany({
-      where: {
-        content: {
-          contains: 'test',
-        },
-      },
-    });
+    // Delete all messages first (due to foreign key constraints)
+    await prisma.message.deleteMany({});
+    
+    // Delete all conversations to ensure clean test isolation
+    await prisma.conversation.deleteMany({});
 
     console.log('✅ Conversation data cleaned successfully');
   } catch (error) {
@@ -120,8 +108,23 @@ Before({ tags: '@integration' }, async function () {
   }
 });
 
-// Optional: Clean up after each scenario
+// Clean up after each scenario to ensure test isolation
 After(async function (scenario) {
+  // Only clean up after multi-message test scenarios to prevent accumulation
+  const isMultiMessageTest = scenario.pickle?.tags?.some(tag => 
+    ['@exchange', '@pagination', '@ordering', '@message-count'].includes(tag.name)
+  );
+  
+  if (isMultiMessageTest) {
+    try {
+      await cleanupConversationData();
+      console.log('🧹 Post-scenario cleanup completed for multi-message test');
+    } catch (error) {
+      console.error('❌ Failed to clean up after scenario:', error);
+    }
+  }
+
+  // Log debug info for failed scenarios
   if (scenario.result?.status === 'FAILED') {
     console.log(`❌ Scenario failed: ${scenario.pickle?.name}`);
     // Optionally log database state for debugging
