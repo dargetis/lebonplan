@@ -65,11 +65,6 @@ Then('the response field {string} should be an array with at least {int} items',
   expect(fieldValue.length).to.be.at.least(minCount);
 });
 
-Then('the response field {string} should be an array with {int} items', function (fieldName: string, exactCount: number) {
-  const fieldValue = this.response.body[fieldName];
-  expect(fieldValue).to.be.an('array');
-  expect(fieldValue.length).to.equal(exactCount);
-});
 
 
 Given('I have archived the conversation', async function () {

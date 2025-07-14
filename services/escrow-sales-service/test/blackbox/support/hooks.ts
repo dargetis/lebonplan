@@ -53,6 +53,22 @@ async function cleanupConversationData() {
   }
 }
 
+// Cart cleanup function
+async function cleanupCartData() {
+  try {
+    // Delete all cart items first (due to foreign key constraints)
+    await prisma.cartItem.deleteMany({});
+    
+    // Delete all carts to ensure clean test isolation
+    await prisma.cart.deleteMany({});
+
+    console.log('✅ Cart data cleaned successfully');
+  } catch (error) {
+    console.error('❌ Failed to clean up cart data:', error);
+    // Don't throw - let the test continue but warn
+  }
+}
+
 // Clean up before archive-specific tests
 Before({ tags: '@archive' }, async function () {
   console.log('🧹 Cleaning up conversations before archive test...');
@@ -63,6 +79,7 @@ Before({ tags: '@archive' }, async function () {
 Before({ tags: '@critical' }, async function () {
   console.log('🧹 Cleaning up data before critical test...');
   await cleanupConversationData();
+  await cleanupCartData();
 });
 
 // Clean up before conversation-related tests
@@ -75,6 +92,12 @@ Before({ tags: '@conversation' }, async function () {
 Before({ tags: '@get-conversations' }, async function () {
   console.log('🧹 Cleaning up conversations before get-conversations test...');
   await cleanupConversationData();
+});
+
+// Clean up before cart-related tests
+Before({ tags: '@cart' }, async function () {
+  console.log('🧹 Cleaning up cart data before cart test...');
+  await cleanupCartData();
 });
 
 // Clean up before integration tests that may have complex interdependencies
