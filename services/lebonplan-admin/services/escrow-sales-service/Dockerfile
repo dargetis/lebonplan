@@ -1,51 +1,59 @@
-# Étape 1 : Build des fichiers de l'app
-FROM node:20-alpine AS builder
-
-ARG MONGO_DATABASE_URL
-ENV MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
-
-# Prépare les dépendances système pour Prisma
-RUN apk add --no-cache openssl
-
-WORKDIR /app
-
-# Pré-installation de pnpm
+FROM node:20-alpine AS base
+RUN apk add --no-cache openssl libc6-compat
 RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
 
-# Copie des fichiers nécessaires AVANT le reste pour profiter du cache
-COPY package.json pnpm-lock.yaml ./
-
-RUN pnpm install
-
-# Puis on copie tout le reste
+FROM base AS builder
+WORKDIR /app
+RUN npm install -g turbo@^2
 COPY . .
 
-# Générer le client Prisma
-RUN npx prisma generate
+# Generate a partial monorepo with a pruned lockfile for escrow-sales-service
+RUN turbo prune escrow-sales-service --docker
 
-# Build de l'app NestJS
-RUN pnpm build
-
-# Étape 2 : Image finale propre et légère
-FROM node:20-alpine
-
+FROM base AS installer
 WORKDIR /app
 
-# Pré-installation de pnpm (pour exécuter à runtime si besoin)
-RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
+# First install the dependencies (as they change less often)
+COPY --from=builder /app/out/json/ .
+COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --frozen-lockfile
 
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/prisma ./prisma
+# Copy source code
+COPY --from=builder /app/out/full/ .
 
+# Build shared packages first (required dependencies)
+RUN pnpm turbo run build --filter="@lebonplan/shared-*"
 
-# Variables d'environnement pour Prisma
-ARG MONGO_DATABASE_URL
-ENV MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
+# Generate Prisma client for escrow-sales-service
+RUN cd services/escrow-sales-service && npx prisma generate
 
-# Expose le port par défaut de NestJS
-EXPOSE 3000
+# Build the specific service (after shared packages are built)
+RUN pnpm turbo run build --filter=escrow-sales-service
 
-# Lancement de l'app avec migration à l'exécution
-CMD ["sh", "-c", "npx prisma db push && node dist/src/main"]
+FROM base AS runner
+WORKDIR /app
+
+# Don't run production as root
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nestjs
+USER nestjs
+
+# Copy built application and dependencies
+COPY --from=installer --chown=nestjs:nodejs /app/services/escrow-sales-service/dist ./dist
+COPY --from=installer --chown=nestjs:nodejs /app/services/escrow-sales-service/package.json ./package.json
+COPY --from=installer --chown=nestjs:nodejs /app/services/escrow-sales-service/node_modules ./node_modules
+COPY --from=installer --chown=nestjs:nodejs /app/services/escrow-sales-service/prisma ./prisma
+COPY --from=installer --chown=nestjs:nodejs /app/services/escrow-sales-service/generated ./generated
+
+# Environment variables
+ARG POSTGRES_DATABASE_URL
+ARG PRISMA_DATABASE_PROVIDER
+ENV POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
+ENV PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
+ENV NODE_ENV=production
+
+# Expose port
+EXPOSE 3004
+
+# Start the application
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]

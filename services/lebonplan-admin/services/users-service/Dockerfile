@@ -1,51 +1,54 @@
-# Étape 1 : Build des fichiers de l'app
-FROM node:20-alpine AS builder
-
-ARG DATABASE_URL
-ENV DATABASE_URL=${DATABASE_URL}
-
-# Prépare les dépendances système pour Prisma
-RUN apk add --no-cache openssl
-
-WORKDIR /app
-
-# Pré-installation de pnpm
+FROM node:20-alpine AS base
+RUN apk add --no-cache openssl libc6-compat
 RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
 
-# Copie des fichiers nécessaires AVANT le reste pour profiter du cache
-COPY package.json pnpm-lock.yaml ./
-
-RUN pnpm install
-
-# Puis on copie tout le reste
+FROM base AS builder
+WORKDIR /app
+RUN npm install -g turbo@^2
 COPY . .
 
-# Générer le client Prisma
-RUN npx prisma generate
+# Generate a partial monorepo with a pruned lockfile for users-service
+RUN turbo prune users-service --docker
 
-# Build de l'app NestJS
-RUN pnpm build
-
-# Étape 2 : Image finale propre et légère
-FROM node:20-alpine
-
+FROM base AS installer
 WORKDIR /app
 
-# Pré-installation de pnpm (pour exécuter à runtime si besoin)
-RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
+# First install the dependencies (as they change less often)
+COPY --from=builder /app/out/json/ .
+COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --frozen-lockfile
 
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/prisma ./prisma
+# Build the project
+COPY --from=builder /app/out/full/ .
 
+# Generate Prisma client for users-service
+RUN cd services/users-service && npx prisma generate
 
-# Variables d'environnement pour Prisma
-ARG DATABASE_URL
-ENV DATABASE_URL=${DATABASE_URL}
+# Build the specific service
+RUN pnpm turbo run build --filter=users-service
 
-# Expose le port par défaut de NestJS
+FROM base AS runner
+WORKDIR /app
+
+# Don't run production as root
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nestjs
+USER nestjs
+
+# Copy built application and dependencies
+COPY --from=installer --chown=nestjs:nodejs /app/services/users-service/dist ./dist
+COPY --from=installer --chown=nestjs:nodejs /app/services/users-service/package.json ./package.json
+COPY --from=installer --chown=nestjs:nodejs /app/services/users-service/node_modules ./node_modules
+COPY --from=installer --chown=nestjs:nodejs /app/services/users-service/prisma ./prisma
+COPY --from=installer --chown=nestjs:nodejs /app/services/users-service/generated ./generated
+
+# Environment variables
+ARG POSTGRES_DATABASE_URL
+ENV POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
+ENV NODE_ENV=production
+
+# Expose port
 EXPOSE 3000
 
-# Lancement de l'app avec migration à l'exécution
+# Start the application
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]
