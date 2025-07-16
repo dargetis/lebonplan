@@ -7,14 +7,15 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("SQLITE_DATABASE_URL")
+  provider = "postgresql"
+  url      = env("POSTGRES_DATABASE_URL")
 }
 
 /**
+ * Development fallback (SQLite)
  * datasource db {
- * provider = "postgresql"
- * url      = env("POSTGRES_DATABASE_URL")
+ * provider = "sqlite"
+ * url      = env("SQLITE_DATABASE_URL")
  * }
  */
 

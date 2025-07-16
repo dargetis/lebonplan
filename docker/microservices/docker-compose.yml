@@ -2,8 +2,8 @@
 services:
   users-service:
     build:
-      context: ../../services/users-service
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/users-service/Dockerfile
       args:
         - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
     container_name: users-service
@@ -23,8 +23,8 @@ services:
 
   notifications-service:
     build:
-      context: ../../services/notifications-service
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/notifications-service/Dockerfile
       args:
         - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
     container_name: notifications-service
@@ -46,8 +46,8 @@ services:
 
   announcements-service:
     build:
-      context: ../../services/announcements-service
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/announcements-service/Dockerfile
       args:
         - MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
     container_name: announcements-service
@@ -67,10 +67,10 @@ services:
 
   escrow-sales-service:
     build:
-      context: ../../services/escrow-sales-service
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/escrow-sales-service/Dockerfile
       args:
-        - DATABASE_URL=${DATABASE_URL}
+        - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
         - PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
     container_name: escrow-sales-service
     labels:
