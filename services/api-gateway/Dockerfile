@@ -1,47 +1,50 @@
+# --- PHASE 1 : BASE (common setup) ---
 FROM node:20-alpine AS base
-RUN apk add --no-cache libc6-compat
-RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
+RUN apk add --no-cache libc6-compat \
+  && corepack enable \
+  && corepack prepare pnpm@10.7.1 --activate
 
+# --- PHASE 2 : BUILDER (prune + out/json + out/full) ---
 FROM base AS builder
 WORKDIR /app
+
+# 1) Installer Turbo CLI pour prune
 RUN npm install -g turbo@^2
+
+# 2) Copier tout le monorepo
 COPY . .
 
-# Generate a partial monorepo with a pruned lockfile for api-gateway
+# 3) Pruner pour n'inclure que api-gateway
 RUN turbo prune api-gateway --docker
 
-FROM base AS installer
+# --- PHASE 3 : FINAL (installer + build + runner fusionnés) ---
+FROM base AS final
 WORKDIR /app
 
-# First install the dependencies (as they change less often)
-COPY --from=builder /app/out/json/ .
+# 4) Installer les dépendances racines (cache-friendly)
+COPY --from=builder /app/out/json/ ./
 COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
 RUN pnpm install --frozen-lockfile
 
-# Build the project
-COPY --from=builder /app/out/full/ .
+# 5) Copier tout le code pruné (shared + service)
+COPY --from=builder /app/out/full/ ./
 
-# Build the specific service
+# 6) Builder le service ciblé
 RUN pnpm turbo run build --filter=api-gateway
 
-FROM base AS runner
-WORKDIR /app
+# 7) Créer un user non-root
+RUN addgroup --system --gid 1001 nodejs \
+ && adduser --system --uid 1001 nestjs \
+ && chown -R nestjs:nodejs /app
 
-# Don't run production as root
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nestjs
 USER nestjs
 
-# Copy built application and dependencies
-COPY --from=installer --chown=nestjs:nodejs /app/services/api-gateway/dist ./dist
-COPY --from=installer --chown=nestjs:nodejs /app/services/api-gateway/package.json ./package.json
-COPY --from=installer --chown=nestjs:nodejs /app/services/api-gateway/node_modules ./node_modules
+# 8) Se placer dans le dossier du service ciblé
+WORKDIR /app/services/api-gateway
 
-# Environment variables
+# 9) Variables d'environnement et port
 ENV NODE_ENV=production
-
-# Expose port
 EXPOSE 3000
 
-# Start the application
+# 10) Lancer le service
 CMD ["node", "dist/main"]
