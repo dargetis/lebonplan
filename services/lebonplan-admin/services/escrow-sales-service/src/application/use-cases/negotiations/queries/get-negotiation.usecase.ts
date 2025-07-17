@@ -5,10 +5,11 @@ import { Negotiation } from '../../../../domain/entities/negotiation.entity';
 import { Result } from '../../../common/result';
 import { GetNegotiationQuery } from './get-negotiation.query';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { ConversationRepository } from '../../../ports/conversation.repository';
 import { AnnounceService, AnnounceInfo } from '../../../ports/announce.service';
 
 // Import tokens
-import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
+import { NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface NegotiationResponse {
     negotiationId: string;
@@ -31,6 +32,7 @@ export interface NegotiationResponse {
 export class GetNegotiationUseCase {
     constructor(
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
+        @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly logger: LoggerService
     ) { }
@@ -55,18 +57,28 @@ export class GetNegotiationUseCase {
                 return Result.failure('Negotiation not found');
             }
 
-            // 2. Vérifier que l'utilisateur est participant
-            if (!negotiation.isParticipant(query.userId)) {
+            // 2. Récupérer la conversation pour les infos de participants
+            const conversation = await this.conversationRepository.findById(negotiation.conversationId);
+            if (!conversation) {
+                this.logger.warn('Conversation not found for negotiation', {
+                    negotiationId: query.negotiationId,
+                    conversationId: negotiation.conversationId
+                });
+                return Result.failure('Associated conversation not found');
+            }
+
+            // 3. Vérifier que l'utilisateur est participant
+            if (!negotiation.isParticipant(query.userId, { buyerId: conversation.buyerId, sellerId: conversation.sellerId })) {
                 this.logger.warn('User not authorized to view negotiation', {
                     negotiationId: query.negotiationId,
                     userId: query.userId,
-                    buyerId: negotiation.buyerId,
-                    sellerId: negotiation.sellerId
+                    buyerId: conversation.buyerId,
+                    sellerId: conversation.sellerId
                 });
                 return Result.failure('Not authorized to view this negotiation');
             }
 
-            // 3. Enrichir avec les infos de l'annonce
+            // 4. Enrichir avec les infos de l'annonce
             const announceInfo = await this.announceService.getAnnounceById(negotiation.announceId);
 
             if (!announceInfo) {
@@ -77,12 +89,12 @@ export class GetNegotiationUseCase {
                 return Result.failure('Associated announce not found');
             }
 
-            // 4. Préparer la réponse
+            // 5. Préparer la réponse
             const response: NegotiationResponse = {
                 negotiationId: negotiation.id,
                 conversationId: negotiation.conversationId,
-                buyerId: negotiation.buyerId,
-                sellerId: negotiation.sellerId,
+                buyerId: conversation.buyerId,
+                sellerId: conversation.sellerId,
                 announceId: negotiation.announceId,
                 announceTitle: announceInfo.title,
                 announceOriginalPrice: announceInfo.price,

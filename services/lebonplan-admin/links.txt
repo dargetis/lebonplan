@@ -1,1 +1,5 @@
 https://github.com/mantaskaveckas/nestjs-turbo
+
+https://turborepo.com/docs/guides/tools/docker
+
+https://medium.com/@joudwawad/dockerizing-turborepo-remix-application-fca679002c23

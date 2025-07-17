@@ -8,7 +8,7 @@ BeforeAll(async function () {
 
   // Use the existing SQLite database that already has the schema
   const databaseUrl =
-    process.env.SQLITE_DATABASE_URL || 'file:./escrow-sales.db';
+    process.env.POSTGRES_DATABASE_URL || 'file:./escrow-sales.db';
 
   prisma = new PrismaClient({
     datasources: {
@@ -42,7 +42,7 @@ async function cleanupConversationData() {
   try {
     // Delete all messages first (due to foreign key constraints)
     await prisma.message.deleteMany({});
-    
+
     // Delete all conversations to ensure clean test isolation
     await prisma.conversation.deleteMany({});
 
@@ -58,7 +58,7 @@ async function cleanupCartData() {
   try {
     // Delete all cart items first (due to foreign key constraints)
     await prisma.cartItem.deleteMany({});
-    
+
     // Delete all carts to ensure clean test isolation
     await prisma.cart.deleteMany({});
 
@@ -134,10 +134,10 @@ Before({ tags: '@integration' }, async function () {
 // Clean up after each scenario to ensure test isolation
 After(async function (scenario) {
   // Only clean up after multi-message test scenarios to prevent accumulation
-  const isMultiMessageTest = scenario.pickle?.tags?.some(tag => 
+  const isMultiMessageTest = scenario.pickle?.tags?.some(tag =>
     ['@exchange', '@pagination', '@ordering', '@message-count'].includes(tag.name)
   );
-  
+
   if (isMultiMessageTest) {
     try {
       await cleanupConversationData();
