@@ -144,3 +144,26 @@ Then('the messages should be in chronological order', function () {
     expect(timeDiff).to.be.at.least(-1000, `Message ${i} timestamp should not be more than 1s before previous message`);
   }
 });
+
+// Additional assertions for unified coupon logic
+Then('the response field {string} should be false', function (fieldName: string) {
+  expect(this.response.body).to.have.property(fieldName);
+  expect(this.response.body[fieldName]).to.be.false;
+});
+
+Then('the response field {string} should be true', function (fieldName: string) {
+  expect(this.response.body).to.have.property(fieldName);
+  expect(this.response.body[fieldName]).to.be.true;
+});
+
+Then('the response field {string} should contain {string}', function (fieldName: string, expectedSubstring: string) {
+  expect(this.response.body).to.have.property(fieldName);
+  expect(this.response.body[fieldName]).to.be.a('string');
+  expect(this.response.body[fieldName]).to.include(expectedSubstring);
+});
+
+Then('the response field {string} should be {int}', function (fieldName: string, expectedValue: number) {
+  expect(this.response.body).to.have.property(fieldName);
+  expect(this.response.body[fieldName]).to.equal(expectedValue);
+});
+

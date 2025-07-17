@@ -1,28 +1,20 @@
 [
   {
-    "description": "  As a buyer, I want to add seller items to my cart so I can collect multiple items before purchase",
+    "description": "  As a user, I want to view all my negotiations to track my buying and selling activities",
     "elements": [
       {
         "description": "",
-        "id": "add-item-to-cart;add-seller-item-to-cart-successfully",
+        "id": "get-my-negotiations;get-my-negotiations-as-buyer-with-multiple-negotiations",
         "keyword": "Scenario",
-        "line": 8,
-        "name": "Add seller item to cart successfully",
+        "line": 9,
+        "name": "Get my negotiations as buyer with multiple negotiations",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 10702400
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2153000
+              "duration": 42161600
             }
           },
           {
@@ -35,90 +27,150 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1124499
+              "duration": 1283199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 6,
+            "name": "I ensure a \"seller2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 612500
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 9,
+            "line": 10,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 344099
+              "duration": 550500
             }
           },
           {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"seller1_announce_123\",\n  \"quantity\": 2\n}",
-                "line": 11
-              }
-            ],
-            "keyword": "When ",
-            "line": 10,
-            "name": "I add an item to cart with payload:",
+            "arguments": [],
+            "keyword": "And ",
+            "line": 11,
+            "name": "I have started a negotiation for announce \"seller1_announce_my_nego_1\" with price 10000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
               "status": "passed",
-              "duration": 182220100
+              "duration": 160245199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 12,
+            "name": "I have started a negotiation for announce \"seller2_announce_my_nego_2\" with price 15000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 82351399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 13,
+            "name": "I get my negotiations",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 27168400
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 17,
-            "name": "the response status should be 201",
+            "line": 14,
+            "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 1114899
+              "duration": 1171399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 15,
+            "name": "the response should be an array with at least 2 items",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:124"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 918599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 16,
+            "name": "the negotiations should contain my role as \"BUYER\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:35"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 483599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 17,
+            "name": "each negotiation should have field \"negotiationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:114"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1132900
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 18,
-            "name": "the response should have field \"cartId\"",
+            "name": "each negotiation should have field \"announceId\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:114"
             },
             "result": {
               "status": "passed",
-              "duration": 1260500
+              "duration": 408600
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 19,
-            "name": "the response should have field \"itemId\"",
+            "name": "each negotiation should have field \"role\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:114"
             },
             "result": {
               "status": "passed",
-              "duration": 442799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 20,
-            "name": "the response should have field \"totalItems\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 657600
+              "duration": 368000
             }
           },
           {
@@ -126,37 +178,33 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 871299
+              "duration": 396899
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 7
+            "name": "@negotiation",
+            "line": 8
           },
           {
             "name": "@critical",
-            "line": 7
+            "line": 8
+          },
+          {
+            "name": "@bug",
+            "line": 8
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "add-item-to-cart;add-item-to-cart-with-minimal-payload-(default-quantity)",
+        "id": "get-my-negotiations;get-my-negotiations-as-seller-with-incoming-negotiations",
         "keyword": "Scenario",
-        "line": 23,
-        "name": "Add item to cart with minimal payload (default quantity)",
+        "line": 22,
+        "name": "Get my negotiations as seller with incoming negotiations",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 71888899
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -167,77 +215,124 @@
             },
             "result": {
               "status": "passed",
-              "duration": 849899
+              "duration": 248500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 6,
+            "name": "I ensure a \"seller2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 244200
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 24,
+            "line": 23,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 418600
+              "duration": 212799
             }
           },
           {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"announce_789\"\n}",
-                "line": 26
-              }
-            ],
-            "keyword": "When ",
-            "line": 25,
-            "name": "I add an item to cart with payload:",
+            "arguments": [],
+            "keyword": "And ",
+            "line": 24,
+            "name": "I have started a negotiation for announce \"seller1_announce_my_seller_1\" with price 12000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
               "status": "passed",
-              "duration": 70781800
+              "duration": 39704400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 25,
+            "name": "I have started a negotiation for announce \"seller1_announce_my_seller_2\" with price 18000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 56578499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 26,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 4118699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 27,
+            "name": "I get my negotiations",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 31270899
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 31,
-            "name": "the response status should be 201",
+            "line": 28,
+            "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 212700
+              "duration": 338199
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 32,
-            "name": "the response should have field \"cartId\"",
+            "line": 29,
+            "name": "the response should be an array with at least 2 items",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:124"
             },
             "result": {
               "status": "passed",
-              "duration": 221600
+              "duration": 278299
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 33,
-            "name": "the response should have field \"itemId\"",
+            "line": 30,
+            "name": "the negotiations should contain my role as \"SELLER\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:35"
             },
             "result": {
               "status": "passed",
-              "duration": 411299
+              "duration": 246399
             }
           },
           {
@@ -245,33 +340,25 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 209600
+              "duration": 235899
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 22
+            "name": "@negotiation",
+            "line": 21
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "add-item-to-cart;add-item-to-cart-with-coupon",
+        "id": "get-my-negotiations;get-my-negotiations-with-mixed-roles-(buyer-and-seller)",
         "keyword": "Scenario",
-        "line": 36,
-        "name": "Add item to cart with coupon",
+        "line": 33,
+        "name": "Get my negotiations with mixed roles (buyer and seller)",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 58273199
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -282,78 +369,226 @@
             },
             "result": {
               "status": "passed",
-              "duration": 280099
+              "duration": 262399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 6,
+            "name": "I ensure a \"seller2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 252699
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 37,
+            "line": 34,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 236399
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"announce_with_coupon\",\n  \"quantity\": 1,\n  \"couponId\": \"valid_coupon_123\"\n}",
-                "line": 39
-              }
-            ],
-            "keyword": "When ",
-            "line": 38,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 17591800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 46,
-            "name": "the response status should be 201",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "failed",
-              "duration": 812500,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +201\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
+              "duration": 167099
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 47,
-            "name": "the response should have field \"cartId\"",
+            "line": 35,
+            "name": "I have started a negotiation for announce \"seller1_announce_mixed_1\" with price 10000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 38512800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 36,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 249799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 37,
+            "name": "I have started a negotiation for announce \"buyer1_own_announce_mixed\" with price 20000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 62716300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 38,
+            "name": "I get my negotiations",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 30712799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 39,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 158699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 40,
+            "name": "the response should be an array with at least 1 items",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:124"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 135200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 41,
+            "name": "the negotiations should contain both \"BUYER\" and \"SELLER\" roles",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:61"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 859700
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 137500
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 32
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-my-negotiations;get-my-negotiations-when-no-negotiations-exist",
+        "keyword": "Scenario",
+        "line": 44,
+        "name": "Get my negotiations when no negotiations exist",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 189099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 6,
+            "name": "I ensure a \"seller2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 111500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 45,
+            "name": "I am authenticated as a \"buyer2\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 130800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 46,
+            "name": "I get my negotiations",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 11733999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 47,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 116299
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 48,
-            "name": "the response should have field \"totalItems\"",
+            "name": "the response should be an array with 0 items",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:129"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 206299
             }
           },
           {
@@ -361,33 +596,25 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2364799
+              "duration": 91699
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 35
+            "name": "@negotiation",
+            "line": 43
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "add-item-to-cart;cannot-add-item-without-required-announceid",
+        "id": "get-my-negotiations;get-my-negotiations-includes-other-participant-information",
         "keyword": "Scenario",
         "line": 51,
-        "name": "Cannot add item without required announceId",
+        "name": "Get my negotiations includes other participant information",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1730400
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -398,7 +625,20 @@
             },
             "result": {
               "status": "passed",
-              "duration": 183399
+              "duration": 125200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 6,
+            "name": "I ensure a \"seller2\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 105899
             }
           },
           {
@@ -411,51 +651,72 @@
             },
             "result": {
               "status": "passed",
-              "duration": 247199
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"quantity\": 1\n}",
-                "line": 54
-              }
-            ],
-            "keyword": "When ",
-            "line": 53,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 10124600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 59,
-            "name": "the response status should be 400",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 135399
+              "duration": 102000
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 60,
-            "name": "the response should have field \"message\"",
+            "line": 53,
+            "name": "I have started a negotiation for announce \"seller1_announce_participant_info\" with price 14000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
               "status": "passed",
-              "duration": 183299
+              "duration": 39156699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 54,
+            "name": "I get my negotiations",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 45217199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 55,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 385800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 56,
+            "name": "the negotiations should have other participant information",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:69"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1403399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 57,
+            "name": "the negotiations should have announce details",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:80"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 867900
             }
           },
           {
@@ -463,13 +724,13 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 101499
+              "duration": 145199
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
+            "name": "@negotiation",
             "line": 50
           }
         ],
@@ -477,19 +738,11 @@
       },
       {
         "description": "",
-        "id": "add-item-to-cart;cannot-add-item-with-empty-announceid",
+        "id": "get-my-negotiations;cannot-get-my-negotiations-without-authentication",
         "keyword": "Scenario",
-        "line": 63,
-        "name": "Cannot add item with empty announceId",
+        "line": 60,
+        "name": "Cannot get my negotiations without authentication",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1544300
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -500,153 +753,59 @@
             },
             "result": {
               "status": "passed",
-              "duration": 177300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 64,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 223799
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"\",\n  \"quantity\": 1\n}",
-                "line": 66
-              }
-            ],
-            "keyword": "When ",
-            "line": 65,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 12856200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 72,
-            "name": "the response status should be 400",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 189599
+              "duration": 153499
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 73,
-            "name": "the response should have field \"message\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 440499
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 221600
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 62
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "add-item-to-cart;cannot-add-item-to-cart-without-authentication",
-        "keyword": "Scenario",
-        "line": 76,
-        "name": "Cannot add item to cart without authentication",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2330799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "line": 6,
+            "name": "I ensure a \"seller2\" is authenticated for testing",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 287399
+              "duration": 164300
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 77,
+            "line": 61,
             "name": "I have no authentication",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
             },
             "result": {
               "status": "passed",
-              "duration": 201100
+              "duration": 157199
             }
           },
           {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"announce_123\",\n  \"quantity\": 1\n}",
-                "line": 79
-              }
-            ],
+            "arguments": [],
             "keyword": "When ",
-            "line": 78,
-            "name": "I add an item to cart with payload:",
+            "line": 62,
+            "name": "I get my negotiations",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 5603699
+              "duration": 6207699
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 85,
+            "line": 63,
             "name": "the response status should be 401",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 122700
+              "duration": 125999
             }
           },
           {
@@ -654,33 +813,25 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 170000
+              "duration": 158000
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 75
+            "name": "@negotiation",
+            "line": 59
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "add-item-to-cart;cannot-add-own-item-to-cart-(self-purchase-prevention)",
+        "id": "get-my-negotiations;get-my-negotiations-shows-current-status",
         "keyword": "Scenario",
-        "line": 88,
-        "name": "Cannot add own item to cart (self-purchase prevention)",
+        "line": 66,
+        "name": "Get my negotiations shows current status",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3042100
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -691,166 +842,98 @@
             },
             "result": {
               "status": "passed",
-              "duration": 278800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 89,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 401700
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"buyer1_own_announce\",\n  \"quantity\": 1\n}",
-                "line": 91
-              }
-            ],
-            "keyword": "When ",
-            "line": 90,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 11504300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 97,
-            "name": "the response status should be 409",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 157000
+              "duration": 162800
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 98,
-            "name": "the response should have field \"message\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1168899
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 268900
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 87
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "add-item-to-cart;cannot-add-non-existent-item-to-cart",
-        "keyword": "Scenario",
-        "line": 101,
-        "name": "Cannot add non-existent item to cart",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3588600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "line": 6,
+            "name": "I ensure a \"seller2\" is authenticated for testing",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 351499
+              "duration": 116500
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 102,
+            "line": 67,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 318100
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"NOT_FOUND_announce\",\n  \"quantity\": 1\n}",
-                "line": 104
-              }
-            ],
-            "keyword": "When ",
-            "line": 103,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 11607900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 110,
-            "name": "the response status should be 404",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 267600
+              "duration": 137800
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 111,
-            "name": "the response should have field \"message\"",
+            "line": 68,
+            "name": "I have started a negotiation for announce \"seller1_announce_status_check\" with price 16000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
               "status": "passed",
-              "duration": 1511800
+              "duration": 34914500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 69,
+            "name": "I get my negotiations",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 25450300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 70,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 205199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 71,
+            "name": "the negotiations should have status information",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:92"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1012099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 72,
+            "name": "the negotiations should show creation dates",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-my-negotiations.steps.ts:103"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 922800
             }
           },
           {
@@ -858,475 +941,42 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 322700
+              "duration": 123400
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 100
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "add-item-to-cart;cannot-exceed-cart-limit-(10-items-maximum)",
-        "keyword": "Scenario",
-        "line": 114,
-        "name": "Cannot exceed cart limit (10 items maximum)",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3877700
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 317300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 115,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 180499
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 116,
-            "name": "I have 10 different items in my cart",
-            "result": {
-              "status": "undefined",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"seller1_announce_11th\",\n  \"quantity\": 1\n}",
-                "line": 118
-              }
-            ],
-            "keyword": "When ",
-            "line": 117,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 124,
-            "name": "the response status should be 409",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 125,
-            "name": "the response should have field \"message\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 148900
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 113
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "add-item-to-cart;cannot-add-item-with-invalid-quantity-(below-minimum)",
-        "keyword": "Scenario",
-        "line": 128,
-        "name": "Cannot add item with invalid quantity (below minimum)",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1912000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 300199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 129,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 396899
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"seller1_announce_123\",\n  \"quantity\": 0\n}",
-                "line": 131
-              }
-            ],
-            "keyword": "When ",
-            "line": 130,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 22855599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 137,
-            "name": "the response status should be 400",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 189599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 138,
-            "name": "the response should have field \"message\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 258100
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 173099
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 127
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "add-item-to-cart;cannot-add-item-with-invalid-quantity-(above-maximum)",
-        "keyword": "Scenario",
-        "line": 141,
-        "name": "Cannot add item with invalid quantity (above maximum)",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1591399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 332899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 142,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 162599
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"seller1_announce_123\",\n  \"quantity\": 100\n}",
-                "line": 144
-              }
-            ],
-            "keyword": "When ",
-            "line": 143,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 15201000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 150,
-            "name": "the response status should be 400",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 184999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 151,
-            "name": "the response should have field \"message\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 198599
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 124799
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 140
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "add-item-to-cart;add-same-item-twice-should-merge-quantities",
-        "keyword": "Scenario",
-        "line": 154,
-        "name": "Add same item twice should merge quantities",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1681099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 234599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 155,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 132099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 156,
-            "name": "I have added an item to my cart with announceId \"seller1_merge_test\" and quantity 2",
-            "result": {
-              "status": "undefined",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"announceId\": \"seller1_merge_test\",\n  \"quantity\": 3\n}",
-                "line": 158
-              }
-            ],
-            "keyword": "When ",
-            "line": 157,
-            "name": "I add an item to cart with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\add-to-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 164,
-            "name": "the response status should be 201",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 165,
-            "name": "the cart should contain \"seller1_merge_test\" with quantity 5",
-            "result": {
-              "status": "undefined",
-              "duration": 0
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 78499
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 153
+            "name": "@negotiation",
+            "line": 65
           }
         ],
         "type": "scenario"
       }
     ],
-    "id": "add-item-to-cart",
+    "id": "get-my-negotiations",
     "line": 1,
     "keyword": "Feature",
-    "name": "Add Item to Cart",
+    "name": "Get My Negotiations",
     "tags": [],
-    "uri": "test\\blackbox\\features\\cart\\add-to-cart.feature"
+    "uri": "test\\blackbox\\features\\negotiation\\get-my-negotiations.feature"
   },
   {
-    "description": "  As a buyer, I want to clear all items from my cart to start fresh with my selection",
+    "description": "  As a user, I want to check if I have an active negotiation for a specific announce to prevent duplicates",
     "elements": [
       {
         "description": "",
-        "id": "clear-cart;clear-cart-with-items-(placeholder-implementation)",
+        "id": "get-negotiation-status-for-announce;check-negotiation-status-when-active-negotiation-exists",
         "keyword": "Scenario",
         "line": 8,
-        "name": "Clear cart with items (placeholder implementation)",
+        "name": "Check negotiation status when active negotiation exists",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 5298699
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2987499
+              "duration": 27269200
             }
           },
           {
@@ -1339,7 +989,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 323499
+              "duration": 153500
             }
           },
           {
@@ -1352,83 +1002,98 @@
             },
             "result": {
               "status": "passed",
-              "duration": 343000
+              "duration": 119000
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 10,
-            "name": "I have added an item to my cart with announceId \"seller1_clear_test_1\"",
+            "name": "I have started a negotiation for announce \"seller1_announce_status_active\" with price 12000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
               "status": "passed",
-              "duration": 50461900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 11,
-            "name": "I have added an item to my cart with announceId \"seller1_clear_test_2\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 48888700
+              "duration": 59926100
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 12,
-            "name": "I clear my cart",
+            "line": 11,
+            "name": "I check negotiation status for announce \"seller1_announce_status_active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\clear-cart.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation-status.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 13771699
+              "duration": 18242399
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 13,
+            "line": 12,
             "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
-              "status": "failed",
-              "duration": 537000,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
+              "status": "passed",
+              "duration": 141999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 13,
+            "name": "the response should have field \"hasActiveNegotiation\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 347499
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 14,
-            "name": "the response should have field \"message\"",
+            "name": "the response field \"hasActiveNegotiation\" should be true",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:154"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 185300
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 15,
-            "name": "the response field \"message\" should contain \"placeholder\"",
+            "name": "the response should have field \"negotiationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
             "result": {
-              "status": "undefined",
-              "duration": 0
+              "status": "passed",
+              "duration": 137199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 16,
+            "name": "the response should have field \"status\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 128500
             }
           },
           {
@@ -1436,41 +1101,29 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1339199
+              "duration": 262600
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
+            "name": "@negotiation",
             "line": 7
           },
           {
             "name": "@critical",
             "line": 7
-          },
-          {
-            "name": "@todo",
-            "line": 7
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "clear-cart;clear-empty-cart",
+        "id": "get-negotiation-status-for-announce;check-negotiation-status-when-no-negotiation-exists",
         "keyword": "Scenario",
-        "line": 18,
-        "name": "Clear empty cart",
+        "line": 19,
+        "name": "Check negotiation status when no negotiation exists",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 61336900
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -1481,60 +1134,72 @@
             },
             "result": {
               "status": "passed",
-              "duration": 222999
+              "duration": 147600
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 19,
+            "line": 20,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 154000
+              "duration": 148400
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 20,
-            "name": "I clear my cart",
+            "line": 21,
+            "name": "I check negotiation status for announce \"seller1_announce_status_none\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\clear-cart.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation-status.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 7177099
+              "duration": 8715700
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 21,
+            "line": 22,
             "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
-              "status": "failed",
-              "duration": 238999,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
+              "status": "passed",
+              "duration": 266600
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 22,
-            "name": "the response should have field \"message\"",
+            "line": 23,
+            "name": "the response should have field \"hasActiveNegotiation\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 276700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 24,
+            "name": "the response field \"hasActiveNegotiation\" should be false",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:149"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 368299
             }
           },
           {
@@ -1542,33 +1207,25 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1126999
+              "duration": 225000
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 17
+            "name": "@negotiation",
+            "line": 18
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "clear-cart;verify-cart-is-empty-after-clearing",
+        "id": "get-negotiation-status-for-announce;check-negotiation-status-for-non-existent-announce",
         "keyword": "Scenario",
-        "line": 25,
-        "name": "Verify cart is empty after clearing",
+        "line": 27,
+        "name": "Check negotiation status for non-existent announce",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2534400
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -1579,112 +1236,72 @@
             },
             "result": {
               "status": "passed",
-              "duration": 666099
+              "duration": 334899
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 26,
+            "line": 28,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 375199
+              "duration": 191000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 29,
+            "name": "I check negotiation status for announce \"NOT_FOUND_announce_status\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation-status.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 12301599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 30,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 221899
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 27,
-            "name": "I have added an item to my cart with announceId \"verify_clear_test\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 61456299
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 28,
-            "name": "I clear my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\clear-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 10515100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 29,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "failed",
-              "duration": 267400,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 30,
-            "name": "I get my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
             "line": 31,
-            "name": "the response status should be 200",
+            "name": "the response should have field \"hasActiveNegotiation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 266200
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 32,
-            "name": "the response field \"isEmpty\" should be true",
+            "name": "the response field \"hasActiveNegotiation\" should be false",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:68"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:149"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 33,
-            "name": "the response field \"totalItems\" should be 0",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:78"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 211999
             }
           },
           {
@@ -1692,33 +1309,25 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1495499
+              "duration": 222400
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 24
+            "name": "@negotiation",
+            "line": 26
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "clear-cart;cannot-clear-cart-without-authentication",
+        "id": "get-negotiation-status-for-announce;check-negotiation-status-for-own-announce",
         "keyword": "Scenario",
-        "line": 36,
-        "name": "Cannot clear cart without authentication",
+        "line": 35,
+        "name": "Check negotiation status for own announce",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 63331700
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -1729,266 +1338,39 @@
             },
             "result": {
               "status": "passed",
-              "duration": 254799
+              "duration": 315700
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
+            "line": 36,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 203100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
             "line": 37,
-            "name": "I have no authentication",
+            "name": "I check negotiation status for announce \"buyer1_own_announce_status\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation-status.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 113299
+              "duration": 14361699
             }
           },
           {
             "arguments": [],
-            "keyword": "When ",
+            "keyword": "Then ",
             "line": 38,
-            "name": "I clear my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\clear-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 4184399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 39,
-            "name": "the response status should be 401",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 154499
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 61100
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 35
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "clear-cart;clear-cart-operation-is-idempotent",
-        "keyword": "Scenario",
-        "line": 42,
-        "name": "Clear cart operation is idempotent",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2540100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 233899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 43,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 122900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 44,
-            "name": "I clear my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\clear-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 5859300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 45,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "failed",
-              "duration": 401499,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -201\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 46,
-            "name": "I clear my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\clear-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 47,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 48,
-            "name": "the response should have field \"message\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1461400
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 41
-          }
-        ],
-        "type": "scenario"
-      }
-    ],
-    "id": "clear-cart",
-    "line": 1,
-    "keyword": "Feature",
-    "name": "Clear Cart",
-    "tags": [],
-    "uri": "test\\blackbox\\features\\cart\\clear-cart.feature"
-  },
-  {
-    "description": "  As a buyer, I want to view my cart contents to see what items I have selected for purchase",
-    "elements": [
-      {
-        "description": "",
-        "id": "get-my-cart;get-empty-cart",
-        "keyword": "Scenario",
-        "line": 8,
-        "name": "Get empty cart",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2372999
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1085200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 122400
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 9,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 201199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 10,
-            "name": "I get my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 12783999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 11,
             "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
@@ -2001,381 +1383,27 @@
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 12,
-            "name": "the response should have field \"cartId\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 177999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 13,
-            "name": "the response should have field \"buyerId\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 170000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 14,
-            "name": "the response should have field \"items\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 126300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 15,
-            "name": "the response field \"items\" should be an array",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\message\\get-conversation-messages.steps.ts:124"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 240700
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 16,
-            "name": "the response should have field \"isEmpty\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 126399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 17,
-            "name": "the response field \"isEmpty\" should be true",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:68"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 161200
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 138300
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 7
-          },
-          {
-            "name": "@critical",
-            "line": 7
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "get-my-cart;get-cart-with-single-item",
-        "keyword": "Scenario",
-        "line": 20,
-        "name": "Get cart with single item",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2985199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 213899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 21,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 104100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 22,
-            "name": "I have added an item to my cart with announceId \"single_item_test\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 44274199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 23,
-            "name": "I get my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 20604800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 24,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 264200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 25,
-            "name": "the response should have field \"cartId\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 399499
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 26,
-            "name": "the response field \"items\" should be an array with at least 1 items",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\conversation\\get-my-conversations.steps.ts:62"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1425999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 27,
-            "name": "the response field \"isEmpty\" should be false",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:73"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 377300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 28,
-            "name": "the response should have field \"totalItems\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 278200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 29,
-            "name": "the response should have field \"totalAmount\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 254700
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 127200
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 19
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "get-my-cart;get-cart-with-multiple-items",
-        "keyword": "Scenario",
-        "line": 32,
-        "name": "Get cart with multiple items",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 79422099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 227600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 33,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 154199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 34,
-            "name": "I have added an item to my cart with announceId \"multi_item_test_1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 70405899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 35,
-            "name": "I have added an item to my cart with announceId \"multi_item_test_2\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 47243900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 36,
-            "name": "I get my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 11684099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 37,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 190399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 38,
-            "name": "the response field \"items\" should be an array with at least 2 items",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\conversation\\get-my-conversations.steps.ts:62"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 361000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
             "line": 39,
-            "name": "the response field \"isEmpty\" should be false",
+            "name": "the response should have field \"hasActiveNegotiation\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:73"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 261000
+              "duration": 263000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 40,
+            "name": "the response field \"hasActiveNegotiation\" should be false",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:149"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 208800
             }
           },
           {
@@ -2383,33 +1411,25 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 135099
+              "duration": 164200
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 31
+            "name": "@negotiation",
+            "line": 34
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "get-my-cart;cart-items-contain-required-fields",
+        "id": "get-negotiation-status-for-announce;cannot-check-negotiation-status-without-authentication",
         "keyword": "Scenario",
-        "line": 42,
-        "name": "Cart items contain required fields",
+        "line": 43,
+        "name": "Cannot check negotiation status without authentication",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 67236600
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -2420,221 +1440,46 @@
             },
             "result": {
               "status": "passed",
-              "duration": 551799
+              "duration": 311299
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 43,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 247400
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
             "line": 44,
-            "name": "I have added an item to my cart with announceId \"field_validation_test\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 58050199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 45,
-            "name": "I get my cart",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 17361699
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 46,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 194999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 47,
-            "name": "the cart items should have field \"id\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1363799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 48,
-            "name": "the cart items should have field \"announceId\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 508299
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 49,
-            "name": "the cart items should have field \"announceTitle\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 349399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 50,
-            "name": "the cart items should have field \"quantity\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 379999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 51,
-            "name": "the cart items should have field \"unitPrice\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 340799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 52,
-            "name": "the cart items should have field \"totalPrice\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:83"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 677200
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 213499
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 41
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "get-my-cart;cannot-get-cart-without-authentication",
-        "keyword": "Scenario",
-        "line": 55,
-        "name": "Cannot get cart without authentication",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 54515699
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 279800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 56,
             "name": "I have no authentication",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
             },
             "result": {
               "status": "passed",
-              "duration": 153800
+              "duration": 252599
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 57,
-            "name": "I get my cart",
+            "line": 45,
+            "name": "I check negotiation status for announce \"seller1_announce_status_unauth\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation-status.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 4509400
+              "duration": 6381499
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 58,
+            "line": 46,
             "name": "the response status should be 401",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 94900
+              "duration": 184100
             }
           },
           {
@@ -2642,50 +1487,170 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 99299
+              "duration": 172399
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 54
+            "name": "@negotiation",
+            "line": 42
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-negotiation-status-for-announce;check-negotiation-status-shows-correct-information",
+        "keyword": "Scenario",
+        "line": 49,
+        "name": "Check negotiation status shows correct information",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 185600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 50,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 195299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 51,
+            "name": "I have started a negotiation for announce \"seller1_announce_status_info\" with price 15000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 36031199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 52,
+            "name": "I check negotiation status for announce \"seller1_announce_status_info\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation-status.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 12552799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 53,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 182000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 54,
+            "name": "the response field \"hasActiveNegotiation\" should be true",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:154"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 202899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 55,
+            "name": "the response should have field \"proposedPrice\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 241599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 56,
+            "name": "the response field \"proposedPrice\" should be 15000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:165"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 333199
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 131000
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 48
           }
         ],
         "type": "scenario"
       }
     ],
-    "id": "get-my-cart",
+    "id": "get-negotiation-status-for-announce",
     "line": 1,
     "keyword": "Feature",
-    "name": "Get My Cart",
+    "name": "Get Negotiation Status for Announce",
     "tags": [],
-    "uri": "test\\blackbox\\features\\cart\\get-my-cart.feature"
+    "uri": "test\\blackbox\\features\\negotiation\\get-negotiation-status.feature"
   },
   {
-    "description": "  As a buyer, I want to remove items from my cart to modify my selection before purchase",
+    "description": "  As a negotiation participant, I want to view negotiation details to track the negotiation progress",
     "elements": [
       {
         "description": "",
-        "id": "remove-cart-item;remove-existing-item-from-cart",
+        "id": "get-negotiation-details;get-negotiation-details-as-buyer",
         "keyword": "Scenario",
         "line": 8,
-        "name": "Remove existing item from cart",
+        "name": "Get negotiation details as buyer",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 3041900
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1544600
+              "duration": 23725800
             }
           },
           {
@@ -2698,7 +1663,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 181899
+              "duration": 212700
             }
           },
           {
@@ -2711,33 +1676,33 @@
             },
             "result": {
               "status": "passed",
-              "duration": 119999
+              "duration": 243899
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 10,
-            "name": "I have added an item to my cart with announceId \"remove_test_item\"",
+            "name": "I have started a negotiation for announce \"seller1_announce_get_123\" with price 15000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
               "status": "passed",
-              "duration": 40934999
+              "duration": 50726000
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 11,
-            "name": "I remove item from cart with announceId \"remove_test_item\"",
+            "name": "I get negotiation details for current negotiation",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\remove-cart-item.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation.steps.ts:7"
             },
             "result": {
               "status": "passed",
-              "duration": 22491500
+              "duration": 18562700
             }
           },
           {
@@ -2749,35 +1714,34 @@
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
-              "status": "failed",
-              "duration": 553799,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
+              "status": "passed",
+              "duration": 173199
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 13,
-            "name": "the response should have field \"cartId\"",
+            "name": "the response should have field \"negotiationId\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 345900
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 14,
-            "name": "the response should have field \"removedItemId\"",
+            "name": "the response should have field \"conversationId\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 305000
             }
           },
           {
@@ -2789,8 +1753,73 @@
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 236399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 16,
+            "name": "the response should have field \"proposedPrice\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 228199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 17,
+            "name": "the response should have field \"status\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 264299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 18,
+            "name": "the response should have field \"announceTitle\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 200199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 19,
+            "name": "the response should have field \"announceOriginalPrice\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 163500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 20,
+            "name": "the response should have field \"announceOriginalPriceInFCFA\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 224600
             }
           },
           {
@@ -2798,13 +1827,13 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1486200
+              "duration": 159200
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
+            "name": "@negotiation",
             "line": 7
           },
           {
@@ -2816,19 +1845,11 @@
       },
       {
         "description": "",
-        "id": "remove-cart-item;remove-item-with-specific-coupon",
+        "id": "get-negotiation-details;get-negotiation-details-as-seller",
         "keyword": "Scenario",
-        "line": 18,
-        "name": "Remove item with specific coupon",
+        "line": 23,
+        "name": "Get negotiation details as seller",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 53837400
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -2839,170 +1860,98 @@
             },
             "result": {
               "status": "passed",
-              "duration": 167699
+              "duration": 224700
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 19,
+            "line": 24,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 97100
+              "duration": 154999
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 20,
-            "name": "I have added an item to my cart with announceId \"coupon_remove_test\"",
+            "line": 25,
+            "name": "I have started a negotiation for announce \"seller1_announce_get_456\" with price 18000000",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
             },
             "result": {
               "status": "passed",
-              "duration": 43310099
+              "duration": 41523199
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 21,
-            "name": "I remove item from cart with announceId \"coupon_remove_test\" and couponId \"specific_coupon\"",
+            "line": 26,
+            "name": "I am authenticated as a \"seller1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\remove-cart-item.steps.ts:35"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 12162099
+              "duration": 301499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 27,
+            "name": "I get negotiation details for current negotiation",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 16431999
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 22,
+            "line": 28,
             "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
-              "status": "failed",
-              "duration": 251699,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +200\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
+              "status": "passed",
+              "duration": 396300
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 23,
-            "name": "the response should have field \"removedItemId\"",
+            "line": 29,
+            "name": "the response should have field \"negotiationId\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
               "status": "passed",
-              "duration": 1596600
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@cart",
-            "line": 17
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "remove-cart-item;cannot-remove-non-existent-item",
-        "keyword": "Scenario",
-        "line": 26,
-        "name": "Cannot remove non-existent item",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 55880500
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 181199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 27,
-            "name": "I am authenticated as a \"buyer1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 90999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 28,
-            "name": "I remove item from cart with announceId \"non_existent_item\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\remove-cart-item.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 12219199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 29,
-            "name": "the response status should be 404",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 116299
+              "duration": 322099
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 30,
-            "name": "the response should have field \"message\"",
+            "name": "the response should have field \"announceTitle\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
               "status": "passed",
-              "duration": 163300
+              "duration": 249700
             }
           },
           {
@@ -3010,33 +1959,25 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 71199
+              "duration": 139200
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 25
+            "name": "@negotiation",
+            "line": 22
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "remove-cart-item;cannot-remove-item-with-invalid-announceid",
+        "id": "get-negotiation-details;cannot-get-negotiation-details-for-non-existent-negotiation",
         "keyword": "Scenario",
         "line": 33,
-        "name": "Cannot remove item with invalid announceId",
+        "name": "Cannot get negotiation details for non-existent negotiation",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 1511999
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -3047,7 +1988,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 146699
+              "duration": 337199
             }
           },
           {
@@ -3060,34 +2001,33 @@
             },
             "result": {
               "status": "passed",
-              "duration": 101000
+              "duration": 185599
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
             "line": 35,
-            "name": "I remove item from cart with announceId \"\"",
+            "name": "I get negotiation details for negotiation \"non_existent_negotiation_id\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\remove-cart-item.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation.steps.ts:38"
             },
             "result": {
               "status": "passed",
-              "duration": 9114000
+              "duration": 14916900
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
             "line": 36,
-            "name": "the response status should be 400",
+            "name": "the response status should be 404",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
-              "status": "failed",
-              "duration": 296200,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +400\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\common.steps.ts:80:35)"
+              "status": "passed",
+              "duration": 158000
             }
           },
           {
@@ -3099,8 +2039,8 @@
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 253099
             }
           },
           {
@@ -3108,13 +2048,13 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1413099
+              "duration": 120899
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
+            "name": "@negotiation",
             "line": 32
           }
         ],
@@ -3122,19 +2062,11 @@
       },
       {
         "description": "",
-        "id": "remove-cart-item;cannot-remove-item-without-authentication",
+        "id": "get-negotiation-details;cannot-get-negotiation-details-as-unauthorized-user",
         "keyword": "Scenario",
         "line": 40,
-        "name": "Cannot remove item without authentication",
+        "name": "Cannot get negotiation details as unauthorized user",
         "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2593699
-            }
-          },
           {
             "arguments": [],
             "keyword": "Given ",
@@ -3145,46 +2077,85 @@
             },
             "result": {
               "status": "passed",
-              "duration": 176900
+              "duration": 224500
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
             "line": 41,
-            "name": "I have no authentication",
+            "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 84100
+              "duration": 169499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 42,
+            "name": "I have started a negotiation for announce \"seller1_announce_get_789\" with price 20000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 43266200
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 42,
-            "name": "I remove item from cart with announceId \"any_announce_id\"",
+            "line": 43,
+            "name": "I am authenticated as a \"buyer2\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\remove-cart-item.steps.ts:7"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 9529300
+              "duration": 269699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 44,
+            "name": "I get negotiation details for current negotiation",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 17722300
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 43,
-            "name": "the response status should be 401",
+            "line": 45,
+            "name": "the response status should be 403",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
               "status": "passed",
-              "duration": 108199
+              "duration": 199300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 46,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 235099
             }
           },
           {
@@ -3192,13 +2163,13 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 68100
+              "duration": 126099
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
+            "name": "@negotiation",
             "line": 39
           }
         ],
@@ -3206,17 +2177,258 @@
       },
       {
         "description": "",
-        "id": "remove-cart-item;remove-item-from-another-user's-cart-should-fail",
+        "id": "get-negotiation-details;cannot-get-negotiation-details-without-authentication",
         "keyword": "Scenario",
-        "line": 46,
-        "name": "Remove item from another user's cart should fail",
+        "line": 49,
+        "name": "Cannot get negotiation details without authentication",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 205400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 50,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 215799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 51,
+            "name": "I have started a negotiation for announce \"seller1_announce_get_unauth\" with price 15000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 43781800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 52,
+            "name": "I have no authentication",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 194700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 53,
+            "name": "I get negotiation details for current negotiation",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 6273999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 54,
+            "name": "the response status should be 401",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 139099
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 151700
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 48
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-negotiation-details;negotiation-details-include-enriched-announce-information",
+        "keyword": "Scenario",
+        "line": 57,
+        "name": "Negotiation details include enriched announce information",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 189800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 58,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 166000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 59,
+            "name": "I have started a negotiation for announce \"seller1_announce_enriched\" with price 25000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 36785200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 60,
+            "name": "I get negotiation details for current negotiation",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\get-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 11436999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 61,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 132100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 62,
+            "name": "the response should have field \"announceTitle\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 139400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 63,
+            "name": "the response should have field \"announceOriginalPrice\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 105400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 64,
+            "name": "the response should have field \"announceOriginalPriceInFCFA\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 124500
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 86799
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 56
+          }
+        ],
+        "type": "scenario"
+      }
+    ],
+    "id": "get-negotiation-details",
+    "line": 1,
+    "keyword": "Feature",
+    "name": "Get Negotiation Details",
+    "tags": [],
+    "uri": "test\\blackbox\\features\\negotiation\\get-negotiation.feature"
+  },
+  {
+    "description": "  As a buyer, I want to start price negotiations with sellers to get better deals on announces",
+    "elements": [
+      {
+        "description": "",
+        "id": "start-negotiation;start-negotiation-with-seller-successfully",
+        "keyword": "Scenario",
+        "line": 8,
+        "name": "Start negotiation with seller successfully",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 1595100
+              "duration": 23074099
             }
           },
           {
@@ -3229,86 +2441,116 @@
             },
             "result": {
               "status": "passed",
-              "duration": 191199
+              "duration": 199800
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 47,
+            "line": 9,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 161599
+              "duration": 86900
             }
           },
           {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 48,
-            "name": "I have added an item to my cart with announceId \"buyer1_item\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:35"
-            },
-            "result": {
-              "status": "failed",
-              "duration": 11968199,
-              "error_message": "Error: Failed to add item to cart for setup: Cannot add own announce to cart. Buyers cannot purchase their own items.\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\escrow-sales-service\\test\\blackbox\\step-definitions\\cart\\get-my-cart.steps.ts:52:13)\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)"
-            }
-          },
-          {
-            "arguments": [],
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_123\",\n  \"proposedPrice\": 12000000\n}",
+                "line": 11
+              }
+            ],
             "keyword": "When ",
-            "line": 49,
-            "name": "I am authenticated as a \"buyer2\"",
+            "line": 10,
+            "name": "I start a negotiation with payload:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 50,
-            "name": "I remove item from cart with announceId \"buyer1_item\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\cart\\remove-cart-item.steps.ts:7"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 44283800
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 51,
-            "name": "the response status should be 404",
+            "line": 17,
+            "name": "the response status should be 201",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 190199
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 52,
-            "name": "the response should have field \"message\"",
+            "line": 18,
+            "name": "the response should have field \"negotiationId\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 217400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 19,
+            "name": "the response should have field \"conversationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 185499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 20,
+            "name": "the response should have field \"announceId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 184699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 21,
+            "name": "the response should have field \"proposedPrice\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 197699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 22,
+            "name": "the response field \"proposedPrice\" should be 12000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:165"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 241900
             }
           },
           {
@@ -3316,24 +2558,1062 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 2100300
+              "duration": 126200
             }
           }
         ],
         "tags": [
           {
-            "name": "@cart",
-            "line": 45
+            "name": "@negotiation",
+            "line": 7
+          },
+          {
+            "name": "@critical",
+            "line": 7
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;start-negotiation-with-minimum-valid-price",
+        "keyword": "Scenario",
+        "line": 25,
+        "name": "Start negotiation with minimum valid price",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 213799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 26,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 151299
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_min\",\n  \"proposedPrice\": 1\n}",
+                "line": 28
+              }
+            ],
+            "keyword": "When ",
+            "line": 27,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 43506799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 34,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 139299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 35,
+            "name": "the response should have field \"negotiationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 230999
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 112699
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 24
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;start-negotiation-with-maximum-valid-price",
+        "keyword": "Scenario",
+        "line": 38,
+        "name": "Start negotiation with maximum valid price",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 209500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 39,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 175499
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_max\",\n  \"proposedPrice\": 999999999\n}",
+                "line": 41
+              }
+            ],
+            "keyword": "When ",
+            "line": 40,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 40566200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 47,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 158000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 48,
+            "name": "the response should have field \"negotiationId\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 207000
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 83099
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 37
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-on-own-announce-(self-negotiation-prevention)",
+        "keyword": "Scenario",
+        "line": 51,
+        "name": "Cannot start negotiation on own announce (self-negotiation prevention)",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 141799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 52,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 216599
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"buyer1_own_announce_nego\",\n  \"proposedPrice\": 10000000\n}",
+                "line": 54
+              }
+            ],
+            "keyword": "When ",
+            "line": 53,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 9876099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 60,
+            "name": "the response status should be 409",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 162700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 61,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 226500
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 103399
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 50
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-on-non-existent-announce",
+        "keyword": "Scenario",
+        "line": 64,
+        "name": "Cannot start negotiation on non-existent announce",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 155099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 65,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 123100
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"NOT_FOUND_announce_nego\",\n  \"proposedPrice\": 10000000\n}",
+                "line": 67
+              }
+            ],
+            "keyword": "When ",
+            "line": 66,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 10819799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 73,
+            "name": "the response status should be 404",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 136400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 74,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 233600
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 103900
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 63
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-with-invalid-price---zero",
+        "keyword": "Scenario",
+        "line": 77,
+        "name": "Cannot start negotiation with invalid price - zero",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 160699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 78,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 142799
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_123\",\n  \"proposedPrice\": 0\n}",
+                "line": 80
+              }
+            ],
+            "keyword": "When ",
+            "line": 79,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 10133299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 86,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 165299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 87,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 265299
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 113200
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 76
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-with-invalid-price---negative",
+        "keyword": "Scenario",
+        "line": 90,
+        "name": "Cannot start negotiation with invalid price - negative",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 193500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 91,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 231300
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_123\",\n  \"proposedPrice\": -1000\n}",
+                "line": 93
+              }
+            ],
+            "keyword": "When ",
+            "line": 92,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 9288800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 99,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 149499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 100,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 221400
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 112299
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 89
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-with-invalid-price---exceeds-maximum",
+        "keyword": "Scenario",
+        "line": 103,
+        "name": "Cannot start negotiation with invalid price - exceeds maximum",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 183899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 104,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 168600
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_123\",\n  \"proposedPrice\": 100000000000\n}",
+                "line": 106
+              }
+            ],
+            "keyword": "When ",
+            "line": 105,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 9625200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 112,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 138500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 113,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 216699
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 101300
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 102
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-without-required-announceid",
+        "keyword": "Scenario",
+        "line": 116,
+        "name": "Cannot start negotiation without required announceId",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 243599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 117,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 143799
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"proposedPrice\": 10000000\n}",
+                "line": 119
+              }
+            ],
+            "keyword": "When ",
+            "line": 118,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 10988500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 124,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 174999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 125,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 195299
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 98799
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 115
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-without-required-proposedprice",
+        "keyword": "Scenario",
+        "line": 128,
+        "name": "Cannot start negotiation without required proposedPrice",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 148800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 129,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 163000
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_123\"\n}",
+                "line": 131
+              }
+            ],
+            "keyword": "When ",
+            "line": 130,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 10911199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 136,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 196000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 137,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 206299
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 106799
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 127
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-negotiation-without-authentication",
+        "keyword": "Scenario",
+        "line": 140,
+        "name": "Cannot start negotiation without authentication",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 195099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 141,
+            "name": "I have no authentication",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:90"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 132499
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_nego_123\",\n  \"proposedPrice\": 10000000\n}",
+                "line": 143
+              }
+            ],
+            "keyword": "When ",
+            "line": 142,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 5824099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 149,
+            "name": "the response status should be 401",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 148699
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 101999
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 139
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "start-negotiation;cannot-start-duplicate-negotiation-for-same-announce",
+        "keyword": "Scenario",
+        "line": 152,
+        "name": "Cannot start duplicate negotiation for same announce",
+        "steps": [
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 176099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 153,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 191399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 154,
+            "name": "I have started a negotiation for announce \"seller1_announce_unique\" with price 10000000",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 44355900
+            }
+          },
+          {
+            "arguments": [
+              {
+                "content": "{\n  \"announceId\": \"seller1_announce_unique\",\n  \"proposedPrice\": 12000000\n}",
+                "line": 156
+              }
+            ],
+            "keyword": "When ",
+            "line": 155,
+            "name": "I start a negotiation with payload:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\negotiation\\start-negotiation.steps.ts:7"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 20408999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 162,
+            "name": "the response status should be 409",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:79"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 206399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 163,
+            "name": "the response should have field \"message\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:83"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 271200
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 256100
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@negotiation",
+            "line": 151
           }
         ],
         "type": "scenario"
       }
     ],
-    "id": "remove-cart-item",
+    "id": "start-negotiation",
     "line": 1,
     "keyword": "Feature",
-    "name": "Remove Cart Item",
+    "name": "Start Negotiation",
     "tags": [],
-    "uri": "test\\blackbox\\features\\cart\\remove-cart-item.feature"
+    "uri": "test\\blackbox\\features\\negotiation\\start-negotiation.feature"
   }
 ]

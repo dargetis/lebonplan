@@ -4,9 +4,10 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { Result } from '../../../common/result';
 import { GetUserNegotiationsQuery } from './get-user-negotiations.query';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
+import { ConversationRepository } from '../../../ports/conversation.repository';
 import { AnnounceService } from '../../../ports/announce.service';
 
-import { NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
+import { NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface UserNegotiationResponse {
     negotiationId: string;
@@ -28,6 +29,7 @@ export interface UserNegotiationResponse {
 export class GetUserNegotiationsUseCase {
     constructor(
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
+        @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly logger: LoggerService
     ) { }
@@ -47,39 +49,59 @@ export class GetUserNegotiationsUseCase {
             const enrichedNegotiations: UserNegotiationResponse[] = [];
 
             for (const negotiation of negotiations) {
-                // Récupérer les infos de l'annonce
-                const announceInfo = await this.announceService.getAnnounceById(negotiation.announceId);
+                try {
+                    // Récupérer la conversation pour obtenir buyerId et sellerId
+                    const conversation = await this.conversationRepository.findById(negotiation.conversationId);
+                    
+                    if (!conversation) {
+                        this.logger.warn('Conversation not found for negotiation', {
+                            negotiationId: negotiation.id,
+                            conversationId: negotiation.conversationId
+                        });
+                        continue;
+                    }
 
-                if (!announceInfo) {
-                    // Log warning mais continuer avec les autres
-                    this.logger.warn('Announce not found for negotiation', {
+                    // Récupérer les infos de l'annonce
+                    const announceInfo = await this.announceService.getAnnounceById(negotiation.announceId);
+
+                    if (!announceInfo) {
+                        // Log warning mais continuer avec les autres
+                        this.logger.warn('Announce not found for negotiation', {
+                            negotiationId: negotiation.id,
+                            announceId: negotiation.announceId
+                        });
+                        continue;
+                    }
+
+                    // Déterminer le rôle et l'autre participant avec les données de conversation
+                    const role = conversation.buyerId === query.userId ? 'BUYER' : 'SELLER';
+                    const otherParticipantId = negotiation.getOtherParticipant(query.userId, conversation) || '';
+
+                    const enrichedNegotiation: UserNegotiationResponse = {
                         negotiationId: negotiation.id,
-                        announceId: negotiation.announceId
+                        announceId: negotiation.announceId,
+                        announceTitle: announceInfo.title,
+                        announceOriginalPrice: announceInfo.price,
+                        announceOriginalPriceInFCFA: announceInfo.price / 100,
+                        proposedPrice: negotiation.proposedPrice,
+                        proposedPriceInFCFA: negotiation.proposedPriceInFCFA,
+                        status: negotiation.status,
+                        isActive: negotiation.isActive,
+                        otherParticipantId,
+                        role,
+                        createdAt: negotiation.createdAt,
+                        updatedAt: negotiation.updatedAt
+                    };
+
+                    enrichedNegotiations.push(enrichedNegotiation);
+                } catch (error) {
+                    this.logger.warn('Error processing negotiation', {
+                        error: error as Error,
+                        negotiationId: negotiation.id,
+                        userId: query.userId
                     });
-                    continue;
+                    // Continue avec les autres négociations
                 }
-
-                // Déterminer le rôle et l'autre participant
-                const role = negotiation.buyerId === query.userId ? 'BUYER' : 'SELLER';
-                const otherParticipantId = negotiation.getOtherParticipant(query.userId) || '';
-
-                const enrichedNegotiation: UserNegotiationResponse = {
-                    negotiationId: negotiation.id,
-                    announceId: negotiation.announceId,
-                    announceTitle: announceInfo.title,
-                    announceOriginalPrice: announceInfo.price,
-                    announceOriginalPriceInFCFA: announceInfo.price / 100,
-                    proposedPrice: negotiation.proposedPrice,
-                    proposedPriceInFCFA: negotiation.proposedPriceInFCFA,
-                    status: negotiation.status,
-                    isActive: negotiation.isActive,
-                    otherParticipantId,
-                    role,
-                    createdAt: negotiation.createdAt,
-                    updatedAt: negotiation.updatedAt
-                };
-
-                enrichedNegotiations.push(enrichedNegotiation);
             }
 
             const duration = Date.now() - startTime;
