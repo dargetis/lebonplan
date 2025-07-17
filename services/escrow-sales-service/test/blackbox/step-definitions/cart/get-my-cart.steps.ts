@@ -64,21 +64,7 @@ Given('I have added an item to my cart with announceId {string}', async function
   console.log('✅ Cart setup completed');
 });
 
-// Cart-specific assertions
-Then('the response field {string} should be true', function (fieldName: string) {
-  expect(this.response.body).to.have.property(fieldName);
-  expect(this.response.body[fieldName]).to.be.true;
-});
-
-Then('the response field {string} should be false', function (fieldName: string) {
-  expect(this.response.body).to.have.property(fieldName);
-  expect(this.response.body[fieldName]).to.be.false;
-});
-
-Then('the response field {string} should be {int}', function (fieldName: string, expectedValue: number) {
-  expect(this.response.body).to.have.property(fieldName);
-  expect(this.response.body[fieldName]).to.equal(expectedValue);
-});
+// Removed duplicate step definitions - using common.steps.ts versions
 
 Then('the cart items should have field {string}', function (fieldName: string) {
   expect(this.response.body).to.have.property('items');

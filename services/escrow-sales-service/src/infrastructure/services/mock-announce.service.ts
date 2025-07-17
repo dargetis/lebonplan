@@ -6,11 +6,34 @@ import { AnnounceService, AnnounceInfo } from '../../application/ports/announce.
 
 @Injectable()
 export class MockAnnounceService implements AnnounceService {
+    private announceCache = new Map<string, AnnounceInfo>();
+    private initialized = false;
+
     constructor(private readonly logger: LoggerService) { }
 
     async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
         this.logger.debug('Mock: Getting announce by ID', { announceId });
-        return this.createMockAnnounce(announceId);
+        
+        // Initialiser les annonces de test si pas encore fait
+        this.ensureTestAnnouncesInitialized();
+        
+        console.log(`🔧 MockAnnounceService.getAnnounceById(${announceId}) called`);
+        console.log(`🔧 Cache has ${announceId}:`, this.announceCache.has(announceId));
+        
+        // Utiliser le cache pour garantir la cohérence
+        if (this.announceCache.has(announceId)) {
+            const cached = this.announceCache.get(announceId)!;
+            console.log(`🔧 MockAnnounceService.getAnnounceById(${announceId}) → CACHED sellerId: ${cached.sellerId}`);
+            return cached;
+        }
+        
+        const result = this.createMockAnnounce(announceId);
+        if (result) {
+            this.announceCache.set(announceId, result);
+            console.log(`🔧 MockAnnounceService.getAnnounceById(${announceId}) → NEW sellerId: ${result.sellerId}`);
+            console.log(`🔧 Cache now has ${this.announceCache.size} items`);
+        }
+        return result;
     }
 
     async isAnnounceAvailable(announceId: string): Promise<boolean> {
@@ -56,7 +79,7 @@ export class MockAnnounceService implements AnnounceService {
                 id: announceId,
                 sellerId: '2', // buyer1 has ID 2 in test cache
                 title: this.generateRealisticTitle(announceId),
-                price: this.generateRealisticPrice(),
+                price: this.generateRealisticPrice(announceId),
                 isAvailable: this.generateAvailability(announceId),
                 categoryId: this.generateRealisticCategory()
             };
@@ -67,7 +90,34 @@ export class MockAnnounceService implements AnnounceService {
                 id: announceId,
                 sellerId: '3', // buyer2 has ID 3 in test cache
                 title: this.generateRealisticTitle(announceId),
-                price: this.generateRealisticPrice(),
+                price: this.generateRealisticPrice(announceId),
+                isAvailable: this.generateAvailability(announceId),
+                categoryId: this.generateRealisticCategory()
+            };
+        }
+
+        // Handle specific test seller patterns
+        if (announceId.startsWith('seller1_')) {
+            const sellerId = this.getTestUserSellerId('seller1');
+            console.log(`🔧 MockAnnounceService: seller1_ announce ${announceId} -> sellerId: ${sellerId}`);
+            const announce = {
+                id: announceId,
+                sellerId: sellerId, // Get real seller1 ID from cache
+                title: this.generateRealisticTitle(announceId),
+                price: this.generateRealisticPrice(announceId),
+                isAvailable: this.generateAvailability(announceId),
+                categoryId: this.generateRealisticCategory()
+            };
+            console.log(`🔧 MockAnnounceService: Created announce:`, announce);
+            return announce;
+        }
+
+        if (announceId.startsWith('seller2_')) {
+            return {
+                id: announceId,
+                sellerId: this.getTestUserSellerId('seller2'), // Get real seller2 ID from cache
+                title: this.generateRealisticTitle(announceId),
+                price: this.generateRealisticPrice(announceId),
                 isAvailable: this.generateAvailability(announceId),
                 categoryId: this.generateRealisticCategory()
             };
@@ -78,7 +128,7 @@ export class MockAnnounceService implements AnnounceService {
             id: announceId,
             sellerId: this.generateRealisticSellerId(announceId),
             title: this.generateRealisticTitle(announceId),
-            price: this.generateRealisticPrice(),
+            price: this.generateRealisticPrice(announceId),
             isAvailable: this.generateAvailability(announceId),
             categoryId: this.generateRealisticCategory()
         };
@@ -116,15 +166,29 @@ export class MockAnnounceService implements AnnounceService {
         return `${products[productIndex]} - ${condition}`;
     }
 
-    private generateRealisticPrice(): number {
+    private generateRealisticPrice(announceId?: string): number {
+        // For test announces, use predictable prices that support test scenarios
+        if (announceId) {
+            // Special handling for unified logic test - ensure high price for negotiations
+            if (announceId.includes('coupon_update') || announceId.includes('update_coupon')) {
+                return 20000000; // 200,000 FCFA - high enough for 15000000 negotiations
+            }
+            
+            const hash = this.simpleHash(announceId);
+            // Ensure test prices are high enough to allow reasonable negotiations
+            const basePrice = 10000000; // 100,000 FCFA base
+            const variation = hash % 50000000; // Up to 500,000 FCFA variation
+            return basePrice + variation;
+        }
+        
         // Realistic price ranges in FCFA cents (multiply by 100 for cents)
         const priceRanges = [
             { min: 5000, max: 15000 },      // 50-150 FCFA (small items)
             { min: 25000, max: 75000 },     // 250-750 FCFA (accessories)
             { min: 100000, max: 500000 },   // 1,000-5,000 FCFA (electronics)
             { min: 750000, max: 2000000 },  // 7,500-20,000 FCFA (phones/tablets)
-            { min: 5000000, max: 15000000 }, // 50,000-150,000 FCFA (laptops/appliances)
-            { min: 20000000, max: 50000000 }, // 200,000-500,000 FCFA (cars/real estate)
+            { min: 10000000, max: 30000000 }, // 100,000-300,000 FCFA (laptops/appliances) - Increased for negotiations
+            { min: 50000000, max: 100000000 }, // 500,000-1,000,000 FCFA (cars/real estate) - Increased for negotiations
         ];
         
         const range = priceRanges[Math.floor(Math.random() * priceRanges.length)];
@@ -148,6 +212,19 @@ export class MockAnnounceService implements AnnounceService {
         return categories[Math.floor(Math.random() * categories.length)];
     }
 
+    private getTestUserSellerId(sellerKey: string): string {
+        // Map test seller keys to their actual user IDs from auth system
+        // These match the IDs in userCache.json
+        const testUserMapping = {
+            'seller1': '3', // seller1 is user ID 3
+            'seller2': '4', // seller2 is user ID 4  
+            'buyer1': '2',  // buyer1 is user ID 2
+            'buyer2': '5',  // buyer2 is user ID 5
+        };
+        
+        return testUserMapping[sellerKey] || this.generateRealisticSellerId(`unknown_${sellerKey}`);
+    }
+
     private generateRealisticSellerId(announceId: string): string {
         // Generate consistent but varied seller IDs
         const hash = this.simpleHash(announceId);
@@ -164,9 +241,70 @@ export class MockAnnounceService implements AnnounceService {
             return false;
         }
         
-        // 90% availability rate for realism
+        // For test announces, always return true unless explicitly marked as unavailable
+        if (announceId.includes('_announce_') || announceId.startsWith('seller') || announceId.startsWith('buyer')) {
+            return true;
+        }
+        
+        // 90% availability rate for realism for non-test announces
         const hash = this.simpleHash(announceId);
         return (hash % 10) !== 0; // 10% chance of unavailable
+    }
+
+    private ensureTestAnnouncesInitialized(): void {
+        if (this.initialized) return;
+        
+        // Pre-initialize common test announce patterns with consistent seller IDs
+        const testAnnounces = [
+            // Seller1 announces
+            { id: 'seller1_announce_1', sellerId: '3' },
+            { id: 'seller1_announce_electronics', sellerId: '3' },
+            { id: 'seller1_announce_phone', sellerId: '3' },
+            { id: 'seller1_announce_laptop', sellerId: '3' },
+            { id: 'seller1_announce_coupon_123', sellerId: '3' },
+            { id: 'seller1_announce_get_coupon_123', sellerId: '3' },
+            { id: 'seller1_announce_update_coupon_price', sellerId: '3' },
+            { id: 'seller1_announce_coupon_update', sellerId: '3' },
+            { id: 'seller1_announce_coupon_higher', sellerId: '3' },
+            { id: 'seller1_announce_coupon_zero', sellerId: '3' },
+            { id: 'seller1_announce_coupon_negative', sellerId: '3' },
+            { id: 'seller1_announce_coupon_buyer_auth', sellerId: '3' },
+            { id: 'seller1_announce_coupon_unauth', sellerId: '3' },
+            { id: 'seller1_announce_coupon_lower', sellerId: '3' },
+            { id: 'seller1_announce_coupon_minimal', sellerId: '3' },
+            { id: 'seller1_announce_update_coupon_message', sellerId: '3' },
+            { id: 'seller1_announce_update_coupon_history', sellerId: '3' },
+            { id: 'seller1_announce_update_coupon_both', sellerId: '3' },
+            { id: 'seller1_announce_get_coupon_buyer', sellerId: '3' },
+            { id: 'seller1_announce_get_coupon_seller', sellerId: '3' },
+            { id: 'seller1_announce_get_coupon_unauth', sellerId: '3' },
+            
+            // Seller2 announces
+            { id: 'seller2_announce_1', sellerId: '4' },
+            { id: 'seller2_announce_fashion', sellerId: '4' },
+            { id: 'seller2_announce_car', sellerId: '4' },
+            { id: 'seller2_announce_house', sellerId: '4' },
+            
+            // Buyer owned announces (for self-purchase tests)
+            { id: 'buyer1_own_announce', sellerId: '2' },
+            { id: 'buyer2_own_announce', sellerId: '5' },
+        ];
+        
+        testAnnounces.forEach(({ id, sellerId }) => {
+            if (!this.announceCache.has(id)) {
+                this.announceCache.set(id, {
+                    id,
+                    sellerId,
+                    title: this.generateRealisticTitle(id),
+                    price: this.generateRealisticPrice(id),
+                    isAvailable: this.generateAvailability(id),
+                    categoryId: this.generateRealisticCategory()
+                });
+            }
+        });
+        
+        this.initialized = true;
+        console.log(`🔧 MockAnnounceService: Initialized ${testAnnounces.length} test announces`);
     }
 
     private simpleHash(str: string): number {
