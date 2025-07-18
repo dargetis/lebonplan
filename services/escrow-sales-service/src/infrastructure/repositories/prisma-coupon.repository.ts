@@ -21,7 +21,14 @@ export class PrismaCouponRepository implements CouponRepository {
             this.logger.debug('Finding coupon by ID', { couponId });
 
             const couponData = await this.prisma.negotiationCoupon.findUnique({
-                where: { id: couponId }
+                where: { id: couponId },
+                include: {
+                    negotiation: {
+                        include: {
+                            conversation: true
+                        }
+                    }
+                }
             });
 
             if (!couponData) {
@@ -51,7 +58,14 @@ export class PrismaCouponRepository implements CouponRepository {
             this.logger.debug('Finding coupon by code', { code });
 
             const couponData = await this.prisma.negotiationCoupon.findUnique({
-                where: { code }
+                where: { code },
+                include: {
+                    negotiation: {
+                        include: {
+                            conversation: true
+                        }
+                    }
+                }
             });
 
             if (!couponData) {
@@ -237,6 +251,8 @@ export class PrismaCouponRepository implements CouponRepository {
                         finalPrice: coupon.finalPrice,
                         expiresAt: coupon.expiresAt,
                         status: coupon.status as CouponStatus,
+                        version: coupon.version,
+                        updateHistory: JSON.stringify(coupon.updateHistory),
                         updatedAt: coupon.updatedAt
                     }
                 });
@@ -250,6 +266,8 @@ export class PrismaCouponRepository implements CouponRepository {
                         finalPrice: coupon.finalPrice,
                         expiresAt: coupon.expiresAt,
                         status: coupon.status as CouponStatus,
+                        version: coupon.version,
+                        updateHistory: JSON.stringify(coupon.updateHistory),
                         createdAt: coupon.createdAt,
                         updatedAt: coupon.updatedAt
                     }

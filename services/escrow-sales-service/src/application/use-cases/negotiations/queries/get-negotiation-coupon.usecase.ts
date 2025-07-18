@@ -32,6 +32,7 @@ export interface NegotiationCouponResponse {
     isActive: boolean;
     isExpired: boolean;
     canBeUsed: boolean;
+    version: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -124,6 +125,7 @@ export class GetNegotiationCouponUseCase {
                 isActive: coupon.isActive,
                 isExpired: coupon.isExpired,
                 canBeUsed: coupon.canBeUsedBy(query.userId),
+                version: coupon.version,
                 createdAt: coupon.createdAt,
                 updatedAt: coupon.updatedAt
             };

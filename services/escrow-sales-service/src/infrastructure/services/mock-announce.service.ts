@@ -174,6 +174,11 @@ export class MockAnnounceService implements AnnounceService {
                 return 20000000; // 200,000 FCFA - high enough for 15000000 negotiations
             }
             
+            // Special handling for cart coupon test
+            if (announceId.includes('cart_coupon_test')) {
+                return 16000000; // 160,000 FCFA - high enough for 15000000 negotiations and 14000000 coupons
+            }
+            
             const hash = this.simpleHash(announceId);
             // Ensure test prices are high enough to allow reasonable negotiations
             const basePrice = 10000000; // 100,000 FCFA base

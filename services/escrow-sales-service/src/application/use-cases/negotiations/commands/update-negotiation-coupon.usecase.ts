@@ -15,9 +15,10 @@ import { NegotiationRepository } from '../../../ports/negotiation.repository';
 import { ConversationRepository } from '../../../ports/conversation.repository';
 import { MessageRepository } from '../../../ports/message.repository';
 import { MessageCouponRepository } from '../../../ports/message-coupon.repository';
+import { AnnounceService } from '../../../ports/announce.service';
 
 // Import tokens
-import { COUPON_REPOSITORY, NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, MESSAGE_REPOSITORY, MESSAGE_COUPON_REPOSITORY } from '../../../common/injection-tokens';
+import { COUPON_REPOSITORY, NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, MESSAGE_REPOSITORY, MESSAGE_COUPON_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface UpdateNegotiationCouponResponse {
     couponId: string;
@@ -29,6 +30,7 @@ export interface UpdateNegotiationCouponResponse {
     expiresAt: Date;
     version: number;
     updateMessageId: string;
+    updatedAt: Date;
     message: string;
 }
 
@@ -40,6 +42,7 @@ export class UpdateNegotiationCouponUseCase {
         @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(MESSAGE_REPOSITORY) private readonly messageRepository: MessageRepository,
         @Inject(MESSAGE_COUPON_REPOSITORY) private readonly messageCouponRepository: MessageCouponRepository,
+        @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
     ) { }
@@ -113,6 +116,29 @@ export class UpdateNegotiationCouponUseCase {
             const newFinalPrice = command.finalPrice ?? existingCoupon.finalPrice;
             const newExpiresAt = command.expiresAt ?? existingCoupon.expiresAt;
 
+            // 6.1 Valider que le nouveau prix ne dépasse pas le prix original de l'annonce
+            if (command.finalPrice !== undefined) {
+                const announceInfo = await this.announceService.getAnnounceById(negotiation.announceId);
+                
+                if (!announceInfo) {
+                    logger.warn('Announce not found for price validation', {
+                        couponId: command.couponId,
+                        announceId: negotiation.announceId
+                    });
+                    return Result.failure('Associated announce not found');
+                }
+
+                if (newFinalPrice > announceInfo.price) {
+                    logger.warn('Cannot update coupon with price higher than announce price', {
+                        couponId: command.couponId,
+                        newPrice: newFinalPrice,
+                        announcePrice: announceInfo.price,
+                        announceId: negotiation.announceId
+                    });
+                    return Result.failure('Coupon price cannot exceed the original announce price');
+                }
+            }
+
             // 7. Créer message système avant de mettre à jour le coupon
             const updateMessage = Message.createSystemMessage(
                 negotiation.conversationId,
@@ -156,6 +182,7 @@ export class UpdateNegotiationCouponUseCase {
                 expiresAt: savedCoupon.expiresAt,
                 version: savedCoupon.version,
                 updateMessageId: savedUpdateMessage.id,
+                updatedAt: savedCoupon.updatedAt,
                 message: 'Coupon updated successfully'
             };
 
