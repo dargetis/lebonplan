@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Steps vraiment communs - utilisés dans TOUTES les features
 
@@ -133,12 +133,12 @@ Then('the pagination should have field {string} with numeric value {int}', funct
 Then('the messages should be in chronological order', function () {
   const messages = this.response.body.messages;
   expect(messages).to.be.an('array');
-  
+
   // Check that messages are ordered chronologically (allow for equal timestamps)
   for (let i = 1; i < messages.length; i++) {
-    const prevTimestamp = new Date(messages[i-1].createdAt);
+    const prevTimestamp = new Date(messages[i - 1].createdAt);
     const currentTimestamp = new Date(messages[i].createdAt);
-    
+
     // Allow timestamps to be equal or increasing (within 1 second tolerance)
     const timeDiff = currentTimestamp.getTime() - prevTimestamp.getTime();
     expect(timeDiff).to.be.at.least(-1000, `Message ${i} timestamp should not be more than 1s before previous message`);

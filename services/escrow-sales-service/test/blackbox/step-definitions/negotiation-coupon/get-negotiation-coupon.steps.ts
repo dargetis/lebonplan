@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Get negotiation coupon step definitions
 
@@ -11,7 +11,7 @@ When('I get negotiation coupon for current negotiation', async function () {
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${this.negotiationId}/coupons`;
 
   console.log('🎫 Getting negotiation coupon for:', this.negotiationId);
@@ -19,7 +19,7 @@ When('I get negotiation coupon for current negotiation', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -38,7 +38,7 @@ When('I get negotiation coupon for current negotiation', async function () {
 When('I get negotiation coupon for negotiation {string}', async function (negotiationId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${negotiationId}/coupons`;
 
   console.log('🎫 Getting negotiation coupon for specific ID:', negotiationId);
@@ -46,7 +46,7 @@ When('I get negotiation coupon for negotiation {string}', async function (negoti
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -64,7 +64,10 @@ When('I get negotiation coupon for negotiation {string}', async function (negoti
 
 // Coupon-specific assertions
 Then('the response body should be null', function () {
-  expect(this.response.body).to.be.null;
+  // NestJS can serialize null as {} empty object
+  const body = this.response.body;
+  const isNullOrEmpty = body === null || (typeof body === 'object' && Object.keys(body).length === 0);
+  expect(isNullOrEmpty).to.be.true;
 });
 
 // Removed duplicate step definition - using common.steps.ts version

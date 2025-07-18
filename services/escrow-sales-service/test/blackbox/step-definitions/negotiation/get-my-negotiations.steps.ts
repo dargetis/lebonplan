@@ -1,13 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Get my negotiations step definitions
 
 When('I get my negotiations', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = '/v1/negotiations/my/all';
 
   console.log('📋 Getting my negotiations');
@@ -15,7 +15,7 @@ When('I get my negotiations', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -34,10 +34,10 @@ When('I get my negotiations', async function () {
 // Assertions for my negotiations
 Then('the negotiations should contain my role as {string}', function (expectedRole: string) {
   expect(this.response.body).to.be.an('array');
-  
+
   if (this.response.body.length > 0) {
     // Check that at least one negotiation has the expected role
-    const hasExpectedRole = this.response.body.some((negotiation: any) => 
+    const hasExpectedRole = this.response.body.some((negotiation: any) =>
       negotiation.role === expectedRole
     );
     expect(hasExpectedRole).to.be.true;
@@ -51,8 +51,8 @@ Then('the negotiations should be empty', function () {
 
 Then('the negotiations should contain negotiation for announce {string}', function (announceId: string) {
   expect(this.response.body).to.be.an('array');
-  
-  const negotiationFound = this.response.body.some((negotiation: any) => 
+
+  const negotiationFound = this.response.body.some((negotiation: any) =>
     negotiation.announceId === announceId
   );
   expect(negotiationFound).to.be.true;
@@ -60,7 +60,7 @@ Then('the negotiations should contain negotiation for announce {string}', functi
 
 Then('the negotiations should contain both {string} and {string} roles', function (role1: string, role2: string) {
   expect(this.response.body).to.be.an('array');
-  
+
   const roles = this.response.body.map((negotiation: any) => negotiation.role);
   expect(roles).to.include(role1);
   expect(roles).to.include(role2);
@@ -68,7 +68,7 @@ Then('the negotiations should contain both {string} and {string} roles', functio
 
 Then('the negotiations should have other participant information', function () {
   expect(this.response.body).to.be.an('array');
-  
+
   if (this.response.body.length > 0) {
     this.response.body.forEach((negotiation: any) => {
       expect(negotiation).to.have.property('otherParticipantId');
@@ -79,7 +79,7 @@ Then('the negotiations should have other participant information', function () {
 
 Then('the negotiations should have announce details', function () {
   expect(this.response.body).to.be.an('array');
-  
+
   if (this.response.body.length > 0) {
     this.response.body.forEach((negotiation: any) => {
       expect(negotiation).to.have.property('announceId');
@@ -91,7 +91,7 @@ Then('the negotiations should have announce details', function () {
 
 Then('the negotiations should have status information', function () {
   expect(this.response.body).to.be.an('array');
-  
+
   if (this.response.body.length > 0) {
     this.response.body.forEach((negotiation: any) => {
       expect(negotiation).to.have.property('status');
@@ -102,7 +102,7 @@ Then('the negotiations should have status information', function () {
 
 Then('the negotiations should show creation dates', function () {
   expect(this.response.body).to.be.an('array');
-  
+
   if (this.response.body.length > 0) {
     this.response.body.forEach((negotiation: any) => {
       expect(negotiation).to.have.property('createdAt');
@@ -113,7 +113,7 @@ Then('the negotiations should show creation dates', function () {
 
 Then('each negotiation should have field {string}', function (fieldName: string) {
   expect(this.response.body).to.be.an('array');
-  
+
   if (this.response.body.length > 0) {
     this.response.body.forEach((negotiation: any) => {
       expect(negotiation).to.have.property(fieldName);

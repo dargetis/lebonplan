@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Steps spécifiques pour récupérer les messages d'une conversation
 
@@ -11,7 +11,7 @@ When('I get messages from current conversation', async function () {
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/messages/conversation/${this.conversationId}`;
 
   console.log('📬 Getting messages from conversation:', this.conversationId);
@@ -19,7 +19,7 @@ When('I get messages from current conversation', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -42,7 +42,7 @@ When('I get messages from current conversation with parameters {string}', async 
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/messages/conversation/${this.conversationId}?${queryParams}`;
 
   console.log('📬 Getting messages with params:', queryParams);
@@ -50,7 +50,7 @@ When('I get messages from current conversation with parameters {string}', async 
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -69,7 +69,7 @@ When('I get messages from current conversation with parameters {string}', async 
 When('I get messages from conversation with ID {string}', async function (conversationId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/messages/conversation/${conversationId}`;
 
   console.log('📬 Getting messages from specific conversation:', conversationId);
@@ -77,7 +77,7 @@ When('I get messages from conversation with ID {string}', async function (conver
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -96,7 +96,7 @@ When('I get messages from conversation with ID {string}', async function (conver
 When('I get messages from empty conversation endpoint', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = '/v1/messages/conversation/';
 
   console.log('📬 Getting messages from empty endpoint');
@@ -104,7 +104,7 @@ When('I get messages from empty conversation endpoint', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }

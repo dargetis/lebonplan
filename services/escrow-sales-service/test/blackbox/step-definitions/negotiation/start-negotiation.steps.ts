@@ -1,16 +1,16 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Start negotiation specific step definitions
 
 When('I start a negotiation with payload:', async function (payloadStr: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = '/v1/negotiations';
   let payload;
-  
+
   try {
     payload = JSON.parse(payloadStr);
   } catch (error) {
@@ -23,7 +23,7 @@ When('I start a negotiation with payload:', async function (payloadStr: string) 
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.post(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -49,7 +49,7 @@ When('I start a negotiation with payload:', async function (payloadStr: string) 
 Given('I have started a negotiation for announce {string} with price {int}', async function (announceId: string, proposedPrice: number) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   console.log('🤝 Setting up negotiation for announce:', announceId, 'with price:', proposedPrice);
 
   try {
@@ -70,7 +70,7 @@ Given('I have started a negotiation for announce {string} with price {int}', asy
     this.negotiationId = response.body.negotiationId;
     this.conversationId = response.body.conversationId;
     this.announceId = announceId;
-    
+
   } catch (error) {
     console.error('❌ Error setting up negotiation:', error);
     throw error;

@@ -1,13 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Steps spécifiques pour récupérer les détails d'une conversation
 
 When('I get details of non-existent conversation with ID {string}', async function (conversationId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/conversations/${conversationId}`;
 
   console.log('📋 Getting details of non-existent conversation:', conversationId);
@@ -15,7 +15,7 @@ When('I get details of non-existent conversation with ID {string}', async functi
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }

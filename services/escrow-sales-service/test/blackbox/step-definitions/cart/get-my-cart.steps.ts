@@ -1,13 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Get my cart specific step definitions
 
 When('I get my cart', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = '/v1/carts/my';
 
   console.log('🛒 Getting my cart');
@@ -15,7 +15,7 @@ When('I get my cart', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -35,7 +35,7 @@ When('I get my cart', async function () {
 Given('I have added an item to my cart with announceId {string}', async function (announceId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   console.log('🛒 Setting up cart with item:', announceId);
 
   try {
@@ -55,7 +55,7 @@ Given('I have added an item to my cart with announceId {string}', async function
     // Store cart data for later use
     this.cartId = response.body.cartId;
     this.itemId = response.body.itemId;
-    
+
   } catch (error) {
     console.error('❌ Error setting up cart with item:', error);
     throw error;
@@ -72,4 +72,115 @@ Then('the cart items should have field {string}', function (fieldName: string) {
   if (this.response.body.items.length > 0) {
     expect(this.response.body.items[0]).to.have.property(fieldName);
   }
+});
+
+// Step for adding multiple items with quantity
+Given('I have added an item to my cart with announceId {string} and quantity {int}', async function (announceId: string, quantity: number) {
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  console.log('🛒 Adding item to cart with specific quantity (setup)');
+  console.log('📦 AnnounceId:', announceId);
+  console.log('🔢 Quantity:', quantity);
+
+  // First, clear any existing cart items for clean test
+  try {
+    await api
+      .post('/v1/carts/clear')
+      .set('Authorization', `Bearer ${this.token}`)
+      .timeout(10000);
+    console.log('✅ Cart cleared before adding item');
+  } catch (error) {
+    console.log('⚠️ Could not clear cart (might be empty)');
+  }
+
+  try {
+    const response = await api
+      .post('/v1/carts/items')
+      .set('Authorization', `Bearer ${this.token}`)
+      .send({
+        announceId: announceId,
+        quantity: quantity
+      })
+      .timeout(10000);
+
+    if (response.status !== 201) {
+      throw new Error(`Failed to add item to cart for setup: ${response.body?.message || 'Unknown error'}`);
+    }
+
+    // Store cart data for later use
+    this.cartId = response.body.cartId;
+    this.itemId = response.body.itemId;
+
+  } catch (error) {
+    console.error('❌ Error in cart setup:', error);
+    throw error;
+  }
+});
+
+// Step for adding 10 different items to cart
+Given('I have 10 different items in my cart', async function () {
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  console.log('🛒 Adding 10 different items to cart (setup)');
+
+  // First, clear any existing cart items for clean test
+  try {
+    await api
+      .post('/v1/carts/clear')
+      .set('Authorization', `Bearer ${this.token}`)
+      .timeout(10000);
+    console.log('✅ Cart cleared before adding 10 items');
+  } catch (error) {
+    console.log('⚠️ Could not clear cart (might be empty)');
+  }
+
+  for (let i = 1; i <= 10; i++) {
+    try {
+      const response = await api
+        .post('/v1/carts/items')
+        .set('Authorization', `Bearer ${this.token}`)
+        .send({
+          announceId: `seller1_limit_test_item_${i}`,
+          quantity: 1
+        })
+        .timeout(10000);
+
+      if (response.status !== 201) {
+        throw new Error(`Failed to add item ${i} to cart for setup: ${response.body?.message || 'Unknown error'}`);
+      }
+
+      console.log(`✅ Added item ${i}/10 to cart`);
+
+    } catch (error) {
+      console.error(`❌ Error adding item ${i} to cart:`, error);
+      throw error;
+    }
+  }
+
+  console.log('✅ Successfully added 10 items to cart');
+});
+
+// Step for checking cart contains specific item with quantity
+Then('the cart should contain {string} with quantity {int}', async function (announceId: string, expectedQuantity: number) {
+  // First get the cart to check its contents
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  const cartResponse = await api
+    .get('/v1/carts/my')
+    .set('Authorization', `Bearer ${this.token}`)
+    .timeout(10000);
+
+  expect(cartResponse.status).to.equal(200);
+  expect(cartResponse.body).to.have.property('items');
+  expect(Array.isArray(cartResponse.body.items)).to.be.true;
+
+  // Find the specific item
+  const item = cartResponse.body.items.find((item: any) => item.announceId === announceId);
+  expect(item).to.exist;
+  expect(item.quantity).to.equal(expectedQuantity);
+
+  console.log(`✅ Verified cart contains ${announceId} with quantity ${expectedQuantity}`);
 });

@@ -1,13 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Remove cart item specific step definitions
 
 When('I remove item from cart with announceId {string}', async function (announceId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/carts/items/${announceId}`;
 
   console.log('🗑️ Removing item from cart');
@@ -16,7 +16,7 @@ When('I remove item from cart with announceId {string}', async function (announc
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.delete(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -35,7 +35,7 @@ When('I remove item from cart with announceId {string}', async function (announc
 When('I remove item from cart with announceId {string} and couponId {string}', async function (announceId: string, couponId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/carts/items/${announceId}?couponId=${couponId}`;
 
   console.log('🗑️ Removing item from cart with coupon');
@@ -45,7 +45,7 @@ When('I remove item from cart with announceId {string} and couponId {string}', a
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.delete(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
