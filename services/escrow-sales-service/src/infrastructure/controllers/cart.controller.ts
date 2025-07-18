@@ -7,6 +7,7 @@ import {
     Param,
     Query,
     HttpStatus,
+    HttpCode,
     HttpException,
     Req
 } from '@nestjs/common';
@@ -25,9 +26,11 @@ import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { AddToCartUseCase } from '../../application/use-cases/cart/commands/add-to-cart.usecase';
 import { GetCartUseCase } from '../../application/use-cases/cart/queries/get-cart.usecase';
 import { RemoveCartItemUseCase } from '../../application/use-cases/cart/commands/remove-cart-item.usecase';
+import { ClearCartUseCase } from '../../application/use-cases/cart/commands/clear-cart.usecase';
 import { AddToCartCommand } from '../../application/use-cases/cart/commands/add-to-cart.command';
 import { GetCartQuery } from '../../application/use-cases/cart/queries/get-cart.query';
 import { RemoveCartItemCommand } from '../../application/use-cases/cart/commands/remove-cart-item.command';
+import { ClearCartCommand } from '../../application/use-cases/cart/commands/clear-cart.command';
 
 import { AddToCartRequest } from '../dto/requests/add-to-cart.request';
 import {
@@ -45,6 +48,7 @@ export class CartController {
         private readonly addToCartUseCase: AddToCartUseCase,
         private readonly getCartUseCase: GetCartUseCase,
         private readonly removeCartItemUseCase: RemoveCartItemUseCase,
+        private readonly clearCartUseCase: ClearCartUseCase,
         private readonly logger: LoggerService
     ) { }
 
@@ -112,7 +116,7 @@ export class CartController {
                 if (result.error.includes('not found')) {
                     throw new HttpException(result.error, HttpStatus.NOT_FOUND);
                 }
-                if (result.error.includes('limit') || result.error.includes('cannot')) {
+                if (result.error.toLowerCase().includes('limit') || result.error.toLowerCase().includes('cannot')) {
                     throw new HttpException(result.error, HttpStatus.CONFLICT);
                 }
                 throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
@@ -305,6 +309,7 @@ export class CartController {
     }
 
     @Post('clear')
+    @HttpCode(200)
     @ApiOperation({
         summary: 'Clear my cart',
         description: 'Remove all items from the authenticated buyer\'s cart'
@@ -330,14 +335,22 @@ export class CartController {
 
             logger.info('Clear cart request received', { buyerId });
 
-            // TODO: Implement ClearCartUseCase
-            // Pour l'instant, placeholder
-            logger.info('Cart cleared (placeholder)', { buyerId });
+            const command = new ClearCartCommand(buyerId);
+            const result = await this.clearCartUseCase.execute(command, logger);
 
-            return {
-                message: 'Cart cleared successfully (placeholder)',
-                cartId: undefined
-            };
+            if (result.isFailure) {
+                logger.warn('Failed to clear cart', { 
+                    buyerId, 
+                    error: result.error 
+                });
+                
+                throw new HttpException(
+                    result.error || 'Failed to clear cart',
+                    HttpStatus.BAD_REQUEST
+                );
+            }
+
+            return result.value;
 
         } catch (error) {
             const logger = req.logger || this.logger;
