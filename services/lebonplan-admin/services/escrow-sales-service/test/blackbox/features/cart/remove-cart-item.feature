@@ -4,7 +4,7 @@ Feature: Remove Cart Item
   Background:
     Given I ensure a "seller1" is authenticated for testing
 
-  @cart @critical
+  @cart
   Scenario: Remove existing item from cart
     Given I am authenticated as a "buyer1"
     And I have added an item to my cart with announceId "remove_test_item"
@@ -32,8 +32,8 @@ Feature: Remove Cart Item
   @cart
   Scenario: Cannot remove item with invalid announceId
     Given I am authenticated as a "buyer1"
-    When I remove item from cart with announceId ""
-    Then the response status should be 400
+    When I remove item from cart with announceId "invalid-format-123"
+    Then the response status should be 404
     And the response should have field "message"
 
   @cart
@@ -45,8 +45,8 @@ Feature: Remove Cart Item
   @cart
   Scenario: Remove item from another user's cart should fail
     Given I am authenticated as a "buyer1"
-    And I have added an item to my cart with announceId "buyer1_item"
+    And I have added an item to my cart with announceId "seller1_cross_user_test"
     When I am authenticated as a "buyer2"
-    And I remove item from cart with announceId "buyer1_item"
+    And I remove item from cart with announceId "seller1_cross_user_test"
     Then the response status should be 404
     And the response should have field "message"

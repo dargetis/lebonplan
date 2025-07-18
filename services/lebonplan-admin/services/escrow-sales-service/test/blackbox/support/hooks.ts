@@ -77,9 +77,9 @@ Before({ tags: '@archive' }, async function () {
 
 // Clean up before critical tests that need clean state
 Before({ tags: '@critical' }, async function () {
-  console.log('🧹 Cleaning up data before critical test...');
+  console.log('🧹 Cleaning up conversation data before critical test...');
   await cleanupConversationData();
-  await cleanupCartData();
+  // Note: Cart cleanup is handled separately by '@cart and @critical' hook
 });
 
 // Clean up before conversation-related tests
@@ -94,9 +94,9 @@ Before({ tags: '@get-conversations' }, async function () {
   await cleanupConversationData();
 });
 
-// Clean up before cart-related tests
-Before({ tags: '@cart' }, async function () {
-  console.log('🧹 Cleaning up cart data before cart test...');
+// Clean up before cart-related tests (only for setup-heavy scenarios)
+Before({ tags: '@cart and @critical' }, async function () {
+  console.log('🧹 Cleaning up cart data before critical cart test...');
   await cleanupCartData();
 });
 
