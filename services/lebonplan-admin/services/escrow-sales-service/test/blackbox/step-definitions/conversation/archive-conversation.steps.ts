@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Steps spécifiques pour l'archivage de conversations
 
@@ -11,7 +11,7 @@ When('I archive the current conversation', async function () {
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/conversations/${this.conversationId}/archive`;
 
   console.log('🗃️ Archiving conversation:', this.conversationId);
@@ -20,7 +20,7 @@ When('I archive the current conversation', async function () {
   console.log('👤 Current user ID:', this.userId);
 
   let req = api.put(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -39,14 +39,14 @@ When('I archive the current conversation', async function () {
 When('I archive non-existent conversation with ID {string}', async function (conversationId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/conversations/${conversationId}/archive`;
 
   console.log('🗃️ Archiving non-existent conversation:', conversationId);
   console.log('🚀 Sending PUT request to:', endpoint);
 
   let req = api.put(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -65,7 +65,7 @@ When('I archive non-existent conversation with ID {string}', async function (con
 When('I archive conversation without authentication with ID {string}', async function (conversationId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/conversations/${conversationId}/archive`;
 
   console.log('🗃️ Archiving conversation without auth:', conversationId);
@@ -90,7 +90,7 @@ When('I get details of current conversation', async function () {
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/conversations/${this.conversationId}`;
 
   console.log('📋 Getting conversation details:', this.conversationId);
@@ -98,7 +98,7 @@ When('I get details of current conversation', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }

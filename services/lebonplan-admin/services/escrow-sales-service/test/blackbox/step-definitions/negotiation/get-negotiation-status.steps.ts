@@ -1,13 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Get negotiation status step definitions
 
 When('I check negotiation status for announce {string}', async function (announceId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/announce/${announceId}/status`;
 
   console.log('📊 Checking negotiation status for announce:', announceId);
@@ -15,7 +15,7 @@ When('I check negotiation status for announce {string}', async function (announc
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -38,7 +38,7 @@ When('I get negotiation status for current negotiation', async function () {
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${this.negotiationId}/status`;
 
   console.log('📊 Getting negotiation status for:', this.negotiationId);
@@ -46,7 +46,7 @@ When('I get negotiation status for current negotiation', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -65,7 +65,7 @@ When('I get negotiation status for current negotiation', async function () {
 When('I get negotiation status for negotiation {string}', async function (negotiationId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${negotiationId}/status`;
 
   console.log('📊 Getting negotiation status for specific ID:', negotiationId);
@@ -73,7 +73,7 @@ When('I get negotiation status for negotiation {string}', async function (negoti
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }

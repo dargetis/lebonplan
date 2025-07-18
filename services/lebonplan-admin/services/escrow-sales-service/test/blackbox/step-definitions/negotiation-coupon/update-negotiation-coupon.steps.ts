@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Update negotiation coupon step definitions
 
@@ -8,18 +8,16 @@ When('I update negotiation coupon with payload:', async function (payloadStr: st
   if (!this.negotiationId) {
     throw new Error('No negotiation ID available. Make sure a negotiation was started first.');
   }
-  
-  if (!this.couponId) {
-    throw new Error('No coupon ID available. Make sure a coupon was created first.');
-  }
+
+  // For scenarios testing non-existent coupons, use a fake coupon ID
+  const couponId = this.couponId || 'non-existent-coupon-id';
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
-  // NOTE: This endpoint is MISSING from the controller - this test will expose the bug!
-  const endpoint = `/v1/negotiations/${this.negotiationId}/coupons/${this.couponId}`;
+
+  const endpoint = `/v1/negotiations/${this.negotiationId}/coupons/${couponId}`;
   let payload;
-  
+
   try {
     payload = JSON.parse(payloadStr);
   } catch (error) {
@@ -30,10 +28,10 @@ When('I update negotiation coupon with payload:', async function (payloadStr: st
   console.log('🚀 Sending PUT request to:', endpoint);
   console.log('📦 Payload:', JSON.stringify(payload, null, 2));
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
-  console.log('🎫 Coupon ID:', this.couponId);
+  console.log('🎫 Coupon ID:', couponId);
 
   let req = api.put(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -59,7 +57,7 @@ When('I update negotiation coupon with payload:', async function (payloadStr: st
 Then('the coupon version should be incremented', function () {
   expect(this.response.body).to.have.property('version');
   expect(this.response.body.version).to.be.a('number');
-  
+
   if (this.previousVersion) {
     expect(this.response.body.version).to.equal(this.previousVersion + 1);
   } else {
@@ -78,7 +76,7 @@ Then('a system message should be created documenting the update', function () {
 Then('the coupon should have update history', function () {
   expect(this.response.body).to.have.property('version');
   expect(this.response.body.version).to.be.greaterThan(1);
-  
+
   // The response should indicate this is an updated coupon
   expect(this.response.body).to.have.property('updatedAt');
 });
