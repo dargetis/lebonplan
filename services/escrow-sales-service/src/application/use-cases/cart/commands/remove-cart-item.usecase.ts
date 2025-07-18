@@ -6,6 +6,7 @@ import { DomainError } from '../../../../domain/errors/domain.error';
 import { Result } from '../../../common/result';
 import { RemoveCartItemCommand } from './remove-cart-item.command';
 import { CartRepository } from '../../../ports/cart.repository';
+import { Cart } from '../../../../domain/entities/cart.entity';
 
 // Import tokens
 import { CART_REPOSITORY } from '../../../common/injection-tokens';
@@ -48,20 +49,26 @@ export class RemoveCartItemUseCase {
                 return Result.failure('Cart not found');
             }
 
-            // 2. Vérifier que l'item existe dans le panier
-            const existingItem = cart.getItem(command.announceId, command.couponId);
+            // 2. Vérifier que l'item existe dans le panier (ignorer couponId - business rule)
+            const existingItem = cart.items.find(item => item.announceId === command.announceId);
 
             if (!existingItem) {
                 logger.warn('Item not found in cart', {
                     buyerId: command.buyerId,
-                    announceId: command.announceId,
-                    couponId: command.couponId
+                    announceId: command.announceId
                 });
                 return Result.failure('Item not found in cart');
             }
 
-            // 3. Supprimer l'item du panier
-            const updatedCart = cart.removeItem(command.announceId, command.couponId);
+            // 3. Supprimer l'item du panier (ignorer couponId - business rule)
+            const filteredItems = cart.items.filter(item => item.announceId !== command.announceId);
+            const updatedCart = new Cart(
+                cart.id,
+                cart.buyerId,
+                filteredItems,
+                cart.createdAt,
+                new Date()
+            );
 
             // 4. Sauvegarder le panier mis à jour
             const savedCart = await this.cartRepository.save(updatedCart);
