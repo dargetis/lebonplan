@@ -7,6 +7,7 @@ import { SharedModule } from './shared.module';
 import { AddToCartUseCase } from '../application/use-cases/cart/commands/add-to-cart.usecase';
 import { GetCartUseCase } from '../application/use-cases/cart/queries/get-cart.usecase';
 import { RemoveCartItemUseCase } from '../application/use-cases/cart/commands/remove-cart-item.usecase';
+import { ClearCartUseCase } from '../application/use-cases/cart/commands/clear-cart.usecase';
 
 // Infrastructure Layer - Controllers
 import { CartController } from '../infrastructure/controllers/cart.controller';
@@ -24,14 +25,16 @@ import { CartController } from '../infrastructure/controllers/cart.controller';
         // Use Cases - Cart
         AddToCartUseCase,
         GetCartUseCase,
-        RemoveCartItemUseCase
+        RemoveCartItemUseCase,
+        ClearCartUseCase
     ],
 
     exports: [
         // Exporter les Use Cases pour appels inter-modules
         AddToCartUseCase,
         GetCartUseCase,
-        RemoveCartItemUseCase
+        RemoveCartItemUseCase,
+        ClearCartUseCase
     ]
 })
 export class CartModule { }

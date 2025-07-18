@@ -160,6 +160,34 @@ export class PrismaCartRepository implements CartRepository {
         }
     }
 
+    async clearCartByBuyerId(buyerId: string): Promise<void> {
+        try {
+            this.logger.debug('Clearing cart for buyer', { buyerId });
+
+            await this.prisma.$transaction(async (tx) => {
+                // Supprimer tous les items du cart de ce buyer
+                await tx.cartItem.deleteMany({
+                    where: {
+                        cart: {
+                            buyerId: buyerId
+                        }
+                    }
+                });
+
+                // Optionnellement, supprimer le cart lui-même
+                await tx.cart.deleteMany({
+                    where: { buyerId }
+                });
+            });
+
+            this.logger.info('Cart cleared successfully for buyer', { buyerId });
+
+        } catch (error) {
+            this.logger.error('Error clearing cart for buyer', error as Error, { buyerId });
+            throw error;
+        }
+    }
+
     // Méthodes utilitaires de mapping
     private mapToDomain(cartData: any): Cart {
         const cartItems = cartData.items.map((itemData: any) =>
