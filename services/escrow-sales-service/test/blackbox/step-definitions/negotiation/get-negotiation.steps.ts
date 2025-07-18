@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Get negotiation specific step definitions
 
@@ -11,7 +11,7 @@ When('I get negotiation details for current negotiation', async function () {
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${this.negotiationId}`;
 
   console.log('🔍 Getting negotiation details for:', this.negotiationId);
@@ -19,7 +19,7 @@ When('I get negotiation details for current negotiation', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -38,7 +38,7 @@ When('I get negotiation details for current negotiation', async function () {
 When('I get negotiation details for negotiation {string}', async function (negotiationId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${negotiationId}`;
 
   console.log('🔍 Getting negotiation details for specific ID:', negotiationId);
@@ -46,7 +46,7 @@ When('I get negotiation details for negotiation {string}', async function (negot
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }

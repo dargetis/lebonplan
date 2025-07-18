@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Steps spécifiques pour l'envoi de messages - avec noms sémantiquement différents
 
@@ -9,7 +9,7 @@ When('I POST to messages endpoint with valid conversation payload:', async funct
 
   try {
     data = JSON.parse(docString);
-    
+
     // Remplacer les valeurs dynamiques si nécessaire
     if (data.conversationId === 'my_conversation_id' && this.conversationId) {
       data.conversationId = this.conversationId;
@@ -25,9 +25,9 @@ When('I POST to messages endpoint with valid conversation payload:', async funct
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   let req = api.post('/v1/messages').send(data);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -48,7 +48,7 @@ When('I POST to messages endpoint with empty message payload:', async function (
 
   try {
     data = JSON.parse(docString);
-    
+
     if (data.conversationId === 'my_conversation_id' && this.conversationId) {
       data.conversationId = this.conversationId;
     }
@@ -61,9 +61,9 @@ When('I POST to messages endpoint with empty message payload:', async function (
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   let req = api.post('/v1/messages').send(data);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -93,9 +93,9 @@ When('I POST to messages endpoint with missing conversationId payload:', async f
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   let req = api.post('/v1/messages').send(data);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -125,7 +125,7 @@ When('I POST to messages endpoint without authentication with payload:', async f
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   // Pas d'authentification
   try {
     this.response = await api.post('/v1/messages').send(data).timeout(10000);
@@ -143,7 +143,7 @@ When('I POST to messages endpoint with other user conversation payload:', async 
 
   try {
     data = JSON.parse(docString);
-    
+
     if (data.conversationId === 'my_conversation_id' && this.conversationId) {
       data.conversationId = this.conversationId;
     }
@@ -156,9 +156,9 @@ When('I POST to messages endpoint with other user conversation payload:', async 
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   let req = api.post('/v1/messages').send(data);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -188,9 +188,9 @@ When('I POST to messages endpoint with non-existent conversation payload:', asyn
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   let req = api.post('/v1/messages').send(data);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }

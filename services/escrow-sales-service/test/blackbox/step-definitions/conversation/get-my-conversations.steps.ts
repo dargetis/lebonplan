@@ -1,13 +1,13 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Steps spécifiques pour récupérer mes conversations
 
 When('I get my conversations list', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = '/v1/conversations';
 
   console.log('📋 Getting my conversations');
@@ -15,7 +15,7 @@ When('I get my conversations list', async function () {
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -34,7 +34,7 @@ When('I get my conversations list', async function () {
 When('I get my conversations list with parameters {string}', async function (queryParams: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/conversations?${queryParams}`;
 
   console.log('📋 Getting my conversations with params:', queryParams);
@@ -42,7 +42,7 @@ When('I get my conversations list with parameters {string}', async function (que
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.get(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -112,7 +112,7 @@ Given('I ensure the conversation is not archived', async function () {
 
     if (getResponse.status === 200 && getResponse.body.isArchivedByUser) {
       console.log('🔄 Conversation is archived, attempting to restore by starting new conversation...');
-      
+
       // Pour restaurer, on peut simplement redémarrer la conversation
       const sellerId = this.getUserIdFromCache('seller1');
       if (sellerId) {
@@ -123,7 +123,7 @@ Given('I ensure the conversation is not archived', async function () {
             sellerId: sellerId,
             initialMessage: 'Restore conversation for testing'
           });
-        
+
         console.log('✅ Conversation restored by restarting');
       }
     }

@@ -1,18 +1,26 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Add to cart specific step definitions
 
 When('I add an item to cart with payload:', async function (payloadStr: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = '/v1/carts/items';
   let payload;
-  
+
   try {
-    payload = JSON.parse(payloadStr);
+    // Replace dynamic values in payload
+    let processedPayload = payloadStr;
+    
+    // Replace @currentCouponId with actual coupon ID from context
+    if (this.couponId) {
+      processedPayload = processedPayload.replace('"@currentCouponId"', `"${this.couponId}"`);
+    }
+    
+    payload = JSON.parse(processedPayload);
   } catch (error) {
     throw new Error(`Invalid JSON payload: ${error.message}`);
   }
@@ -23,7 +31,7 @@ When('I add an item to cart with payload:', async function (payloadStr: string) 
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.post(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }

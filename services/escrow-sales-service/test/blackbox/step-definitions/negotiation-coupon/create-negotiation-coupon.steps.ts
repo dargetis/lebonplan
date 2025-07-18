@@ -1,6 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-const request = require('supertest');
-const { expect } = require('chai');
+import request from 'supertest';
+import { expect } from 'chai';
 
 // Create negotiation coupon step definitions
 
@@ -11,10 +11,10 @@ When('I create a negotiation coupon with payload:', async function (payloadStr: 
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${this.negotiationId}/coupons`;
   let payload;
-  
+
   try {
     payload = JSON.parse(payloadStr);
     // Add negotiationId to payload to match the expected format
@@ -29,7 +29,7 @@ When('I create a negotiation coupon with payload:', async function (payloadStr: 
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.post(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -54,10 +54,10 @@ When('I create a negotiation coupon with payload:', async function (payloadStr: 
 When('I create a negotiation coupon for negotiation {string} with payload:', async function (negotiationId: string, payloadStr: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   const endpoint = `/v1/negotiations/${negotiationId}/coupons`;
   let payload;
-  
+
   try {
     payload = JSON.parse(payloadStr);
     payload.negotiationId = negotiationId;
@@ -71,7 +71,7 @@ When('I create a negotiation coupon for negotiation {string} with payload:', asy
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
 
   let req = api.post(endpoint);
-  
+
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
   }
@@ -95,7 +95,7 @@ Given('I have created a coupon for current negotiation with price {int}', async 
 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
-  
+
   console.log('🎫 Setting up coupon for negotiation:', this.negotiationId, 'with price:', finalPrice);
 
   try {
@@ -116,7 +116,7 @@ Given('I have created a coupon for current negotiation with price {int}', async 
     this.couponId = response.body.couponId;
     this.couponCode = response.body.code;
     this.finalPrice = finalPrice;
-    
+
   } catch (error) {
     console.error('❌ Error setting up coupon:', error);
     throw error;
@@ -134,48 +134,13 @@ Then('the coupon code should match pattern {string}', function (pattern: string)
 
 Then('the coupon should expire in {int} days', function (days: number) {
   expect(this.response.body).to.have.property('expiresAt');
-  
+
   const expiresAt = new Date(this.response.body.expiresAt);
   const expectedDate = new Date();
   expectedDate.setDate(expectedDate.getDate() + days);
-  
+
   // Allow for some time difference (within 1 hour)
   const timeDiff = Math.abs(expiresAt.getTime() - expectedDate.getTime());
   expect(timeDiff).to.be.lessThan(60 * 60 * 1000); // 1 hour in milliseconds
 });
 
-When('I create a negotiation coupon for negotiation {string} with payload:', async function (negotiationId: string, payloadStr: string) {
-  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
-  const api = request(apiBaseUrl);
-  
-  let payload;
-  try {
-    payload = JSON.parse(payloadStr);
-  } catch (error) {
-    throw new Error(`Invalid JSON payload: ${error.message}`);
-  }
-
-  const endpoint = `/v1/negotiations/${negotiationId}/coupons`;
-  payload.negotiationId = negotiationId;
-
-  console.log('🎫 Creating negotiation coupon for specific negotiation');
-  console.log('🚀 Sending POST request to:', endpoint);
-  console.log('📦 Payload:', JSON.stringify(payload, null, 2));
-  console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
-
-  let req = api.post(endpoint);
-  
-  if (this.token) {
-    req = req.set('Authorization', `Bearer ${this.token}`);
-  }
-
-  try {
-    this.response = await req.send(payload).timeout(10000);
-  } catch (error) {
-    console.error('❌ Error in create coupon request:', error);
-    this.response = error.response || { status: 500, body: { message: 'Request failed' } };
-  }
-
-  console.log('✅ Response status:', this.response.status);
-  console.log('📄 Response body:', JSON.stringify(this.response.body, null, 2));
-});
