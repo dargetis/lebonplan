@@ -53,5 +53,10 @@ pids
 *.seed
 *.pid.lock
 
+test/blackbox/reports/**
+allure-results/
+allure-report/
+.allure/
+
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
