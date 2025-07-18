@@ -4,15 +4,15 @@ Feature: Clear Cart
   Background:
     Given I ensure a "seller1" is authenticated for testing
 
-  @cart @critical @todo
-  Scenario: Clear cart with items (placeholder implementation)
+  @cart @critical
+  Scenario: Clear cart with items
     Given I am authenticated as a "buyer1"
     And I have added an item to my cart with announceId "seller1_clear_test_1"
     And I have added an item to my cart with announceId "seller1_clear_test_2"
     When I clear my cart
     Then the response status should be 200
     And the response should have field "message"
-    And the response field "message" should contain "placeholder"
+    And the response field "message" should contain "successfully"
 
   @cart
   Scenario: Clear empty cart

@@ -35,12 +35,16 @@ Feature: Add Item to Cart
   @cart
   Scenario: Add item to cart with coupon
     Given I am authenticated as a "buyer1"
-    When I add an item to cart with payload:
+    And I have started a negotiation for announce "seller1_cart_coupon_test" with price 15000000
+    And I am authenticated as a "seller1"
+    And I have created a coupon for current negotiation with price 14000000
+    When I am authenticated as a "buyer1"
+    And I add an item to cart with payload:
     """
     {
-      "announceId": "announce_with_coupon",
+      "announceId": "seller1_cart_coupon_test",
       "quantity": 1,
-      "couponId": "valid_coupon_123"
+      "couponId": "@currentCouponId"
     }
     """
     Then the response status should be 201

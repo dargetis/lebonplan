@@ -36,7 +36,7 @@ Feature: Get Negotiation Coupon
   @coupon
   Scenario: Get negotiation coupon when no coupon exists returns null
     Given I am authenticated as a "buyer1"
-    And I have started a negotiation for announce "seller1_announce_get_coupon_none" with price 12000000
+    And I have started a negotiation for announce "seller1_announce_get_coupon_none_2" with price 12000000
     When I get negotiation coupon for current negotiation
     Then the response status should be 200
     And the response body should be null
@@ -51,7 +51,7 @@ Feature: Get Negotiation Coupon
   @coupon
   Scenario: Cannot get negotiation coupon as unauthorized user
     Given I am authenticated as a "buyer1"
-    And I have started a negotiation for announce "seller1_announce_get_coupon_unauth" with price 15000000
+    And I have started a negotiation for announce "seller1_announce_get_coupon_unauth_2" with price 15000000
     And I am authenticated as a "seller1"
     And I have created a coupon for current negotiation with price 15000000
     When I am authenticated as a "buyer2"
@@ -62,7 +62,7 @@ Feature: Get Negotiation Coupon
   @coupon
   Scenario: Cannot get negotiation coupon without authentication
     Given I am authenticated as a "buyer1"
-    And I have started a negotiation for announce "seller1_announce_get_coupon_no_auth" with price 10000000
+    And I have started a negotiation for announce "seller1_announce_get_coupon_no_auth_2" with price 10000000
     And I am authenticated as a "seller1"
     And I have created a coupon for current negotiation with price 10000000
     When I have no authentication

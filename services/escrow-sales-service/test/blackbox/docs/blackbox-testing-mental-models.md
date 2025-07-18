@@ -207,6 +207,41 @@ Suivre une approche structurée pour diagnostiquer et résoudre les problèmes.
 6. **Valider la Correction** : Tester la solution
 7. **Vérifier la Régression** : S'assurer de ne pas casser d'autres fonctionnalités
 
+## 11. Modèle de Résolution des Inadéquations DTO
+
+### Principe
+Gérer les cas où les champs des tests ne correspondent pas aux DTOs de l'implémentation.
+
+### Patterns de Diagnostic
+```typescript
+// Erreur typique : Champ inexistant dans le DTO
+"property updateReason should not exist"
+
+// Analyse : Vérifier le DTO réel
+// Tests utilisent : "updateReason"
+// DTO attend : "reason"
+```
+
+### Stratégie de Résolution
+1. **Identifier la Divergence** : Comparer les champs des tests vs DTO
+2. **Analyser l'Intention Métier** : Comprendre si le champ est obligatoire ou optionnel
+3. **Choisir la Correction** : Modifier les tests ou le DTO selon la logique métier
+4. **Vérifier la Cohérence** : S'assurer que la correction respecte les autres usages
+
+### Application Pratique
+```gherkin
+# ❌ Champ incorrect dans les tests
+"updateReason": "Extended validity period"
+
+# ✅ Champ correct selon le DTO
+"reason": "Extended validity period"
+```
+
+### Considérations Métier
+- Vérifier si le champ est optionnel (seller pas toujours obligé de donner la raison)
+- Analyser l'intention originale du développeur
+- Maintenir la cohérence avec l'API existante
+
 ## Conclusion
 
 Ces modèles mentaux forment un framework de pensée pour l'exécution autonome des tests blackbox. Ils permettent :

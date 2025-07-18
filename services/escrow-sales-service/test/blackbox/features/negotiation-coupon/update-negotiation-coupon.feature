@@ -36,7 +36,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "expiresAt": "2026-01-15T23:59:59Z",
-      "updateReason": "Extended validity period"
+      "reason": "Extended validity period"
     }
     """
     Then the response status should be 200
@@ -54,7 +54,7 @@ Feature: Update Negotiation Coupon
     {
       "finalPrice": 16000000,
       "expiresAt": "2025-12-25T23:59:59Z",
-      "updateReason": "Christmas special discount with extended validity"
+      "reason": "Christmas special discount with extended validity"
     }
     """
     Then the response status should be 200
@@ -71,7 +71,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 50000000,
-      "updateReason": "Attempt to increase price beyond limit"
+      "reason": "Attempt to increase price beyond limit"
     }
     """
     Then the response status should be 400
@@ -87,7 +87,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 0,
-      "updateReason": "Testing zero price"
+      "reason": "Testing zero price"
     }
     """
     Then the response status should be 400
@@ -104,7 +104,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 9000000,
-      "updateReason": "Buyer trying to update coupon"
+      "reason": "Buyer trying to update coupon"
     }
     """
     Then the response status should be 403
@@ -119,7 +119,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 12000000,
-      "updateReason": "Updating non-existent coupon"
+      "reason": "Updating non-existent coupon"
     }
     """
     Then the response status should be 404
@@ -136,7 +136,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 15000000,
-      "updateReason": "Unauthorized update attempt"
+      "reason": "Unauthorized update attempt"
     }
     """
     Then the response status should be 401
@@ -151,7 +151,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 14000000,
-      "updateReason": "Price adjustment after review"
+      "reason": "Price adjustment after review"
     }
     """
     Then the response status should be 200
@@ -167,7 +167,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 17000000,
-      "updateReason": "First update"
+      "reason": "First update"
     }
     """
     Then the response status should be 200
@@ -175,7 +175,7 @@ Feature: Update Negotiation Coupon
     """
     {
       "finalPrice": 15000000,
-      "updateReason": "Second update"
+      "reason": "Second update"
     }
     """
     Then the response status should be 200
