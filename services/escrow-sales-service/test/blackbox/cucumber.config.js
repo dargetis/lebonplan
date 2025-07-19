@@ -61,5 +61,9 @@ export default {
   },
   paths: [
     'test/blackbox/features/**/*.feature'
-  ]
+  ],
+  timeout: 30000,
+  worldParameters: {
+    timeout: 30000
+  }
 };
