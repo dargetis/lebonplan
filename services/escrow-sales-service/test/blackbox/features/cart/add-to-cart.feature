@@ -167,3 +167,83 @@ Feature: Add Item to Cart
     """
     Then the response status should be 201
     And the cart should contain "seller1_merge_test" with quantity 5
+
+  @cart @edge-case
+  Scenario: Add item without coupon then with coupon should replace price and coupon
+    Given I am authenticated as a "buyer1"
+    And I have added an item to my cart with announceId "seller1_fusion_test" and quantity 1
+    And I have started a negotiation for announce "seller1_fusion_test" with price 15000000
+    And I am authenticated as a "seller1"
+    And I have created a coupon for current negotiation with price 12000000
+    When I am authenticated as a "buyer1"
+    And I add an item to cart with payload:
+    """
+    {
+      "announceId": "seller1_fusion_test",
+      "quantity": 2,
+      "couponId": "@currentCouponId"
+    }
+    """
+    Then the response status should be 201
+    And the cart should contain "seller1_fusion_test" with quantity 3
+    And the cart item "seller1_fusion_test" should have coupon "@currentCouponId"
+    And the cart item "seller1_fusion_test" should have unit price 12000000
+
+  @cart @edge-case
+  Scenario: Add item with coupon A then with coupon B should use newest coupon
+    Given I am authenticated as a "buyer1"
+    And I have started a negotiation for announce "seller1_coupon_replace_edge_test" with price 20000000
+    And I am authenticated as a "seller1"
+    And I have created a coupon for current negotiation with price 18000000
+    And I store current coupon as "firstCoupon"
+    And I have created a coupon for current negotiation with price 15000000
+    And I am authenticated as a "buyer1"
+    And I add an item to cart with payload:
+    """
+    {
+      "announceId": "seller1_coupon_replace_edge_test",
+      "quantity": 1,
+      "couponId": "@firstCoupon"
+    }
+    """
+    When I add an item to cart with payload:
+    """
+    {
+      "announceId": "seller1_coupon_replace_edge_test",
+      "quantity": 2,
+      "couponId": "@currentCouponId"
+    }
+    """
+    Then the response status should be 201
+    And the cart should contain "seller1_coupon_replace_edge_test" with quantity 3
+    And the cart item "seller1_coupon_replace_edge_test" should have coupon "@currentCouponId"
+    And the cart item "seller1_coupon_replace_edge_test" should have unit price 15000000
+
+  @cart @edge-case
+  Scenario: Cart at limit should reject new different announce
+    Given I am authenticated as a "buyer1"
+    And I have 10 different items in my cart
+    When I add an item to cart with payload:
+    """
+    {
+      "announceId": "seller1_limit_reject_test",
+      "quantity": 1
+    }
+    """
+    Then the response status should be 409
+    And the response should have field "message"
+
+  @cart @edge-case
+  Scenario: Cart at limit should accept same announce (fusion)
+    Given I am authenticated as a "buyer1"
+    And I have 9 different items in my cart
+    And I have added an item to my cart with announceId "seller1_limit_fusion_test" and quantity 1
+    When I add an item to cart with payload:
+    """
+    {
+      "announceId": "seller1_limit_fusion_test",
+      "quantity": 2
+    }
+    """
+    Then the response status should be 201
+    And the cart should contain "seller1_limit_fusion_test" with quantity 3

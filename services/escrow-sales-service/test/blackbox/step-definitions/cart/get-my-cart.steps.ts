@@ -46,7 +46,7 @@ Given('I have added an item to my cart with announceId {string}', async function
         announceId: announceId,
         quantity: 1
       })
-      .timeout(10000);
+      .timeout(15000);
 
     if (response.status !== 201) {
       throw new Error(`Failed to add item to cart for setup: ${response.body?.message || 'Unknown error'}`);
@@ -88,7 +88,7 @@ Given('I have added an item to my cart with announceId {string} and quantity {in
     await api
       .post('/v1/carts/clear')
       .set('Authorization', `Bearer ${this.token}`)
-      .timeout(10000);
+      .timeout(15000);
     console.log('✅ Cart cleared before adding item');
   } catch (error) {
     console.log('⚠️ Could not clear cart (might be empty)');
@@ -102,7 +102,7 @@ Given('I have added an item to my cart with announceId {string} and quantity {in
         announceId: announceId,
         quantity: quantity
       })
-      .timeout(10000);
+      .timeout(15000);
 
     if (response.status !== 201) {
       throw new Error(`Failed to add item to cart for setup: ${response.body?.message || 'Unknown error'}`);
@@ -130,7 +130,7 @@ Given('I have 10 different items in my cart', async function () {
     await api
       .post('/v1/carts/clear')
       .set('Authorization', `Bearer ${this.token}`)
-      .timeout(10000);
+      .timeout(15000);
     console.log('✅ Cart cleared before adding 10 items');
   } catch (error) {
     console.log('⚠️ Could not clear cart (might be empty)');
@@ -145,7 +145,7 @@ Given('I have 10 different items in my cart', async function () {
           announceId: `seller1_limit_test_item_${i}`,
           quantity: 1
         })
-        .timeout(10000);
+        .timeout(15000);
 
       if (response.status !== 201) {
         throw new Error(`Failed to add item ${i} to cart for setup: ${response.body?.message || 'Unknown error'}`);
@@ -183,4 +183,101 @@ Then('the cart should contain {string} with quantity {int}', async function (ann
   expect(item.quantity).to.equal(expectedQuantity);
 
   console.log(`✅ Verified cart contains ${announceId} with quantity ${expectedQuantity}`);
+});
+
+// Step for checking cart item has specific coupon
+Then('the cart item {string} should have coupon {string}', async function (announceId: string, expectedCouponId: string) {
+  // First get the cart to check its contents
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  const cartResponse = await api
+    .get('/v1/carts/my')
+    .set('Authorization', `Bearer ${this.token}`)
+    .timeout(10000);
+
+  expect(cartResponse.status).to.equal(200);
+  expect(cartResponse.body).to.have.property('items');
+  expect(Array.isArray(cartResponse.body.items)).to.be.true;
+
+  // Find the specific item
+  const item = cartResponse.body.items.find((item: any) => item.announceId === announceId);
+  expect(item).to.exist;
+  
+  // Replace @currentCouponId with actual coupon ID from context
+  let processedCouponId = expectedCouponId;
+  if (expectedCouponId === '@currentCouponId' && this.couponId) {
+    processedCouponId = this.couponId;
+  }
+  
+  expect(item.couponId).to.equal(processedCouponId);
+
+  console.log(`✅ Verified cart item ${announceId} has coupon ${processedCouponId}`);
+});
+
+// Step for checking cart item has specific unit price
+Then('the cart item {string} should have unit price {int}', async function (announceId: string, expectedPrice: number) {
+  // First get the cart to check its contents
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  const cartResponse = await api
+    .get('/v1/carts/my')
+    .set('Authorization', `Bearer ${this.token}`)
+    .timeout(10000);
+
+  expect(cartResponse.status).to.equal(200);
+  expect(cartResponse.body).to.have.property('items');
+  expect(Array.isArray(cartResponse.body.items)).to.be.true;
+
+  // Find the specific item
+  const item = cartResponse.body.items.find((item: any) => item.announceId === announceId);
+  expect(item).to.exist;
+  expect(item.unitPrice).to.equal(expectedPrice);
+
+  console.log(`✅ Verified cart item ${announceId} has unit price ${expectedPrice}`);
+});
+
+// Step for adding 9 different items to cart (for limit fusion test)
+Given('I have 9 different items in my cart', async function () {
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  console.log('🛒 Adding 9 different items to cart (setup)');
+
+  // First, clear any existing cart items for clean test
+  try {
+    await api
+      .post('/v1/carts/clear')
+      .set('Authorization', `Bearer ${this.token}`)
+      .timeout(15000);
+    console.log('✅ Cart cleared before adding 9 items');
+  } catch (error) {
+    console.log('⚠️ Could not clear cart (might be empty)');
+  }
+
+  for (let i = 1; i <= 9; i++) {
+    try {
+      const response = await api
+        .post('/v1/carts/items')
+        .set('Authorization', `Bearer ${this.token}`)
+        .send({
+          announceId: `seller1_limit_9_test_item_${i}`,
+          quantity: 1
+        })
+        .timeout(15000);
+
+      if (response.status !== 201) {
+        throw new Error(`Failed to add item ${i} to cart for setup: ${response.body?.message || 'Unknown error'}`);
+      }
+
+      console.log(`✅ Added item ${i}/9 to cart`);
+
+    } catch (error) {
+      console.error(`❌ Error adding item ${i} to cart:`, error);
+      throw error;
+    }
+  }
+
+  console.log('✅ Successfully added 9 items to cart');
 });

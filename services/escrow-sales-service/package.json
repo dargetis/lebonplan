@@ -26,7 +26,7 @@
     "test:blackbox:allure": "pnpm run test:blackbox & pnpm run allure:all",
     "test:blackbox:feature": "node -e \"const f=process.argv[1]; if(!f) throw new Error('Missing feature name'); try { require('child_process').execSync(`npx cucumber-js test/blackbox/features/${f}.feature --config test/blackbox/cucumber.config.js`, { stdio: 'inherit' }); } catch (e) { process.exit(e.status || 1); }\"",
     "test:blackbox:scenario": "cucumber-js --config test/blackbox/cucumber.config.js --name",
-    "test:blackbox:ai:example": "npx cucumber-js --config test/blackbox/cucumber.config.js --tags @negotiation  > /dev/null ; pnpm extract-errors",
+    "test:blackbox:ai:example": "npx cucumber-js --config test/blackbox/cucumber.config.js --tags @negotiation  > /dev/null 2 >&1; pnpm extract-errors",
     "extract-errors": "node test/blackbox/extract-errors.js",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
