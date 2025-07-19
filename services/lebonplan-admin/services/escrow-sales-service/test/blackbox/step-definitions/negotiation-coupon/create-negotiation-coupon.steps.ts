@@ -144,3 +144,18 @@ Then('the coupon should expire in {int} days', function (days: number) {
   expect(timeDiff).to.be.lessThan(60 * 60 * 1000); // 1 hour in milliseconds
 });
 
+// Step for storing current coupon with a named variable
+Given('I store current coupon as {string}', function (variableName: string) {
+  if (!this.couponId) {
+    throw new Error('No current coupon ID available to store');
+  }
+  
+  // Initialize storedCoupons if it doesn't exist
+  if (!this.storedCoupons) {
+    this.storedCoupons = {};
+  }
+  
+  this.storedCoupons[variableName] = this.couponId;
+  console.log(`✅ Stored coupon ${this.couponId} as variable ${variableName}`);
+});
+

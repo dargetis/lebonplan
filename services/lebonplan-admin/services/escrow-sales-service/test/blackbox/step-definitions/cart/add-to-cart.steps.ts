@@ -20,6 +20,15 @@ When('I add an item to cart with payload:', async function (payloadStr: string) 
       processedPayload = processedPayload.replace('"@currentCouponId"', `"${this.couponId}"`);
     }
     
+    // Replace @firstCoupon and other stored coupon variables
+    if (this.storedCoupons) {
+      Object.keys(this.storedCoupons).forEach(variableName => {
+        const pattern = `"@${variableName}"`;
+        const replacement = `"${this.storedCoupons[variableName]}"`;
+        processedPayload = processedPayload.replace(pattern, replacement);
+      });
+    }
+    
     payload = JSON.parse(processedPayload);
   } catch (error) {
     throw new Error(`Invalid JSON payload: ${error.message}`);
