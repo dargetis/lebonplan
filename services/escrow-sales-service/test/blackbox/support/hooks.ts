@@ -124,6 +124,25 @@ Before({ tags: '@edge-case' }, async function () {
   }
 });
 
+// Clean up before order tests
+Before({ tags: '@order' }, async function () {
+  console.log('🧹 Cleaning up for order test...');
+  
+  try {
+    // Clean up order data
+    await prisma.orderItem.deleteMany({});
+    await prisma.order.deleteMany({});
+
+    // Clean up cart data for fresh setup
+    await prisma.cartItem.deleteMany({});
+    await prisma.cart.deleteMany({});
+
+    console.log('✅ Order test cleanup completed');
+  } catch (error) {
+    console.error('❌ Failed to perform order cleanup:', error);
+  }
+});
+
 // Clean up before integration tests that may have complex interdependencies
 Before({ tags: '@integration' }, async function () {
   console.log('🧹 Comprehensive cleanup before integration test...');
