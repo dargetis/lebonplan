@@ -281,3 +281,81 @@ Given('I have 9 different items in my cart', async function () {
 
   console.log('✅ Successfully added 9 items to cart');
 });
+
+// Step for adding multiple items from different sellers
+Given('I have multiple items in my cart from different sellers', async function () {
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  console.log('🛒 Adding multiple items from different sellers to cart (setup)');
+
+  // First, clear any existing cart items for clean test
+  try {
+    await api
+      .post('/v1/carts/clear')
+      .set('Authorization', `Bearer ${this.token}`)
+      .timeout(15000);
+    console.log('✅ Cart cleared before adding multiple items');
+  } catch (error) {
+    console.log('⚠️ Could not clear cart (might be empty)');
+  }
+
+  // Add items from different sellers
+  const itemsToAdd = [
+    { announceId: 'seller1_order_multi_test', quantity: 1 },
+    { announceId: 'seller2_order_multi_test', quantity: 3 }
+  ];
+
+  for (const item of itemsToAdd) {
+    try {
+      const response = await api
+        .post('/v1/carts/items')
+        .set('Authorization', `Bearer ${this.token}`)
+        .send(item)
+        .timeout(15000);
+
+      if (response.status !== 201) {
+        throw new Error(`Failed to add item ${item.announceId} to cart for setup: ${response.body?.message || 'Unknown error'}`);
+      }
+
+      console.log(`✅ Added item ${item.announceId} with quantity ${item.quantity} to cart`);
+
+    } catch (error) {
+      console.error(`❌ Error adding item ${item.announceId} to cart:`, error);
+      throw error;
+    }
+  }
+
+  console.log('✅ Successfully added multiple items from different sellers to cart');
+});
+
+// Step for adding item WITHOUT clearing cart first
+Given('I add another item to my cart with announceId {string} and quantity {int}', async function (announceId: string, quantity: number) {
+  const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
+  const api = request(apiBaseUrl);
+
+  console.log('🛒 Adding another item to cart (without clearing)');
+  console.log('📦 AnnounceId:', announceId);
+  console.log('🔢 Quantity:', quantity);
+
+  try {
+    const response = await api
+      .post('/v1/carts/items')
+      .set('Authorization', `Bearer ${this.token}`)
+      .send({
+        announceId: announceId,
+        quantity: quantity
+      })
+      .timeout(15000);
+
+    if (response.status !== 201) {
+      throw new Error(`Failed to add item to cart: ${response.body?.message || 'Unknown error'}`);
+    }
+
+    console.log(`✅ Added item ${announceId} with quantity ${quantity} to cart`);
+
+  } catch (error) {
+    console.error('❌ Error adding item to cart:', error);
+    throw error;
+  }
+});

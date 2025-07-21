@@ -29,6 +29,8 @@ import { GetOrderUseCase } from '../../application/use-cases/orders/queries/get-
 import { GetOrderQuery } from '../../application/use-cases/orders/queries/get-order.query';
 import { GetMyOrdersUseCase } from '../../application/use-cases/orders/queries/get-my-orders.usecase';
 import { GetMyOrdersQuery } from '../../application/use-cases/orders/queries/get-my-orders.query';
+import { GetMySalesUseCase } from '../../application/use-cases/orders/queries/get-my-sales.usecase';
+import { GetMySalesQuery } from '../../application/use-cases/orders/queries/get-my-sales.query';
 
 import { CreateOrderFromCartRequest } from '../dto/requests/create-order-from-cart.request';
 import { CreateOrderFromCartResponse } from '../dto/responses/order.response';
@@ -43,6 +45,7 @@ export class OrderController {
         private readonly startPaymentRequestUseCase: StartPaymentRequestUseCase,
         private readonly getOrderUseCase: GetOrderUseCase,
         private readonly getMyOrdersUseCase: GetMyOrdersUseCase,
+        private readonly getMySalesUseCase: GetMySalesUseCase,
         private readonly logger: LoggerService
     ) { }
 
@@ -233,6 +236,110 @@ export class OrderController {
 
             throw new HttpException(
                 'An unexpected error occurred while starting payment request',
+                HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
+    }
+
+    @Get('sales')
+    @ApiOperation({
+        summary: 'Get my sales',
+        description: 'Retrieve all sales for the authenticated seller with pagination'
+    })
+    @ApiQuery({
+        name: 'limit',
+        description: 'Number of sales per page (1-50)',
+        example: 20,
+        required: false
+    })
+    @ApiQuery({
+        name: 'offset',
+        description: 'Number of sales to skip',
+        example: 0,
+        required: false
+    })
+    @ApiQuery({
+        name: 'status',
+        description: 'Filter by order status',
+        example: 'PAYMENT_CONFIRMED',
+        required: false,
+        isArray: true
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Sales retrieved successfully'
+    })
+    @ApiResponse({
+        status: 400,
+        description: 'Bad request - invalid parameters',
+        type: ApiErrorResponse
+    })
+    @ApiResponse({
+        status: 401,
+        description: 'Unauthorized - authentication required',
+        type: ApiErrorResponse
+    })
+    async getMySales(
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any,
+        @Query('limit') limit?: string,
+        @Query('offset') offset?: string,
+        @Query('status') status?: string | string[]
+    ) {
+        try {
+            const logger = req.logger || this.logger;
+            const sellerId = String(user.id);
+
+            const parsedLimit = limit ? parseInt(limit, 10) : 20;
+            const parsedOffset = offset ? parseInt(offset, 10) : 0;
+
+            if (parsedLimit < 1 || parsedLimit > 50) {
+                throw new HttpException('Limit must be between 1 and 50', HttpStatus.BAD_REQUEST);
+            }
+
+            if (parsedOffset < 0) {
+                throw new HttpException('Offset must be 0 or positive', HttpStatus.BAD_REQUEST);
+            }
+
+            // Handle status filter
+            let statusFilter: string[] | undefined;
+            if (status) {
+                statusFilter = Array.isArray(status) ? status : [status];
+            }
+
+            logger.info('Get my sales request received', {
+                sellerId,
+                limit: parsedLimit,
+                offset: parsedOffset,
+                statusFilter
+            });
+
+            const query = new GetMySalesQuery(sellerId, statusFilter, parsedLimit, parsedOffset);
+            const result = await this.getMySalesUseCase.execute(query);
+
+            if (result.isFailure) {
+                logger.warn('Get my sales failed', {
+                    error: result.error,
+                    sellerId
+                });
+
+                throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
+            }
+
+            return result.value;
+
+        } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in get my sales endpoint', error as Error, {
+                sellerId: String(user.id)
+            });
+
+            throw new HttpException(
+                'An unexpected error occurred while retrieving sales',
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
