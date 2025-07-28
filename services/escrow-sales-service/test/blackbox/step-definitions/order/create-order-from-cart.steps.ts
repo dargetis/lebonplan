@@ -8,7 +8,7 @@ When('I create an order from cart with payload:', async function (payloadStr: st
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/orders/from-cart';
+  const endpoint = '/orders/from-cart';
   let payload;
 
   try {
@@ -55,7 +55,7 @@ Given('I have created an order from my cart', async function () {
   // First ensure we have items in cart
   try {
     const addItemResponse = await api
-      .post('/v1/carts/items')
+      .post('/carts/items')
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         announceId: 'seller1_order_setup_test',
@@ -73,7 +73,7 @@ Given('I have created an order from my cart', async function () {
   // Create order from cart
   try {
     const response = await api
-      .post('/v1/orders/from-cart')
+      .post('/orders/from-cart')
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         buyerPhone: '+237670123456',

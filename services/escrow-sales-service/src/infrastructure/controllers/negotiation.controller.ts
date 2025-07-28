@@ -37,11 +37,16 @@ import {
     UserNegotiationResponse,
     NegotiationStatusResponse
 } from '../dto/responses/user-negotiations.response';
-import { ApiErrorResponse } from '../dto/responses/common.response';
+import { 
+    ApiStandardErrors, 
+    ApiError, 
+    ApiValidationErrors,
+    ApiErrorWithDetails
+} from '../dto/responses/common.response';
 
 @ApiTags('Negotiations')
 @ApiBearerAuth('access-token')
-@Controller('v1/negotiations')
+@Controller('negotiations')
 export class NegotiationController {
     constructor(
         private readonly startNegotiationUseCase: StartNegotiationUseCase,
@@ -62,21 +67,13 @@ export class NegotiationController {
         description: 'Negotiation started successfully',
         type: StartNegotiationResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Announce not found or not available',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Active negotiation already exists or business rule violation',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'announceId should not be empty',
+        'proposedPrice must be a positive number'
+    ])
+    @ApiError(404, 'Announce not found or not available')
+    @ApiError(409, 'Active negotiation already exists', 'Business rule violation')
     async startNegotiation(
         @Body() request: StartNegotiationRequest,
         @CurrentUser() user: AuthPayload,
@@ -162,21 +159,10 @@ export class NegotiationController {
         description: 'Negotiation retrieved successfully',
         type: NegotiationResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'User not authorized to view this negotiation',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Negotiation not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiError(400, 'Negotiation ID is required', 'Invalid parameters')
+    @ApiError(403, 'Not authorized to view this negotiation')
+    @ApiError(404, 'Negotiation not found')
     async getNegotiation(
         @Param('negotiationId') negotiationId: string,
         @CurrentUser() user: AuthPayload,
@@ -254,6 +240,7 @@ export class NegotiationController {
         description: 'User negotiations retrieved successfully',
         type: [UserNegotiationResponse]
     })
+    @ApiStandardErrors()
     async getMyNegotiations(
         @CurrentUser() user: AuthPayload,
         @Req() req: any
@@ -317,11 +304,8 @@ export class NegotiationController {
         description: 'Negotiation status retrieved successfully',
         type: NegotiationStatusResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiError(400, 'Announce ID is required', 'Invalid parameters')
     async getMyNegotiationStatus(
         @Param('announceId') announceId: string,
         @CurrentUser() user: AuthPayload,

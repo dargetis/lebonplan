@@ -8,7 +8,7 @@ When('I get my cart', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/carts/my';
+  const endpoint = '/carts/my';
 
   console.log('🛒 Getting my cart');
   console.log('🚀 Sending GET request to:', endpoint);
@@ -40,7 +40,7 @@ Given('I have added an item to my cart with announceId {string}', async function
 
   try {
     const response = await api
-      .post('/v1/carts/items')
+      .post('/carts/items')
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         announceId: announceId,
@@ -86,7 +86,7 @@ Given('I have added an item to my cart with announceId {string} and quantity {in
   // First, clear any existing cart items for clean test
   try {
     await api
-      .post('/v1/carts/clear')
+      .post('/carts/clear')
       .set('Authorization', `Bearer ${this.token}`)
       .timeout(15000);
     console.log('✅ Cart cleared before adding item');
@@ -96,7 +96,7 @@ Given('I have added an item to my cart with announceId {string} and quantity {in
 
   try {
     const response = await api
-      .post('/v1/carts/items')
+      .post('/carts/items')
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         announceId: announceId,
@@ -128,7 +128,7 @@ Given('I have 10 different items in my cart', async function () {
   // First, clear any existing cart items for clean test
   try {
     await api
-      .post('/v1/carts/clear')
+      .post('/carts/clear')
       .set('Authorization', `Bearer ${this.token}`)
       .timeout(15000);
     console.log('✅ Cart cleared before adding 10 items');
@@ -139,7 +139,7 @@ Given('I have 10 different items in my cart', async function () {
   for (let i = 1; i <= 10; i++) {
     try {
       const response = await api
-        .post('/v1/carts/items')
+        .post('/carts/items')
         .set('Authorization', `Bearer ${this.token}`)
         .send({
           announceId: `seller1_limit_test_item_${i}`,
@@ -169,7 +169,7 @@ Then('the cart should contain {string} with quantity {int}', async function (ann
   const api = request(apiBaseUrl);
 
   const cartResponse = await api
-    .get('/v1/carts/my')
+    .get('/carts/my')
     .set('Authorization', `Bearer ${this.token}`)
     .timeout(10000);
 
@@ -192,7 +192,7 @@ Then('the cart item {string} should have coupon {string}', async function (annou
   const api = request(apiBaseUrl);
 
   const cartResponse = await api
-    .get('/v1/carts/my')
+    .get('/carts/my')
     .set('Authorization', `Bearer ${this.token}`)
     .timeout(10000);
 
@@ -222,7 +222,7 @@ Then('the cart item {string} should have unit price {int}', async function (anno
   const api = request(apiBaseUrl);
 
   const cartResponse = await api
-    .get('/v1/carts/my')
+    .get('/carts/my')
     .set('Authorization', `Bearer ${this.token}`)
     .timeout(10000);
 
@@ -248,7 +248,7 @@ Given('I have 9 different items in my cart', async function () {
   // First, clear any existing cart items for clean test
   try {
     await api
-      .post('/v1/carts/clear')
+      .post('/carts/clear')
       .set('Authorization', `Bearer ${this.token}`)
       .timeout(15000);
     console.log('✅ Cart cleared before adding 9 items');
@@ -259,7 +259,7 @@ Given('I have 9 different items in my cart', async function () {
   for (let i = 1; i <= 9; i++) {
     try {
       const response = await api
-        .post('/v1/carts/items')
+        .post('/carts/items')
         .set('Authorization', `Bearer ${this.token}`)
         .send({
           announceId: `seller1_limit_9_test_item_${i}`,
@@ -292,7 +292,7 @@ Given('I have multiple items in my cart from different sellers', async function 
   // First, clear any existing cart items for clean test
   try {
     await api
-      .post('/v1/carts/clear')
+      .post('/carts/clear')
       .set('Authorization', `Bearer ${this.token}`)
       .timeout(15000);
     console.log('✅ Cart cleared before adding multiple items');
@@ -309,7 +309,7 @@ Given('I have multiple items in my cart from different sellers', async function 
   for (const item of itemsToAdd) {
     try {
       const response = await api
-        .post('/v1/carts/items')
+        .post('/carts/items')
         .set('Authorization', `Bearer ${this.token}`)
         .send(item)
         .timeout(15000);
@@ -340,7 +340,7 @@ Given('I add another item to my cart with announceId {string} and quantity {int}
 
   try {
     const response = await api
-      .post('/v1/carts/items')
+      .post('/carts/items')
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         announceId: announceId,

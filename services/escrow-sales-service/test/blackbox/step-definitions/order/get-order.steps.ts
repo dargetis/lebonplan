@@ -12,7 +12,7 @@ When('I get details of current order', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/orders/${this.orderId}`;
+  const endpoint = `/orders/${this.orderId}`;
 
   console.log('📦 Getting details of current order');
   console.log('🚀 Sending GET request to:', endpoint);
@@ -39,7 +39,7 @@ When('I get details of non-existent order with ID {string}', async function (ord
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/orders/${orderId}`;
+  const endpoint = `/orders/${orderId}`;
 
   console.log('📦 Getting details of non-existent order');
   console.log('🚀 Sending GET request to:', endpoint);
@@ -66,7 +66,7 @@ When('I get details of order {string}', async function (orderId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/orders/${orderId}`;
+  const endpoint = `/orders/${orderId}`;
 
   console.log('📦 Getting details of specific order');
   console.log('🚀 Sending GET request to:', endpoint);

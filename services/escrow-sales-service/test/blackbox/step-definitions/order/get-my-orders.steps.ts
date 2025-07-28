@@ -8,7 +8,7 @@ When('I get my orders list', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/orders';
+  const endpoint = '/orders';
 
   console.log('📦 Getting my orders list');
   console.log('🚀 Sending GET request to:', endpoint);
@@ -35,7 +35,7 @@ When('I get my orders list with parameters {string}', async function (queryParam
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/orders?${queryParams}`;
+  const endpoint = `/orders?${queryParams}`;
 
   console.log('📦 Getting my orders list with parameters');
   console.log('🚀 Sending GET request to:', endpoint);
