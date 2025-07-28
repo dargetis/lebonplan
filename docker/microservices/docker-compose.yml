@@ -39,8 +39,6 @@ services:
     env_file:
       - environnements/.env
       - environnements/.env.notification
-    environment:
-      DATABASE_URL: ${NOTIFICATION_DATABASE_URL}
     networks:
       - lebonplan
 
