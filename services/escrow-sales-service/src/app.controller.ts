@@ -1,11 +1,13 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Public } from '@lebonplan/shared-auth';
 
 @ApiTags('System')
 @Controller()
 export class AppController {
 
   @Get()
+  @Public()
   @ApiOperation({
     summary: 'Service info',
     description: 'Get basic information about the escrow sales service (public endpoint)'
@@ -31,6 +33,7 @@ export class AppController {
   }
 
   @Get('health')
+  @Public()
   @ApiOperation({
     summary: 'Health check',
     description: 'Check if the escrow sales service is running and healthy (public endpoint for monitoring)'

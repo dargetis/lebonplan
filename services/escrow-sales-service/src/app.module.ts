@@ -35,13 +35,6 @@ export class AppModule implements NestModule {
 
     consumer
       .apply(OptionalDverifyMiddleware)
-      .exclude(
-        { path: '/', method: RequestMethod.GET },           // Service info endpoint
-        { path: '/health', method: RequestMethod.GET },     // Health check endpoint
-        { path: '/docs', method: RequestMethod.GET },       // Swagger documentation
-        { path: '/docs-json', method: RequestMethod.GET },  // OpenAPI JSON
-        { path: '/docs-yaml', method: RequestMethod.GET }   // OpenAPI YAML
-      )
       .forRoutes('*');
   }
 }
