@@ -81,6 +81,8 @@ services:
       - "traefik.http.routers.escrow.entrypoints=websecure"
       - "traefik.http.routers.escrow.tls.certresolver=letsencrypt"
       - "traefik.http.services.escrow.loadbalancer.server.port=3004"
+      - "traefik.http.routers.escrow.middlewares=announcements-strip"
+      - "traefik.http.middlewares.escrow-strip.stripPrefix.prefixes=/v1/escrow-sales-service"
     env_file:
       - .env
       - environnements/.env.escrow
