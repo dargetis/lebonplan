@@ -54,27 +54,27 @@ async function bootstrap() {
   await app.startAllMicroservices();
 
   // Swagger Documentation
-  if (environment !== 'production') {
+  if (environment === 'production') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('LeBonPlan - Escrow Sales Service API')
       .setDescription(
         'Micro-service de gestion des ventes avec séquestre pour LeBonPlan.\n\n' +
-          '**🔐 Authentification :**\n' +
-          'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
-          'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
-          '**📥 Download OpenAPI Specification:**\n' +
-          '- [📄 JSON Format](/docs-json)\n' +
-          '- [📄 YAML Format](/docs-yaml)\n\n' +
-          '**Fonctionnalités :**\n' +
-          "- Gestion des paniers d'achat\n" +
-          '- Négociations et coupons de réduction\n' +
-          '- Messages de conversation\n' +
-          '- Événements Kafka pour notifications\n\n' +
-          '**Architecture :**\n' +
-          '- Clean Architecture + DDD\n' +
-          '- Use Cases pattern\n' +
-          '- Repository pattern\n' +
-          '- Event-driven avec Kafka',
+        '**🔐 Authentification :**\n' +
+        'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
+        'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
+        '**📥 Download OpenAPI Specification:**\n' +
+        '- [📄 JSON Format](/docs-json)\n' +
+        '- [📄 YAML Format](/docs-yaml)\n\n' +
+        '**Fonctionnalités :**\n' +
+        "- Gestion des paniers d'achat\n" +
+        '- Négociations et coupons de réduction\n' +
+        '- Messages de conversation\n' +
+        '- Événements Kafka pour notifications\n\n' +
+        '**Architecture :**\n' +
+        '- Clean Architecture + DDD\n' +
+        '- Use Cases pattern\n' +
+        '- Repository pattern\n' +
+        '- Event-driven avec Kafka',
       )
       .setVersion('1.0.0')
       .setContact(
@@ -188,7 +188,7 @@ async function bootstrap() {
     memoryUsage: process.memoryUsage(),
   });
 
-  if (environment !== 'production') {
+  if (environment === 'production') {
     console.log(`
     🚀 Escrow Sales Service is running!
     
