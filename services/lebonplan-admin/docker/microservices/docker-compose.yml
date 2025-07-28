@@ -16,7 +16,6 @@ services:
       - "traefik.http.routers.users.middlewares=users-strip"
       - "traefik.http.middlewares.users-strip.stripPrefix.prefixes=/v1/users-service"
     env_file:
-      - environnements/.env
       - environnements/.env.users
     environment:
       - POSTGRES_DATABASE_URL=${USERS_DATABASE_URL}
@@ -39,7 +38,6 @@ services:
       - "traefik.http.routers.notifications.middlewares=notifications-strip"
       - "traefik.http.middlewares.notifications-strip.stripPrefix.prefixes=/v1/notifications-service"
     env_file:
-      - environnements/.env
       - environnements/.env.notification
     environment:
       - POSTGRES_DATABASE_URL=${NOTIFICATION_DATABASE_URL}
@@ -62,7 +60,6 @@ services:
       - "traefik.http.routers.announcements.middlewares=announcements-strip"
       - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announces-service"
     env_file:
-      - environnements/.env
       - environnements/.env.announcements
     networks:
       - lebonplan
@@ -82,7 +79,6 @@ services:
       - "traefik.http.routers.escrow.tls.certresolver=letsencrypt"
       - "traefik.http.services.escrow.loadbalancer.server.port=3004"
     env_file:
-      - environnements/.env
       - environnements/.env.escrow
     environment:
       - POSTGRES_DATABASE_URL=${ESCROW_DATABASE_URL}
