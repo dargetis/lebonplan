@@ -12,7 +12,7 @@ When('I create a negotiation coupon with payload:', async function (payloadStr: 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${this.negotiationId}/coupons`;
+  const endpoint = `/negotiations/${this.negotiationId}/coupons`;
   let payload;
 
   try {
@@ -55,7 +55,7 @@ When('I create a negotiation coupon for negotiation {string} with payload:', asy
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${negotiationId}/coupons`;
+  const endpoint = `/negotiations/${negotiationId}/coupons`;
   let payload;
 
   try {
@@ -100,7 +100,7 @@ Given('I have created a coupon for current negotiation with price {int}', async 
 
   try {
     const response = await api
-      .post(`/v1/negotiations/${this.negotiationId}/coupons`)
+      .post(`/negotiations/${this.negotiationId}/coupons`)
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         negotiationId: this.negotiationId,
@@ -149,12 +149,12 @@ Given('I store current coupon as {string}', function (variableName: string) {
   if (!this.couponId) {
     throw new Error('No current coupon ID available to store');
   }
-  
+
   // Initialize storedCoupons if it doesn't exist
   if (!this.storedCoupons) {
     this.storedCoupons = {};
   }
-  
+
   this.storedCoupons[variableName] = this.couponId;
   console.log(`✅ Stored coupon ${this.couponId} as variable ${variableName}`);
 });

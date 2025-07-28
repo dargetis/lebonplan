@@ -8,7 +8,7 @@ When('I get my conversations list', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/conversations';
+  const endpoint = '/conversations';
 
   console.log('📋 Getting my conversations');
   console.log('🚀 Sending GET request to:', endpoint);
@@ -35,7 +35,7 @@ When('I get my conversations list with parameters {string}', async function (que
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/conversations?${queryParams}`;
+  const endpoint = `/conversations?${queryParams}`;
 
   console.log('📋 Getting my conversations with params:', queryParams);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -79,7 +79,7 @@ Given('I have archived the conversation', async function () {
 
   try {
     const response = await api
-      .put(`/v1/conversations/${this.conversationId}/archive`)
+      .put(`/conversations/${this.conversationId}/archive`)
       .set('Authorization', `Bearer ${this.token}`)
       .timeout(10000);
 
@@ -107,7 +107,7 @@ Given('I ensure the conversation is not archived', async function () {
 
   try {
     const getResponse = await api
-      .get(`/v1/conversations/${this.conversationId}`)
+      .get(`/conversations/${this.conversationId}`)
       .set('Authorization', `Bearer ${this.token}`);
 
     if (getResponse.status === 200 && getResponse.body.isArchivedByUser) {
@@ -117,7 +117,7 @@ Given('I ensure the conversation is not archived', async function () {
       const sellerId = this.getUserIdFromCache('seller1');
       if (sellerId) {
         await api
-          .post('/v1/conversations')
+          .post('/conversations')
           .set('Authorization', `Bearer ${this.token}`)
           .send({
             sellerId: sellerId,

@@ -8,7 +8,7 @@ When('I clear my cart', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/carts/clear';
+  const endpoint = '/carts/clear';
 
   console.log('🧹 Clearing my cart');
   console.log('🚀 Sending POST request to:', endpoint);

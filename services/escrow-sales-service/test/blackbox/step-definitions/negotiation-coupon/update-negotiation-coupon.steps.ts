@@ -15,7 +15,7 @@ When('I update negotiation coupon with payload:', async function (payloadStr: st
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${this.negotiationId}/coupons/${couponId}`;
+  const endpoint = `/negotiations/${this.negotiationId}/coupons/${couponId}`;
   let payload;
 
   try {

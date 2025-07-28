@@ -37,7 +37,7 @@ Given(
 
     try {
       const response = await api
-        .post('/v1/conversations')
+        .post('/conversations')
         .set('Authorization', `Bearer ${this.token}`)
         .send(payload)
         .timeout(10000);

@@ -12,7 +12,7 @@ When('I start payment for current order', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/orders/${this.orderId}/start-payment`;
+  const endpoint = `/orders/${this.orderId}/start-payment`;
 
   console.log('💳 Starting payment for current order');
   console.log('🚀 Sending POST request to:', endpoint);
@@ -45,7 +45,7 @@ When('I start payment for order {string}', async function (orderId: string) {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/orders/${orderId}/start-payment`;
+  const endpoint = `/orders/${orderId}/start-payment`;
 
   console.log('💳 Starting payment for specific order');
   console.log('🚀 Sending POST request to:', endpoint);
@@ -81,7 +81,7 @@ Given('I have started payment for current order', async function () {
 
   try {
     const response = await api
-      .post(`/v1/orders/${this.orderId}/start-payment`)
+      .post(`/orders/${this.orderId}/start-payment`)
       .set('Authorization', `Bearer ${this.token}`)
       .timeout(15000);
 

@@ -34,11 +34,17 @@ import {
     UpdateNegotiationCouponResponse,
     NegotiationCouponResponse
 } from '../dto/responses/negotiation-coupon.response';
-import { ApiErrorResponse } from '../dto/responses/common.response';
+import { 
+    ApiErrorResponse, 
+    ApiStandardErrors, 
+    ApiError, 
+    ApiValidationErrors, 
+    ApiErrorWithDetails 
+} from '../dto/responses/common.response';
 
 @ApiTags('Negotiation Coupons')
 @ApiBearerAuth('access-token')
-@Controller('v1/negotiations')
+@Controller('negotiations')
 export class NegotiationCouponController {
     constructor(
         private readonly createNegotiationCouponUseCase: CreateNegotiationCouponUseCase,
@@ -63,26 +69,15 @@ export class NegotiationCouponController {
         description: 'Coupon created successfully',
         type: CreateNegotiationCouponResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'Not authorized to create coupon for this negotiation',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Negotiation not found',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Business rule violation (e.g., negotiation inactive, invalid price)',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'negotiationId should not be empty',
+        'finalPrice must be a positive number',
+        'Negotiation ID in URL must match negotiation ID in request body'
+    ])
+    @ApiError(403, 'Not authorized to create coupon for this negotiation')
+    @ApiError(404, 'Negotiation not found')
+    @ApiError(409, 'Cannot create coupon for inactive negotiation or invalid price', 'Business rule violation')
     async createNegotiationCoupon(
         @Param('negotiationId') negotiationId: string,
         @Body() request: CreateNegotiationCouponRequest,
@@ -194,21 +189,12 @@ export class NegotiationCouponController {
             ]
         }
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'User not authorized to view coupon for this negotiation',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Negotiation not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'Negotiation ID is required'
+    ])
+    @ApiError(403, 'Not authorized to view coupon for this negotiation')
+    @ApiError(404, 'Negotiation not found')
     async getNegotiationCoupon(
         @Param('negotiationId') negotiationId: string,
         @CurrentUser() user: AuthPayload,
@@ -305,26 +291,16 @@ export class NegotiationCouponController {
         description: 'Coupon updated successfully',
         type: UpdateNegotiationCouponResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'Not authorized to update this coupon',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Coupon or negotiation not found',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Business rule violation (e.g., coupon already used)',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'Negotiation ID is required',
+        'Coupon ID is required',
+        'finalPrice must be a positive number',
+        'expiresAt must be a valid future date'
+    ])
+    @ApiError(403, 'Not authorized to update this coupon')
+    @ApiError(404, 'Coupon or negotiation not found')
+    @ApiError(409, 'Cannot update used coupon or invalid business rule', 'Business rule violation')
     async updateNegotiationCoupon(
         @Param('negotiationId') negotiationId: string,
         @Param('couponId') couponId: string,

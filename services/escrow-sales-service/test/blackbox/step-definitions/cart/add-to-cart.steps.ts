@@ -8,7 +8,7 @@ When('I add an item to cart with payload:', async function (payloadStr: string) 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/carts/items';
+  const endpoint = '/carts/items';
   let payload;
 
   try {

@@ -9,35 +9,35 @@ import request from 'supertest';
 When('I get my sales list', async function () {
     const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
     const api = request(apiBaseUrl);
-    
+
     console.log('💰 Getting my sales list');
-    console.log('🚀 Sending GET request to: /v1/orders/sales');
+    console.log('🚀 Sending GET request to: /orders/sales');
     console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
-    
-    let req = api.get('/v1/orders/sales');
-    
+
+    let req = api.get('/orders/sales');
+
     if (this.token) {
         req = req.set('Authorization', `Bearer ${this.token}`);
     }
-    
+
     this.response = await req.timeout(10000);
 });
 
 When('I get my sales list with parameters {string}', async function (parameters: string) {
     const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
     const api = request(apiBaseUrl);
-    const url = `/v1/orders/sales?${parameters}`;
-    
+    const url = `/orders/sales?${parameters}`;
+
     console.log('💰 Getting my sales list with parameters');
     console.log('🚀 Sending GET request to:', url);
     console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');
-    
+
     let req = api.get(url);
-    
+
     if (this.token) {
         req = req.set('Authorization', `Bearer ${this.token}`);
     }
-    
+
     this.response = await req.timeout(10000);
 });
 
@@ -67,7 +67,7 @@ Then('the sales list should contain {int} sales', function (expectedCount: numbe
 Then('the sales should be ordered by most recent first', function () {
     const sales = this.response.body.sales;
     expect(sales).to.be.an('array');
-    
+
     if (sales.length > 1) {
         for (let i = 1; i < sales.length; i++) {
             const prevDate = new Date(sales[i - 1].saleDate || sales[i - 1].order?.createdAt);
@@ -81,7 +81,7 @@ Then('the first sale should have field {string} with value {string}', function (
     expect(this.response.body.sales).to.be.an('array');
     expect(this.response.body.sales.length).to.be.at.least(1);
     const firstSale = this.response.body.sales[0];
-    
+
     // Handle user ID resolution
     if (expectedValue.includes('seller') || expectedValue.includes('buyer')) {
         const resolvedValue = this.getUserId(expectedValue);
@@ -141,7 +141,7 @@ Then('the sale order should contain only seller items', function () {
     expect(firstSale).to.have.property('order');
     expect(firstSale.order).to.have.property('items');
     expect(Array.isArray(firstSale.order.items)).to.be.true;
-    
+
     const sellerId = firstSale.sellerId;
     for (const item of firstSale.order.items) {
         expect(item.sellerId).to.equal(sellerId);
@@ -162,11 +162,11 @@ Then('the sale order items should contain only {string} items', function (seller
     expect(this.response.body.sales.length).to.be.at.least(1);
     const firstSale = this.response.body.sales[0];
     const expectedSellerId = this.getUserId(sellerKey);
-    
+
     expect(firstSale).to.have.property('order');
     expect(firstSale.order).to.have.property('items');
     expect(Array.isArray(firstSale.order.items)).to.be.true;
-    
+
     for (const item of firstSale.order.items) {
         expect(item.sellerId).to.equal(expectedSellerId);
     }
@@ -177,11 +177,11 @@ Then('the sale order items should not contain {string} items', function (sellerK
     expect(this.response.body.sales.length).to.be.at.least(1);
     const firstSale = this.response.body.sales[0];
     const excludedSellerId = this.getUserId(sellerKey);
-    
+
     expect(firstSale).to.have.property('order');
     expect(firstSale.order).to.have.property('items');
     expect(Array.isArray(firstSale.order.items)).to.be.true;
-    
+
     for (const item of firstSale.order.items) {
         expect(item.sellerId).to.not.equal(excludedSellerId);
     }
@@ -190,12 +190,12 @@ Then('the sale order items should not contain {string} items', function (sellerK
 Then('the first sale should be more recent than the second sale', function () {
     expect(this.response.body.sales).to.be.an('array');
     expect(this.response.body.sales.length).to.be.at.least(2);
-    
+
     const firstSale = this.response.body.sales[0];
     const secondSale = this.response.body.sales[1];
-    
+
     const firstDate = new Date(firstSale.saleDate || firstSale.order?.createdAt);
     const secondDate = new Date(secondSale.saleDate || secondSale.order?.createdAt);
-    
+
     expect(firstDate.getTime()).to.be.at.least(secondDate.getTime());
 });
