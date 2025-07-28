@@ -8,7 +8,7 @@ When('I start a negotiation with payload:', async function (payloadStr: string) 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/negotiations';
+  const endpoint = '/negotiations';
   let payload;
 
   try {
@@ -54,7 +54,7 @@ Given('I have started a negotiation for announce {string} with price {int}', asy
 
   try {
     const response = await api
-      .post('/v1/negotiations')
+      .post('/negotiations')
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         announceId: announceId,
@@ -66,10 +66,10 @@ Given('I have started a negotiation for announce {string} with price {int}', asy
       // Get existing negotiation for this announce
       try {
         const getResponse = await api
-          .get('/v1/negotiations/my')
+          .get('/negotiations/my')
           .set('Authorization', `Bearer ${this.token}`)
           .timeout(10000);
-          
+
         if (getResponse.status === 200 && getResponse.body?.negotiations) {
           const existingNegotiation = getResponse.body.negotiations.find((neg: any) => neg.announceId === announceId);
           if (existingNegotiation) {
@@ -79,15 +79,15 @@ Given('I have started a negotiation for announce {string} with price {int}', asy
             return;
           }
         }
-        
+
         // If we can't find the negotiation, try to get it via conversations
         const convResponse = await api
-          .get('/v1/conversations/my')
+          .get('/conversations/my')
           .set('Authorization', `Bearer ${this.token}`)
           .timeout(10000);
-          
+
         if (convResponse.status === 200 && convResponse.body?.conversations) {
-          const conversation = convResponse.body.conversations.find((conv: any) => 
+          const conversation = convResponse.body.conversations.find((conv: any) =>
             conv.announceId === announceId || conv.announce?.id === announceId
           );
           if (conversation) {

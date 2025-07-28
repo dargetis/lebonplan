@@ -26,7 +26,7 @@ When('I POST to messages endpoint with valid conversation payload:', async funct
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  let req = api.post('/v1/messages').send(data);
+  let req = api.post('/messages').send(data);
 
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
@@ -62,7 +62,7 @@ When('I POST to messages endpoint with empty message payload:', async function (
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  let req = api.post('/v1/messages').send(data);
+  let req = api.post('/messages').send(data);
 
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
@@ -94,7 +94,7 @@ When('I POST to messages endpoint with missing conversationId payload:', async f
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  let req = api.post('/v1/messages').send(data);
+  let req = api.post('/messages').send(data);
 
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
@@ -128,7 +128,7 @@ When('I POST to messages endpoint without authentication with payload:', async f
 
   // Pas d'authentification
   try {
-    this.response = await api.post('/v1/messages').send(data).timeout(10000);
+    this.response = await api.post('/messages').send(data).timeout(10000);
   } catch (error) {
     console.error('❌ Error in POST message request:', error);
     this.response = error.response || { status: 500, body: { message: 'Request failed' } };
@@ -157,7 +157,7 @@ When('I POST to messages endpoint with other user conversation payload:', async 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  let req = api.post('/v1/messages').send(data);
+  let req = api.post('/messages').send(data);
 
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);
@@ -189,7 +189,7 @@ When('I POST to messages endpoint with non-existent conversation payload:', asyn
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  let req = api.post('/v1/messages').send(data);
+  let req = api.post('/messages').send(data);
 
   if (this.token) {
     req = req.set('Authorization', `Bearer ${this.token}`);

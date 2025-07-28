@@ -53,59 +53,73 @@ async function bootstrap() {
 
   await app.startAllMicroservices();
 
-  // Swagger Documentation
-  if (environment !== 'production') {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle('LeBonPlan - Escrow Sales Service API')
-      .setDescription(
-        'Micro-service de gestion des ventes avec séquestre pour LeBonPlan.\n\n' +
-          '**🔐 Authentification :**\n' +
-          'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
-          'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
-          '**📥 Download OpenAPI Specification:**\n' +
-          '- [📄 JSON Format](/docs-json)\n' +
-          '- [📄 YAML Format](/docs-yaml)\n\n' +
-          '**Fonctionnalités :**\n' +
-          "- Gestion des paniers d'achat\n" +
-          '- Négociations et coupons de réduction\n' +
-          '- Messages de conversation\n' +
-          '- Événements Kafka pour notifications\n\n' +
-          '**Architecture :**\n' +
-          '- Clean Architecture + DDD\n' +
-          '- Use Cases pattern\n' +
-          '- Repository pattern\n' +
-          '- Event-driven avec Kafka',
-      )
-      .setVersion('1.0.0')
-      .setContact(
-        'LeBonPlan Team',
-        'https://lebonplan.cm',
-        'contact@lebonplan.cm',
-      )
-      .addTag('Carts', "Gestion des paniers d'achat")
-      .addTag('Negotiations', 'Négociations de prix')
-      .addTag('Negotiation Coupons', 'Coupons de négociation')
-      .addTag('Messages', 'Messages de conversation')
-      // 🔥 CORRECTION : Retour à la config originale qui fonctionne
-      .addBearerAuth(
-        {
-          type: 'http',
-          scheme: 'bearer',
-          bearerFormat: 'JWT',
-          name: 'Authorization',
-          in: 'header',
-        },
-        'access-token', // Nom cohérent avec les controllers
-      )
-      .build();
+  // Configuration des URLs pour Swagger
+  const isProd = environment === 'production';
+  const publicUrl = isProd
+    ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
+    : 'http://localhost:3004';
+  const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
+  const serverUrl = isProd
+    ? `${publicUrl}/${prefix}/escrow-sales-service`
+    : publicUrl;
 
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
+  // Swagger Documentation - maintenant disponible en production aussi
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('LeBonPlan - Escrow Sales Service API')
+    .setDescription(
+      'Micro-service de gestion des ventes avec séquestre pour LeBonPlan.\n\n' +
+      '**🔐 Authentification :**\n' +
+      'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
+      'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
+      '**📥 Download OpenAPI Specification:**\n' +
+      '- [📄 JSON Format](/docs-json)\n' +
+      '- [📄 YAML Format](/docs-yaml)\n\n' +
+      '**Fonctionnalités :**\n' +
+      "- Gestion des paniers d'achat\n" +
+      '- Négociations et coupons de réduction\n' +
+      '- Messages de conversation\n' +
+      '- Événements Kafka pour notifications\n\n' +
+      '**Architecture :**\n' +
+      '- Clean Architecture + DDD\n' +
+      '- Use Cases pattern\n' +
+      '- Repository pattern\n' +
+      '- Event-driven avec Kafka',
+    )
+    .setVersion('1.0.0')
+    .setContact(
+      'LeBonPlan Team',
+      'https://lebonplan.cm',
+      'contact@lebonplan.cm',
+    )
+    // Ajout des serveurs pour dev et prod
+    .addServer('http://localhost:3004', 'Development Server')
+    .addServer('https://api.lebonplan.cm/v1/escrow-sales-service', 'Production Server')
+    .addTag('System', "Monitoring du système pour les opérations")
+    .addTag('Carts', "Gestion des paniers d'achat")
+    .addTag('Orders', 'Gestion des commandes')
+    .addTag('Negotiations', 'Négociations de prix')
+    .addTag('Negotiation Coupons', 'Coupons de négociation')
+    .addTag('Messages', 'Messages de conversation')
+    .addTag('Conversations', 'Conversations entre utilisateurs')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        name: 'Authorization',
+        in: 'header',
+      },
+      'access-token',
+    )
+    .build();
 
-    // Setup Swagger UI avec les mêmes options que announcements
-    SwaggerModule.setup('docs', app, document, {
-      customSiteTitle: 'Escrow Sales API Docs',
-      customfavIcon: '/favicon.ico',
-      customCss: `
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
+
+  // Setup Swagger UI - maintenant disponible en prod aussi
+  SwaggerModule.setup('docs', app, document, {
+    customSiteTitle: 'Escrow Sales API Docs',
+    customfavIcon: '/favicon.ico',
+    customCss: `
         .swagger-ui .topbar { display: none }
         .download-url-wrapper {
           padding: 10px 20px;
@@ -126,42 +140,46 @@ async function bootstrap() {
           background-color: #0056b3;
         }
       `,
-      swaggerOptions: {
-        persistAuthorization: true, // 🔥 IMPORTANT : Persiste l'auth
-        displayRequestDuration: true,
-        filter: true,
-        showExtensions: true,
-        showCommonExtensions: true,
-      },
-    });
+    swaggerOptions: {
+      persistAuthorization: true,
+      displayRequestDuration: true,
+      filter: true,
+      showExtensions: true,
+      showCommonExtensions: true,
+    },
+  });
 
-    // Add OpenAPI JSON endpoint
-    app.getHttpAdapter().get('/docs-json', (req, res) => {
-      res.setHeader('Content-Type', 'application/json');
-      res.setHeader(
-        'Content-Disposition',
-        'attachment; filename="openapi.json"',
-      );
-      res.send(JSON.stringify(document, null, 2));
-    });
+  // Add OpenAPI JSON endpoint (disponible en prod aussi)
+  app.getHttpAdapter().get('/docs-json', (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="escrow-sales-openapi.json"',
+    );
+    res.send(JSON.stringify(document, null, 2));
+  });
 
-    // YAML endpoint
-    app.getHttpAdapter().get('/docs-yaml', (req, res) => {
-      const yaml = require('js-yaml');
-      res.setHeader('Content-Type', 'application/x-yaml');
-      res.setHeader(
-        'Content-Disposition',
-        'attachment; filename="openapi.yaml"',
-      );
-      res.send(yaml.dump(document));
-    });
+  // YAML endpoint (disponible en prod aussi)
+  app.getHttpAdapter().get('/docs-yaml', (req, res) => {
+    const yaml = require('js-yaml');
+    res.setHeader('Content-Type', 'application/x-yaml');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="escrow-sales-openapi.yaml"',
+    );
+    res.send(yaml.dump(document));
+  });
 
-    loggerService.info('Swagger documentation available', {
-      docsUrl: `http://localhost:${port}/docs`,
-      jsonUrl: `http://localhost:${port}/docs-json`,
-      yamlUrl: `http://localhost:${port}/docs-yaml`,
-    });
-  }
+  loggerService.info('Swagger documentation available', {
+    environment,
+    docsUrl: `${serverUrl}/docs`,
+    jsonUrl: `${serverUrl}/docs-json`,
+    yamlUrl: `${serverUrl}/docs-yaml`,
+    servers: [
+      'http://localhost:3004 (Development)',
+      'https://api.lebonplan.cm/v1/escrow-sales-service (Production)'
+    ]
+  });
 
   // Graceful shutdown
   process.on('SIGTERM', async () => {
@@ -188,22 +206,25 @@ async function bootstrap() {
     memoryUsage: process.memoryUsage(),
   });
 
-  if (environment !== 'production') {
-    console.log(`
-    🚀 Escrow Sales Service is running!
-    
-    📋 API Documentation: http://localhost:${port}/docs
-    🔐 Don't forget to authorize with your JWT token!
-    📄 OpenAPI JSON: http://localhost:${port}/docs-json
-    📄 OpenAPI YAML: http://localhost:${port}/docs-yaml
-    🌐 Server: http://localhost:${port}
-    
-    🔧 Environment: ${environment}
-    📊 CORS Origin: ${corsOrigin}
-    
-    ⚠️  IMPORTANT: Utilisez le bouton "Authorize" dans Swagger UI
-    `);
-  }
+  console.log(`
+  🚀 Escrow Sales Service is running!
+  
+  📋 API Documentation: ${serverUrl}/docs
+  🔐 Don't forget to authorize with your JWT token!
+  📄 OpenAPI JSON: ${serverUrl}/docs-json
+  📄 OpenAPI YAML: ${serverUrl}/docs-yaml
+  🌐 Server: http://localhost:${port}
+  
+  🔧 Environment: ${environment}
+  📊 CORS Origin: ${corsOrigin}
+  🚀 Swagger available in: ${environment === 'production' ? 'PRODUCTION & DEV' : 'DEVELOPMENT'}
+  
+  📡 Available Servers:
+  - Development: http://localhost:3004
+  - Production: https://api.lebonplan.cm/v1/escrow-sales-service
+  
+  ⚠️  IMPORTANT: Utilisez le bouton "Authorize" dans Swagger UI
+  `);
 }
 
 // Gestion des erreurs non capturées

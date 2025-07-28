@@ -8,7 +8,7 @@ When('I check negotiation status for announce {string}', async function (announc
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/announce/${announceId}/status`;
+  const endpoint = `/negotiations/announce/${announceId}/status`;
 
   console.log('📊 Checking negotiation status for announce:', announceId);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -39,7 +39,7 @@ When('I get negotiation status for current negotiation', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${this.negotiationId}/status`;
+  const endpoint = `/negotiations/${this.negotiationId}/status`;
 
   console.log('📊 Getting negotiation status for:', this.negotiationId);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -66,7 +66,7 @@ When('I get negotiation status for negotiation {string}', async function (negoti
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${negotiationId}/status`;
+  const endpoint = `/negotiations/${negotiationId}/status`;
 
   console.log('📊 Getting negotiation status for specific ID:', negotiationId);
   console.log('🚀 Sending GET request to:', endpoint);

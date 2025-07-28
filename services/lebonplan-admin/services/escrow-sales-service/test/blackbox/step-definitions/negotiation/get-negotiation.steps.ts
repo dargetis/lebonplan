@@ -12,7 +12,7 @@ When('I get negotiation details for current negotiation', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${this.negotiationId}`;
+  const endpoint = `/negotiations/${this.negotiationId}`;
 
   console.log('🔍 Getting negotiation details for:', this.negotiationId);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -39,7 +39,7 @@ When('I get negotiation details for negotiation {string}', async function (negot
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${negotiationId}`;
+  const endpoint = `/negotiations/${negotiationId}`;
 
   console.log('🔍 Getting negotiation details for specific ID:', negotiationId);
   console.log('🚀 Sending GET request to:', endpoint);

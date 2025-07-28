@@ -1,8 +1,11 @@
-import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { Module, MiddlewareConsumer, NestModule, RequestMethod } from '@nestjs/common';
 
 // Shared middleware
 import { CorrelationMiddleware } from '@lebonplan/shared-logging';
 import { OptionalDverifyMiddleware } from '@lebonplan/shared-auth';
+
+// Controllers
+import { AppController } from './app.controller';
 
 // Modules par domaine métier
 import { SharedModule } from './modules/shared.module';
@@ -20,7 +23,8 @@ import { EscrowModule } from './modules/escrow.module';
     NegotiationModule, // Domaine Negotiations + Messages + Coupons
     EscrowModule,
     OrderModule       // Domaine Orders (Create from cart, Payment, etc.)
-  ]
+  ],
+  controllers: [AppController]
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
@@ -31,6 +35,13 @@ export class AppModule implements NestModule {
 
     consumer
       .apply(OptionalDverifyMiddleware)
+      .exclude(
+        { path: '/', method: RequestMethod.GET },           // Service info endpoint
+        { path: '/health', method: RequestMethod.GET },     // Health check endpoint
+        { path: '/docs', method: RequestMethod.GET },       // Swagger documentation
+        { path: '/docs-json', method: RequestMethod.GET },  // OpenAPI JSON
+        { path: '/docs-yaml', method: RequestMethod.GET }   // OpenAPI YAML
+      )
       .forRoutes('*');
   }
 }

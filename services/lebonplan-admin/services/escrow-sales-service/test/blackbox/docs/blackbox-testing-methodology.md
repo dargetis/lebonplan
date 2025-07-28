@@ -28,22 +28,22 @@ Les tests blackbox capturent **l'intention métier** d'une fonctionnalité, pas 
 test/blackbox/
 ├── features/           # Scénarios Gherkin (.feature) - UNE feature par endpoint
 │   ├── conversation/
-│   │   ├── archive-conversation.feature     # PUT /v1/conversations/:id/archive
-│   │   ├── get-conversation.feature         # GET /v1/conversations/:id
-│   │   ├── get-conversation-messages.feature # GET /v1/messages/conversation/:id
-│   │   ├── get-my-conversations.feature     # GET /v1/conversations
-│   │   ├── send-message.feature             # POST /v1/messages
-│   │   └── start-conversation.feature       # POST /v1/conversations
+│   │   ├── archive-conversation.feature     # PUT /conversations/:id/archive
+│   │   ├── get-conversation.feature         # GET /conversations/:id
+│   │   ├── get-conversation-messages.feature # GET /messages/conversation/:id
+│   │   ├── get-my-conversations.feature     # GET /conversations
+│   │   ├── send-message.feature             # POST /messages
+│   │   └── start-conversation.feature       # POST /conversations
 │   ├── cart/
-│   │   ├── add-to-cart.feature        # POST /v1/carts/items
-│   │   ├── get-my-cart.feature        # GET /v1/carts/my
-│   │   ├── clear-cart.feature         # POST /v1/carts/clear
-│   │   └── remove-cart-item.feature   # DELETE /v1/carts/items
+│   │   ├── add-to-cart.feature        # POST /carts/items
+│   │   ├── get-my-cart.feature        # GET /carts/my
+│   │   ├── clear-cart.feature         # POST /carts/clear
+│   │   └── remove-cart-item.feature   # DELETE /carts/items
 │   └── order/
-│       ├── create-order-from-cart.feature  # POST /v1/orders/from-cart
-│       ├── get-my-orders.feature           # GET /v1/orders
-│       ├── get-order.feature               # GET /v1/orders/:id
-│       └── start-payment.feature           # POST /v1/orders/:id/start-payment
+│       ├── create-order-from-cart.feature  # POST /orders/from-cart
+│       ├── get-my-orders.feature           # GET /orders
+│       ├── get-order.feature               # GET /orders/:id
+│       └── start-payment.feature           # POST /orders/:id/start-payment
 ├── step-definitions/   # Implémentation des steps (.ts) - une par feature
 │   ├── conversation/
 │   │   ├── archive-conversation.steps.ts
@@ -119,9 +119,9 @@ Les step definitions utilisent des **noms sémantiques** plutôt que des pattern
 
 #### ❌ Avant (générique)
 ```gherkin
-When I POST to "/v1/conversations" with payload:
-When I GET to "/v1/conversations"
-When I PUT to "/v1/conversations/{id}/archive"
+When I POST to "/conversations" with payload:
+When I GET to "/conversations"
+When I PUT to "/conversations/{id}/archive"
 ```
 
 #### ✅ Après (sémantique)
@@ -193,7 +193,7 @@ Le cache utilisateur supporte un système de clés intelligentes :
 ## Exemples de Bugs Détectés
 
 ### Bug #1: API Inconsistency (Migration incomplète)
-**Symptôme** : POST `/v1/messages` accepte `negotiationId` au lieu de `conversationId`
+**Symptôme** : POST `/messages` accepte `negotiationId` au lieu de `conversationId`
 **Cause** : Migration de negotiation vers conversation non terminée dans l'API messages
 **Fix** : 
 - Corriger `SendMessageRequest.ts` : `negotiationId` → `conversationId`
@@ -314,12 +314,12 @@ test/blackbox/support/userCache.json
 **Total** : 37 scénarios, tous optimisés avec steps sémantiques
 
 ### Endpoints Couverts
-- `POST /v1/conversations` - Création conversation
-- `POST /v1/messages` - Envoi message  
-- `GET /v1/conversations` - Liste conversations
-- `GET /v1/conversations/{id}` - Détails conversation
-- `GET /v1/messages/conversation/{id}` - Messages conversation
-- `PUT /v1/conversations/{id}/archive` - Archivage conversation
+- `POST /conversations` - Création conversation
+- `POST /messages` - Envoi message  
+- `GET /conversations` - Liste conversations
+- `GET /conversations/{id}` - Détails conversation
+- `GET /messages/conversation/{id}` - Messages conversation
+- `PUT /conversations/{id}/archive` - Archivage conversation
 
 ### Cas de Test
 - ✅ Cas nominaux (happy path)

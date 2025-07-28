@@ -8,7 +8,7 @@ When('I get details of non-existent conversation with ID {string}', async functi
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/conversations/${conversationId}`;
+  const endpoint = `/conversations/${conversationId}`;
 
   console.log('📋 Getting details of non-existent conversation:', conversationId);
   console.log('🚀 Sending GET request to:', endpoint);
