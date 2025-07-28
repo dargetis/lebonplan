@@ -68,12 +68,14 @@ export function ApiError(status: number, message: string, description?: string) 
                 schema: {
                     type: 'object',
                     properties: {
-                        statusCode: { type: 'number', example: status },
-                        message: { type: 'string', example: message }
+                        message: { type: 'string', example: message },
+                        error: { type: 'string', example: getErrorName(status) },
+                        statusCode: { type: 'number', example: status }
                     },
                     example: {
-                        statusCode: status,
-                        message: message
+                        message: message,
+                        error: getErrorName(status),
+                        statusCode: status
                     }
                 }
             }
@@ -95,16 +97,18 @@ export function ApiValidationErrors(messages: string[], description = 'Validatio
                 schema: {
                     type: 'object',
                     properties: {
-                        statusCode: { type: 'number', example: 400 },
                         message: { 
                             type: 'array', 
                             items: { type: 'string' },
                             example: messages 
-                        }
+                        },
+                        error: { type: 'string', example: 'Bad Request' },
+                        statusCode: { type: 'number', example: 400 }
                     },
                     example: {
-                        statusCode: 400,
-                        message: messages
+                        message: messages,
+                        error: 'Bad Request',
+                        statusCode: 400
                     }
                 }
             }
@@ -128,13 +132,15 @@ export function ApiErrorWithDetails(status: number, message: string, details: an
                 schema: {
                     type: 'object',
                     properties: {
-                        statusCode: { type: 'number', example: status },
                         message: { type: 'string', example: message },
+                        error: { type: 'string', example: getErrorName(status) },
+                        statusCode: { type: 'number', example: status },
                         details: { type: 'object', example: details }
                     },
                     example: {
-                        statusCode: status,
                         message: message,
+                        error: getErrorName(status),
+                        statusCode: status,
                         details: details
                     }
                 }
@@ -156,12 +162,14 @@ export function ApiStandardErrors() {
                     schema: {
                         type: 'object',
                         properties: {
-                            statusCode: { type: 'number', example: 401 },
-                            message: { type: 'string', example: 'Authentication required' }
+                            message: { type: 'string', example: 'Token invalide ou expiré' },
+                            error: { type: 'string', example: 'Unauthorized' },
+                            statusCode: { type: 'number', example: 401 }
                         },
                         example: {
-                            statusCode: 401,
-                            message: 'Authentication required'
+                            message: 'Token invalide ou expiré',
+                            error: 'Unauthorized',
+                            statusCode: 401
                         }
                     }
                 }
@@ -176,16 +184,31 @@ export function ApiStandardErrors() {
                     schema: {
                         type: 'object',
                         properties: {
-                            statusCode: { type: 'number', example: 500 },
-                            message: { type: 'string', example: 'An unexpected error occurred' }
+                            message: { type: 'string', example: 'An unexpected error occurred' },
+                            error: { type: 'string', example: 'Internal Server Error' },
+                            statusCode: { type: 'number', example: 500 }
                         },
                         example: {
-                            statusCode: 500,
-                            message: 'An unexpected error occurred'
+                            message: 'An unexpected error occurred',
+                            error: 'Internal Server Error',
+                            statusCode: 500
                         }
                     }
                 }
             }
         })(target, propertyKey, descriptor);
     };
+}
+
+function getErrorName(status: number): string {
+    switch (status) {
+        case 400: return 'Bad Request';
+        case 401: return 'Unauthorized';
+        case 403: return 'Forbidden';
+        case 404: return 'Not Found';
+        case 409: return 'Conflict';
+        case 422: return 'Unprocessable Entity';
+        case 500: return 'Internal Server Error';
+        default: return 'Error';
+    }
 }
