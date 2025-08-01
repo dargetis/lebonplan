@@ -1,0 +1,86 @@
+erDiagram
+    ADVERTISEMENTS {
+        string id PK
+        string reference "human readable ref"
+        enum type "ANNOUNCE_PROMOTION, ANNOUNCE_SPONSORSHIP, EXTERNAL_BANNER"
+        string advertiserId "refs user from user-service"
+        string announceId "refs announce if type=ANNOUNCE_*"
+        string title
+        string description
+        string imageUrl "for external banners"
+        string targetUrl "for external banners"
+        int amount "price paid in FCFA cents"
+        int duration "in days"
+        datetime startDate
+        datetime endDate
+        enum status "PENDING, ACTIVE, COMPLETED, CANCELLED, REJECTED"
+        string[] targetCities "geographical targeting"
+        string[] targetCategories "category targeting"
+        int impressions "view count"
+        int clicks "click count"
+        int conversions "contact/action count"
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    AD_PLACEMENTS {
+        string id PK
+        string name "HERO_SECTION, SIDEBAR, TOP_RESULTS, etc"
+        string description
+        int width "pixels"
+        int height "pixels"
+        int basePricePerDay "in FCFA cents"
+        int maxAdsPerSlot "concurrent ads limit"
+        boolean isActive
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    AD_CAMPAIGNS {
+        string id PK
+        string name
+        string advertiserId "refs user from user-service"
+        enum type "PROMOTIONAL_EVENT, SEASONAL_DISCOUNT"
+        string description
+        decimal discountRate "% discount on normal prices"
+        datetime startDate
+        datetime endDate
+        string[] eligibleCategories
+        string[] eligibleCities
+        int maxParticipants
+        int currentParticipants
+        enum status "PLANNED, ACTIVE, COMPLETED, CANCELLED"
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    AD_PRICING_RULES {
+        string id PK
+        string categoryId "refs announce category"
+        string city
+        decimal basePriceMultiplier "seasonal adjustment"
+        decimal demandMultiplier "auto-calculated"
+        datetime validFrom
+        datetime validUntil
+        boolean isActive
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    AD_ANALYTICS {
+        string id PK
+        string advertisementId FK
+        date analyticsDate
+        int impressions
+        int clicks
+        int conversions
+        decimal ctr "click-through rate"
+        decimal conversionRate
+        string[] topReferrers
+        datetime createdAt
+    }
+    
+    ADVERTISEMENTS }o--|| AD_PLACEMENTS : "uses"
+    ADVERTISEMENTS }o--o| AD_CAMPAIGNS : "part_of"
+    ADVERTISEMENTS ||--o{ AD_ANALYTICS : "tracked_by"
+    AD_PRICING_RULES ||--o{ ADVERTISEMENTS : "applies_to"
