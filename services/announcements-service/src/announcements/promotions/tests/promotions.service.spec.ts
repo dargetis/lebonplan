@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PromotionsService } from '../promotions.service';
-import { PrismaClient, PromotionStatus, Promotion, PromotionType } from '@prisma/client';
+import { PrismaClient, PromotionStatus, Promotion, PromotionType } from '@generated/prisma';
 import { createMock } from '@golevelup/ts-jest';
 import { CreatePromotionDto } from '../dtos/create-promotion.dto';
 

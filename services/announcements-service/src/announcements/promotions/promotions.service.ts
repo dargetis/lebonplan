@@ -3,12 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaClient, PromotionStatus, PromotionType } from '@prisma/client';
+import { PrismaClient, PromotionStatus, PromotionType } from '@generated/prisma';
 import { CreatePromotionDto } from './dtos/create-promotion.dto';
 
 @Injectable()
 export class PromotionsService {
-  constructor(private prisma: PrismaClient) {}
+  constructor(private prisma: PrismaClient) { }
 
   create(announcementId: string, dto: CreatePromotionDto) {
     const now = new Date();

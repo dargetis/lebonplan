@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@generated/prisma';
 import { PromotionsService } from './promotions.service';
 import { PromotionsController } from './promotions.controller';
 import { PromotionExpirationTask } from './promotion-expiration.task';
@@ -15,4 +15,4 @@ import { PromotionActivationTask } from './promotion-activation.task';
   ],
   exports: [PromotionsService],
 })
-export class PromotionsModule {}
+export class PromotionsModule { }
