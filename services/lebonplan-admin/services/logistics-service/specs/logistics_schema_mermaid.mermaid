@@ -1,0 +1,89 @@
+erDiagram
+    RELAY_POINTS {
+        string id PK
+        string representantId "refs user from user-service"
+        string name
+        string address
+        string coordinates "GPS lat,lng"
+        decimal capacityWeight "kg"
+        decimal capacityHeight "cm"
+        decimal capacityWidth "cm"
+        string contactNumber
+        string email
+        string city
+        string district
+        enum status "ACTIVE, INACTIVE, FULL"
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    TRANSPORTERS {
+        string id PK
+        enum type "MOTO, TAXI, AGENCEDEVOYAGES"
+        string representantId "refs user from user-service"
+        string name
+        string address
+        string contactNumber
+        string email
+        enum status "ENCOURSE, LIBRE, INDISPONIBLE"
+        decimal capacityWeight "kg"
+        decimal capacityHeight "cm"
+        decimal capacityWidth "cm"
+        string[] zones "coverage areas"
+        decimal rating "performance rating"
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    PACKAGES {
+        string id PK
+        string code "unique tracking code"
+        string orderId "refs order from escrow-sales"
+        string sellerId "refs user from user-service"
+        string buyerId "refs user from user-service"
+        decimal weight "kg"
+        decimal height "cm"
+        decimal width "cm"
+        string description
+        string qrCodePath "generated QR image path"
+        enum status "CREATED, DEPOSITED, IN_TRANSIT, DELIVERED, RETURNED"
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    DELIVERIES {
+        string id PK
+        string packageId FK
+        string startRelayPointId FK
+        string endRelayPointId FK
+        datetime startedAt
+        datetime estimatedEnd "calculated from steps"
+        datetime actualEnd
+        enum status "PENDING, IN_PROGRESS, COMPLETED, FAILED"
+        datetime createdAt
+        datetime updatedAt
+    }
+    
+    DELIVERY_STEPS {
+        string id PK
+        string deliveryId FK
+        enum doneBy "TRANSPORTER, SELLER, BUYER, RELAYPOINT"
+        string doneById "ID of the actor"
+        enum releaseTo "TRANSPORTER, SELLER, BUYER, RELAYPOINT"
+        string releaseToId "ID of the recipient"
+        string action "description of the step"
+        string location "where the step occurred"
+        datetime createdAt
+        datetime startedAt
+        datetime initialEstimatedEndDate
+        datetime endedAt
+        string notes "optional notes"
+        boolean isCompleted
+    }
+    
+    PACKAGES ||--|| DELIVERIES : "has"
+    DELIVERIES ||--o{ DELIVERY_STEPS : "contains"
+    RELAY_POINTS ||--o{ DELIVERY_STEPS : "involved_in"
+    TRANSPORTERS ||--o{ DELIVERY_STEPS : "performs"
+    DELIVERIES }o--|| RELAY_POINTS : "starts_from"
+    DELIVERIES }o--|| RELAY_POINTS : "ends_at"
