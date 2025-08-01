@@ -31,7 +31,7 @@ async function bootstrap() {
     );
 
     // Configuration Kafka (microservice)
-    const kafkaBroker = process.env.KAFKA_BROKER || 'localhost:9092';
+    const kafkaBroker = process.env.KAFKA_BROKER || '127.0.0.1:9092';
     const kafkaGroup = process.env.KAFKA_GROUP || 'notifications-consumer';
 
     app.connectMicroservice<MicroserviceOptions>({
