@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Category, PrismaClient } from '@prisma/client';
+import { Category, PrismaClient } from '@generated/prisma';
 import { CreateCategoryDto } from './dtos/create-category.dto';
 import { UpdateCategoryDto } from './dtos/update-category.dto';
 import { Types } from 'mongoose';
@@ -20,7 +20,7 @@ export class CategoriesService {
   constructor(
     private prisma: PrismaClient,
     private minioService: MinioService,
-  ) {}
+  ) { }
 
   async create(dto: CreateCategoryDto, file?: Express.Multer.File) {
     // Validation du parentId
@@ -147,11 +147,11 @@ export class CategoriesService {
     return this.prisma.category.findMany({
       where: keyword
         ? {
-            name: {
-              contains: keyword,
-              mode: 'insensitive',
-            },
-          }
+          name: {
+            contains: keyword,
+            mode: 'insensitive',
+          },
+        }
         : undefined,
       take: limit,
       orderBy: { createdAt: 'desc' },

@@ -19,8 +19,8 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
-      "@generated/*": [
-        "generated/*"
+      "@generated/prisma": [
+        "prisma/client/client"
       ]
     }
   }

@@ -15,7 +15,7 @@ import {
   createMockUser,
   createMockRole,
 } from '../../../test/mocks/mock-user.helper';
-import { User } from '@prisma/client';
+import { User } from '@generated/prisma';
 
 jest.mock('bcryptjs');
 
