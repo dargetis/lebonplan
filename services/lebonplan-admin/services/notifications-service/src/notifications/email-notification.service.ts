@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { NotificationStatus } from '@prisma/client';
+import { NotificationStatus } from '@generated/prisma';
 import { sendEmailWithTemplate } from 'src/utils/email.util';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@generated/prisma';
 
 @Injectable()
 export class EmailNotificationService {

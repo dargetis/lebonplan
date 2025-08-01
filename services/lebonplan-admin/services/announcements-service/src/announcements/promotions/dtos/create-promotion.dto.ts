@@ -1,5 +1,5 @@
 import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { PromotionType } from '@prisma/client';
+import { PromotionType } from '@generated/prisma';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreatePromotionDto {

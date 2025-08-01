@@ -1,1 +1,4 @@
 *.mdb
+
+# Prisma generated client
+prisma/client/
