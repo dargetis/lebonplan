@@ -68,7 +68,7 @@ async function bootstrap() {
       '- [📄 JSON Format](/docs-json)\\n' +
       '- [📄 YAML Format](/docs-yaml)\\n\\n' +
       '**Fonctionnalités :**\\n' +
-      \"- Gestion des expéditions\\n\" +
+      '- Gestion des expéditions\\n' +
       '- Suivi des livraisons\\n' +
       '- Calcul des frais de port\\n' +
       '- Événements Kafka pour notifications\\n\\n' +
@@ -84,7 +84,7 @@ async function bootstrap() {
     )
     .addServer('http://localhost:3005', 'Development Server')
     .addServer('https://api.lebonplan.cm/v1/logistics-service', 'Production Server')
-    .addTag('System', \"Monitoring du système pour les opérations\")
+    .addTag('System', 'Monitoring du système pour les opérations')
     .addTag('Shipments', 'Gestion des expéditions')
     .addTag('Tracking', 'Suivi des livraisons')
     .addBearerAuth(

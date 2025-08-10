@@ -7,8 +7,10 @@ import { OptionalDverifyMiddleware, DverifyAuthGuard, RolesGuard } from '@lebonp
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { DatabaseModule } from './database/database.module';
+import { DrizzleModule } from './database/drizzle.module';
 import { SharedModule } from './modules/shared.module';
+import { RepositoriesModule } from './repositories/repositories.module';
+import { ServicesModule } from './services/services.module';
 
 @Module({
   imports: [
@@ -16,8 +18,10 @@ import { SharedModule } from './modules/shared.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
+    DrizzleModule,
     SharedModule,
-    DatabaseModule,
+    RepositoriesModule,
+    ServicesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

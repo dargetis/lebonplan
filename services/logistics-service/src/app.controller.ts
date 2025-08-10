@@ -6,18 +6,13 @@ import { AppService } from './app.service';
 @Controller()
 @ApiTags('System')
 export class AppController {
-  constructor(private readonly appService: AppService) {}
-
-  @Get()
-  getHello(): string {
-    return this.appService.getHello();
-  }
+  constructor(private readonly appService: AppService) { }
 
   @Get('status')
   @Public()
   @ApiOperation({ summary: 'Check service health and database connectivity' })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Service is healthy',
     schema: {
       type: 'object',
