@@ -71,3 +71,24 @@ CLAUDE.md
 services/users-service/signer-db/data.mdb
 out/
 services/users-service/signer-db/data.mdb
+
+dev-debug.log
+# Dependency directories
+node_modules/
+# Environment variables
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# OS specific
+
+*.mcp.json
+.taskmaster/
+
+# Task files
+# tasks.json
+# tasks/ 

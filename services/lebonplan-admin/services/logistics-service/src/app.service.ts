@@ -1,27 +1,24 @@
-import { Injectable } from '@nestjs/common';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { Injectable, Inject } from '@nestjs/common';
+import { DrizzleAsyncProvider } from './database/drizzle.provider';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 @Injectable()
 export class AppService {
-  getHello(): string {
-    return 'Hello World!';
-  }
+  constructor(
+    @Inject(DrizzleAsyncProvider)
+    private readonly db: NodePgDatabase
+  ) { }
 
   async getStatus() {
     const startTime = process.hrtime.bigint();
-    
+
     try {
-      const sql = postgres(process.env.POSTGRES_DATABASE_URL!);
-      const db = drizzle(sql);
-      
-      await sql`SELECT 1`;
-      await sql.end();
-      
+      const result = await this.db.execute('select 1');
+
       const endTime = process.hrtime.bigint();
       const responseTime = Number(endTime - startTime) / 1000000;
-      
-      return {
+
+      const response = {
         status: 'ok',
         service: 'logistics-service',
         uptime: Math.floor(process.uptime()),
@@ -29,11 +26,14 @@ export class AppService {
         timestamp: new Date().toISOString(),
         responseTime: `${responseTime.toFixed(2)}ms`
       };
+
+      console.log('Database connection successful:', result);
+      return response;
     } catch (error) {
       const endTime = process.hrtime.bigint();
       const responseTime = Number(endTime - startTime) / 1000000;
-      
-      return {
+
+      const response = {
         status: 'error',
         service: 'logistics-service',
         uptime: Math.floor(process.uptime()),
@@ -42,6 +42,10 @@ export class AppService {
         timestamp: new Date().toISOString(),
         responseTime: `${responseTime.toFixed(2)}ms`
       };
+
+      console.error('Database connection error:', error);
+
+      return response;
     }
   }
 }
