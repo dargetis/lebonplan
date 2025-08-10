@@ -1,8 +1,223 @@
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+import { LoggerService } from '@lebonplan/shared-logging';
+import { KafkaModule } from '@lebonplan/shared-kafka';
+
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+  });
+
+  const configService = app.get(ConfigService);
+  const loggerService = app.get(LoggerService);
+
+  app.useLogger(new Logger());
+
+  const port = configService.get<number>('PORT') || 3005;
+  const corsOrigin =
+    configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
+  const environment = configService.get<string>('NODE_ENV') || 'development';
+
+  app.enableCors({
+    origin: corsOrigin,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
+    credentials: true,
+  });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      disableErrorMessages: environment === 'production',
+    }),
+  );
+
+  const kafkaConfig = {
+    clientId: process.env.KAFKA_CLIENT_ID || 'logistics-service',
+    brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+    groupId: process.env.KAFKA_GROUP_ID || 'logistics-group',
+  };
+
+  app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
+
+  await app.startAllMicroservices();
+
+  const isProd = environment === 'production';
+  const publicUrl = isProd
+    ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
+    : 'http://localhost:3005';
+  const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
+  const serverUrl = isProd
+    ? `${publicUrl}/${prefix}/logistics-service`
+    : publicUrl;
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('LeBonPlan - Logistics Service API')
+    .setDescription(
+      'Micro-service de gestion de la logistique pour LeBonPlan.\\n\\n' +
+      '**🔐 Authentification :**\\n' +
+      'Utilisez le bouton \"Authorize\" ci-dessous pour configurer votre token JWT.\\n' +
+      'Entrez SEULEMENT le token JWT (sans \"Bearer \"), Swagger ajoute le préfixe automatiquement.\\n\\n' +
+      '**📥 Download OpenAPI Specification:**\\n' +
+      '- [📄 JSON Format](/docs-json)\\n' +
+      '- [📄 YAML Format](/docs-yaml)\\n\\n' +
+      '**Fonctionnalités :**\\n' +
+      \"- Gestion des expéditions\\n\" +
+      '- Suivi des livraisons\\n' +
+      '- Calcul des frais de port\\n' +
+      '- Événements Kafka pour notifications\\n\\n' +
+      '**Architecture :**\\n' +
+      '- Clean Architecture + DDD\\n' +
+      '- Event-driven avec Kafka',
+    )
+    .setVersion('1.0.0')
+    .setContact(
+      'LeBonPlan Team',
+      'https://lebonplan.cm',
+      'contact@lebonplan.cm',
+    )
+    .addServer('http://localhost:3005', 'Development Server')
+    .addServer('https://api.lebonplan.cm/v1/logistics-service', 'Production Server')
+    .addTag('System', \"Monitoring du système pour les opérations\")
+    .addTag('Shipments', 'Gestion des expéditions')
+    .addTag('Tracking', 'Suivi des livraisons')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        name: 'Authorization',
+        in: 'header',
+      },
+      'access-token',
+    )
+    .build();
+
+  const document = SwaggerModule.createDocument(app, swaggerConfig);
+
+  SwaggerModule.setup('docs', app, document, {
+    customSiteTitle: 'Logistics API Docs',
+    customfavIcon: '/favicon.ico',
+    customCss: `
+        .swagger-ui .topbar { display: none }
+        .download-url-wrapper {
+          padding: 10px 20px;
+          background-color: #f7f7f7;
+          border-bottom: 1px solid #ddd;
+          text-align: center;
+        }
+        .download-url-wrapper a {
+          margin: 0 10px;
+          padding: 5px 10px;
+          background-color: #007bff;
+          color: white;
+          text-decoration: none;
+          border-radius: 3px;
+          font-size: 12px;
+        }
+        .download-url-wrapper a:hover {
+          background-color: #0056b3;
+        }
+      `,
+    swaggerOptions: {
+      persistAuthorization: true,
+      displayRequestDuration: true,
+      filter: true,
+      showExtensions: true,
+      showCommonExtensions: true,
+    },
+  });
+
+  app.getHttpAdapter().get('/docs-json', (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename=\"logistics-openapi.json\"',
+    );
+    res.send(JSON.stringify(document, null, 2));
+  });
+
+  app.getHttpAdapter().get('/docs-yaml', (req, res) => {
+    const yaml = require('js-yaml');
+    res.setHeader('Content-Type', 'application/x-yaml');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename=\"logistics-openapi.yaml\"',
+    );
+    res.send(yaml.dump(document));
+  });
+
+  loggerService.info('Swagger documentation available', {
+    environment,
+    docsUrl: `${serverUrl}/docs`,
+    jsonUrl: `${serverUrl}/docs-json`,
+    yamlUrl: `${serverUrl}/docs-yaml`,
+    servers: [
+      'http://localhost:3005 (Development)',
+      'https://api.lebonplan.cm/v1/logistics-service (Production)'
+    ]
+  });
+
+  process.on('SIGTERM', async () => {
+    loggerService.info('SIGTERM received, shutting down gracefully');
+    await app.close();
+  });
+
+  process.on('SIGINT', async () => {
+    loggerService.info('SIGINT received, shutting down gracefully');
+    await app.close();
+  });
+
+  await app.listen(port);
+
+  loggerService.info('Logistics Service started successfully', {
+    port,
+    environment,
+    corsOrigin,
+    swaggerEnabled: environment !== 'production',
+    pid: process.pid,
+    nodeVersion: process.version,
+    memoryUsage: process.memoryUsage(),
+  });
+
+  console.log(`
+  🚀 Logistics Service is running!
+  
+  📋 API Documentation: ${serverUrl}/docs
+  🔐 Don't forget to authorize with your JWT token!
+  📄 OpenAPI JSON: ${serverUrl}/docs-json
+  📄 OpenAPI YAML: ${serverUrl}/docs-yaml
+  🌐 Server: http://localhost:${port}
+  
+  🔧 Environment: ${environment}
+  📊 CORS Origin: ${corsOrigin}
+  🚀 Swagger available in: ${environment === 'production' ? 'PRODUCTION & DEV' : 'DEVELOPMENT'}
+  
+  📡 Available Servers:
+  - Development: http://localhost:3005
+  - Production: https://api.lebonplan.cm/v1/logistics-service
+  
+  ⚠️  IMPORTANT: Utilisez le bouton \"Authorize\" dans Swagger UI
+  `);
 }
-bootstrap();
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  process.exit(1);
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught Exception:', error);
+  process.exit(1);
+});
+
+bootstrap().catch((error) => {
+  console.error('Failed to start application:', error);
+  process.exit(1);
+});
