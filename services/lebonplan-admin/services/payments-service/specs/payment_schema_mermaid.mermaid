@@ -5,7 +5,7 @@ erDiagram
         string payerId "refs user from user-service"
         string payerPhoneNumber
         string payerAccountNumber
-        enum type "ORANGEMONEY, MTNMOBILEMONEY"
+        enum type "ORANGE_MONEY, MTN_MOBILE_MONEY"
         enum status "PENDING, CONFIRMED, FAILED, CANCELLED"
         string externalId "refs payment provider"
         string reference "human readable unique ref"
@@ -22,7 +22,7 @@ erDiagram
         string receiverId "refs user from user-service"
         string receiverPhoneNumber
         string receiverAccountNumber
-        enum type "ORANGEMONEY, MTNMOBILEMONEY"
+        enum type "ORANGE_MONEY, MTN_MOBILE_MONEY"
         enum status "PENDING, OK, FAILED"
         int amount "in FCFA cents after commission"
         int originalAmount "before commission"
