@@ -91,4 +91,8 @@ node_modules/
 
 # Task files
 # tasks.json
-# tasks/ 
+# tasks/
+**/allure-results/
+**/uploads/qrcodes/**
+**/test/**/reports
+**/test/blackbox/reports/**

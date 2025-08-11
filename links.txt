@@ -18,3 +18,6 @@ https://typeorm.io/docs/getting-started
 https://github.com/refinedev/refine/blob/main/packages/nestjsx-crud/src/utils/axios.ts
 
 https://jsonapi.org/implementations/#server-libraries-go
+
+https://dev.to/anooop102910/how-to-integrate-drizzle-orm-with-nest-js-gdc
+https://orm.drizzle.team/docs/get-started-postgresql#node-postgres

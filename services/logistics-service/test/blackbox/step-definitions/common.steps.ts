@@ -1,6 +1,8 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import request from 'supertest';
 import { expect } from 'chai';
+import fs from 'fs/promises';
+import path from 'path';
 
 Given('I ensure a {string} is authenticated for testing', async function (userKey: string) {
   await this.getTokenByKey(userKey);
@@ -45,4 +47,17 @@ Then('the response field {string} should be {string}', function (fieldName: stri
 Then('the response field {string} should be {int}', function (fieldName: string, expectedValue: number) {
   expect(this.response.body).to.have.property(fieldName);
   expect(this.response.body[fieldName]).to.equal(expectedValue);
+});
+
+// File system validations - common across features
+When('I check the uploads qrcodes directory', async function () {
+  this.qrCodeDirectory = path.join(process.cwd(), 'uploads', 'qrcodes');
+  console.log('📁 Checking QR code directory:', this.qrCodeDirectory);
+  
+  try {
+    await fs.access(this.qrCodeDirectory);
+    console.log('✅ QR code directory exists and is accessible');
+  } catch (error) {
+    console.log('❌ QR code directory not accessible, will be created if needed');
+  }
 });

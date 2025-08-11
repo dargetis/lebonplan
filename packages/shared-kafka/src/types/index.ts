@@ -56,6 +56,7 @@ export const KAFKA_EVENTS = {
 
     // Logistics
     PACKAGE_GENERATED: 'logistics.package.generated',
+    PACKAGE_STATUS_UPDATED: 'logistics.package.status.updated',
     PACKAGE_DEPOSITED: 'logistics.package.deposited',
     PACKAGE_IN_TRANSIT: 'logistics.package.in_transit',
     PACKAGE_DELIVERED: 'logistics.package.delivered',

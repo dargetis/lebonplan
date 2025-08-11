@@ -129,7 +129,7 @@ export class DeliveryService {
     }
 
     // Update package status to in_transit
-    await this.packageRepo.updateStatus(delivery.packageId, 'in_transit');
+    await this.packageRepo.updateStatus(delivery.packageId, 'IN_TRANSIT');
 
     this.logger.info('Delivery started', { deliveryId });
 
@@ -150,7 +150,7 @@ export class DeliveryService {
     }
 
     // Update package status to delivered
-    await this.packageRepo.setDelivered(delivery.packageId);
+    await this.packageRepo.updateStatus(delivery.packageId, 'DELIVERED');
 
     // Free up the transporter
     if (delivery.transporterId) {
@@ -196,8 +196,8 @@ export class DeliveryService {
       throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
     }
 
-    // Update package status to failed_delivery
-    await this.packageRepo.updateStatus(delivery.packageId, 'failed_delivery');
+    // Update package status to returned
+    await this.packageRepo.updateStatus(delivery.packageId, 'RETURNED');
 
     // Free up the transporter
     if (delivery.transporterId) {
