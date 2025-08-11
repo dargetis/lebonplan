@@ -1,44 +1,27 @@
-import { pgTable, uuid, varchar, text, pgEnum, timestamp } from 'drizzle-orm/pg-core';
-import { relayPoints } from './relay-points.schema';
-import { transporters } from './transporters.schema';
+import { pgTable, uuid, varchar, text, pgEnum, timestamp, decimal } from 'drizzle-orm/pg-core';
 
 export const packageStatusEnum = pgEnum('package_status', [
-  'created',
-  'ready_for_pickup',
-  'picked_up',
-  'in_transit',
-  'at_relay_point',
-  'out_for_delivery',
-  'delivered',
-  'failed_delivery',
-  'returned',
-  'lost'
+  'CREATED',
+  'DEPOSITED', 
+  'IN_TRANSIT',
+  'DELIVERED',
+  'RETURNED'
 ]);
 
 export const packages = pgTable('packages', {
   id: uuid('id').primaryKey().defaultRandom(),
-  orderId: uuid('order_id').notNull(),
-  sellerId: uuid('seller_id').notNull(),
-  buyerId: uuid('buyer_id').notNull(),
-  code: varchar('code', { length: 100 }).notNull().unique(), // Generated unique identifier
-  trackingCode: varchar('tracking_code', { length: 255 }).notNull().unique(),
-  qrCodeUrl: text('qr_code_url'),
-  status: packageStatusEnum('status').notNull().default('created'),
-  relayPointFromId: uuid('relay_point_from_id').references(() => relayPoints.id),
-  relayPointToId: uuid('relay_point_to_id').references(() => relayPoints.id),
-  transporterId: uuid('transporter_id').references(() => transporters.id),
-  senderName: varchar('sender_name', { length: 255 }),
-  senderPhone: varchar('sender_phone', { length: 20 }),
-  recipientName: varchar('recipient_name', { length: 255 }).notNull(),
-  recipientPhone: varchar('recipient_phone', { length: 20 }).notNull(),
-  weight: varchar('weight', { length: 50 }),
-  height: varchar('height', { length: 50 }),
-  width: varchar('width', { length: 50 }),
+  code: varchar('code', { length: 100 }).notNull().unique(), // unique tracking code
+  orderId: varchar('order_id', { length: 255 }).notNull(), // refs order from escrow-sales
+  sellerId: varchar('seller_id', { length: 255 }).notNull(), // refs user from user-service
+  buyerId: varchar('buyer_id', { length: 255 }).notNull(), // refs user from user-service
+  weight: decimal('weight', { precision: 8, scale: 2 }).notNull(), // kg
+  height: decimal('height', { precision: 8, scale: 2 }).notNull(), // cm
+  width: decimal('width', { precision: 8, scale: 2 }).notNull(), // cm
   description: text('description'),
-  specialInstructions: text('special_instructions'),
+  qrCodePath: varchar('qr_code_path', { length: 500 }), // generated QR image path
+  status: packageStatusEnum('status').notNull().default('CREATED'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  deliveredAt: timestamp('delivered_at'),
 });
 
 export type Package = typeof packages.$inferSelect;

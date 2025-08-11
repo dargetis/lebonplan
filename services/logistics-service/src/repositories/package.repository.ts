@@ -47,13 +47,12 @@ export class PackageRepositoryService {
     return packageFound || null;
   }
 
-  async findByTrackingCode(trackingCode: string): Promise<Package | null> {
-    const [packageFound] = await this.db
+  async findByStatus(status: 'CREATED' | 'DEPOSITED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED'): Promise<Package[]> {
+    return await this.db
       .select()
       .from(packages)
-      .where(eq(packages.trackingCode, trackingCode))
-      .limit(1);
-    return packageFound || null;
+      .where(eq(packages.status, status))
+      .orderBy(packages.createdAt);
   }
 
   async findBySellerId(sellerId: string): Promise<Package[]> {
@@ -84,49 +83,15 @@ export class PackageRepositoryService {
     return updated || null;
   }
 
-  async assignRelayPoints(id: string, relayPointFromId: string, relayPointToId: string): Promise<Package | null> {
+  async updateQRCodePath(id: string, qrCodePath: string): Promise<Package | null> {
     const [updated] = await this.db
       .update(packages)
       .set({
-        relayPointFromId,
-        relayPointToId,
+        qrCodePath,
         updatedAt: new Date()
       })
       .where(eq(packages.id, id))
       .returning();
     return updated || null;
-  }
-
-  async assignTransporter(id: string, transporterId: string): Promise<Package | null> {
-    const [updated] = await this.db
-      .update(packages)
-      .set({
-        transporterId,
-        updatedAt: new Date()
-      })
-      .where(eq(packages.id, id))
-      .returning();
-    return updated || null;
-  }
-
-  async setDelivered(id: string): Promise<Package | null> {
-    const [updated] = await this.db
-      .update(packages)
-      .set({
-        status: 'delivered',
-        deliveredAt: new Date(),
-        updatedAt: new Date()
-      })
-      .where(eq(packages.id, id))
-      .returning();
-    return updated || null;
-  }
-
-  async findPendingPackages(): Promise<Package[]> {
-    return await this.db
-      .select()
-      .from(packages)
-      .where(eq(packages.status, 'created'))
-      .orderBy(packages.createdAt);
   }
 }

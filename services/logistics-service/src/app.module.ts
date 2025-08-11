@@ -11,6 +11,8 @@ import { DrizzleModule } from './database/drizzle.module';
 import { SharedModule } from './modules/shared.module';
 import { RepositoriesModule } from './repositories/repositories.module';
 import { ServicesModule } from './services/services.module';
+import { ConsumersModule } from './consumers/consumers.module';
+import { ControllersModule } from './controllers/controllers.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { ServicesModule } from './services/services.module';
     SharedModule,
     RepositoriesModule,
     ServicesModule,
+    ConsumersModule,
+    ControllersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
