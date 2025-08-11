@@ -1,37 +1,35 @@
+// test/blackbox/extract-errors.js
 const fs = require('fs');
-const path = require('path');
 
-const reportFile = path.join(__dirname, 'reports', 'cucumber-report.json');
+// 1. Lire le JSON Cucumber
+const data = JSON.parse(
+  fs.readFileSync('test/blackbox/reports/cucumber-report.json', 'utf8')
+);
 
-try {
-  if (!fs.existsSync(reportFile)) {
-    console.log('No cucumber report found at:', reportFile);
-    process.exit(0);
-  }
+// 2. Définir les statuts à considérer comme "erreur"
+const errorStatuses = new Set([
+  'failed',    // assertion échouée
+  'broken',    // exception inattendue
+  'undefined', // step non défini
+  'pending',   // step marqué pending
+  'ambiguous', // step matché plusieurs fois
+]);
 
-  const reportData = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
-  
-  let hasErrors = false;
-  
-  reportData.forEach(feature => {
-    feature.elements?.forEach(scenario => {
-      scenario.steps?.forEach(step => {
-        if (step.result?.status === 'failed') {
-          hasErrors = true;
-          console.log(`❌ FAILED: ${feature.name} > ${scenario.name} > ${step.name}`);
-          if (step.result.error_message) {
-            console.log(`   Error: ${step.result.error_message}`);
-          }
-        }
-      });
-    });
-  });
+// 3. Extraire uniquement ces étapes
+const errors = data.flatMap(feature =>
+  feature.elements.flatMap(scenario =>
+    scenario.steps
+      .filter(step => errorStatuses.has(step.result.status))
+      .map(step => ({
+        feature: feature.name,
+        scenario: scenario.name,
+        step: step.name,
+        status: step.result.status,
+        error: step.result.error_message || step.result.exception || null,
+        tags: scenario.tags.map(t => t.name),
+      }))
+  )
+);
 
-  if (!hasErrors) {
-    console.log('✅ All tests passed!');
-  }
-
-} catch (error) {
-  console.error('Error reading test report:', error.message);
-  process.exit(1);
-}
+// 4. Afficher en JSON compact
+console.log(JSON.stringify(errors, null, 0));

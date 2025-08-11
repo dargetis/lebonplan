@@ -1,5 +1,5 @@
 {
-  "id": "e362098d-99d3-4c5a-be53-c65c1eec9ce2",
+  "id": "14b096a4-659b-4532-91d5-fb2c884ac7bc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -550,39 +550,57 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "seller_id": {
-          "name": "seller_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "buyer_id": {
-          "name": "buyer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
         "code": {
           "name": "code",
           "type": "varchar(100)",
           "primaryKey": false,
           "notNull": true
         },
-        "tracking_code": {
-          "name": "tracking_code",
+        "order_id": {
+          "name": "order_id",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
         },
-        "qr_code_url": {
-          "name": "qr_code_url",
+        "seller_id": {
+          "name": "seller_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "buyer_id": {
+          "name": "buyer_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weight": {
+          "name": "weight",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "height": {
+          "name": "height",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "width": {
+          "name": "width",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qr_code_path": {
+          "name": "qr_code_path",
+          "type": "varchar(500)",
           "primaryKey": false,
           "notNull": false
         },
@@ -592,79 +610,7 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'created'"
-        },
-        "relay_point_from_id": {
-          "name": "relay_point_from_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "relay_point_to_id": {
-          "name": "relay_point_to_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transporter_id": {
-          "name": "transporter_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_name": {
-          "name": "sender_name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_phone": {
-          "name": "sender_phone",
-          "type": "varchar(20)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recipient_name": {
-          "name": "recipient_name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_phone": {
-          "name": "recipient_phone",
-          "type": "varchar(20)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "weight": {
-          "name": "weight",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "height": {
-          "name": "height",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "width": {
-          "name": "width",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "special_instructions": {
-          "name": "special_instructions",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "default": "'CREATED'"
         },
         "created_at": {
           "name": "created_at",
@@ -679,56 +625,10 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "delivered_at": {
-          "name": "delivered_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "packages_relay_point_from_id_relay_points_id_fk": {
-          "name": "packages_relay_point_from_id_relay_points_id_fk",
-          "tableFrom": "packages",
-          "tableTo": "relay_points",
-          "columnsFrom": [
-            "relay_point_from_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "packages_relay_point_to_id_relay_points_id_fk": {
-          "name": "packages_relay_point_to_id_relay_points_id_fk",
-          "tableFrom": "packages",
-          "tableTo": "relay_points",
-          "columnsFrom": [
-            "relay_point_to_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "packages_transporter_id_transporters_id_fk": {
-          "name": "packages_transporter_id_transporters_id_fk",
-          "tableFrom": "packages",
-          "tableTo": "transporters",
-          "columnsFrom": [
-            "transporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "packages_code_unique": {
@@ -736,13 +636,6 @@
           "nullsNotDistinct": false,
           "columns": [
             "code"
-          ]
-        },
-        "packages_tracking_code_unique": {
-          "name": "packages_tracking_code_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "tracking_code"
           ]
         }
       },
@@ -828,16 +721,11 @@
       "name": "package_status",
       "schema": "public",
       "values": [
-        "created",
-        "ready_for_pickup",
-        "picked_up",
-        "in_transit",
-        "at_relay_point",
-        "out_for_delivery",
-        "delivered",
-        "failed_delivery",
-        "returned",
-        "lost"
+        "CREATED",
+        "DEPOSITED",
+        "IN_TRANSIT",
+        "DELIVERED",
+        "RETURNED"
       ]
     }
   },

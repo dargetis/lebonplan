@@ -2,11 +2,11 @@ Feature: Create Shipment
   As a logistics manager, I want to create shipments so I can track deliveries
 
   Background:
-    Given I ensure a "logistics_manager" is authenticated for testing
+    Given I ensure a "seller1" is authenticated for testing
 
   @shipment @critical
   Scenario: Create shipment successfully
-    Given I am authenticated as a "logistics_manager"
+    Given I am authenticated as a "seller1"
     When I create a shipment with payload:
     """
     {
