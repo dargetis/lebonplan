@@ -4,26 +4,29 @@ import { QRCodeService } from './qrcode.service';
 import { NewPackage, Package } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
+import { CreatePackageDto } from '../dto/package.dto';
 
 // DTO pour création package depuis événement payment.confirmed
 interface CreatePackageFromPaymentDto {
   orderId: string;
   sellerId: string;
   buyerId: string;
-  weight: number;
-  height: number;
-  width: number;
+  finalRelayPointId?: string;
+  weightGrams: number;
+  heightCm: number;
+  widthCm: number;
   description?: string;
 }
 
-// DTO pour création package manuelle
-interface CreatePackageDto {
+// Interface interne pour création package manuelle 
+interface InternalCreatePackageDto {
   orderId: string;
   sellerId: string;
   buyerId: string;
-  weight: number;
-  height: number;
-  width: number;
+  finalRelayPointId?: string;
+  weightGrams: number;
+  heightCm: number;
+  widthCm: number;
   description?: string;
 }
 
@@ -42,7 +45,10 @@ export class PackageService {
    * @returns Package créé
    */
   async createPackageFromPayment(dto: CreatePackageFromPaymentDto): Promise<Package> {
-    this.logger.info('Creating package from payment.confirmed event', { orderId: dto.orderId });
+    this.logger.info('Creating package from payment.confirmed event', { 
+      orderId: dto.orderId,
+      finalRelayPointId: dto.finalRelayPointId 
+    });
 
     // Generate unique tracking code
     const code = this.generateTrackingCode();
@@ -51,10 +57,11 @@ export class PackageService {
       orderId: dto.orderId,
       sellerId: dto.sellerId,
       buyerId: dto.buyerId,
+      finalRelayPointId: dto.finalRelayPointId,
       code,
-      weight: dto.weight.toString(),
-      height: dto.height.toString(),
-      width: dto.width.toString(),
+      weightGrams: dto.weightGrams,
+      heightCm: dto.heightCm,
+      widthCm: dto.widthCm,
       description: dto.description,
       status: 'CREATED'
     };
@@ -75,9 +82,9 @@ export class PackageService {
         orderId: updatedPackage!.orderId,
         sellerId: updatedPackage!.sellerId,
         buyerId: updatedPackage!.buyerId,
-        weight: parseFloat(updatedPackage!.weight),
-        height: parseFloat(updatedPackage!.height),
-        width: parseFloat(updatedPackage!.width),
+        weightGrams: updatedPackage!.weightGrams,
+        heightCm: updatedPackage!.heightCm,
+        widthCm: updatedPackage!.widthCm,
         qrCodePath: updatedPackage!.qrCodePath,
         timestamp: new Date()
       });
@@ -87,10 +94,10 @@ export class PackageService {
         trackingCode: newPackage.code 
       });
     } catch (error) {
-      this.logger.error('Failed to publish package generated event', { 
-        errorMessage: error instanceof Error ? error.message : String(error), 
-        packageId: newPackage.id 
-      });
+      this.logger.error('Failed to publish package generated event', 
+        error instanceof Error ? error : new Error(String(error)), 
+        { packageId: newPackage.id }
+      );
       // Ne pas faire échouer l'opération principale
     }
     
@@ -163,8 +170,26 @@ export class PackageService {
     return await this.packageRepo.findByStatus('CREATED');
   }
 
-  async createPackage(dto: CreatePackageDto): Promise<Package> {
-    this.logger.info('Creating package manually', { orderId: dto.orderId });
+  // Méthode publique pour le controller
+  async createPackageFromDto(dto: CreatePackageDto): Promise<Package> {
+    return this.createPackage({
+      orderId: dto.orderId,
+      sellerId: dto.sellerId,
+      buyerId: dto.buyerId,
+      finalRelayPointId: dto.finalRelayPointId,
+      weightGrams: dto.weightGrams,
+      heightCm: dto.heightCm,
+      widthCm: dto.widthCm,
+      description: dto.description
+    });
+  }
+
+  // Méthode interne
+  private async createPackage(dto: InternalCreatePackageDto): Promise<Package> {
+    this.logger.info('Creating package manually', { 
+      orderId: dto.orderId,
+      finalRelayPointId: dto.finalRelayPointId 
+    });
 
     // Generate unique tracking code
     const code = this.generateTrackingCode();
@@ -173,10 +198,11 @@ export class PackageService {
       orderId: dto.orderId,
       sellerId: dto.sellerId,
       buyerId: dto.buyerId,
+      finalRelayPointId: dto.finalRelayPointId,
       code,
-      weight: dto.weight.toString(),
-      height: dto.height.toString(),
-      width: dto.width.toString(),
+      weightGrams: dto.weightGrams,
+      heightCm: dto.heightCm,
+      widthCm: dto.widthCm,
       description: dto.description,
       status: 'CREATED'
     };
@@ -197,9 +223,9 @@ export class PackageService {
         orderId: updatedPackage!.orderId,
         sellerId: updatedPackage!.sellerId,
         buyerId: updatedPackage!.buyerId,
-        weight: parseFloat(updatedPackage!.weight),
-        height: parseFloat(updatedPackage!.height),
-        width: parseFloat(updatedPackage!.width),
+        weightGrams: updatedPackage!.weightGrams,
+        heightCm: updatedPackage!.heightCm,
+        widthCm: updatedPackage!.widthCm,
         qrCodePath: updatedPackage!.qrCodePath,
         timestamp: new Date()
       });
@@ -209,10 +235,10 @@ export class PackageService {
         trackingCode: newPackage.code 
       });
     } catch (error) {
-      this.logger.error('Failed to publish package generated event', { 
-        errorMessage: error instanceof Error ? error.message : String(error), 
-        packageId: newPackage.id 
-      });
+      this.logger.error('Failed to publish package generated event', 
+        error instanceof Error ? error : new Error(String(error)), 
+        { packageId: newPackage.id }
+      );
       // Ne pas faire échouer l'opération principale
     }
     

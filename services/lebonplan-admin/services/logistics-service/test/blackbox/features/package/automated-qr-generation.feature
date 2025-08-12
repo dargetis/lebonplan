@@ -14,9 +14,9 @@ Feature: Automated QR Generation
       "orderId": "manual-order-uuid-123",
       "sellerId": "seller-uuid-456",
       "buyerId": "buyer-uuid-789", 
-      "weight": 1.2,
-      "height": 10.0,
-      "width": 15.0,
+      "weightGrams": 1200,
+      "heightCm": 10,
+      "widthCm": 15,
       "description": "Test package for QR generation"
     }
     """

@@ -1,5 +1,5 @@
 {
-  "id": "14b096a4-659b-4532-91d5-fb2c884ac7bc",
+  "id": "bddf71f3-1dd0-45df-9194-60253b29502d",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -331,21 +331,21 @@
           "primaryKey": false,
           "notNull": false
         },
-        "capacity_weight": {
-          "name": "capacity_weight",
-          "type": "varchar(50)",
+        "capacity_weight_grams": {
+          "name": "capacity_weight_grams",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "capacity_height": {
-          "name": "capacity_height",
-          "type": "varchar(50)",
+        "capacity_height_cm": {
+          "name": "capacity_height_cm",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "capacity_width": {
-          "name": "capacity_width",
-          "type": "varchar(50)",
+        "capacity_width_cm": {
+          "name": "capacity_width_cm",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -386,13 +386,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         },
         "created_at": {
           "name": "created_at",
@@ -574,21 +567,27 @@
           "primaryKey": false,
           "notNull": true
         },
-        "weight": {
-          "name": "weight",
-          "type": "numeric(8, 2)",
+        "final_relay_point_id": {
+          "name": "final_relay_point_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "weight_grams": {
+          "name": "weight_grams",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "height": {
-          "name": "height",
-          "type": "numeric(8, 2)",
+        "height_cm": {
+          "name": "height_cm",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "width": {
-          "name": "width",
-          "type": "numeric(8, 2)",
+        "width_cm": {
+          "name": "width_cm",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -628,7 +627,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "packages_final_relay_point_id_relay_points_id_fk": {
+          "name": "packages_final_relay_point_id_relay_points_id_fk",
+          "tableFrom": "packages",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "final_relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "packages_code_unique": {
@@ -695,7 +708,6 @@
       "schema": "public",
       "values": [
         "active",
-        "inactive",
         "maintenance",
         "full"
       ]

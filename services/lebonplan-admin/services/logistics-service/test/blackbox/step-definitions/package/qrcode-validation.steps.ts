@@ -124,9 +124,9 @@ When('a package is created', async function () {
     orderId: 'timing-test-order-123',
     sellerId: 'seller-uuid-timing',
     buyerId: 'buyer-uuid-timing',
-    weight: 1.5,
-    height: 12.0,
-    width: 18.0,
+    weightGrams: 1500, // 1.5kg = 1500g
+    heightCm: 12,      // 12cm
+    widthCm: 18,       // 18cm
     description: 'QR timing test package'
   };
 
@@ -192,9 +192,9 @@ Given('multiple packages exist with different tracking codes', async function ()
       orderId: `batch-order-${i}-${Date.now()}`,
       sellerId: this.userId,
       buyerId: `batch-buyer-uuid-${i}`,
-      weight: 1.5,
-      height: 10.0,
-      width: 15.0,
+      weightGrams: 1500, // 1.5kg = 1500g
+      heightCm: 10,      // 10cm
+      widthCm: 15,       // 15cm
       description: `Batch test package ${i}`
     };
     

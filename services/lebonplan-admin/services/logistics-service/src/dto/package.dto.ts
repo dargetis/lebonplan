@@ -5,11 +5,12 @@ import {
   IsPositive,
   IsOptional,
   IsEnum,
+  IsUUID,
   MinLength,
   MaxLength,
   Matches
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
 // Enum pour les statuts de package
@@ -55,38 +56,46 @@ export class CreatePackageDto {
   @IsNotEmpty()
   buyerId: string;
 
-  @ApiProperty({
-    description: 'Poids du package en kilogrammes',
-    example: 2.5,
-    minimum: 0.1,
-    maximum: 100
+  @ApiPropertyOptional({
+    description: 'ID du point relais final de livraison',
+    example: 'uuid-v4-relay-point-id'
   })
-  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Le poids doit être un nombre avec maximum 2 décimales' })
+  @IsOptional()
+  @IsUUID('4', { message: 'L\'ID du point relais doit être un UUID valide' })
+  finalRelayPointId?: string;
+
+  @ApiProperty({
+    description: 'Poids du package en grammes',
+    example: 2500,
+    minimum: 100,
+    maximum: 100000
+  })
+  @IsNumber({}, { message: 'Le poids doit être un nombre entier' })
   @IsPositive({ message: 'Le poids doit être positif' })
   @Type(() => Number)
-  weight: number;
+  weightGrams: number;
 
   @ApiProperty({
     description: 'Hauteur du package en centimètres',
-    example: 15.5,
+    example: 15,
     minimum: 1,
     maximum: 200
   })
-  @IsNumber({ maxDecimalPlaces: 1 }, { message: 'La hauteur doit être un nombre avec maximum 1 décimale' })
+  @IsNumber({}, { message: 'La hauteur doit être un nombre entier' })
   @IsPositive({ message: 'La hauteur doit être positive' })
   @Type(() => Number)
-  height: number;
+  heightCm: number;
 
   @ApiProperty({
     description: 'Largeur du package en centimètres',
-    example: 25.0,
+    example: 25,
     minimum: 1,
     maximum: 200
   })
-  @IsNumber({ maxDecimalPlaces: 1 }, { message: 'La largeur doit être un nombre avec maximum 1 décimale' })
+  @IsNumber({}, { message: 'La largeur doit être un nombre entier' })
   @IsPositive({ message: 'La largeur doit être positive' })
   @Type(() => Number)
-  width: number;
+  widthCm: number;
 
   @ApiProperty({
     description: 'Description optionnelle du contenu du package',
@@ -168,6 +177,13 @@ export class PackageResponseDto {
   })
   buyerId: string;
 
+  @ApiPropertyOptional({
+    description: 'ID du point relais final de livraison',
+    example: 'relay-point-uuid-v4-string',
+    nullable: true
+  })
+  finalRelayPointId?: string | null;
+
   @ApiProperty({
     description: 'Statut actuel du package',
     enum: PackageStatus,
@@ -176,22 +192,22 @@ export class PackageResponseDto {
   status: PackageStatus;
 
   @ApiProperty({
-    description: 'Poids en kilogrammes',
-    example: 2.5
+    description: 'Poids en grammes',
+    example: 2500
   })
-  weight: number;
+  weightGrams: number;
 
   @ApiProperty({
     description: 'Hauteur en centimètres',
-    example: 15.5
+    example: 15
   })
-  height: number;
+  heightCm: number;
 
   @ApiProperty({
     description: 'Largeur en centimètres',
-    example: 25.0
+    example: 25
   })
-  width: number;
+  widthCm: number;
 
   @ApiProperty({
     description: 'Description du contenu',

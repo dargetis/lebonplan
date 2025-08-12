@@ -1,1505 +1,172 @@
 [
   {
-    "description": "  As a logistics system, I want to automatically generate secure QR codes for packages\n  So that each package has a unique, secure identifier for tracking",
+    "description": "  En tant qu'utilisateur\n  Je veux rechercher et choisir manuellement un point relais AVANT de finaliser ma commande\n  Afin que mon package soit assigné au point relais que j'ai sélectionné",
     "elements": [
       {
         "description": "",
-        "id": "automated-qr-generation;qr-code-generated-automatically-during-package-creation",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;recherche-de-points-relais-par-coordonnées-gps",
         "keyword": "Scenario",
-        "line": 9,
-        "name": "QR code generated automatically during package creation",
+        "line": 11,
+        "name": "Recherche de points relais par coordonnées GPS",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 7269700
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3771300
+              "duration": 135175599
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1636000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 10,
+            "line": 7,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 768200
+              "duration": 1718099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 639899
             }
           },
           {
             "arguments": [
               {
-                "content": "{\n  \"orderId\": \"manual-order-uuid-123\",\n  \"sellerId\": \"seller-uuid-456\",\n  \"buyerId\": \"buyer-uuid-789\", \n  \"weight\": 1.2,\n  \"height\": 10.0,\n  \"width\": 15.0,\n  \"description\": \"Test package for QR generation\"\n}",
-                "line": 12
-              }
-            ],
-            "keyword": "When ",
-            "line": 11,
-            "name": "I create a package manually with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:56"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 191506799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 23,
-            "name": "the response status should be 201",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1399599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 24,
-            "name": "the package should be created successfully",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:79"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1772399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 25,
-            "name": "the response should have field \"qrCodePath\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:19"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 387899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 26,
-            "name": "the QR code file should exist on disk",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:85"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 2984099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 27,
-            "name": "the QR code should be downloadable via API",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:100"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 16746800
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 563699
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@qrcode",
-            "line": 8
-          },
-          {
-            "name": "@automation",
-            "line": 8
-          },
-          {
-            "name": "@critical",
-            "line": 8
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 8
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "automated-qr-generation;qr-code-contains-encrypted-package-information",
-        "keyword": "Scenario",
-        "line": 30,
-        "name": "QR code contains encrypted package information",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 11196700
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2893699
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 500000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 31,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 255600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 32,
-            "name": "a package exists with tracking code \"LBP-20250811-SECURE1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:242"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 183495999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 33,
-            "name": "I retrieve the QR code for tracking code \"LBP-20250811-SECURE1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\qrcode-validation.steps.ts:10"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 18729400
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 34,
-            "name": "the QR code should be accessible",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\qrcode-validation.steps.ts:28"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 433999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 35,
-            "name": "the QR code filename should match the tracking code pattern",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\qrcode-validation.steps.ts:33"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 431099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 36,
-            "name": "the QR code file should be a valid PNG image",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\qrcode-validation.steps.ts:39"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 788500
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 135299
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@qrcode",
-            "line": 29
-          },
-          {
-            "name": "@security",
-            "line": 29
-          },
-          {
-            "name": "@critical",
-            "line": 29
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 29
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "automated-qr-generation;qr-code-api-endpoint-validates-tracking-codes",
-        "keyword": "Scenario",
-        "line": 39,
-        "name": "QR code API endpoint validates tracking codes",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 18961300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 350099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 40,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 411399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 41,
-            "name": "I call GET \"/packages/INVALID-TRACKING-CODE/qrcode\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:297"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 15839200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 42,
-            "name": "the response status should be 404",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 234000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 43,
-            "name": "the response should contain error message about package not found",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:404"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 353399
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 181799
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@qrcode",
-            "line": 38
-          },
-          {
-            "name": "@api",
-            "line": 38
-          },
-          {
-            "name": "@medium",
-            "line": 38
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 38
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "automated-qr-generation;qr-code-files-are-properly-organized",
-        "keyword": "Scenario",
-        "line": 46,
-        "name": "QR code files are properly organized",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3355400
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 353600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 47,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 321099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 48,
-            "name": "multiple packages exist with QR codes",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:443"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 742299
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 49,
-            "name": "I check the uploads qrcodes directory",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:53"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1359599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 50,
-            "name": "QR code files should follow the naming convention \"qr-{trackingCode}.png\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:474"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 713200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 51,
-            "name": "all QR code files should be valid PNG images",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:478"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 494599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 52,
-            "name": "QR code paths should be correctly stored in package records",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:482"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 386599
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 206799
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@qrcode",
-            "line": 45
-          },
-          {
-            "name": "@filesystem",
-            "line": 45
-          },
-          {
-            "name": "@medium",
-            "line": 45
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 45
-          }
-        ],
-        "type": "scenario"
-      }
-    ],
-    "id": "automated-qr-generation",
-    "line": 1,
-    "keyword": "Feature",
-    "name": "Automated QR Generation",
-    "tags": [],
-    "uri": "test\\blackbox\\features\\package\\automated-qr-generation.feature"
-  },
-  {
-    "description": "  As a logistics system, I want to automatically create packages when payments are confirmed\n  So that the package tracking workflow can start immediately",
-    "elements": [
-      {
-        "description": "",
-        "id": "package-creation-from-payment-confirmation;package-created-automatically-when-payment-is-confirmed",
-        "keyword": "Scenario",
-        "line": 9,
-        "name": "Package created automatically when payment is confirmed",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3501000
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3855199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 469600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 10,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 410899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 11,
-            "name": "the QR code generation service is ready",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:439"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 553400
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"orderId\": \"order-uuid-12345\",\n  \"sellerId\": \"seller-uuid-67890\", \n  \"buyerId\": \"buyer-uuid-abcde\",\n  \"weight\": 2.5,\n  \"height\": 15.5,\n  \"width\": 25.0,\n  \"description\": \"Téléphone Samsung Galaxy avec accessoires\"\n}",
-                "line": 13
+                "rows": [
+                  {
+                    "cells": [
+                      "latitude",
+                      "longitude",
+                      "radiusKm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "48.8566",
+                      "2.3522",
+                      "5"
+                    ]
+                  }
+                ]
               }
             ],
             "keyword": "When ",
             "line": 12,
-            "name": "a payment.confirmed event is received with payload:",
+            "name": "I search for relay points with coordinates:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:10"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:16"
             },
             "result": {
               "status": "passed",
-              "duration": 1456200
+              "duration": 93981899
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 24,
-            "name": "a package should be created automatically",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:24"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 939200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 25,
-            "name": "the package should have a unique tracking code starting with \"LBP-\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:34"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 651599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 26,
-            "name": "the package status should be \"CREATED\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:40"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 719600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 27,
-            "name": "a QR code should be generated and saved for the package",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:45"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 582599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 28,
-            "name": "the package should be retrievable via the API using the tracking code",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:50"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 733500
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 141599
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@package",
-            "line": 8
-          },
-          {
-            "name": "@payment",
-            "line": 8
-          },
-          {
-            "name": "@critical",
-            "line": 8
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 8
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "package-creation-from-payment-confirmation;package-accessible-via-rest-api-after-payment-confirmation",
-        "keyword": "Scenario",
-        "line": 31,
-        "name": "Package accessible via REST API after payment confirmation",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 5067499
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3338799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 463700
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 32,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 339799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 33,
-            "name": "a package was created from payment.confirmed with tracking code \"LBP-20250811-TEST01\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:115"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 244752600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 34,
-            "name": "I call GET \"/packages/LBP-20250811-TEST01/tracking\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:297"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 14944700
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 35,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 179700
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 36,
-            "name": "the response should have field \"packageId\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:19"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 407100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 37,
-            "name": "the response should have field \"trackingCode\" with value \"LBP-20250811-TEST01\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:375"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 874200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 38,
-            "name": "the response should have field \"currentStatus\" with value \"CREATED\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:375"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 468899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 39,
-            "name": "the response should have field \"events\" as an array",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:393"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 564599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 40,
-            "name": "the events array should contain at least 1 event",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:426"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 842800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 41,
-            "name": "the first event should have \"step\" with value \"package_created\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:432"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 476599
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 181099
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@package",
-            "line": 30
-          },
-          {
-            "name": "@api",
-            "line": 30
-          },
-          {
-            "name": "@critical",
-            "line": 30
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 30
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "package-creation-from-payment-confirmation;qr-code-downloadable-after-package-creation-from-payment",
-        "keyword": "Scenario",
-        "line": 44,
-        "name": "QR code downloadable after package creation from payment",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 15933200
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3200000
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2666800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 317600
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 45,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 340500
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 46,
-            "name": "a package was created from payment.confirmed with tracking code \"LBP-20250811-TEST02\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:115"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 279105399
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 47,
-            "name": "I call GET \"/packages/LBP-20250811-TEST02/qrcode\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:297"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 18456299
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 48,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 278699
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 49,
-            "name": "the response should have content-type \"image/png\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:416"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 358599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 50,
-            "name": "the response should include content-disposition header with filename",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:420"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 541300
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 132499
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@package",
-            "line": 43
-          },
-          {
-            "name": "@qrcode",
-            "line": 43
-          },
-          {
-            "name": "@critical",
-            "line": 43
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 43
-          }
-        ],
-        "type": "scenario"
-      }
-    ],
-    "id": "package-creation-from-payment-confirmation",
-    "line": 1,
-    "keyword": "Feature",
-    "name": "Package Creation from Payment Confirmation",
-    "tags": [],
-    "uri": "test\\blackbox\\features\\package\\package-creation-from-payment.feature"
-  },
-  {
-    "description": "  As a user, I want to track my packages through REST API endpoints\n  So that I can monitor the delivery progress in real-time",
-    "elements": [
-      {
-        "description": "",
-        "id": "package-tracking-api;track-package-with-valid-tracking-code",
-        "keyword": "Scenario",
-        "line": 9,
-        "name": "Track package with valid tracking code",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 17300100
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 3109300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 220900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 10,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 194400
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 11,
-            "name": "a package exists with tracking code \"LBP-20250811-TRACK1\" and status \"IN_TRANSIT\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:151"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 268514300
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 12,
-            "name": "I call GET \"/packages/LBP-20250811-TRACK1/tracking\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:297"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 16635100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 13,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 214099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 14,
-            "name": "the response should have field \"trackingCode\" with value \"LBP-20250811-TRACK1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:375"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 720400
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
             "line": 15,
-            "name": "the response should have field \"currentStatus\" with value \"IN_TRANSIT\"",
+            "name": "I should receive a list of nearby relay points",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:375"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:288"
             },
             "result": {
               "status": "passed",
-              "duration": 294200
+              "duration": 1797600
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 16,
-            "name": "the response should have field \"events\" as an array",
+            "name": "the response should contain relay points within the specified radius",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:393"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:309"
             },
             "result": {
               "status": "passed",
-              "duration": 296800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 17,
-            "name": "the response should have field \"lastUpdate\" as a date",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:398"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 2431800
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 151499
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@tracking",
-            "line": 8
-          },
-          {
-            "name": "@api",
-            "line": 8
-          },
-          {
-            "name": "@critical",
-            "line": 8
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 8
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "package-tracking-api;track-package-with-invalid-tracking-code",
-        "keyword": "Scenario",
-        "line": 20,
-        "name": "Track package with invalid tracking code",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 17440199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 344000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 21,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 561999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 22,
-            "name": "I call GET \"/packages/INVALID-CODE-999/tracking\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:297"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 20259000
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 23,
-            "name": "the response status should be 404",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 211900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 24,
-            "name": "the response should contain error message about package not found",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:404"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 278400
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 182899
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@tracking",
-            "line": 19
-          },
-          {
-            "name": "@api",
-            "line": 19
-          },
-          {
-            "name": "@medium",
-            "line": 19
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 19
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "package-tracking-api;update-package-status-via-api",
-        "keyword": "Scenario",
-        "line": 27,
-        "name": "Update package status via API",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2659199
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2735800
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 332999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 28,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 236199
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 29,
-            "name": "a package exists with ID \"pkg-uuid-123\" and status \"CREATED\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:197"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 224257400
+              "duration": 1032299
             }
           },
           {
             "arguments": [
               {
-                "content": "{\n  \"status\": \"DEPOSITED\",\n  \"scannerId\": \"transporter-uuid-456\",\n  \"scannerRole\": \"TRANSPORTER\",\n  \"location\": \"Point Relais Douala Akwa\"\n}",
-                "line": 31
+                "rows": [
+                  {
+                    "cells": [
+                      "field"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "name"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "address"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "latitude"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "longitude"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWeightGrams"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityHeightCm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWidthCm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status"
+                    ]
+                  }
+                ]
               }
             ],
-            "keyword": "When ",
-            "line": 30,
-            "name": "I call PUT \"/packages/pkg-uuid-123/status\" with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:322"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 33617899
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 39,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 122500
-            }
-          },
-          {
-            "arguments": [],
             "keyword": "And ",
-            "line": 40,
-            "name": "the response should have field \"status\" with value \"DEPOSITED\"",
+            "line": 17,
+            "name": "each relay point should have all required information:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:375"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:321"
             },
             "result": {
               "status": "passed",
-              "duration": 213999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 41,
-            "name": "the package tracking should show the new status",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:463"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 519500
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 42,
-            "name": "a tracking event should be recorded with the scanner information",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:468"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 393200
+              "duration": 8110300
             }
           },
           {
@@ -1507,126 +174,321 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 126399
+              "duration": 706399
             }
           }
         ],
         "tags": [
           {
-            "name": "@tracking",
-            "line": 26
+            "name": "@relay-point",
+            "line": 10
           },
           {
-            "name": "@status-update",
-            "line": 26
-          },
-          {
-            "name": "@critical",
-            "line": 26
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 26
+            "name": "@search",
+            "line": 10
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "package-tracking-api;reject-invalid-status-updates",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;recherche-de-points-relais-par-adresse",
         "keyword": "Scenario",
-        "line": 45,
-        "name": "Reject invalid status updates",
+        "line": 30,
+        "name": "Recherche de points relais par adresse",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 65932500
+              "duration": 158669000
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 292999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 46,
+            "line": 7,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 350200
+              "duration": 687799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 304500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 31,
+            "name": "I search for relay points with address \"123 Rue de la République, Paris\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:49"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 15908699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 32,
+            "name": "I should receive a list of matching relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:294"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 651099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 33,
+            "name": "each relay point should contain the search term in its address",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:335"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 332099
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 585100
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 29
+          },
+          {
+            "name": "@search",
+            "line": 29
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;recherche-de-points-relais-par-ville",
+        "keyword": "Scenario",
+        "line": 36,
+        "name": "Recherche de points relais par ville",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 181235600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 381099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 259700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 37,
+            "name": "I search for relay points with city \"Paris\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:77"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 14966899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 38,
+            "name": "I should receive a list of matching relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:294"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 340200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 39,
+            "name": "each relay point should be located in or near Paris",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:344"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 551400
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 244600
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 35
+          },
+          {
+            "name": "@search",
+            "line": 35
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;gestion-des-recherches-sans-résultats",
+        "keyword": "Scenario",
+        "line": 42,
+        "name": "Gestion des recherches sans résultats",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 102698300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 342500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 207200
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "latitude",
+                      "longitude",
+                      "radiusKm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "40.7128",
+                      "-74.0060",
+                      "1"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 43,
+            "name": "I search for relay points with coordinates:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:16"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 15000599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 46,
+            "name": "I should receive an empty list of relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:300"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 612000
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 47,
-            "name": "a package exists with ID \"pkg-uuid-456\"",
+            "name": "the total count should be 0",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:270"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:305"
             },
             "result": {
               "status": "passed",
-              "duration": 274345800
-            }
-          },
-          {
-            "arguments": [
-              {
-                "content": "{\n  \"status\": \"INVALID_STATUS\",\n  \"scannerId\": \"scanner-uuid-789\",\n  \"scannerRole\": \"SELLER\"\n}",
-                "line": 49
-              }
-            ],
-            "keyword": "When ",
-            "line": 48,
-            "name": "I call PUT \"/packages/pkg-uuid-456/status\" with payload:",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:322"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 11577699
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 56,
-            "name": "the response status should be 400",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 195200
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 57,
-            "name": "the response should contain validation error about invalid status",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:409"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 744800
+              "duration": 388399
             }
           },
           {
@@ -1634,351 +496,477 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 135999
+              "duration": 226999
             }
           }
         ],
         "tags": [
           {
-            "name": "@tracking",
-            "line": 44
+            "name": "@relay-point",
+            "line": 41
           },
           {
-            "name": "@status-validation",
-            "line": 44
-          },
-          {
-            "name": "@medium",
-            "line": 44
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 44
+            "name": "@search",
+            "line": 41
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "package-tracking-api;create-package-manually-via-api",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;validation-des-paramètres-de-recherche-manquants",
         "keyword": "Scenario",
-        "line": 60,
-        "name": "Create package manually via API",
+        "line": 50,
+        "name": "Validation des paramètres de recherche manquants",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 20393799
-            }
-          },
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 2722999
+              "duration": 116783899
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 423500
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 61,
+            "line": 7,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 230900
+              "duration": 455500
             }
           },
           {
-            "arguments": [
-              {
-                "content": "{\n  \"orderId\": \"api-order-uuid-999\",\n  \"sellerId\": \"seller-uuid-888\", \n  \"buyerId\": \"buyer-uuid-777\",\n  \"weight\": 3.5,\n  \"height\": 20.0,\n  \"width\": 30.0,\n  \"description\": \"Manual package via API\"\n}",
-                "line": 63
-              }
-            ],
-            "keyword": "When ",
-            "line": 62,
-            "name": "I call POST \"/packages\" with payload:",
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:348"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
             },
             "result": {
               "status": "passed",
-              "duration": 211226999
+              "duration": 232899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 51,
+            "name": "I search for relay points without any parameters",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:105"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 12791199
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
+            "line": 52,
+            "name": "I should receive a 400 error",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:354"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 328599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 53,
+            "name": "the error message should indicate that at least one search criteria is required",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:358"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 825100
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 413799
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 49
+          },
+          {
+            "name": "@search-validation",
+            "line": 49
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;validation-des-coordonnées-incomplètes",
+        "keyword": "Scenario",
+        "line": 56,
+        "name": "Validation des coordonnées incomplètes",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 155471599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 494500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 216300
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "latitude"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "48.8566"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 57,
+            "name": "I search for relay points with incomplete coordinates:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:126"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 14296399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 60,
+            "name": "I should receive a 400 error",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:354"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 219300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 61,
+            "name": "the error message should indicate that latitude and longitude must be provided together",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:363"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 611099
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 179099
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 55
+          },
+          {
+            "name": "@search-validation",
+            "line": 55
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;vérification-de-compatibilité-automatique-lors-de-la-recherche-par-coordonnées",
+        "keyword": "Scenario",
+        "line": 64,
+        "name": "Vérification de compatibilité automatique lors de la recherche par coordonnées",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 198892100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 498600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1817199
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "latitude",
+                      "longitude",
+                      "radiusKm",
+                      "packageWeight",
+                      "packageHeight",
+                      "packageWidth"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "48.8566",
+                      "2.3522",
+                      "10",
+                      "25000",
+                      "60",
+                      "60"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 65,
+            "name": "I search for relay points with coordinates and package dimensions:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:154"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 16906100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 68,
+            "name": "I should receive a list of nearby relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:288"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 491000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 69,
+            "name": "all returned relay points should be compatible with the package dimensions",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:194"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 929800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 70,
+            "name": "relay points with insufficient capacity should be excluded",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:204"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 621399
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 286599
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 63
+          },
+          {
+            "name": "@compatibility",
+            "line": 63
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;vérification-de-compatibilité-automatique-lors-de-la-recherche-par-adresse",
+        "keyword": "Scenario",
+        "line": 73,
+        "name": "Vérification de compatibilité automatique lors de la recherche par adresse",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 56040499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 396499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 179500
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "address",
+                      "packageWeight",
+                      "packageHeight",
+                      "packageWidth"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "Rue de la République",
+                      "25000",
+                      "60",
+                      "60"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
             "line": 74,
-            "name": "the response status should be 201",
+            "name": "I search for relay points by address with package dimensions:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:211"
             },
             "result": {
               "status": "passed",
-              "duration": 174999
+              "duration": 16077900
             }
           },
           {
             "arguments": [],
-            "keyword": "And ",
-            "line": 75,
-            "name": "the response should have field \"id\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:19"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 269100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 76,
-            "name": "the response should have field \"code\" starting with \"LBP-\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:387"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 624599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
+            "keyword": "Then ",
             "line": 77,
-            "name": "the response should have field \"status\" with value \"CREATED\"",
+            "name": "I should receive a list of matching relay points",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:375"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:294"
             },
             "result": {
               "status": "passed",
-              "duration": 215099
+              "duration": 397099
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 78,
-            "name": "the response should have field \"qrCodePath\"",
+            "name": "all returned relay points should be compatible with the package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:194"
             },
             "result": {
               "status": "passed",
-              "duration": 249900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 79,
-            "name": "the package should be trackable immediately via the tracking code",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:452"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 11362600
-            }
-          },
-          {
-            "keyword": "After",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 122799
-            }
-          }
-        ],
-        "tags": [
-          {
-            "name": "@package",
-            "line": 59
-          },
-          {
-            "name": "@creation",
-            "line": 59
-          },
-          {
-            "name": "@api",
-            "line": 59
-          },
-          {
-            "name": "@critical",
-            "line": 59
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 59
-          }
-        ],
-        "type": "scenario"
-      },
-      {
-        "description": "",
-        "id": "package-tracking-api;tracking-events-show-complete-package-journey",
-        "keyword": "Scenario",
-        "line": 82,
-        "name": "Tracking events show complete package journey",
-        "steps": [
-          {
-            "keyword": "Before",
-            "hidden": true,
-            "result": {
-              "status": "passed",
-              "duration": 14152500
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 6,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 220599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 83,
-            "name": "I am authenticated as a \"seller1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 165699
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 84,
-            "name": "a package exists with tracking code \"LBP-20250811-JOURNEY1\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:242"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 202126999
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 85,
-            "name": "the package has been updated through multiple statuses",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:447"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 535700
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 86,
-            "name": "I call GET \"/packages/LBP-20250811-JOURNEY1/tracking\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:297"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 12320500
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Then ",
-            "line": 87,
-            "name": "the response status should be 200",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 192100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 88,
-            "name": "the events array should be ordered by timestamp desc",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:487"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 389699
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 89,
-            "name": "each event should have \"step\", \"status\", \"timestamp\" fields",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:498"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 1008100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 90,
-            "name": "events should show the complete status progression",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:508"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 648799
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 91,
-            "name": "the most recent event should match the current package status",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\package-creation.steps.ts:513"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 423600
+              "duration": 212400
             }
           },
           {
@@ -1992,132 +980,115 @@
         ],
         "tags": [
           {
-            "name": "@tracking",
-            "line": 81
+            "name": "@relay-point",
+            "line": 72
           },
           {
-            "name": "@events",
-            "line": 81
-          },
-          {
-            "name": "@medium",
-            "line": 81
-          },
-          {
-            "name": "@epic:vertical-slice",
-            "line": 81
+            "name": "@compatibility",
+            "line": 72
           }
         ],
         "type": "scenario"
-      }
-    ],
-    "id": "package-tracking-api",
-    "line": 1,
-    "keyword": "Feature",
-    "name": "Package Tracking API",
-    "tags": [],
-    "uri": "test\\blackbox\\features\\package\\package-tracking-api.feature"
-  },
-  {
-    "description": "  As a logistics manager, I want to create shipments so I can track deliveries",
-    "elements": [
+      },
       {
         "description": "",
-        "id": "create-shipment;create-shipment-successfully",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;vérification-de-compatibilité-automatique-lors-de-la-recherche-par-ville",
         "keyword": "Scenario",
-        "line": 8,
-        "name": "Create shipment successfully",
+        "line": 81,
+        "name": "Vérification de compatibilité automatique lors de la recherche par ville",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 26909900
+              "duration": 58344100
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 5,
-            "name": "I ensure a \"seller1\" is authenticated for testing",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:7"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 199299
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "Given ",
-            "line": 9,
+            "line": 7,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
             },
             "result": {
               "status": "passed",
-              "duration": 183999
+              "duration": 283699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 163500
             }
           },
           {
             "arguments": [
               {
-                "content": "{\n  \"orderId\": \"order_123\",\n  \"trackingNumber\": \"LOG001\",\n  \"carrier\": \"DHL\"\n}",
-                "line": 11
+                "rows": [
+                  {
+                    "cells": [
+                      "city",
+                      "packageWeight",
+                      "packageHeight",
+                      "packageWidth"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "Paris",
+                      "25000",
+                      "60",
+                      "60"
+                    ]
+                  }
+                ]
               }
             ],
             "keyword": "When ",
-            "line": 10,
-            "name": "I create a shipment with payload:",
+            "line": 82,
+            "name": "I search for relay points by city with package dimensions:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\shipment\\create-shipment.steps.ts:5"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:249"
             },
             "result": {
               "status": "passed",
-              "duration": 8772300
+              "duration": 28422699
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 18,
-            "name": "the response status should be 201",
+            "line": 85,
+            "name": "I should receive a list of matching relay points",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:15"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:294"
             },
             "result": {
-              "status": "failed",
-              "duration": 1213400,
-              "error_message": "AssertionError\n    + expected - actual\n\n    -404\n    +201\n\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\logistics-service\\test\\blackbox\\step-definitions\\common.steps.ts:16:35)"
+              "status": "passed",
+              "duration": 1283400
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 19,
-            "name": "the response should have field \"shipmentId\"",
+            "line": 86,
+            "name": "all returned relay points should be compatible with the package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:19"
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:194"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 20,
-            "name": "the response should have field \"trackingNumber\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:19"
-            },
-            "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 419999
             }
           },
           {
@@ -2125,28 +1096,750 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 16308200
+              "duration": 204499
             }
           }
         ],
         "tags": [
           {
-            "name": "@shipment",
-            "line": 7
+            "name": "@relay-point",
+            "line": 80
           },
           {
-            "name": "@critical",
-            "line": 7
+            "name": "@compatibility",
+            "line": 80
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;workflow-complet-de-sélection-de-point-relais-et-création-de-package",
+        "keyword": "Scenario",
+        "line": 89,
+        "name": "Workflow complet de sélection de point relais et création de package",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 124955799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 359700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 196299
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "latitude",
+                      "longitude",
+                      "radiusKm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "48.8566",
+                      "2.3522",
+                      "10"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 91,
+            "name": "I search for relay points with coordinates:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:16"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 16560900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 94,
+            "name": "I should receive a list of nearby relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:288"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 276299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 95,
+            "name": "I select the first relay point from the results",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:378"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 453600
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "orderId",
+                      "sellerId",
+                      "buyerId",
+                      "relayPointId"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "order-relay-test",
+                      "seller-123",
+                      "buyer-456",
+                      "<selected-relay>"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 98,
+            "name": "an order finalized event is published with:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:423"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 397000
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "heightCm",
+                      "widthCm",
+                      "description"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "1500",
+                      "10",
+                      "20",
+                      "Test package item"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 101,
+            "name": "the event contains package item with dimensions:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:437"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 408800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 106,
+            "name": "a package should be automatically created from the order finalized event",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:453"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1011720499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 107,
+            "name": "the created package should have the pre-selected relay point assigned",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:472"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 441699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 108,
+            "name": "the package should have status \"CREATED\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:480"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 194499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 109,
+            "name": "the package should have a valid tracking code",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:487"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 2769000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 110,
+            "name": "the package should have a QR code generated",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:493"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 256300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 113,
+            "name": "I retrieve the created package by its tracking code",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:500"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 311099
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "orderId",
+                      "order-relay-test"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "sellerId",
+                      "seller-123"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "buyerId",
+                      "buyer-456"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "relayPointId",
+                      "<selected-relay>"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status",
+                      "CREATED"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "1500"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "heightCm",
+                      "10"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "widthCm",
+                      "20"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "Then ",
+            "line": 114,
+            "name": "the package details should match:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:517"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1109600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 124,
+            "name": "the tracking history should show initial creation event",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:540"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 167499
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 233800
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 88
+          },
+          {
+            "name": "@end-to-end",
+            "line": 88
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;recherche-avec-différents-critères-géographiques",
+        "keyword": "Scenario Outline",
+        "line": 136,
+        "name": "Recherche avec différents critères géographiques",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 34378399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 546099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 174200
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "parameter",
+                      "value"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "address",
+                      "Rue de Rivoli, Paris"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 128,
+            "name": "I search for relay points using address:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:546"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 14391299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 131,
+            "name": "I should receive a list of relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:589"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 410199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 132,
+            "name": "the results should be relevant to the search criteria",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:594"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 338100
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 146400
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 126
+          },
+          {
+            "name": "@multiple-scenarios",
+            "line": 126
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;recherche-avec-différents-critères-géographiques",
+        "keyword": "Scenario Outline",
+        "line": 137,
+        "name": "Recherche avec différents critères géographiques",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 86519000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 336400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 198199
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "parameter",
+                      "value"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "city",
+                      "Lyon"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 128,
+            "name": "I search for relay points using city:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:546"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 14066100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 131,
+            "name": "I should receive a list of relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:589"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 235899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 132,
+            "name": "the results should be relevant to the search criteria",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:594"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 145700
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 166900
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 126
+          },
+          {
+            "name": "@multiple-scenarios",
+            "line": 126
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation;intégration-avec-le-système-de-tracking",
+        "keyword": "Scenario",
+        "line": 140,
+        "name": "Intégration avec le système de tracking",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 9065000
+            }
+          },
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 86311499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 7,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 243099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 8,
+            "name": "there are active relay points in the database",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:8"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 184799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 141,
+            "name": "I have created a package with an assigned relay point",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:600"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 215400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 142,
+            "name": "I update the package status to \"DEPOSITED\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:608"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 274000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 143,
+            "name": "the tracking system should record the event",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:614"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 180899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 144,
+            "name": "the tracking should include the relay point information",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:618"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 145200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 145,
+            "name": "the package location should reference the relay point address",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\relay-point-selection.steps.ts:622"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 112799
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 111899
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point",
+            "line": 139
+          },
+          {
+            "name": "@integration",
+            "line": 139
           }
         ],
         "type": "scenario"
       }
     ],
-    "id": "create-shipment",
+    "id": "recherche-et-sélection-manuelle-de-points-relais-avec-géolocalisation",
     "line": 1,
     "keyword": "Feature",
-    "name": "Create Shipment",
+    "name": "Recherche et Sélection Manuelle de Points Relais avec Géolocalisation",
     "tags": [],
-    "uri": "test\\blackbox\\features\\shipment\\create-shipment.feature"
+    "uri": "test\\blackbox\\features\\package\\relay-point-selection.feature"
   }
 ]
