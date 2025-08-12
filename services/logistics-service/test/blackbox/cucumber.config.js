@@ -19,6 +19,7 @@ export default {
   ],
   formatOptions: {
     resultsDir: "allure-results",
+    snippetInterface: "async-await",
     labels: [
       {
         pattern: [/@epic:(.*)/],

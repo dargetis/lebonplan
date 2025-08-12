@@ -21,9 +21,9 @@
       {
         "email": "seller1@lebonplan.cm",
         "password": "password123",
-        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjozLCJ1c2VybmFtZSI6InVzZXJfY3Jtbmw5aHUybCIsImVtYWlsIjoic2VsbGVyMUBsZWJvbnBsYW4uY20iLCJyb2xlcyI6WyJ1c2VyIl0sInB1cnBvc2UiOiJhdXRoIn0sImtleUlkIjoiYjczZWE1YmUtMTYxMi00MTM1LTlhODYtYWM3NjdjOWVlN2QzIiwiaWF0IjoxNzU0ODg3Nzk2LCJleHAiOjE3NTQ4OTEzOTZ9.yUxBKBG-pZ_e2uXB2VwgYXfHSIpN9KD63PiPdC9RILdzvf6eyo3ejQ_A7-dZUGAOpTtMll7DORQoY1lZ9IBEVw",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjozLCJ1c2VybmFtZSI6InVzZXJfY3Jtbmw5aHUybCIsImVtYWlsIjoic2VsbGVyMUBsZWJvbnBsYW4uY20iLCJyb2xlcyI6WyJ1c2VyIl0sInB1cnBvc2UiOiJhdXRoIn0sImtleUlkIjoiOWRiOGQ4MmItMmYyYy00ZGFmLTkwNDMtOTJhYWQxMTkwZWUxIiwiaWF0IjoxNzU1MDAzMTgwLCJleHAiOjE3NTUwMDY3ODB9.2rcp4GbeTfEZ5wDTDhW05F9VyTWskp10uSUn4fF4x3U6_glQHBpFiucX2HJX0famPDR83c5b-5SwCxsUnG8ulA",
         "userId": "3",
-        "savedAt": 1754887796757
+        "savedAt": 1755003181002
       },
       {
         "email": "seller2@lebonplan.cm",

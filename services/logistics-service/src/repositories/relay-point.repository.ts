@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, and } from 'drizzle-orm';
+import { eq, desc, and, ilike, or, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { relayPoints, NewRelayPoint, RelayPoint, relayPointStatusEnum } from '../database/schema';
@@ -37,38 +37,140 @@ export class RelayPointRepositoryService {
       .orderBy(desc(relayPoints.createdAt));
   }
 
-  async findActive(): Promise<RelayPoint[]> {
-    return await this.db
+  async findActive(packageDimensions?: {
+    weight?: number;
+    height?: number;
+    width?: number;
+  }): Promise<RelayPoint[]> {
+    const baseConditions = [eq(relayPoints.status, 'active')];
+    
+    // Ajouter les filtres de compatibilité si des dimensions sont fournies
+    if (packageDimensions) {
+      if (packageDimensions.weight) {
+        // Comparaison directe avec capacityWeightGrams (en grammes)
+        baseConditions.push(sql`${relayPoints.capacityWeightGrams} >= ${packageDimensions.weight}`);
+      }
+      
+      if (packageDimensions.height) {
+        // Comparaison directe avec capacityHeightCm 
+        baseConditions.push(sql`${relayPoints.capacityHeightCm} >= ${packageDimensions.height}`);
+      }
+      
+      if (packageDimensions.width) {
+        // Comparaison directe avec capacityWidthCm
+        baseConditions.push(sql`${relayPoints.capacityWidthCm} >= ${packageDimensions.width}`);
+      }
+    }
+
+    const query = this.db
       .select()
       .from(relayPoints)
-      .where(and(
-        eq(relayPoints.status, 'active'),
-        eq(relayPoints.isActive, true)
-      ))
-      .orderBy(relayPoints.name);
+      .where(and(...baseConditions));
+
+    return await query.orderBy(relayPoints.name);
   }
 
   async findAvailable(): Promise<RelayPoint[]> {
     return await this.db
       .select()
       .from(relayPoints)
-      .where(and(
-        eq(relayPoints.status, 'active'),
-        eq(relayPoints.isActive, true)
-      ))
+      .where(eq(relayPoints.status, 'active'))
       .orderBy(relayPoints.name);
   }
 
-  async findByLocation(latitude: number, longitude: number, radiusKm: number): Promise<RelayPoint[]> {
-    // Simplified version - TODO: implement proper geolocation search
+  async findByLocation(latitude: number, longitude: number, radiusKm: number = 10): Promise<RelayPoint[]> {
+    // Simple bounding box search - more efficient than Haversine for basic proximity
+    const latDelta = radiusKm / 111; // Approximate degrees latitude per km
+    const lngDelta = radiusKm / (111 * Math.cos(latitude * Math.PI / 180)); // Adjust for longitude
+    
     return await this.db
       .select()
       .from(relayPoints)
       .where(and(
         eq(relayPoints.status, 'active'),
-        eq(relayPoints.isActive, true)
+        sql`${relayPoints.latitude}::float BETWEEN ${latitude - latDelta} AND ${latitude + latDelta}`,
+        sql`${relayPoints.longitude}::float BETWEEN ${longitude - lngDelta} AND ${longitude + lngDelta}`
       ))
       .orderBy(relayPoints.name);
+  }
+
+  async findByAddress(searchTerm: string): Promise<RelayPoint[]> {
+    return await this.db
+      .select()
+      .from(relayPoints)
+      .where(and(
+        eq(relayPoints.status, 'active'),
+        ilike(relayPoints.address, `%${searchTerm}%`)
+      ))
+      .orderBy(relayPoints.name);
+  }
+
+  async findByCity(city: string): Promise<RelayPoint[]> {
+    return await this.db
+      .select()
+      .from(relayPoints)
+      .where(and(
+        eq(relayPoints.status, 'active'),
+        or(
+          ilike(relayPoints.address, `%${city}%`),
+          ilike(relayPoints.name, `%${city}%`)
+        )
+      ))
+      .orderBy(relayPoints.name);
+  }
+
+  async searchNearby(searchParams: {
+    address?: string;
+    city?: string; 
+    latitude?: number;
+    longitude?: number;
+    radiusKm?: number;
+    packageWeight?: number;
+    packageHeight?: number;
+    packageWidth?: number;
+  }): Promise<RelayPoint[]> {
+    const conditions: any[] = [
+      eq(relayPoints.status, 'active')
+    ];
+
+    // Priority: coordinates > address > city
+    if (searchParams.latitude && searchParams.longitude) {
+      const radiusKm = searchParams.radiusKm || 10;
+      const latDelta = radiusKm / 111;
+      const lngDelta = radiusKm / (111 * Math.cos(searchParams.latitude * Math.PI / 180));
+      
+      conditions.push(
+        sql`${relayPoints.latitude}::float BETWEEN ${searchParams.latitude - latDelta} AND ${searchParams.latitude + latDelta}`,
+        sql`${relayPoints.longitude}::float BETWEEN ${searchParams.longitude - lngDelta} AND ${searchParams.longitude + lngDelta}`
+      );
+    } else if (searchParams.address) {
+      conditions.push(ilike(relayPoints.address, `%${searchParams.address}%`));
+    } else if (searchParams.city) {
+      conditions.push(or(
+        ilike(relayPoints.address, `%${searchParams.city}%`),
+        ilike(relayPoints.name, `%${searchParams.city}%`)
+      ));
+    }
+
+    // Ajouter les filtres de compatibilité si des dimensions sont fournies
+    if (searchParams.packageWeight) {
+      conditions.push(sql`${relayPoints.capacityWeightGrams} >= ${searchParams.packageWeight}`);
+    }
+    
+    if (searchParams.packageHeight) {
+      conditions.push(sql`${relayPoints.capacityHeightCm} >= ${searchParams.packageHeight}`);
+    }
+    
+    if (searchParams.packageWidth) {
+      conditions.push(sql`${relayPoints.capacityWidthCm} >= ${searchParams.packageWidth}`);
+    }
+
+    return await this.db
+      .select()
+      .from(relayPoints)
+      .where(and(...conditions))
+      .orderBy(relayPoints.name)
+      .limit(20); // Reasonable limit for search results
   }
 
   async updateStatus(id: string, status: typeof relayPointStatusEnum.enumValues[number]): Promise<RelayPoint | null> {
@@ -83,13 +185,13 @@ export class RelayPointRepositoryService {
     return updated || null;
   }
 
-  async updateCapacities(id: string, capacityWeight: string, capacityHeight: string, capacityWidth: string): Promise<RelayPoint | null> {
+  async updateCapacities(id: string, capacityWeightGrams: number, capacityHeightCm: number, capacityWidthCm: number): Promise<RelayPoint | null> {
     const [updated] = await this.db
       .update(relayPoints)
       .set({
-        capacityWeight,
-        capacityHeight,
-        capacityWidth,
+        capacityWeightGrams,
+        capacityHeightCm,
+        capacityWidthCm,
         updatedAt: new Date()
       })
       .where(eq(relayPoints.id, id))
@@ -101,8 +203,7 @@ export class RelayPointRepositoryService {
     const [updated] = await this.db
       .update(relayPoints)
       .set({
-        isActive: false,
-        status: 'inactive',
+        status: 'maintenance', // Plus de isActive, on utilise le status
         updatedAt: new Date()
       })
       .where(eq(relayPoints.id, id))
@@ -110,14 +211,15 @@ export class RelayPointRepositoryService {
     return updated || null;
   }
 
-  async findByCapacityRequirements(minWeight: string, minHeight: string, minWidth: string): Promise<RelayPoint[]> {
+  async findByCapacityRequirements(minWeightGrams: number, minHeightCm: number, minWidthCm: number): Promise<RelayPoint[]> {
     return await this.db
       .select()
       .from(relayPoints)
       .where(and(
         eq(relayPoints.status, 'active'),
-        eq(relayPoints.isActive, true)
-        // TODO: Add capacity comparison logic based on your capacity format
+        sql`${relayPoints.capacityWeightGrams} >= ${minWeightGrams}`,
+        sql`${relayPoints.capacityHeightCm} >= ${minHeightCm}`,
+        sql`${relayPoints.capacityWidthCm} >= ${minWidthCm}`
       ))
       .orderBy(relayPoints.name);
   }

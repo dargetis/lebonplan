@@ -96,3 +96,4 @@ node_modules/
 **/uploads/qrcodes/**
 **/test/**/reports
 **/test/blackbox/reports/**
+.aispecs/

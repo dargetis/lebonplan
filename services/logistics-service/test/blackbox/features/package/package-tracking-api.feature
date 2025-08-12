@@ -65,9 +65,9 @@ Feature: Package Tracking API
       "orderId": "api-order-uuid-999",
       "sellerId": "seller-uuid-888", 
       "buyerId": "buyer-uuid-777",
-      "weight": 3.5,
-      "height": 20.0,
-      "width": 30.0,
+      "weightGrams": 3500,
+      "heightCm": 20,
+      "widthCm": 30,
       "description": "Manual package via API"
     }
     """

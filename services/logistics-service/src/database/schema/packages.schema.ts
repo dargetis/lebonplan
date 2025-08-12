@@ -1,4 +1,5 @@
-import { pgTable, uuid, varchar, text, pgEnum, timestamp, decimal } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, pgEnum, timestamp, integer } from 'drizzle-orm/pg-core';
+import { relayPoints } from './relay-points.schema';
 
 export const packageStatusEnum = pgEnum('package_status', [
   'CREATED',
@@ -14,9 +15,10 @@ export const packages = pgTable('packages', {
   orderId: varchar('order_id', { length: 255 }).notNull(), // refs order from escrow-sales
   sellerId: varchar('seller_id', { length: 255 }).notNull(), // refs user from user-service
   buyerId: varchar('buyer_id', { length: 255 }).notNull(), // refs user from user-service
-  weight: decimal('weight', { precision: 8, scale: 2 }).notNull(), // kg
-  height: decimal('height', { precision: 8, scale: 2 }).notNull(), // cm
-  width: decimal('width', { precision: 8, scale: 2 }).notNull(), // cm
+  finalRelayPointId: uuid('final_relay_point_id').references(() => relayPoints.id), // FK vers relay_points
+  weightGrams: integer('weight_grams').notNull(), // poids en grammes
+  heightCm: integer('height_cm').notNull(), // hauteur en cm
+  widthCm: integer('width_cm').notNull(), // largeur en cm
   description: text('description'),
   qrCodePath: varchar('qr_code_path', { length: 500 }), // generated QR image path
   status: packageStatusEnum('status').notNull().default('CREATED'),

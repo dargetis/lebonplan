@@ -79,11 +79,7 @@ export class PackageController {
         userInfo: JSON.stringify(user)
       });
 
-      const createdPackage = await this.packageService.createPackage({
-        ...createPackageDto,
-        // L'utilisateur authentifié est considéré comme le créateur
-        // (peut être vendeur, admin, ou autre selon les règles business)
-      });
+      const createdPackage = await this.packageService.createPackageFromDto(createPackageDto);
 
       logger.info('Package created successfully via API', {
         packageId: createdPackage.id,
@@ -94,18 +90,19 @@ export class PackageController {
       return {
         id: createdPackage.id,
         code: createdPackage.code,
-      orderId: createdPackage.orderId,
-      sellerId: createdPackage.sellerId,
-      buyerId: createdPackage.buyerId,
-      status: createdPackage.status as PackageStatus,
-      weight: parseFloat(createdPackage.weight),
-      height: parseFloat(createdPackage.height),
-      width: parseFloat(createdPackage.width),
-      description: createdPackage.description,
-      qrCodePath: createdPackage.qrCodePath,
-      createdAt: createdPackage.createdAt,
-      updatedAt: createdPackage.updatedAt
-    };
+        orderId: createdPackage.orderId,
+        sellerId: createdPackage.sellerId,
+        buyerId: createdPackage.buyerId,
+        finalRelayPointId: createdPackage.finalRelayPointId,
+        status: createdPackage.status as PackageStatus,
+        weightGrams: createdPackage.weightGrams,
+        heightCm: createdPackage.heightCm,
+        widthCm: createdPackage.widthCm,
+        description: createdPackage.description,
+        qrCodePath: createdPackage.qrCodePath,
+        createdAt: createdPackage.createdAt,
+        updatedAt: createdPackage.updatedAt
+      };
     } catch (error) {
       logger.error('FAILED to create package via API - DETAILED ERROR', {
         error: error.message,
@@ -292,10 +289,11 @@ export class PackageController {
       orderId: updatedPackage.orderId,
       sellerId: updatedPackage.sellerId,
       buyerId: updatedPackage.buyerId,
+      finalRelayPointId: updatedPackage.finalRelayPointId,
       status: updatedPackage.status as PackageStatus,
-      weight: parseFloat(updatedPackage.weight),
-      height: parseFloat(updatedPackage.height),
-      width: parseFloat(updatedPackage.width),
+      weightGrams: updatedPackage.weightGrams,
+      heightCm: updatedPackage.heightCm,
+      widthCm: updatedPackage.widthCm,
       description: updatedPackage.description,
       qrCodePath: updatedPackage.qrCodePath,
       createdAt: updatedPackage.createdAt,
