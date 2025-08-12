@@ -104,7 +104,7 @@ export class TrackingService {
       };
 
       // Publier événement générique de changement de statut
-      await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_STATUS_UPDATED, eventPayload);
+      await this.kafkaProducer.emit('logistics.package.status.updated' as any, eventPayload);
       this.logger.info('Package status updated event published', { 
         packageId, 
         trackingCode: updatedPackage.code, 
@@ -120,11 +120,10 @@ export class TrackingService {
         await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_DELIVERED, eventPayload);
       }
     } catch (error) {
-      this.logger.error('Failed to publish package status event', { 
-        errorMessage: error instanceof Error ? error.message : String(error), 
-        packageId, 
-        newStatus 
-      });
+      this.logger.error('Failed to publish package status event',
+        error instanceof Error ? error : new Error(String(error)),
+        { packageId, newStatus }
+      );
       // Ne pas faire échouer l'opération principale
     }
 

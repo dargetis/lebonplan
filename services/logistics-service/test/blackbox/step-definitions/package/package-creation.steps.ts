@@ -118,9 +118,9 @@ Given('a package was created from payment.confirmed with tracking code {string}'
     orderId: 'test-order-' + Date.now(),
     sellerId: this.userId, // Use authenticated user as seller
     buyerId: 'buyer-uuid-test-123',
-    weight: 1.5,
-    height: 10.0,
-    width: 15.0,
+    weightGrams: 1500, // 1.5kg = 1500g
+    heightCm: 10,      // 10cm
+    widthCm: 15,       // 15cm
     description: 'Test package from payment confirmation'
   };
   
@@ -272,9 +272,9 @@ Given('a package exists with ID {string}', async function (packageId: string) {
     orderId: 'test-order-simple-' + Date.now(),
     sellerId: this.userId,
     buyerId: 'buyer-uuid-simple',
-    weight: 1.5,
-    height: 10.0,
-    width: 15.0,
+    weightGrams: 1500, // 1.5kg = 1500g
+    heightCm: 10,      // 10cm
+    widthCm: 15,       // 15cm
     description: 'Simple test package'
   };
   

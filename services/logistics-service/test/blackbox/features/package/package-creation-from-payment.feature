@@ -15,9 +15,9 @@ Feature: Package Creation from Payment Confirmation
       "orderId": "order-uuid-12345",
       "sellerId": "seller-uuid-67890", 
       "buyerId": "buyer-uuid-abcde",
-      "weight": 2.5,
-      "height": 15.5,
-      "width": 25.0,
+      "weightGrams": 2500,
+      "heightCm": 16,
+      "widthCm": 25,
       "description": "Téléphone Samsung Galaxy avec accessoires"
     }
     """

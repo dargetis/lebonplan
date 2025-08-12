@@ -65,6 +65,90 @@ async function cleanupDeliveryData() {
   }
 }
 
+// Utility function to cleanup relay point data
+async function cleanupRelayPointData() {
+  try {
+    await db.delete(schema.relayPoints);
+    console.log('✅ Relay point data cleaned successfully');
+  } catch (error) {
+    console.error('❌ Failed to clean up relay point data:', error);
+  }
+}
+
+// Utility function to seed relay point test data
+async function seedRelayPointData() {
+  try {
+    // Clean first
+    await cleanupRelayPointData();
+    
+    // Insert test relay points
+    await db.insert(schema.relayPoints).values([
+      {
+        representantId: '550e8400-e29b-41d4-a716-999999999901', // fake user ID
+        name: 'Tabac de la République',
+        address: '123 Rue de la République, 75011 Paris',
+        latitude: '48.8566',
+        longitude: '2.3522',
+        capacityWeightGrams: 20000, // 20kg
+        capacityHeightCm: 50,       // 50cm
+        capacityWidthCm: 50,        // 50cm
+        contactPerson: 'Marie Dupont',
+        contactPhone: '01 23 45 67 89',
+        contactEmail: 'contact@tabac-republique.fr',
+        status: 'active',
+        openingHours: 'Lu-Ve: 8h-19h, Sa: 9h-17h',
+        specialInstructions: 'Sonner à l\'entrée de service'
+      },
+      {
+        representantId: '550e8400-e29b-41d4-a716-999999999902', // fake user ID
+        name: 'Épicerie du Centre',
+        address: '45 Avenue du Centre, 75010 Paris',
+        latitude: '48.8700',
+        longitude: '2.3600',
+        capacityWeightGrams: 15000, // 15kg
+        capacityHeightCm: 40,       // 40cm
+        capacityWidthCm: 40,        // 40cm
+        contactPerson: 'Jean Martin',
+        contactPhone: '01 98 76 54 32',
+        status: 'active',
+        openingHours: 'Lu-Sa: 9h-20h'
+      },
+      {
+        representantId: '550e8400-e29b-41d4-a716-999999999903', // fake user ID
+        name: 'Bureau de Poste Lyon',
+        address: '789 Rue de Lyon, 69001 Lyon',
+        latitude: '45.7640',
+        longitude: '4.8357',
+        capacityWeightGrams: 30000, // 30kg
+        capacityHeightCm: 60,       // 60cm
+        capacityWidthCm: 60,        // 60cm
+        contactPerson: 'Sophie Legrand',
+        status: 'active'
+      },
+      {
+        representantId: '550e8400-e29b-41d4-a716-999999999904', // fake user ID
+        name: 'Relais Express Châtelet',
+        address: '1 Place du Châtelet, 75001 Paris',
+        latitude: '48.8606',
+        longitude: '2.3376',
+        capacityWeightGrams: 35000, // 35kg
+        capacityHeightCm: 70,       // 70cm
+        capacityWidthCm: 70,        // 70cm
+        contactPerson: 'Pierre Durand',
+        contactPhone: '01 42 33 44 55',
+        status: 'active',
+        openingHours: 'Lu-Ve: 7h-21h, Sa-Di: 9h-19h',
+        specialInstructions: 'Accès par l\'entrée principale'
+      }
+    ]);
+    
+    console.log('✅ Relay point test data seeded successfully');
+  } catch (error) {
+    console.error('❌ Failed to seed relay point data:', error);
+    throw error;
+  }
+}
+
 // Clean up before critical tests that need clean state
 Before({ tags: '@critical' }, async function () {
   console.log('🧹 Cleaning up before critical logistics test...');
@@ -107,6 +191,12 @@ Before({ tags: '@integration' }, async function () {
   } catch (error) {
     console.error('❌ Failed to perform comprehensive cleanup:', error);
   }
+});
+
+// Seed relay points before relay-point tests
+Before({ tags: '@relay-point' }, async function () {
+  console.log('🌱 Seeding relay point data for tests...');
+  await seedRelayPointData();
 });
 
 After(async function (scenario) {

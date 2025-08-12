@@ -1,7 +1,7 @@
 CREATE TYPE "public"."delivery_status" AS ENUM('created', 'assigned', 'picked_up', 'in_transit', 'at_relay_point', 'out_for_delivery', 'delivered', 'failed', 'returned', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."step_type" AS ENUM('created', 'picked_up', 'arrived_at_relay', 'departed_from_relay', 'in_transit', 'out_for_delivery', 'delivery_attempted', 'delivered', 'failed', 'returned', 'exception');--> statement-breakpoint
 CREATE TYPE "public"."shipment_status" AS ENUM('pending', 'picked_up', 'in_transit', 'delivered', 'failed', 'returned');--> statement-breakpoint
-CREATE TYPE "public"."relay_point_status" AS ENUM('active', 'inactive', 'maintenance', 'full');--> statement-breakpoint
+CREATE TYPE "public"."relay_point_status" AS ENUM('active', 'maintenance', 'full');--> statement-breakpoint
 CREATE TYPE "public"."transporter_status" AS ENUM('ENCOURSE', 'LIBRE');--> statement-breakpoint
 CREATE TYPE "public"."transporter_type" AS ENUM('MOTO', 'TAXI', 'AGENCEDEVOYAGES');--> statement-breakpoint
 CREATE TYPE "public"."package_status" AS ENUM('CREATED', 'DEPOSITED', 'IN_TRANSIT', 'DELIVERED', 'RETURNED');--> statement-breakpoint
@@ -53,16 +53,15 @@ CREATE TABLE "relay_points" (
 	"address" text NOT NULL,
 	"latitude" numeric(10, 8),
 	"longitude" numeric(11, 8),
-	"capacity_weight" varchar(50) NOT NULL,
-	"capacity_height" varchar(50) NOT NULL,
-	"capacity_width" varchar(50) NOT NULL,
+	"capacity_weight_grams" integer NOT NULL,
+	"capacity_height_cm" integer NOT NULL,
+	"capacity_width_cm" integer NOT NULL,
 	"contact_person" varchar(255),
 	"contact_phone" varchar(20),
 	"contact_email" varchar(255),
 	"status" "relay_point_status" DEFAULT 'active' NOT NULL,
 	"opening_hours" text,
 	"special_instructions" text,
-	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
@@ -93,9 +92,10 @@ CREATE TABLE "packages" (
 	"order_id" varchar(255) NOT NULL,
 	"seller_id" varchar(255) NOT NULL,
 	"buyer_id" varchar(255) NOT NULL,
-	"weight" numeric(8, 2) NOT NULL,
-	"height" numeric(8, 2) NOT NULL,
-	"width" numeric(8, 2) NOT NULL,
+	"final_relay_point_id" uuid,
+	"weight_grams" integer NOT NULL,
+	"height_cm" integer NOT NULL,
+	"width_cm" integer NOT NULL,
 	"description" text,
 	"qr_code_path" varchar(500),
 	"status" "package_status" DEFAULT 'CREATED' NOT NULL,
@@ -106,4 +106,5 @@ CREATE TABLE "packages" (
 --> statement-breakpoint
 ALTER TABLE "deliveries" ADD CONSTRAINT "deliveries_package_id_packages_id_fk" FOREIGN KEY ("package_id") REFERENCES "public"."packages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "deliveries" ADD CONSTRAINT "deliveries_transporter_id_transporters_id_fk" FOREIGN KEY ("transporter_id") REFERENCES "public"."transporters"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "delivery_steps" ADD CONSTRAINT "delivery_steps_package_id_packages_id_fk" FOREIGN KEY ("package_id") REFERENCES "public"."packages"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "delivery_steps" ADD CONSTRAINT "delivery_steps_package_id_packages_id_fk" FOREIGN KEY ("package_id") REFERENCES "public"."packages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "packages" ADD CONSTRAINT "packages_final_relay_point_id_relay_points_id_fk" FOREIGN KEY ("final_relay_point_id") REFERENCES "public"."relay_points"("id") ON DELETE no action ON UPDATE no action;

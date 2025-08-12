@@ -5,6 +5,7 @@ import { PackageService } from './package.service';
 import { DeliveryService } from './delivery.service';
 import { QRCodeService } from './qrcode.service';
 import { TrackingService } from './tracking.service';
+import { RelayPointService } from './relay-point.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -13,12 +14,14 @@ import { TrackingService } from './tracking.service';
     DeliveryService,
     QRCodeService,
     TrackingService,
+    RelayPointService,
   ],
   exports: [
     PackageService,
     DeliveryService,
     QRCodeService,
     TrackingService,
+    RelayPointService,
   ],
 })
 export class ServicesModule {}

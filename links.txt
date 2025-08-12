@@ -21,3 +21,7 @@ https://jsonapi.org/implementations/#server-libraries-go
 
 https://dev.to/anooop102910/how-to-integrate-drizzle-orm-with-nest-js-gdc
 https://orm.drizzle.team/docs/get-started-postgresql#node-postgres
+
+https://github.com/cucumber/cucumber-js/blob/main/docs/snippets.md
+
+https://github.com/chrvadala/kafka-test-helper/blob/main/examples/ProducerExample.js
