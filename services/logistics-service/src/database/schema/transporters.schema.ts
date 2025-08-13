@@ -13,7 +13,7 @@ export const transporterStatusEnum = pgEnum('transporter_status', [
 
 export const transporters = pgTable('transporters', {
   id: uuid('id').primaryKey().defaultRandom(),
-  representantId: uuid('representant_id').notNull(), // refers users service  
+  representantId: varchar('representant_id', { length: 255 }).notNull(), // User ID from users-service  
   name: varchar('name', { length: 255 }).notNull(),
   type: transporterTypeEnum('type').notNull(),
   capacityWeight: integer('capacity_weight').notNull(),

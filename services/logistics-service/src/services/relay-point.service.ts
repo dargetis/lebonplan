@@ -30,6 +30,19 @@ export class RelayPointService {
     }
 
     try {
+      this.logger.info('🔍 SERVICE: About to call repository with params', {
+        repoParams: {
+          latitude: searchParams.latitude,
+          longitude: searchParams.longitude,
+          address: searchParams.address,
+          city: searchParams.city,
+          radiusKm: searchParams.radiusKm || 10,
+          packageWeight: searchParams.packageWeight,
+          packageHeight: searchParams.packageHeight,
+          packageWidth: searchParams.packageWidth
+        }
+      });
+      
       const relayPoints = await this.relayPointRepo.searchNearby({
         latitude: searchParams.latitude,
         longitude: searchParams.longitude,
@@ -39,6 +52,16 @@ export class RelayPointService {
         packageWeight: searchParams.packageWeight,
         packageHeight: searchParams.packageHeight,
         packageWidth: searchParams.packageWidth
+      });
+
+      this.logger.info('🔍 SERVICE: Repository returned relay points', { 
+        resultCount: relayPoints.length,
+        firstRelayPoint: relayPoints.length > 0 ? {
+          id: relayPoints[0].id,
+          name: relayPoints[0].name,
+          address: relayPoints[0].address,
+          status: relayPoints[0].status
+        } : null
       });
 
       this.logger.info('Relay points search completed', { 
@@ -70,6 +93,10 @@ export class RelayPointService {
     }
 
     return relayPoint;
+  }
+
+  async findById(id: string): Promise<RelayPoint | null> {
+    return await this.relayPointRepo.findById(id);
   }
 
   /**
@@ -164,6 +191,169 @@ export class RelayPointService {
     });
 
     return isCompatible;
+  }
+
+  /**
+   * Obtenir tous les points relais gérés par un représentant
+   * @param representantId ID du représentant (user ID from users-service)
+   * @returns Liste des points relais gérés par ce représentant
+   */
+  async getRelayPointsByRepresentant(representantId: string): Promise<RelayPoint[]> {
+    this.logger.info('Getting relay points by representant', { representantId });
+
+    if (!representantId || representantId.trim().length === 0) {
+      throw new BadRequestException('L\'ID du représentant est requis');
+    }
+
+    const relayPoints = await this.relayPointRepo.findByRepresentantId(representantId);
+    
+    this.logger.info('Relay points retrieved for representant', { 
+      representantId, 
+      count: relayPoints.length 
+    });
+
+    return relayPoints;
+  }
+
+  /**
+   * Créer un nouveau point relais avec représentant
+   * @param relayPointData Données du point relais
+   * @returns Point relais créé
+   */
+  async createRelayPoint(relayPointData: {
+    representantId: string;
+    name: string;
+    address: string;
+    latitude?: string;
+    longitude?: string;
+    capacityWeightGrams: number;
+    capacityHeightCm: number;
+    capacityWidthCm: number;
+    contactPerson?: string;
+    contactPhone?: string;
+    contactEmail?: string;
+    openingHours?: string;
+    specialInstructions?: string;
+  }): Promise<RelayPoint> {
+    this.logger.info('Creating new relay point', { 
+      representantId: relayPointData.representantId,
+      name: relayPointData.name 
+    });
+
+    // Validation du représentant
+    if (!relayPointData.representantId || relayPointData.representantId.trim().length === 0) {
+      throw new BadRequestException('L\'ID du représentant est requis');
+    }
+
+    // Validation des capacités
+    if (relayPointData.capacityWeightGrams <= 0 || 
+        relayPointData.capacityHeightCm <= 0 || 
+        relayPointData.capacityWidthCm <= 0) {
+      throw new BadRequestException('Les capacités du point relais doivent être positives');
+    }
+
+    try {
+      const newRelayPoint = await this.relayPointRepo.create({
+        representantId: relayPointData.representantId,
+        name: relayPointData.name,
+        address: relayPointData.address,
+        latitude: relayPointData.latitude,
+        longitude: relayPointData.longitude,
+        capacityWeightGrams: relayPointData.capacityWeightGrams,
+        capacityHeightCm: relayPointData.capacityHeightCm,
+        capacityWidthCm: relayPointData.capacityWidthCm,
+        contactPerson: relayPointData.contactPerson,
+        contactPhone: relayPointData.contactPhone,
+        contactEmail: relayPointData.contactEmail,
+        openingHours: relayPointData.openingHours,
+        specialInstructions: relayPointData.specialInstructions,
+        status: 'active'
+      });
+
+      this.logger.info('Relay point created successfully', { 
+        id: newRelayPoint.id,
+        representantId: relayPointData.representantId
+      });
+
+      return newRelayPoint;
+    } catch (error) {
+      this.logger.error('Failed to create relay point',
+        error instanceof Error ? error : new Error(String(error)),
+        { representantId: relayPointData.representantId }
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Mettre à jour un point relais
+   * @param id ID du point relais
+   * @param updateData Données de mise à jour
+   * @returns Point relais mis à jour
+   */
+  async updateRelayPoint(id: string, updateData: Partial<{
+    representantId: string;
+    name: string;
+    address: string;
+    latitude: string;
+    longitude: string;
+    capacityWeightGrams: number;
+    capacityHeightCm: number;
+    capacityWidthCm: number;
+    contactPerson: string;
+    contactPhone: string;
+    contactEmail: string;
+    status: 'active' | 'maintenance' | 'full';
+    openingHours: string;
+    specialInstructions: string;
+  }>): Promise<RelayPoint> {
+    this.logger.info('Updating relay point', { id, updateData });
+
+    // Vérifier que le point relais existe
+    const existingRelayPoint = await this.getRelayPointById(id);
+
+    // Validation des capacités si fournies
+    if (updateData.capacityWeightGrams !== undefined && updateData.capacityWeightGrams <= 0) {
+      throw new BadRequestException('La capacité de poids doit être positive');
+    }
+    if (updateData.capacityHeightCm !== undefined && updateData.capacityHeightCm <= 0) {
+      throw new BadRequestException('La capacité de hauteur doit être positive');
+    }
+    if (updateData.capacityWidthCm !== undefined && updateData.capacityWidthCm <= 0) {
+      throw new BadRequestException('La capacité de largeur doit être positive');
+    }
+
+    try {
+      const updatedRelayPoint = await this.relayPointRepo.update(id, updateData);
+      if (!updatedRelayPoint) {
+        throw new NotFoundException(`Impossible de mettre à jour le point relais ${id}`);
+      }
+
+      this.logger.info('Relay point updated successfully', { id });
+      return updatedRelayPoint;
+    } catch (error) {
+      this.logger.error('Failed to update relay point',
+        error instanceof Error ? error : new Error(String(error)),
+        { id }
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Vérifier si un utilisateur est le représentant d'un point relais
+   * @param relayPointId ID du point relais
+   * @param userId ID de l'utilisateur
+   * @returns true si l'utilisateur est le représentant, false sinon
+   */
+  async isRepresentant(relayPointId: string, userId: string): Promise<boolean> {
+    try {
+      const relayPoint = await this.getRelayPointById(relayPointId);
+      return relayPoint.representantId === userId;
+    } catch (error) {
+      this.logger.warn('Error checking representant status', { relayPointId, userId });
+      return false;
+    }
   }
 
   /**

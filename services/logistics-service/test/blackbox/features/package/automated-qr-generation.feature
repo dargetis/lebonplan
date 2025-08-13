@@ -9,17 +9,17 @@ Feature: Automated QR Generation
   Scenario: QR code generated automatically during package creation
     Given I am authenticated as a "seller1"
     When I create a package manually with payload:
-    """
-    {
-      "orderId": "manual-order-uuid-123",
-      "sellerId": "seller-uuid-456",
-      "buyerId": "buyer-uuid-789", 
-      "weightGrams": 1200,
-      "heightCm": 10,
-      "widthCm": 15,
-      "description": "Test package for QR generation"
-    }
-    """
+      """
+      {
+        "orderId": "manual-order-uuid-123",
+        "sellerId": "seller-uuid-456",
+        "buyerId": "buyer-uuid-789",
+        "weightGrams": 1200,
+        "heightCm": 10,
+        "widthCm": 15,
+        "description": "Test package for QR generation"
+      }
+      """
     Then the response status should be 201
     And the package should be created successfully
     And the response should have field "qrCodePath"
@@ -28,7 +28,7 @@ Feature: Automated QR Generation
 
   @qrcode @security @critical @epic:vertical-slice
   Scenario: QR code contains encrypted package information
-    Given I am authenticated as a "seller1" 
+    Given I am authenticated as a "seller1"
     And a package exists with tracking code "LBP-20250811-SECURE1"
     When I retrieve the QR code for tracking code "LBP-20250811-SECURE1"
     Then the QR code should be accessible
@@ -42,7 +42,7 @@ Feature: Automated QR Generation
     Then the response status should be 404
     And the response should contain error message about package not found
 
-  @qrcode @filesystem @medium @epic:vertical-slice  
+  @qrcode @filesystem @medium @epic:vertical-slice
   Scenario: QR code files are properly organized
     Given I am authenticated as a "seller1"
     And multiple packages exist with QR codes

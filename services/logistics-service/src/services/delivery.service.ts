@@ -32,7 +32,7 @@ export class DeliveryService {
     const deliveryData: NewDelivery = {
       packageId,
       transporterId,
-      status: 'created',
+      status: 'pending',
       estimatedEnd: this.calculateEstimatedDeliveryTime()
     };
 
@@ -119,11 +119,11 @@ export class DeliveryService {
       throw new BadRequestException('Cannot start delivery without assigned transporter');
     }
 
-    if (delivery.status !== 'assigned') {
+    if (delivery.status !== 'pending') {
       throw new BadRequestException(`Cannot start delivery with status ${delivery.status}`);
     }
 
-    const updatedDelivery = await this.deliveryRepo.updateStatus(deliveryId, 'in_transit');
+    const updatedDelivery = await this.deliveryRepo.updateStatus(deliveryId, 'in_progress');
     if (!updatedDelivery) {
       throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
     }
@@ -139,7 +139,7 @@ export class DeliveryService {
   async completeDelivery(deliveryId: string): Promise<Delivery> {
     const delivery = await this.getDeliveryById(deliveryId);
 
-    if (delivery.status !== 'in_transit' && delivery.status !== 'out_for_delivery') {
+    if (delivery.status !== 'in_progress') {
       throw new BadRequestException(`Cannot complete delivery with status ${delivery.status}`);
     }
 
@@ -238,5 +238,13 @@ export class DeliveryService {
     }
 
     return estimatedDate;
+  }
+
+  async findByPackageId(packageId: string): Promise<Delivery | null> {
+    return await this.deliveryRepo.findByPackageId(packageId);
+  }
+
+  async findById(id: string): Promise<Delivery | null> {
+    return await this.deliveryRepo.findById(id);
   }
 }

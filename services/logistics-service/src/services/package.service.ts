@@ -1,7 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PackageRepositoryService } from '../repositories/package.repository';
+import { DeliveryRepositoryService } from '../repositories/delivery.repository';
 import { QRCodeService } from './qrcode.service';
-import { NewPackage, Package } from '../database/schema';
+import { StepManagementService } from './step-management.service';
+import { NewPackage, Package, NewDelivery } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { CreatePackageDto } from '../dto/package.dto';
@@ -34,13 +36,16 @@ interface InternalCreatePackageDto {
 export class PackageService {
   constructor(
     private readonly packageRepo: PackageRepositoryService,
+    private readonly deliveryRepo: DeliveryRepositoryService,
     private readonly qrCodeService: QRCodeService,
+    private readonly stepManagementService: StepManagementService,
     private readonly logger: LoggerService,
     private readonly kafkaProducer: KafkaProducerService
   ) {}
 
   /**
    * Crée un package depuis un événement payment.confirmed
+   * Crée automatiquement delivery + étapes minimales obligatoires avec Pure LinkedList
    * @param dto Données du payment confirmé
    * @returns Package créé
    */
@@ -68,6 +73,17 @@ export class PackageService {
 
     const newPackage = await this.packageRepo.create(packageData);
     
+    // Créer delivery
+    const deliveryData: NewDelivery = {
+      packageId: newPackage.id,
+      status: 'pending'
+    };
+    
+    const delivery = await this.deliveryRepo.create(deliveryData);
+    
+    // Créer étapes minimales obligatoires LinkedList
+    await this.createMandatorySteps(delivery.id, dto);
+    
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
     
@@ -86,11 +102,13 @@ export class PackageService {
         heightCm: updatedPackage!.heightCm,
         widthCm: updatedPackage!.widthCm,
         qrCodePath: updatedPackage!.qrCodePath,
+        deliveryId: delivery.id,
         timestamp: new Date()
       });
       
-      this.logger.info('Package generated event published', { 
+      this.logger.info('Package + delivery + steps created successfully', { 
         packageId: newPackage.id, 
+        deliveryId: delivery.id,
         trackingCode: newPackage.code 
       });
     } catch (error) {
@@ -100,13 +118,42 @@ export class PackageService {
       );
       // Ne pas faire échouer l'opération principale
     }
-    
-    this.logger.info('Package created successfully with QR code', { 
-      packageId: newPackage.id, 
-      code: newPackage.code 
-    });
 
     return updatedPackage!
+  }
+
+  /**
+   * Créer les étapes minimales obligatoires avec Pure LinkedList
+   */
+  private async createMandatorySteps(deliveryId: string, dto: CreatePackageFromPaymentDto): Promise<void> {
+    this.logger.info('Creating mandatory delivery steps', { deliveryId });
+
+    // Étape 1: SELLER → RELAY_POINT (dépôt initial)
+    const step1 = await this.stepManagementService.createStep(deliveryId, {
+      handlerType: 'SELLER',
+      handlerId: dto.sellerId,
+      recipientType: 'RELAY_POINT',
+      recipientId: dto.finalRelayPointId || 'default-relay-point', // TODO: Gérer relay point par défaut
+      isMandatory: true,
+      description: 'Dépôt initial par le vendeur',
+      relayPointId: dto.finalRelayPointId
+    });
+
+    // Étape 2: RELAY_POINT → BUYER (récupération finale)
+    await this.stepManagementService.createStep(deliveryId, {
+      handlerType: 'RELAY_POINT',
+      handlerId: dto.finalRelayPointId || 'default-relay-point',
+      recipientType: 'BUYER', 
+      recipientId: dto.buyerId,
+      isMandatory: true,
+      description: 'Récupération finale par l\'acheteur',
+      relayPointId: dto.finalRelayPointId
+    });
+
+    this.logger.info('Mandatory steps created successfully', { 
+      deliveryId,
+      firstStepId: step1.id 
+    });
   }
 
   async getPackageById(id: string): Promise<Package> {
@@ -141,19 +188,7 @@ export class PackageService {
     return await this.packageRepo.findByBuyerId(buyerId);
   }
 
-  async updatePackageStatus(id: string, status: 'CREATED' | 'DEPOSITED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED'): Promise<Package> {
-    const updatedPackage = await this.packageRepo.updateStatus(id, status);
-    if (!updatedPackage) {
-      throw new NotFoundException(`Package with ID ${id} not found`);
-    }
-
-    this.logger.info('Package status updated', { 
-      packageId: id, 
-      newStatus: status 
-    });
-
-    return updatedPackage;
-  }
+  // updatePackageStatus supprimé - utiliser QR scan workflow pour gérer les statuts via LinkedList
 
   async markAsDelivered(packageId: string): Promise<Package> {
     const deliveredPackage = await this.packageRepo.updateStatus(packageId, 'DELIVERED');
@@ -209,11 +244,24 @@ export class PackageService {
 
     const newPackage = await this.packageRepo.create(packageData);
     
+    // Créer automatiquement la delivery associée (règle métier)
+    const deliveryData: NewDelivery = {
+      packageId: newPackage.id,
+      status: 'pending'
+    };
+    const delivery = await this.deliveryRepo.create(deliveryData);
+    
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
     
     // Récupérer le package mis à jour avec le QR code path
     const updatedPackage = await this.packageRepo.findById(newPackage.id);
+    
+    this.logger.info('Package + delivery created successfully', { 
+      packageId: newPackage.id, 
+      deliveryId: delivery.id,
+      trackingCode: newPackage.code 
+    });
     
     // Publier événement Kafka package.generated
     try {

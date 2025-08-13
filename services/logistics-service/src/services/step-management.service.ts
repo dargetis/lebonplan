@@ -1,0 +1,434 @@
+import { Injectable, BadRequestException, NotFoundException, Inject } from '@nestjs/common';
+import { DrizzleAsyncProvider } from '../database/drizzle.provider';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { deliverySteps, deliveries, NewDeliveryStep, DeliveryStep } from '../database/schema';
+import { eq, and, isNull, sql } from 'drizzle-orm';
+import { LoggerService } from '@lebonplan/shared-logging';
+
+export interface CreateStepData {
+  handlerType: 'SELLER' | 'BUYER' | 'TRANSPORTER' | 'RELAY_POINT';
+  handlerId: string;
+  recipientType: 'SELLER' | 'BUYER' | 'TRANSPORTER' | 'RELAY_POINT';
+  recipientId: string;
+  isMandatory?: boolean;
+  description?: string;
+  relayPointId?: string;
+  customLocation?: string;
+}
+
+@Injectable()
+export class StepManagementService {
+  constructor(
+    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<any>,
+    private readonly logger: LoggerService
+  ) {}
+
+  /**
+   * Créer une nouvelle étape à la fin de la chaîne
+   */
+  async createStep(deliveryId: string, stepData: CreateStepData): Promise<DeliveryStep> {
+    this.logger.info('Creating new step', { deliveryId, stepData });
+
+    return await this.db.transaction(async (tx) => {
+      // Trouver la dernière étape de la chaîne
+      const lastStep = await tx
+        .select()
+        .from(deliverySteps)
+        .where(and(
+          eq(deliverySteps.deliveryId, deliveryId),
+          isNull(deliverySteps.nextStepId)
+        ))
+        .limit(1);
+
+      const newStepData: NewDeliveryStep = {
+        deliveryId,
+        handlerType: stepData.handlerType,
+        handlerId: stepData.handlerId,
+        recipientType: stepData.recipientType,
+        recipientId: stepData.recipientId,
+        isMandatory: stepData.isMandatory || false,
+        description: stepData.description,
+        relayPointId: stepData.relayPointId,
+        customLocation: stepData.customLocation,
+        previousStepId: lastStep[0]?.id || null,
+        nextStepId: null
+      };
+
+      // Créer la nouvelle étape
+      const result = await tx
+        .insert(deliverySteps)
+        .values(newStepData)
+        .returning();
+      const newStep = result[0];
+
+      // Mettre à jour l'ancienne dernière étape pour pointer vers la nouvelle
+      if (lastStep[0]) {
+        await tx
+          .update(deliverySteps)
+          .set({ nextStepId: newStep.id })
+          .where(eq(deliverySteps.id, lastStep[0].id));
+      }
+
+      this.logger.info('Step created successfully', { 
+        stepId: newStep.id, 
+        deliveryId 
+      });
+
+      return newStep;
+    });
+  }
+
+  /**
+   * Insérer une étape entre deux étapes existantes
+   */
+  async insertStepBetween(
+    previousStepId: string | null, 
+    nextStepId: string | null, 
+    stepData: CreateStepData,
+    deliveryId: string
+  ): Promise<DeliveryStep> {
+    this.logger.info('Inserting step between', { 
+      previousStepId, 
+      nextStepId, 
+      deliveryId 
+    });
+
+    return await this.db.transaction(async (tx) => {
+      // Valider que les étapes existent et sont adjacentes
+      if (previousStepId && nextStepId) {
+        const previousStep = await tx
+          .select()
+          .from(deliverySteps)
+          .where(eq(deliverySteps.id, previousStepId))
+          .limit(1);
+
+        if (!previousStep[0] || previousStep[0].nextStepId !== nextStepId) {
+          throw new BadRequestException('Les étapes ne sont pas adjacentes');
+        }
+      }
+
+      const newStepData: NewDeliveryStep = {
+        deliveryId,
+        handlerType: stepData.handlerType,
+        handlerId: stepData.handlerId,
+        recipientType: stepData.recipientType,
+        recipientId: stepData.recipientId,
+        isMandatory: stepData.isMandatory || false,
+        description: stepData.description,
+        relayPointId: stepData.relayPointId,
+        customLocation: stepData.customLocation,
+        previousStepId,
+        nextStepId
+      };
+
+      // Créer la nouvelle étape
+      const insertResult = await tx
+        .insert(deliverySteps)
+        .values(newStepData)
+        .returning();
+      const newStep = insertResult[0];
+
+      // Mettre à jour les liens
+      if (previousStepId) {
+        await tx
+          .update(deliverySteps)
+          .set({ nextStepId: newStep.id })
+          .where(eq(deliverySteps.id, previousStepId));
+      }
+
+      if (nextStepId) {
+        await tx
+          .update(deliverySteps)
+          .set({ previousStepId: newStep.id })
+          .where(eq(deliverySteps.id, nextStepId));
+      }
+
+      this.logger.info('Step inserted successfully', { 
+        stepId: newStep.id, 
+        deliveryId 
+      });
+
+      return newStep;
+    });
+  }
+
+  /**
+   * Supprimer une étape et reconnecter la chaîne
+   */
+  async removeStep(stepId: string): Promise<void> {
+    this.logger.info('Removing step', { stepId });
+
+    await this.db.transaction(async (tx) => {
+      // Récupérer l'étape à supprimer
+      const [stepToDelete] = await tx
+        .select()
+        .from(deliverySteps)
+        .where(eq(deliverySteps.id, stepId))
+        .limit(1);
+
+      if (!stepToDelete) {
+        throw new NotFoundException('Étape non trouvée');
+      }
+
+      if (stepToDelete.isMandatory) {
+        throw new BadRequestException('Impossible de supprimer une étape obligatoire');
+      }
+
+      if (stepToDelete.status !== 'pending') {
+        throw new BadRequestException('Impossible de supprimer une étape déjà commencée');
+      }
+
+      // Reconnecter la chaîne
+      if (stepToDelete.previousStepId && stepToDelete.nextStepId) {
+        // Étape au milieu - connecter previous vers next
+        await tx
+          .update(deliverySteps)
+          .set({ nextStepId: stepToDelete.nextStepId })
+          .where(eq(deliverySteps.id, stepToDelete.previousStepId));
+
+        await tx
+          .update(deliverySteps)
+          .set({ previousStepId: stepToDelete.previousStepId })
+          .where(eq(deliverySteps.id, stepToDelete.nextStepId));
+      } else if (stepToDelete.previousStepId) {
+        // Dernière étape - previous devient la nouvelle fin
+        await tx
+          .update(deliverySteps)
+          .set({ nextStepId: null })
+          .where(eq(deliverySteps.id, stepToDelete.previousStepId));
+      } else if (stepToDelete.nextStepId) {
+        // Première étape - next devient le nouveau début
+        await tx
+          .update(deliverySteps)
+          .set({ previousStepId: null })
+          .where(eq(deliverySteps.id, stepToDelete.nextStepId));
+      }
+
+      // Supprimer l'étape
+      await tx
+        .delete(deliverySteps)
+        .where(eq(deliverySteps.id, stepId));
+
+      this.logger.info('Step removed successfully', { stepId });
+    });
+  }
+
+  /**
+   * Récupérer toutes les étapes dans l'ordre via CTE récursive
+   */
+  async getStepsInOrder(deliveryId: string): Promise<DeliveryStep[]> {
+    this.logger.info('Getting steps in order', { deliveryId });
+
+    const result = await this.db.execute(sql`
+      WITH RECURSIVE step_chain AS (
+        -- Première étape (pas de previous)
+        SELECT *, 1 as position 
+        FROM delivery_steps 
+        WHERE delivery_id = ${deliveryId} AND previous_step_id IS NULL
+        
+        UNION ALL
+        
+        -- Étapes suivantes
+        SELECT ds.*, sc.position + 1
+        FROM delivery_steps ds
+        JOIN step_chain sc ON ds.previous_step_id = sc.id
+      )
+      SELECT * FROM step_chain ORDER BY position
+    `);
+
+    const steps = Array.isArray(result) ? result : [];
+    
+    this.logger.info('Steps retrieved in order', { 
+      deliveryId, 
+      count: steps.length 
+    });
+
+    return steps as DeliveryStep[];
+  }
+
+  /**
+   * Trouver l'étape courante d'une delivery
+   */
+  async findCurrentStep(deliveryId: string): Promise<DeliveryStep | null> {
+    // Récupérer currentStepId depuis delivery
+    const [delivery] = await this.db
+      .select()
+      .from(deliveries)
+      .where(eq(deliveries.id, deliveryId))
+      .limit(1);
+
+    if (!delivery || !delivery.currentStepId) {
+      return null;
+    }
+
+    const result = await this.db
+      .select()
+      .from(deliverySteps)
+      .where(eq(deliverySteps.id, delivery.currentStepId))
+      .limit(1);
+
+    const currentStep = result[0];
+    return (currentStep as DeliveryStep) || null;
+  }
+
+  /**
+   * Avancer à l'étape suivante
+   */
+  async advanceToNextStep(deliveryId: string): Promise<DeliveryStep | null> {
+    this.logger.info('Advancing to next step', { deliveryId });
+
+    return await this.db.transaction(async (tx) => {
+      const currentStep = await this.findCurrentStep(deliveryId);
+      
+      if (!currentStep) {
+        // Pas d'étape courante - prendre la première
+        const firstStepResult = await tx
+          .select()
+          .from(deliverySteps)
+          .where(and(
+            eq(deliverySteps.deliveryId, deliveryId),
+            isNull(deliverySteps.previousStepId)
+          ))
+          .limit(1);
+
+        const firstStep = firstStepResult[0] as DeliveryStep;
+        if (firstStep) {
+          await tx
+            .update(deliveries)
+            .set({ currentStepId: firstStep.id })
+            .where(eq(deliveries.id, deliveryId));
+
+          await tx
+            .update(deliverySteps)
+            .set({ status: 'active' })
+            .where(eq(deliverySteps.id, firstStep.id));
+
+          return firstStep;
+        }
+        return null;
+      }
+
+      // Compléter l'étape courante
+      await tx
+        .update(deliverySteps)
+        .set({ 
+          status: 'completed',
+          completedAt: new Date()
+        })
+        .where(eq(deliverySteps.id, currentStep.id));
+
+      // Passer à l'étape suivante
+      if (currentStep.nextStepId) {
+        await tx
+          .update(deliveries)
+          .set({ currentStepId: currentStep.nextStepId })
+          .where(eq(deliveries.id, deliveryId));
+
+        await tx
+          .update(deliverySteps)
+          .set({ 
+            status: 'active',
+            startedAt: new Date()
+          })
+          .where(eq(deliverySteps.id, currentStep.nextStepId));
+
+        const nextStepResult = await tx
+          .select()
+          .from(deliverySteps)
+          .where(eq(deliverySteps.id, currentStep.nextStepId))
+          .limit(1);
+
+        const nextStep = nextStepResult[0] as DeliveryStep;
+
+        this.logger.info('Advanced to next step', { 
+          deliveryId, 
+          nextStepId: nextStep.id 
+        });
+
+        return nextStep;
+      } else {
+        // Pas d'étape suivante - delivery terminée
+        await tx
+          .update(deliveries)
+          .set({ 
+            currentStepId: null,
+            status: 'completed',
+            completedAt: new Date()
+          })
+          .where(eq(deliveries.id, deliveryId));
+
+        this.logger.info('Delivery completed', { deliveryId });
+        return null;
+      }
+    });
+  }
+
+  /**
+   * Valider l'intégrité de la chaîne LinkedList
+   */
+  async validateChainIntegrity(deliveryId: string): Promise<{ isValid: boolean; errors: string[] }> {
+    const errors: string[] = [];
+    
+    try {
+      const steps = await this.getStepsInOrder(deliveryId);
+      
+      // Vérifier liens bidirectionnels
+      for (let i = 0; i < steps.length; i++) {
+        const current = steps[i];
+        const previous = i > 0 ? steps[i - 1] : null;
+        const next = i < steps.length - 1 ? steps[i + 1] : null;
+
+        if (previous && current.previousStepId !== previous.id) {
+          errors.push(`Lien previous incorrect pour étape ${current.id}`);
+        }
+
+        if (next && current.nextStepId !== next.id) {
+          errors.push(`Lien next incorrect pour étape ${current.id}`);
+        }
+      }
+
+      // Vérifier pas de cycles (au-delà de la longueur normale)
+      if (steps.length > 50) {
+        errors.push('Chaîne suspicieusement longue - possible cycle');
+      }
+
+    } catch (error) {
+      errors.push(`Erreur lors de la validation: ${error.message}`);
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  }
+
+  /**
+   * Trouver une étape par ID
+   */
+  async findStepById(id: string): Promise<DeliveryStep | null> {
+    const [step] = await this.db
+      .select()
+      .from(deliverySteps)
+      .where(eq(deliverySteps.id, id))
+      .limit(1);
+
+    return (step as DeliveryStep) || null;
+  }
+
+  /**
+   * Mettre à jour une étape
+   */
+  async updateStep(id: string, updateData: Partial<DeliveryStep>): Promise<DeliveryStep | null> {
+    const [updatedStep] = await this.db
+      .update(deliverySteps)
+      .set(updateData)
+      .where(eq(deliverySteps.id, id))
+      .returning();
+
+    if (updatedStep) {
+      this.logger.info('Delivery step updated', { stepId: id });
+    }
+
+    return (updatedStep as DeliveryStep) || null;
+  }
+}
