@@ -129,6 +129,8 @@ export class RelayPointRepositoryService {
     packageHeight?: number;
     packageWidth?: number;
   }): Promise<RelayPoint[]> {
+    console.log('🔍 REPOSITORY: searchNearby called with params:', JSON.stringify(searchParams, null, 2));
+    
     const conditions: any[] = [
       eq(relayPoints.status, 'active')
     ];
@@ -139,13 +141,17 @@ export class RelayPointRepositoryService {
       const latDelta = radiusKm / 111;
       const lngDelta = radiusKm / (111 * Math.cos(searchParams.latitude * Math.PI / 180));
       
+      console.log('🔍 REPOSITORY: Using coordinate search with radiusKm:', radiusKm);
+      
       conditions.push(
         sql`${relayPoints.latitude}::float BETWEEN ${searchParams.latitude - latDelta} AND ${searchParams.latitude + latDelta}`,
         sql`${relayPoints.longitude}::float BETWEEN ${searchParams.longitude - lngDelta} AND ${searchParams.longitude + lngDelta}`
       );
     } else if (searchParams.address) {
+      console.log('🔍 REPOSITORY: Using address search for:', searchParams.address);
       conditions.push(ilike(relayPoints.address, `%${searchParams.address}%`));
     } else if (searchParams.city) {
+      console.log('🔍 REPOSITORY: Using city search for:', searchParams.city);
       conditions.push(or(
         ilike(relayPoints.address, `%${searchParams.city}%`),
         ilike(relayPoints.name, `%${searchParams.city}%`)
@@ -154,23 +160,40 @@ export class RelayPointRepositoryService {
 
     // Ajouter les filtres de compatibilité si des dimensions sont fournies
     if (searchParams.packageWeight) {
+      console.log('🔍 REPOSITORY: Adding weight filter:', searchParams.packageWeight);
       conditions.push(sql`${relayPoints.capacityWeightGrams} >= ${searchParams.packageWeight}`);
     }
     
     if (searchParams.packageHeight) {
+      console.log('🔍 REPOSITORY: Adding height filter:', searchParams.packageHeight);
       conditions.push(sql`${relayPoints.capacityHeightCm} >= ${searchParams.packageHeight}`);
     }
     
     if (searchParams.packageWidth) {
+      console.log('🔍 REPOSITORY: Adding width filter:', searchParams.packageWidth);
       conditions.push(sql`${relayPoints.capacityWidthCm} >= ${searchParams.packageWidth}`);
     }
 
-    return await this.db
+    console.log('🔍 REPOSITORY: Total conditions count:', conditions.length);
+
+    const results = await this.db
       .select()
       .from(relayPoints)
       .where(and(...conditions))
       .orderBy(relayPoints.name)
       .limit(20); // Reasonable limit for search results
+
+    console.log('🔍 REPOSITORY: Query returned', results.length, 'relay points');
+    if (results.length > 0) {
+      console.log('🔍 REPOSITORY: First result:', {
+        id: results[0].id,
+        name: results[0].name,
+        address: results[0].address,
+        status: results[0].status
+      });
+    }
+
+    return results;
   }
 
   async updateStatus(id: string, status: typeof relayPointStatusEnum.enumValues[number]): Promise<RelayPoint | null> {

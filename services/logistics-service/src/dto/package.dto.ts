@@ -108,42 +108,7 @@ export class CreatePackageDto {
   description?: string;
 }
 
-// DTO pour mise à jour du statut
-export class UpdatePackageStatusDto {
-  @ApiProperty({
-    description: 'Nouveau statut du package',
-    enum: PackageStatus,
-    example: PackageStatus.IN_TRANSIT
-  })
-  @IsEnum(PackageStatus, { message: 'Statut invalide' })
-  status: PackageStatus;
-
-  @ApiProperty({
-    description: 'ID de la personne qui scanne',
-    example: 'scanner-uuid-v4-string'
-  })
-  @IsString()
-  @IsNotEmpty()
-  scannerId: string;
-
-  @ApiProperty({
-    description: 'Rôle de la personne qui scanne',
-    enum: ScannerRole,
-    example: ScannerRole.TRANSPORTER
-  })
-  @IsEnum(ScannerRole, { message: 'Rôle de scanner invalide' })
-  scannerRole: ScannerRole;
-
-  @ApiProperty({
-    description: 'Localisation optionnelle du scan',
-    example: 'Point Relais Douala Akwa - 123 Rue de la Liberté',
-    required: false
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200, { message: 'La localisation ne peut pas dépasser 200 caractères' })
-  location?: string;
-}
+// UpdatePackageStatusDto supprimé - utiliser ScanQRCodeDto pour le workflow QR code
 
 // DTO de réponse pour les packages
 export class PackageResponseDto {

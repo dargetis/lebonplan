@@ -60,6 +60,13 @@ export const KAFKA_EVENTS = {
     PACKAGE_DEPOSITED: 'logistics.package.deposited',
     PACKAGE_IN_TRANSIT: 'logistics.package.in_transit',
     PACKAGE_DELIVERED: 'logistics.package.delivered',
+    
+    // Delivery Steps
+    DELIVERY_STEP_ADDED: 'logistics.delivery.step.added',
+    DELIVERY_STEP_UPDATED: 'logistics.delivery.step.updated',
+    DELIVERY_STEP_REMOVED: 'logistics.delivery.step.removed',
+    PACKAGE_STEP_COMPLETED: 'logistics.package.step.completed',
+    PACKAGE_STEP_STARTED: 'logistics.package.step.started',
 
     // Users
     USER_REGISTERED: 'user.registered',

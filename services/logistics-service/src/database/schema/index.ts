@@ -1,4 +1,3 @@
-export * from './shipments.schema';
 export * from './relay-points.schema';
 export * from './transporters.schema';
 export * from './packages.schema';

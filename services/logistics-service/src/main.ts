@@ -60,20 +60,26 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('LeBonPlan - Logistics Service API')
     .setDescription(
-      'Micro-service de gestion de la logistique pour LeBonPlan.\\n\\n' +
-      '**🔐 Authentification :**\\n' +
-      'Utilisez le bouton \"Authorize\" ci-dessous pour configurer votre token JWT.\\n' +
-      'Entrez SEULEMENT le token JWT (sans \"Bearer \"), Swagger ajoute le préfixe automatiquement.\\n\\n' +
-      '**📥 Download OpenAPI Specification:**\\n' +
-      '- [📄 JSON Format](/docs-json)\\n' +
-      '- [📄 YAML Format](/docs-yaml)\\n\\n' +
-      '**Fonctionnalités :**\\n' +
-      '- Gestion des expéditions\\n' +
-      '- Suivi des livraisons\\n' +
-      '- Calcul des frais de port\\n' +
-      '- Événements Kafka pour notifications\\n\\n' +
-      '**Architecture :**\\n' +
-      '- Clean Architecture + DDD\\n' +
+      'Micro-service de gestion de la logistique pour LeBonPlan.\n\n' +
+      '**🔐 Authentification :**\n' +
+      'Utilisez le bouton \"Authorize\" ci-dessous pour configurer votre token JWT.\n' +
+      'Entrez SEULEMENT le token JWT (sans \"Bearer \"), Swagger ajoute le préfixe automatiquement.\n\n' +
+      '**📥 Download OpenAPI Specification:**\n' +
+      '- [📄 JSON Format](/docs-json)\n' +
+      '- [📄 YAML Format](/docs-yaml)\n\n' +
+      '**Fonctionnalités principales :**\n' +
+      '- **Packages (Colis)** : Création avec QR codes sécurisés, tracking et suivi détaillé\n' +
+      '- **Deliveries (Livraisons)** : Workflow complet avec étapes orchestrées (Pure LinkedList)\n' +
+      '- **Delivery Steps (Étapes)** : Séquence flexible vendeur → relais → transporteur → relais → acheteur\n' +
+      '- **Relay Points (Points Relais)** : Gestion des points de collecte et distribution\n' +
+      '- **Transporters (Transporteurs)** : Gestion des acteurs de transport (moto, taxi, agence)\n' +
+      '- Événements Kafka en temps réel pour notifications\n\n' +
+      '**Relations entre entités :**\n' +
+      '- 1 Package (colis) → 1 Delivery (livraison) → N Delivery Steps (étapes)\n' +
+      '- Chaque étape connecte 2 acteurs : handler → recipient\n' +
+      '- Architecture Pure LinkedList pour flexibilité maximale\n\n' +
+      '**Architecture :**\n' +
+      '- Clean Architecture + DDD\n' +
       '- Event-driven avec Kafka',
     )
     .setVersion('1.0.0')
@@ -85,8 +91,9 @@ async function bootstrap() {
     .addServer('http://localhost:3005', 'Development Server')
     .addServer('https://api.lebonplan.cm/v1/logistics-service', 'Production Server')
     .addTag('System', 'Monitoring du système pour les opérations')
-    .addTag('Shipments', 'Gestion des expéditions')
-    .addTag('Tracking', 'Suivi des livraisons')
+    .addTag('Packages', 'Gestion des colis (packages) - Création, QR codes sécurisés et suivi détaillé. Un colis est l\'entité physique à livrer avec son code de tracking unique.')
+    .addTag('Deliveries', 'Workflow de livraison (deliveries) - Processus logistique complet d\'un colis. Chaque livraison contient une séquence d\'étapes (delivery steps) orchestrées via Pure LinkedList.')
+    .addTag('Relay Points', 'Gestion des points relais (relay points) - Points de collecte et distribution intermédiaires dans le processus de livraison.')
     .addBearerAuth(
       {
         type: 'http',

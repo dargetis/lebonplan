@@ -96,8 +96,15 @@ module.exports = {
         return { profile: 'seller', email: userKey };
       } else if (userKey.includes('buyer') || userKey.includes('acheteur')) {
         return { profile: 'buyer', email: userKey };
+      } else if (userKey.includes('transporter')) {
+        return { profile: 'transporter', email: userKey };
+      } else if (userKey.includes('relay_point_representative')) {
+        return { profile: 'relay_point_representative', email: userKey };
+      } else if (userKey.includes('admin')) {
+        return { profile: 'admin', email: userKey };
       } else {
-        for (const profile of ['seller', 'buyer']) {
+        // Search across all available profiles
+        for (const profile of ['seller', 'buyer', 'transporter', 'relay_point_representative', 'admin']) {
           const list = cache.users[profile] ?? [];
           if (list.find(u => u.email === userKey)) {
             return { profile, email: userKey };
@@ -107,13 +114,14 @@ module.exports = {
       }
     }
     
-    if (userKey.match(/^(buyer|seller)\d*$/)) {
+    // Support shorthand notation: buyer1, seller2, transporter1, relay_point_representative1, etc.
+    if (userKey.match(/^(buyer|seller|transporter|relay_point_representative|admin)\d*$/)) {
       const profile = userKey.replace(/\d+$/, '');
       const email = userKey + '@lebonplan.cm';
       return { profile, email };
     }
     
-    throw new Error(`Invalid user key format: ${userKey}. Use 'buyer1', 'seller2', or 'email@domain.com'`);
+    throw new Error(`Invalid user key format: ${userKey}. Use 'buyer1', 'seller2', 'transporter1', 'relay_point_representative1', or 'email@domain.com'`);
   },
 
   getUserIdByKey(userKey) {
