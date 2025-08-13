@@ -1,5 +1,5 @@
 {
-  "id": "bddf71f3-1dd0-45df-9194-60253b29502d",
+  "id": "79f86967-1573-4aed-91f9-f4179c13c367",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -21,6 +21,24 @@
           "primaryKey": false,
           "notNull": true
         },
+        "origin_relay_point_id": {
+          "name": "origin_relay_point_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "destination_relay_point_id": {
+          "name": "destination_relay_point_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "current_step_id": {
+          "name": "current_step_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "transporter_id": {
           "name": "transporter_id",
           "type": "uuid",
@@ -33,7 +51,14 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'created'"
+          "default": "'pending'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         },
         "started_at": {
           "name": "started_at",
@@ -52,13 +77,6 @@
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         },
         "updated_at": {
           "name": "updated_at",
@@ -81,6 +99,32 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "deliveries_origin_relay_point_id_relay_points_id_fk": {
+          "name": "deliveries_origin_relay_point_id_relay_points_id_fk",
+          "tableFrom": "deliveries",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "origin_relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "deliveries_destination_relay_point_id_relay_points_id_fk": {
+          "name": "deliveries_destination_relay_point_id_relay_points_id_fk",
+          "tableFrom": "deliveries",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "destination_relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "deliveries_transporter_id_transporters_id_fk": {
@@ -114,37 +158,82 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "package_id": {
-          "name": "package_id",
+        "delivery_id": {
+          "name": "delivery_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "step_type": {
-          "name": "step_type",
-          "type": "step_type",
+        "previous_step_id": {
+          "name": "previous_step_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_step_id": {
+          "name": "next_step_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "handler_type": {
+          "name": "handler_type",
+          "type": "handler_type",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
-        "timestamp": {
-          "name": "timestamp",
-          "type": "timestamp",
+        "handler_id": {
+          "name": "handler_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_type": {
+          "name": "recipient_type",
+          "type": "handler_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_id": {
+          "name": "recipient_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_mandatory": {
+          "name": "is_mandatory",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "default": false
         },
-        "responsible_id": {
-          "name": "responsible_id",
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "relay_point_id": {
+          "name": "relay_point_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "responsible_type": {
-          "name": "responsible_type",
-          "type": "varchar(50)",
+        "custom_location": {
+          "name": "custom_location",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "step_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
         },
         "location": {
           "name": "location",
@@ -182,21 +271,72 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "delivery_steps_package_id_packages_id_fk": {
-          "name": "delivery_steps_package_id_packages_id_fk",
+        "delivery_steps_delivery_id_deliveries_id_fk": {
+          "name": "delivery_steps_delivery_id_deliveries_id_fk",
           "tableFrom": "delivery_steps",
-          "tableTo": "packages",
+          "tableTo": "deliveries",
           "columnsFrom": [
-            "package_id"
+            "delivery_id"
           ],
           "columnsTo": [
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "delivery_steps_previous_step_id_delivery_steps_id_fk": {
+          "name": "delivery_steps_previous_step_id_delivery_steps_id_fk",
+          "tableFrom": "delivery_steps",
+          "tableTo": "delivery_steps",
+          "columnsFrom": [
+            "previous_step_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "delivery_steps_next_step_id_delivery_steps_id_fk": {
+          "name": "delivery_steps_next_step_id_delivery_steps_id_fk",
+          "tableFrom": "delivery_steps",
+          "tableTo": "delivery_steps",
+          "columnsFrom": [
+            "next_step_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "delivery_steps_relay_point_id_relay_points_id_fk": {
+          "name": "delivery_steps_relay_point_id_relay_points_id_fk",
+          "tableFrom": "delivery_steps",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -303,7 +443,7 @@
         },
         "representant_id": {
           "name": "representant_id",
-          "type": "uuid",
+          "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
         },
@@ -423,7 +563,7 @@
         },
         "representant_id": {
           "name": "representant_id",
-          "type": "uuid",
+          "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
         },
@@ -662,33 +802,32 @@
       "name": "delivery_status",
       "schema": "public",
       "values": [
-        "created",
-        "assigned",
-        "picked_up",
-        "in_transit",
-        "at_relay_point",
-        "out_for_delivery",
-        "delivered",
+        "pending",
+        "in_progress",
+        "completed",
         "failed",
-        "returned",
         "cancelled"
       ]
     },
-    "public.step_type": {
-      "name": "step_type",
+    "public.handler_type": {
+      "name": "handler_type",
       "schema": "public",
       "values": [
-        "created",
-        "picked_up",
-        "arrived_at_relay",
-        "departed_from_relay",
-        "in_transit",
-        "out_for_delivery",
-        "delivery_attempted",
-        "delivered",
+        "SELLER",
+        "BUYER",
+        "TRANSPORTER",
+        "RELAY_POINT"
+      ]
+    },
+    "public.step_status": {
+      "name": "step_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "active",
+        "completed",
         "failed",
-        "returned",
-        "exception"
+        "skipped"
       ]
     },
     "public.shipment_status": {

@@ -16,6 +16,8 @@ BeforeAll(async function () {
   const databaseUrl = process.env.POSTGRES_DATABASE_URL || 'postgresql://lebonplan:lebonplan@127.0.0.1:5432/lebonplan-logistics';
   
   try {
+    console.log('🔧 HOOKS: Connecting to database:', databaseUrl.replace(/:[^:]*@/, ':***@'));
+    
     pool = new Pool({
       connectionString: databaseUrl,
     });
@@ -26,6 +28,10 @@ BeforeAll(async function () {
     await pool.query('SELECT 1');
     console.log('✅ Test PostgreSQL database connected successfully');
     console.log('📄 Database URL:', databaseUrl.replace(/:[^:]*@/, ':***@'));
+    
+    console.log('🔧 HOOKS: Testing initial relay points count...');
+    const initialCount = await db.select().from(schema.relayPoints);
+    console.log('🔧 HOOKS: Initial relay points in DB:', initialCount.length);
   } catch (error) {
     console.error('❌ Failed to connect to test PostgreSQL database:', error);
     throw error;
@@ -78,13 +84,17 @@ async function cleanupRelayPointData() {
 // Utility function to seed relay point test data
 async function seedRelayPointData() {
   try {
+    console.log('🌱 HOOKS: Starting relay point seeding...');
+    
     // Clean first
     await cleanupRelayPointData();
     
-    // Insert test relay points
-    await db.insert(schema.relayPoints).values([
+    console.log('🌱 HOOKS: About to insert relay points into database...');
+    
+    // Insert test relay points - hooks only prepare environment
+    const insertedRelayPoints = await db.insert(schema.relayPoints).values([
       {
-        representantId: '550e8400-e29b-41d4-a716-999999999901', // fake user ID
+        representantId: '550e8400-e29b-41d4-a716-999999991001', // fake user ID
         name: 'Tabac de la République',
         address: '123 Rue de la République, 75011 Paris',
         latitude: '48.8566',
@@ -100,7 +110,7 @@ async function seedRelayPointData() {
         specialInstructions: 'Sonner à l\'entrée de service'
       },
       {
-        representantId: '550e8400-e29b-41d4-a716-999999999902', // fake user ID
+        representantId: '550e8400-e29b-41d4-a716-999999991002', // fake user ID
         name: 'Épicerie du Centre',
         address: '45 Avenue du Centre, 75010 Paris',
         latitude: '48.8700',
@@ -114,7 +124,7 @@ async function seedRelayPointData() {
         openingHours: 'Lu-Sa: 9h-20h'
       },
       {
-        representantId: '550e8400-e29b-41d4-a716-999999999903', // fake user ID
+        representantId: '550e8400-e29b-41d4-a716-999999991003', // fake user ID
         name: 'Bureau de Poste Lyon',
         address: '789 Rue de Lyon, 69001 Lyon',
         latitude: '45.7640',
@@ -126,7 +136,7 @@ async function seedRelayPointData() {
         status: 'active'
       },
       {
-        representantId: '550e8400-e29b-41d4-a716-999999999904', // fake user ID
+        representantId: '550e8400-e29b-41d4-a716-999999991004', // fake user ID
         name: 'Relais Express Châtelet',
         address: '1 Place du Châtelet, 75001 Paris',
         latitude: '48.8606',
@@ -139,10 +149,36 @@ async function seedRelayPointData() {
         status: 'active',
         openingHours: 'Lu-Ve: 7h-21h, Sa-Di: 9h-19h',
         specialInstructions: 'Accès par l\'entrée principale'
+      },
+      {
+        representantId: '550e8400-e29b-41d4-a716-999999991005',
+        name: 'Point Relais Douala Centre',
+        address: 'Boulevard de la Liberté, Douala',
+        latitude: '4.0511',
+        longitude: '9.7679',
+        capacityWeightGrams: 25000, // 25kg
+        capacityHeightCm: 60,       // 60cm
+        capacityWidthCm: 60,        // 60cm
+        contactPerson: 'Jean Baptiste',
+        contactPhone: '+237 1 23 45 67 89',
+        status: 'active',
+        openingHours: 'Lu-Sa: 8h-18h'
       }
-    ]);
+    ]).returning();
     
-    console.log('✅ Relay point test data seeded successfully');
+    console.log('🌱 HOOKS: Successfully inserted', insertedRelayPoints.length, 'relay points');
+    console.log('🌱 HOOKS: First inserted relay point:', {
+      id: insertedRelayPoints[0]?.id,
+      name: insertedRelayPoints[0]?.name,
+      address: insertedRelayPoints[0]?.address,
+      status: insertedRelayPoints[0]?.status
+    });
+    
+    // Verify the data is actually in the database
+    const verificationCount = await db.select().from(schema.relayPoints);
+    console.log('🌱 HOOKS: Database verification - total relay points in DB:', verificationCount.length);
+    
+    console.log('✅ Relay point test data seeded successfully (use API to access)');
   } catch (error) {
     console.error('❌ Failed to seed relay point data:', error);
     throw error;
@@ -155,10 +191,11 @@ Before({ tags: '@critical' }, async function () {
   await cleanupPackageData();
 });
 
-// Clean up before package-related tests
+// Clean up before package-related tests AND seed relay points
 Before({ tags: '@package' }, async function () {
   console.log('🧹 Cleaning up package data before test...');
   await cleanupPackageData();
+  await seedRelayPointData(); // Ensure relay points exist for package creation
 });
 
 // Clean up before qrcode-related tests
@@ -167,27 +204,30 @@ Before({ tags: '@qrcode' }, async function () {
   await cleanupPackageData();
 });
 
-// Clean up before tracking-related tests
+// Clean up before tracking-related tests AND seed relay points
 Before({ tags: '@tracking' }, async function () {
   console.log('🧹 Cleaning up before tracking test...');
   await cleanupPackageData();
+  await seedRelayPointData(); // Ensure relay points exist for package creation
 });
 
-// Clean up before delivery-related tests
+// Clean up before delivery-related tests AND seed relay points
 Before({ tags: '@delivery' }, async function () {
   console.log('🧹 Cleaning up before delivery test...');
   await cleanupDeliveryData();
   await cleanupPackageData();
+  await seedRelayPointData(); // Ensure relay points exist for package creation
 });
 
-// Clean up before integration tests
+// Clean up before integration tests AND seed all necessary data
 Before({ tags: '@integration' }, async function () {
   console.log('🧹 Comprehensive cleanup before integration test...');
   
   try {
     await cleanupDeliveryData();
     await cleanupPackageData();
-    console.log('✅ Comprehensive integration test cleanup completed');
+    await seedRelayPointData(); // Ensure relay points exist for integration tests
+    console.log('✅ Comprehensive integration test cleanup and seeding completed');
   } catch (error) {
     console.error('❌ Failed to perform comprehensive cleanup:', error);
   }

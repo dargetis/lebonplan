@@ -63,7 +63,7 @@ export class DeliveryRepositoryService {
       .update(deliveries)
       .set({
         transporterId,
-        status: 'assigned',
+        status: 'in_progress',
         startedAt: new Date(),
         updatedAt: new Date()
       })
@@ -76,7 +76,7 @@ export class DeliveryRepositoryService {
     const [updated] = await this.db
       .update(deliveries)
       .set({
-        status: 'delivered',
+        status: 'completed',
         completedAt: new Date(),
         updatedAt: new Date()
       })
@@ -101,7 +101,7 @@ export class DeliveryRepositoryService {
     return await this.db
       .select()
       .from(deliveries)
-      .where(eq(deliveries.status, 'in_transit'))
+      .where(eq(deliveries.status, 'in_progress'))
       .orderBy(deliveries.estimatedEnd);
   }
 
@@ -109,7 +109,7 @@ export class DeliveryRepositoryService {
     return await this.db
       .select()
       .from(deliveries)
-      .where(eq(deliveries.status, 'created'))
+      .where(eq(deliveries.status, 'pending'))
       .orderBy(deliveries.createdAt);
   }
 }

@@ -145,4 +145,35 @@ export class QRCodeService {
       return { valid: false };
     }
   }
+
+  /**
+   * Valide et déchiffre un QR code, retourne l'ID du package si valide
+   */
+  async validateAndDecryptQRCode(qrCodeData: string): Promise<string | null> {
+    const result = await this.verifyAndDecryptQRData(qrCodeData);
+    
+    if (!result.valid || !result.packageId) {
+      this.logger.warn('QR code validation failed', { 
+        valid: result.valid, 
+        hasPackageId: !!result.packageId 
+      });
+      return null;
+    }
+
+    // Vérifier que le package existe toujours
+    const packageExists = await this.packageRepo.findById(result.packageId);
+    if (!packageExists) {
+      this.logger.warn('QR code references non-existent package', { 
+        packageId: result.packageId 
+      });
+      return null;
+    }
+
+    this.logger.info('QR code validated successfully', { 
+      packageId: result.packageId,
+      trackingCode: result.trackingCode 
+    });
+
+    return result.packageId;
+  }
 }

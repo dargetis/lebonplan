@@ -10,6 +10,8 @@ import {
   ValidationPipe,
   UsePipes,
   NotFoundException,
+  BadRequestException,
+  ForbiddenException,
   Req
 } from '@nestjs/common';
 import {
@@ -18,23 +20,54 @@ import {
   ApiResponse,
   ApiParam,
   ApiBody,
-  ApiBearerAuth
+  ApiBearerAuth,
+  ApiProperty
 } from '@nestjs/swagger';
 import { Response } from 'express';
 import { PackageService } from '../services/package.service';
 import { TrackingService, PackageTracking } from '../services/tracking.service';
 import { QRCodeService } from '../services/qrcode.service';
+import { StepManagementService } from '../services/step-management.service';
+import { DeliveryService } from '../services/delivery.service';
+import { RelayPointService } from '../services/relay-point.service';
 import { 
   CreatePackageDto, 
-  UpdatePackageStatusDto, 
   PackageResponseDto,
   TrackingResponseDto,
   PackageStatus
 } from '../dto/package.dto';
+import { 
+  IsString, 
+  IsNotEmpty, 
+  IsOptional, 
+  MaxLength 
+} from 'class-validator';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import * as path from 'path';
 import * as fs from 'fs/promises';
+
+// DTO pour scan QR code
+class ScanQRCodeDto {
+  @ApiProperty({
+    description: 'Code QR chiffré du package',
+    example: 'encrypted_qr_data_base64'
+  })
+  @IsString()
+  @IsNotEmpty()
+  qrCode: string;
+
+  @ApiProperty({
+    description: 'Localisation du scan (optionnel)',
+    example: 'Point Relais Douala Akwa - 123 Rue de la Liberté',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  location?: string;
+}
 
 @ApiTags('Packages')
 @ApiBearerAuth('access-token')
@@ -45,13 +78,24 @@ export class PackageController {
     private readonly packageService: PackageService,
     private readonly trackingService: TrackingService,
     private readonly qrCodeService: QRCodeService,
+    private readonly stepManagementService: StepManagementService,
+    private readonly deliveryService: DeliveryService,
+    private readonly relayPointService: RelayPointService,
+    private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) {}
 
   @Post()
   @ApiOperation({ 
-    summary: 'Créer un package manuellement',
-    description: 'Crée un nouveau package avec génération automatique de QR code sécurisé'
+    summary: 'Créer un colis (package) manuellement',
+    description: '**Créer un nouveau colis physique avec génération automatique de QR code sécurisé**\n\n' +
+                 '🔗 **Relation avec les livraisons :** Un colis créé déclenchera automatiquement la création d\'une livraison (delivery) associée.\n\n' +
+                 '📦 **Package (Colis) :** Entité physique contenant :\n' +
+                 '- Code de tracking unique (format: LBP-YYYYMMDD-XXXXXX)\n' +
+                 '- Dimensions et poids\n' +
+                 '- QR code sécurisé pour le workflow de scan\n' +
+                 '- Références vers vendeur, acheteur et point relais final\n\n' +
+                 '🚚 **Workflow automatique :** Colis → Livraison → Étapes de livraison'
   })
   @ApiBody({ type: CreatePackageDto })
   @ApiResponse({
@@ -81,9 +125,13 @@ export class PackageController {
 
       const createdPackage = await this.packageService.createPackageFromDto(createPackageDto);
 
+      // Récupérer le delivery associé qui a été créé automatiquement
+      const delivery = await this.deliveryService.findByPackageId(createdPackage.id);
+
       logger.info('Package created successfully via API', {
         packageId: createdPackage.id,
         trackingCode: createdPackage.code,
+        deliveryId: delivery?.id,
         userId
       });
 
@@ -100,6 +148,7 @@ export class PackageController {
         widthCm: createdPackage.widthCm,
         description: createdPackage.description,
         qrCodePath: createdPackage.qrCodePath,
+        deliveryId: delivery?.id,
         createdAt: createdPackage.createdAt,
         updatedAt: createdPackage.updatedAt
       };
@@ -117,8 +166,16 @@ export class PackageController {
 
   @Get(':trackingCode/tracking')
   @ApiOperation({
-    summary: 'Obtenir le suivi complet d\'un package',
-    description: 'Récupère l\'historique complet des événements de suivi pour un code de tracking donné'
+    summary: 'Suivi complet d\'un colis (package tracking)',
+    description: '**Récupère l\'historique détaillé des événements de suivi via Pure LinkedList**\n\n' +
+                 '🔍 **Tracking (Suivi) :** Suivi en temps réel basé sur les étapes de livraison (delivery steps)\n\n' +
+                 '📊 **Informations retournées :**\n' +
+                 '- Statut actuel du colis (CREATED, DEPOSITED, IN_TRANSIT, DELIVERED, RETURNED)\n' +
+                 '- Localisation courante (point relais, transporteur)\n' +
+                 '- Historique chronologique de toutes les étapes franchies\n' +
+                 '- Estimation de livraison basée sur les étapes restantes\n\n' +
+                 '🔗 **Architecture :** Package → Delivery → Delivery Steps (LinkedList) → Events de tracking\n\n' +
+                 '💡 **Chaque événement correspond à une étape de livraison complétée par scan QR**'
   })
   @ApiParam({
     name: 'trackingCode',
@@ -165,7 +222,7 @@ export class PackageController {
         location: event.location,
         scannerId: event.scannerId,
         scannerRole: event.scannerRole,
-        estimatedNext: event.estimatedNext
+        estimatedNext: event.estimatedNext || undefined
       })),
       lastUpdate: tracking.lastUpdate
     };
@@ -232,72 +289,246 @@ export class PackageController {
     }
   }
 
-  @Put(':id/status')
+  // Endpoint PUT ':id/status' supprimé - utiliser POST 'scan' pour le workflow QR code
+
+  @Post('scan')
   @ApiOperation({
-    summary: 'Mettre à jour le statut d\'un package',
-    description: 'Met à jour le statut d\'un package et enregistre l\'événement de tracking'
+    summary: 'Scanner un QR code de colis (package scan)',
+    description: '**Valide et traite le scan d\'un QR code sécurisé pour faire avancer la livraison**\n\n' +
+                 '📱 **Workflow de scan :** Point central du processus de livraison LeBonPlan\n\n' +
+                 '🔄 **Processus automatique :**\n' +
+                 '1. Décryptage et validation du QR code sécurisé\n' +
+                 '2. Vérification des permissions de l\'utilisateur pour l\'étape courante\n' +
+                 '3. Progression automatique vers l\'étape suivante (Pure LinkedList)\n' +
+                 '4. Publication d\'événements Kafka (PACKAGE_STEP_COMPLETED, PACKAGE_STEP_STARTED)\n' +
+                 '5. Mise à jour du statut du colis et de la livraison\n\n' +
+                 '🔗 **Relation avec livraisons :** Chaque scan fait progresser une étape de livraison (delivery step)\n\n' +
+                 '👥 **Acteurs autorisés :** Vendeur, Acheteur, Responsable point relais, Transporteur'
   })
-  @ApiParam({
-    name: 'id',
-    description: 'ID unique du package',
-    example: 'uuid-v4-string'
-  })
-  @ApiBody({ type: UpdatePackageStatusDto })
+  @ApiBody({ type: ScanQRCodeDto })
   @ApiResponse({
     status: 200,
-    description: 'Statut mis à jour avec succès',
-    type: PackageResponseDto
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Package non trouvé'
+    description: 'Scan traité avec succès',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        packageId: { type: 'string', example: 'package-uuid-v4' },
+        trackingCode: { type: 'string', example: 'LBP-20250811-ABC123' },
+        currentStep: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            description: { type: 'string' },
+            status: { type: 'string' }
+          }
+        },
+        nextStep: {
+          type: 'object',
+          nullable: true,
+          properties: {
+            id: { type: 'string' },
+            description: { type: 'string' },
+            handlerType: { type: 'string' },
+            recipientType: { type: 'string' }
+          }
+        },
+        message: { type: 'string' }
+      }
+    }
   })
   @ApiResponse({
     status: 400,
-    description: 'Statut invalide'
+    description: 'QR code invalide ou étape non autorisée'
   })
-  async updatePackageStatus(
-    @Param('id') id: string,
-    @Body() updateStatusDto: UpdatePackageStatusDto,
+  @ApiResponse({
+    status: 403,
+    description: 'Utilisateur non autorisé pour cette action'
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Package ou delivery non trouvé'
+  })
+  async scanPackageQRCode(
+    @Body() scanDto: ScanQRCodeDto,
     @CurrentUser() user: AuthPayload,
     @Req() req: any
-  ): Promise<PackageResponseDto> {
+  ): Promise<any> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
-    logger.info('Updating package status via API', { 
-      packageId: id, 
-      newStatus: updateStatusDto.status,
-      userId 
+
+    logger.info('Processing QR code scan', { 
+      userId,
+      hasQrCode: !!scanDto.qrCode,
+      location: scanDto.location
     });
 
-    // Update via tracking service for proper event logging
-    await this.trackingService.updatePackageStatus(
-      id,
-      updateStatusDto.status,
-      updateStatusDto.scannerId,
-      updateStatusDto.scannerRole,
-      updateStatusDto.location
-    );
+    try {
+      // 1. Décrypter et valider le QR code
+      const packageId = await this.qrCodeService.validateAndDecryptQRCode(scanDto.qrCode);
+      if (!packageId) {
+        throw new BadRequestException('QR code invalide ou expiré');
+      }
 
-    // Get updated package
-    const updatedPackage = await this.packageService.getPackageById(id);
+      // 2. Récupérer le package et sa delivery
+      const packageData = await this.packageService.getPackageById(packageId);
+      const delivery = await this.deliveryService.findByPackageId(packageId);
+      
+      if (!delivery) {
+        throw new NotFoundException('Delivery non trouvée pour ce package');
+      }
 
-    return {
-      id: updatedPackage.id,
-      code: updatedPackage.code,
-      orderId: updatedPackage.orderId,
-      sellerId: updatedPackage.sellerId,
-      buyerId: updatedPackage.buyerId,
-      finalRelayPointId: updatedPackage.finalRelayPointId,
-      status: updatedPackage.status as PackageStatus,
-      weightGrams: updatedPackage.weightGrams,
-      heightCm: updatedPackage.heightCm,
-      widthCm: updatedPackage.widthCm,
-      description: updatedPackage.description,
-      qrCodePath: updatedPackage.qrCodePath,
-      createdAt: updatedPackage.createdAt,
-      updatedAt: updatedPackage.updatedAt
-    };
+      // 3. Trouver l'étape courante
+      const currentStep = await this.stepManagementService.findCurrentStep(delivery.id);
+      if (!currentStep) {
+        throw new BadRequestException('Aucune étape active trouvée pour ce package');
+      }
+
+      // 4. Vérifier les permissions de l'utilisateur pour cette étape
+      const canUserScan = await this.validateUserPermissionForStep(userId, currentStep);
+      if (!canUserScan) {
+        throw new ForbiddenException(
+          `Vous n'êtes pas autorisé à scanner ce package à l'étape "${currentStep.description}"`
+        );
+      }
+
+      logger.info('User authorized for step scan', { 
+        userId,
+        stepId: currentStep.id,
+        stepDescription: currentStep.description
+      });
+
+      // 5. Avancer à l'étape suivante via Pure LinkedList
+      const nextStep = await this.stepManagementService.advanceToNextStep(delivery.id);
+
+      // 6. Publier événement Kafka de transition
+      const eventPayload = {
+        packageId,
+        deliveryId: delivery.id,
+        previousStepId: currentStep.id,
+        nextStepId: nextStep?.id || null,
+        scannerId: userId,
+        scannerRole: this.getUserBusinessRole(userId, currentStep),
+        location: scanDto.location,
+        timestamp: new Date()
+      };
+
+      try {
+        await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_STEP_COMPLETED, eventPayload);
+        
+        if (nextStep) {
+          await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_STEP_STARTED, {
+            ...eventPayload,
+            stepId: nextStep.id,
+            stepDescription: nextStep.description
+          });
+        } else {
+          await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_DELIVERED, {
+            packageId,
+            deliveryId: delivery.id,
+            completedAt: new Date(),
+            finalScannerId: userId,
+            trackingCode: packageData.code
+          });
+        }
+
+      } catch (kafkaError) {
+        logger.error('Failed to publish step transition events', 
+          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)), 
+          { packageId, stepId: currentStep.id }
+        );
+        // Ne pas faire échouer l'opération principale
+      }
+
+      const response = {
+        success: true,
+        packageId,
+        trackingCode: packageData.code,
+        currentStep: {
+          id: currentStep.id,
+          description: currentStep.description,
+          status: 'completed'
+        },
+        nextStep: nextStep ? {
+          id: nextStep.id,
+          description: nextStep.description,
+          handlerType: nextStep.handlerType,
+          recipientType: nextStep.recipientType
+        } : null,
+        message: nextStep 
+          ? `Étape "${currentStep.description}" complétée. Prochaine étape: "${nextStep.description}"`
+          : `Package livré ! Étape finale "${currentStep.description}" complétée.`
+      };
+
+      logger.info('QR scan processed successfully', {
+        packageId,
+        completedStepId: currentStep.id,
+        nextStepId: nextStep?.id || 'COMPLETED',
+        userId
+      });
+
+      return response;
+
+    } catch (error) {
+      logger.error('QR scan processing failed', 
+        error instanceof Error ? error : new Error(String(error)), 
+        { userId, location: scanDto.location }
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Valider que l'utilisateur peut scanner à cette étape
+   * Vérifie via ownership dans la base de données
+   */
+  private async validateUserPermissionForStep(userId: string, step: any): Promise<boolean> {
+    try {
+      switch (step.recipientType) {
+        case 'SELLER':
+          // L'utilisateur doit être le vendeur du package
+          // Nous devons récupérer le package via la delivery
+          const delivery = await this.deliveryService.findById(step.deliveryId);
+          if (!delivery) return false;
+          const pkg = await this.packageService.getPackageById(delivery.packageId);
+          return pkg.sellerId === userId;
+
+        case 'BUYER':
+          // L'utilisateur doit être l'acheteur du package
+          const buyerDelivery = await this.deliveryService.findById(step.deliveryId);
+          if (!buyerDelivery) return false;
+          const buyerPkg = await this.packageService.getPackageById(buyerDelivery.packageId);
+          return buyerPkg.buyerId === userId;
+
+        case 'RELAY_POINT':
+          // L'utilisateur doit être le représentant du relay point
+          if (!step.relayPointId) return false;
+          const relayPoint = await this.relayPointService.findById(step.relayPointId);
+          return relayPoint?.representantId === userId;
+
+        case 'TRANSPORTER':
+          // L'utilisateur doit être le transporteur assigné
+          const transporterDelivery = await this.deliveryService.findById(step.deliveryId);
+          return transporterDelivery?.transporterId === userId;
+
+        default:
+          return false;
+      }
+    } catch (error) {
+      this.logger.error('Permission validation failed', 
+        error instanceof Error ? error : new Error(String(error)), 
+        { userId, stepId: step.id }
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Déterminer le rôle business de l'utilisateur pour cette étape
+   */
+  private getUserBusinessRole(userId: string, step: any): string {
+    // Le rôle est déterminé par le type de recipient de l'étape
+    // puisque l'utilisateur a été validé comme ayant la permission
+    return step.recipientType;
   }
 }

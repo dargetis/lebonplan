@@ -6,6 +6,9 @@ import { DeliveryService } from './delivery.service';
 import { QRCodeService } from './qrcode.service';
 import { TrackingService } from './tracking.service';
 import { RelayPointService } from './relay-point.service';
+import { StepManagementService } from './step-management.service';
+import { BusinessCapabilitiesService } from './business-capabilities.service';
+import { OwnershipValidationService } from './ownership-validation.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -15,6 +18,9 @@ import { RelayPointService } from './relay-point.service';
     QRCodeService,
     TrackingService,
     RelayPointService,
+    StepManagementService,
+    BusinessCapabilitiesService,
+    OwnershipValidationService,
   ],
   exports: [
     PackageService,
@@ -22,6 +28,9 @@ import { RelayPointService } from './relay-point.service';
     QRCodeService,
     TrackingService,
     RelayPointService,
+    StepManagementService,
+    BusinessCapabilitiesService,
+    OwnershipValidationService,
   ],
 })
 export class ServicesModule {}

@@ -8,7 +8,7 @@ export const relayPointStatusEnum = pgEnum('relay_point_status', [
 
 export const relayPoints = pgTable('relay_points', {
   id: uuid('id').primaryKey().defaultRandom(),
-  representantId: uuid('representant_id').notNull(), // refers users service
+  representantId: varchar('representant_id', { length: 255 }).notNull(), // User ID from users-service
   name: varchar('name', { length: 255 }).notNull(),
   address: text('address').notNull(),
   latitude: decimal('latitude', { precision: 10, scale: 8 }),

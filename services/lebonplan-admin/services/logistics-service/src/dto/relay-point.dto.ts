@@ -6,7 +6,8 @@ import {
   Max, 
   IsEnum,
   IsBoolean,
-  ValidateIf
+  ValidateIf,
+  IsNotEmpty
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -109,12 +110,269 @@ export class SearchRelayPointsDto {
   packageWidth?: number;
 }
 
+export class CreateRelayPointDto {
+  @ApiProperty({
+    description: 'ID du représentant gestionnaire (user ID from users-service)',
+    example: 'user-uuid-v4-string'
+  })
+  @IsString()
+  @IsNotEmpty()
+  representantId: string;
+
+  @ApiProperty({
+    description: 'Nom du point relais',
+    example: 'Tabac de la République'
+  })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @ApiProperty({
+    description: 'Adresse complète',
+    example: '123 Rue de la République, 75011 Paris'
+  })
+  @IsString()
+  @IsNotEmpty()
+  address: string;
+
+  @ApiPropertyOptional({
+    description: 'Latitude',
+    example: 48.8566
+  })
+  @IsOptional()
+  @IsString()
+  latitude?: string;
+
+  @ApiPropertyOptional({
+    description: 'Longitude', 
+    example: 2.3522
+  })
+  @IsOptional()
+  @IsString()
+  longitude?: string;
+
+  @ApiProperty({
+    description: 'Capacité poids maximum en grammes',
+    example: 20000,
+    minimum: 100,
+    maximum: 100000
+  })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(100)
+  @Max(100000)
+  capacityWeightGrams: number;
+
+  @ApiProperty({
+    description: 'Capacité hauteur maximum en cm',
+    example: 50,
+    minimum: 1,
+    maximum: 200
+  })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(200)
+  capacityHeightCm: number;
+
+  @ApiProperty({
+    description: 'Capacité largeur maximum en cm',
+    example: 50,
+    minimum: 1,
+    maximum: 200
+  })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(200)
+  capacityWidthCm: number;
+
+  @ApiPropertyOptional({
+    description: 'Nom de la personne de contact',
+    example: 'Marie Dupont'
+  })
+  @IsOptional()
+  @IsString()
+  contactPerson?: string;
+
+  @ApiPropertyOptional({
+    description: 'Téléphone de contact',
+    example: '01 23 45 67 89'
+  })
+  @IsOptional()
+  @IsString()
+  contactPhone?: string;
+
+  @ApiPropertyOptional({
+    description: 'Email de contact',
+    example: 'contact@tabac-republique.fr'
+  })
+  @IsOptional()
+  @IsString()
+  contactEmail?: string;
+
+  @ApiPropertyOptional({
+    description: 'Horaires d\'ouverture',
+    example: 'Lu-Ve: 8h-19h, Sa: 9h-17h'
+  })
+  @IsOptional()
+  @IsString()
+  openingHours?: string;
+
+  @ApiPropertyOptional({
+    description: 'Instructions spéciales',
+    example: 'Sonner à l\'entrée de service'
+  })
+  @IsOptional()
+  @IsString()
+  specialInstructions?: string;
+}
+
+export class UpdateRelayPointDto {
+  @ApiPropertyOptional({
+    description: 'ID du représentant gestionnaire (user ID from users-service)',
+    example: 'user-uuid-v4-string'
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  representantId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Nom du point relais',
+    example: 'Tabac de la République'
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  name?: string;
+
+  @ApiPropertyOptional({
+    description: 'Adresse complète',
+    example: '123 Rue de la République, 75011 Paris'
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  address?: string;
+
+  @ApiPropertyOptional({
+    description: 'Latitude',
+    example: 48.8566
+  })
+  @IsOptional()
+  @IsString()
+  latitude?: string;
+
+  @ApiPropertyOptional({
+    description: 'Longitude', 
+    example: 2.3522
+  })
+  @IsOptional()
+  @IsString()
+  longitude?: string;
+
+  @ApiPropertyOptional({
+    description: 'Capacité poids maximum en grammes',
+    example: 20000,
+    minimum: 100,
+    maximum: 100000
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(100)
+  @Max(100000)
+  capacityWeightGrams?: number;
+
+  @ApiPropertyOptional({
+    description: 'Capacité hauteur maximum en cm',
+    example: 50,
+    minimum: 1,
+    maximum: 200
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(200)
+  capacityHeightCm?: number;
+
+  @ApiPropertyOptional({
+    description: 'Capacité largeur maximum en cm',
+    example: 50,
+    minimum: 1,
+    maximum: 200
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(200)
+  capacityWidthCm?: number;
+
+  @ApiPropertyOptional({
+    description: 'Nom de la personne de contact',
+    example: 'Marie Dupont'
+  })
+  @IsOptional()
+  @IsString()
+  contactPerson?: string;
+
+  @ApiPropertyOptional({
+    description: 'Téléphone de contact',
+    example: '01 23 45 67 89'
+  })
+  @IsOptional()
+  @IsString()
+  contactPhone?: string;
+
+  @ApiPropertyOptional({
+    description: 'Email de contact',
+    example: 'contact@tabac-republique.fr'
+  })
+  @IsOptional()
+  @IsString()
+  contactEmail?: string;
+
+  @ApiPropertyOptional({
+    description: 'Statut du point relais',
+    enum: ['active', 'maintenance', 'full'],
+    example: 'active'
+  })
+  @IsOptional()
+  @IsEnum(['active', 'maintenance', 'full'])
+  status?: 'active' | 'maintenance' | 'full';
+
+  @ApiPropertyOptional({
+    description: 'Horaires d\'ouverture',
+    example: 'Lu-Ve: 8h-19h, Sa: 9h-17h'
+  })
+  @IsOptional()
+  @IsString()
+  openingHours?: string;
+
+  @ApiPropertyOptional({
+    description: 'Instructions spéciales',
+    example: 'Sonner à l\'entrée de service'
+  })
+  @IsOptional()
+  @IsString()
+  specialInstructions?: string;
+}
+
 export class RelayPointResponseDto {
   @ApiProperty({
     description: 'ID unique du point relais',
     example: 'uuid-v4-string'
   })
   id: string;
+
+  @ApiProperty({
+    description: 'ID du représentant gestionnaire',
+    example: 'user-uuid-v4-string'
+  })
+  representantId: string;
 
   @ApiProperty({
     description: 'Nom du point relais',
