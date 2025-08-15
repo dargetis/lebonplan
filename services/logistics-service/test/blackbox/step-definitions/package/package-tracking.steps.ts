@@ -22,7 +22,7 @@ Given('a package exists with tracking code {string} and status {string}', async 
   const packageData = {
     orderId: 'test-order-tracking-' + Date.now(),
     sellerId: this.userId,
-    buyerId: 'buyer-uuid-tracking-test',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId, // Use relay point from context
     weightGrams: 1500,
     heightCm: 10,
@@ -42,6 +42,14 @@ Given('a package exists with tracking code {string} and status {string}', async 
       this.expectedStatus = status;
       
       console.log(`✅ Package created for tracking: ${this.testTrackingCode}`);
+      
+      // Get the delivery ID from the package creation response
+      this.testDeliveryId = createResponse.body.delivery?.id;
+      if (this.testDeliveryId) {
+        console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+      } else {
+        console.log(`ℹ️ No delivery created automatically for package ${createResponse.body.id}`);
+      }
       
       // Store package in context for common steps
       this.testPackage = {
@@ -74,7 +82,7 @@ Given('a package exists with ID {string} and status {string}', async function (p
   const packageData = {
     orderId: 'test-order-tracking-' + Date.now(),
     sellerId: this.userId,
-    buyerId: 'buyer-uuid-tracking-test',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId, // Use relay point from context
     weightGrams: 1500,
     heightCm: 10,
@@ -95,6 +103,14 @@ Given('a package exists with ID {string} and status {string}', async function (p
       this.expectedPackageId = packageId; // Store the scenario's expected ID
       
       console.log(`✅ Package created for tracking: ${this.testTrackingCode}`);
+      
+      // Get the delivery ID from the package creation response
+      this.testDeliveryId = createResponse.body.delivery?.id;
+      if (this.testDeliveryId) {
+        console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+      } else {
+        console.log(`ℹ️ No delivery created automatically for package ${createResponse.body.id}`);
+      }
       
       // Store package in context for common steps
       this.testPackage = {

@@ -615,11 +615,4 @@ Then('the tracking system should record the event', function () {
   expect(this.testData.statusUpdateTimestamp).to.not.be.undefined;
 });
 
-Then('the tracking should include the relay point information', function () {
-  expect(this.testData.testPackage.relayPointId).to.equal(this.testData.selectedRelayPointId);
-});
-
-Then('the package location should reference the relay point address', function () {
-  // In real implementation, verify the tracking location matches relay point address
-  this.testData.locationVerified = true;
-});
+// Tracking-related step definitions moved to package-tracking.steps.ts to avoid ambiguity

@@ -81,6 +81,16 @@ async function cleanupRelayPointData() {
   }
 }
 
+// Utility function to cleanup transporter data
+async function cleanupTransporterData() {
+  try {
+    await db.delete(schema.transporters);
+    console.log('✅ Transporter data cleaned successfully');
+  } catch (error) {
+    console.error('❌ Failed to clean up transporter data:', error);
+  }
+}
+
 // Utility function to seed relay point test data
 async function seedRelayPointData() {
   try {
@@ -91,10 +101,11 @@ async function seedRelayPointData() {
     
     console.log('🌱 HOOKS: About to insert relay points into database...');
     
-    // Insert test relay points - hooks only prepare environment
+    // Insert test relay points - use FIXED IDs that match test scenarios
+    // relay_point_representative1 = userId 8, relay_point_representative2 would be 9, etc.
     const insertedRelayPoints = await db.insert(schema.relayPoints).values([
       {
-        representantId: '550e8400-e29b-41d4-a716-999999991001', // fake user ID
+        representantId: '8', // relay_point_representative1 from userCache.json
         name: 'Tabac de la République',
         address: '123 Rue de la République, 75011 Paris',
         latitude: '48.8566',
@@ -110,7 +121,7 @@ async function seedRelayPointData() {
         specialInstructions: 'Sonner à l\'entrée de service'
       },
       {
-        representantId: '550e8400-e29b-41d4-a716-999999991002', // fake user ID
+        representantId: '8', // Also managed by relay_point_representative1
         name: 'Épicerie du Centre',
         address: '45 Avenue du Centre, 75010 Paris',
         latitude: '48.8700',
@@ -124,7 +135,7 @@ async function seedRelayPointData() {
         openingHours: 'Lu-Sa: 9h-20h'
       },
       {
-        representantId: '550e8400-e29b-41d4-a716-999999991003', // fake user ID
+        representantId: '1', // Admin user can manage relay points
         name: 'Bureau de Poste Lyon',
         address: '789 Rue de Lyon, 69001 Lyon',
         latitude: '45.7640',
@@ -136,7 +147,7 @@ async function seedRelayPointData() {
         status: 'active'
       },
       {
-        representantId: '550e8400-e29b-41d4-a716-999999991004', // fake user ID
+        representantId: '1', // Admin user 
         name: 'Relais Express Châtelet',
         address: '1 Place du Châtelet, 75001 Paris',
         latitude: '48.8606',
@@ -151,7 +162,7 @@ async function seedRelayPointData() {
         specialInstructions: 'Accès par l\'entrée principale'
       },
       {
-        representantId: '550e8400-e29b-41d4-a716-999999991005',
+        representantId: '8', // relay_point_representative1
         name: 'Point Relais Douala Centre',
         address: 'Boulevard de la Liberté, Douala',
         latitude: '4.0511',
@@ -185,6 +196,72 @@ async function seedRelayPointData() {
   }
 }
 
+// Utility function to seed transporter test data
+async function seedTransporterData() {
+  try {
+    console.log('🌱 HOOKS: Starting transporter seeding...');
+    
+    // Clean first
+    await cleanupTransporterData();
+    
+    console.log('🌱 HOOKS: About to insert transporters into database...');
+    
+    // Insert test transporters - use real user IDs from userCache.json
+    // transporter1 = userId 6, transporter2 = userId 7
+    const insertedTransporters = await db.insert(schema.transporters).values([
+      {
+        representantId: '6', // transporter1 from userCache.json
+        name: 'Transport Express Paris',
+        type: 'MOTO',
+        capacityWeight: 5000,    // 5kg
+        capacityHeight: '40cm',  
+        capacityWidth: '30cm',   
+        zones: 'Paris, Île-de-France',
+        phoneNumber: '01 23 45 67 89',
+        email: 'transporter1@lebonplan.cm',
+        licenseNumber: 'MOTO123456',
+        vehicleInfo: 'Yamaha MT-07, noir, plaque: AB-123-CD',
+        status: 'LIBRE',
+        currentLocation: 'Paris 15ème',
+        isAvailable: true
+      },
+      {
+        representantId: '7', // transporter2 from userCache.json
+        name: 'Taxi Livraison Lyon',
+        type: 'TAXI',
+        capacityWeight: 15000,   // 15kg
+        capacityHeight: '50cm',  
+        capacityWidth: '40cm',   
+        zones: 'Lyon, Rhône-Alpes',
+        phoneNumber: '04 78 90 12 34',
+        email: 'transporter2@lebonplan.cm',
+        licenseNumber: 'TAXI789012',
+        vehicleInfo: 'Renault Clio, blanc, plaque: EF-456-GH',
+        status: 'LIBRE',
+        currentLocation: 'Lyon Centre',
+        isAvailable: true
+      }
+    ]).returning();
+    
+    console.log('🌱 HOOKS: Successfully inserted', insertedTransporters.length, 'transporters');
+    console.log('🌱 HOOKS: First inserted transporter:', {
+      id: insertedTransporters[0]?.id,
+      name: insertedTransporters[0]?.name,
+      representantId: insertedTransporters[0]?.representantId,
+      status: insertedTransporters[0]?.status
+    });
+    
+    // Verify the data is actually in the database
+    const verificationCount = await db.select().from(schema.transporters);
+    console.log('🌱 HOOKS: Database verification - total transporters in DB:', verificationCount.length);
+    
+    console.log('✅ Transporter test data seeded successfully');
+  } catch (error) {
+    console.error('❌ Failed to seed transporter data:', error);
+    throw error;
+  }
+}
+
 // Clean up before critical tests that need clean state
 Before({ tags: '@critical' }, async function () {
   console.log('🧹 Cleaning up before critical logistics test...');
@@ -211,12 +288,13 @@ Before({ tags: '@tracking' }, async function () {
   await seedRelayPointData(); // Ensure relay points exist for package creation
 });
 
-// Clean up before delivery-related tests AND seed relay points
+// Clean up before delivery-related tests AND seed relay points and transporters
 Before({ tags: '@delivery' }, async function () {
   console.log('🧹 Cleaning up before delivery test...');
   await cleanupDeliveryData();
   await cleanupPackageData();
   await seedRelayPointData(); // Ensure relay points exist for package creation
+  await seedTransporterData(); // Ensure transporters exist for multi-actor tests
 });
 
 // Clean up before integration tests AND seed all necessary data
@@ -227,6 +305,7 @@ Before({ tags: '@integration' }, async function () {
     await cleanupDeliveryData();
     await cleanupPackageData();
     await seedRelayPointData(); // Ensure relay points exist for integration tests
+    await seedTransporterData(); // Ensure transporters exist for integration tests
     console.log('✅ Comprehensive integration test cleanup and seeding completed');
   } catch (error) {
     console.error('❌ Failed to perform comprehensive cleanup:', error);
@@ -237,6 +316,19 @@ Before({ tags: '@integration' }, async function () {
 Before({ tags: '@relay-point' }, async function () {
   console.log('🌱 Seeding relay point data for tests...');
   await seedRelayPointData();
+});
+
+// Seed transporters before transporter tests
+Before({ tags: '@transporter' }, async function () {
+  console.log('🌱 Seeding transporter data for tests...');
+  await seedTransporterData();
+});
+
+// Seed both relay points and transporters before multi-actor tests
+Before({ tags: '@multi-actor' }, async function () {
+  console.log('🌱 Seeding multi-actor data for tests...');
+  await seedRelayPointData();
+  await seedTransporterData();
 });
 
 After(async function (scenario) {
