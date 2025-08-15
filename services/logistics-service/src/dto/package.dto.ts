@@ -414,6 +414,41 @@ export class InitiateDeliveryDto {
   @IsNotEmpty()
   initialRelayPointId: string;
 
+  // TODO: Une fois la communication avec announces-service implémentée,
+  // ces champs deviendront optionnels car les dimensions seront récupérées automatiquement
+  @ApiProperty({
+    description: 'Poids réel du package en grammes (requis car dimensions manquantes dans announces)',
+    example: 2500,
+    minimum: 50,
+    maximum: 100000
+  })
+  @IsNumber({}, { message: 'Le poids doit être un nombre entier' })
+  @IsPositive({ message: 'Le poids doit être positif' })
+  @Type(() => Number)
+  weightGrams: number;
+
+  @ApiProperty({
+    description: 'Hauteur réelle du package en cm (requis car dimensions manquantes dans announces)',
+    example: 15,
+    minimum: 1,
+    maximum: 200
+  })
+  @IsNumber({}, { message: 'La hauteur doit être un nombre entier' })
+  @IsPositive({ message: 'La hauteur doit être positive' })
+  @Type(() => Number)
+  heightCm: number;
+
+  @ApiProperty({
+    description: 'Largeur réelle du package en cm (requis car dimensions manquantes dans announces)',
+    example: 25,
+    minimum: 1,
+    maximum: 200
+  })
+  @IsNumber({}, { message: 'La largeur doit être un nombre entier' })
+  @IsPositive({ message: 'La largeur doit être positive' })
+  @Type(() => Number)
+  widthCm: number;
+
   @ApiPropertyOptional({
     description: 'Instructions spéciales pour la livraison',
     example: 'Fragile - manipuler avec précaution'

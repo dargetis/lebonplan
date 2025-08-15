@@ -1,5 +1,867 @@
 [
   {
+    "description": "  En tant qu'utilisateur authentifié\n  Je veux pouvoir créer un package manuellement\n  Afin de déclencher automatiquement le workflow de livraison complet (simulation payment.completed)",
+    "elements": [
+      {
+        "description": "",
+        "id": "créer-un-package-manuellement---post-/packages;créer-un-package-avec-point-relais-final-spécifié",
+        "keyword": "Scenario",
+        "line": 10,
+        "name": "Créer un package avec point relais final spécifié",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 42803299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 2160200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 11,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 2673300
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "orderId",
+                      "order-test-001"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "sellerId",
+                      "seller1"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "buyerId",
+                      "buyer1"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "finalRelayPointId",
+                      "{{finalRelayPointId}}"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "2500"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "heightCm",
+                      "15"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "widthCm",
+                      "25"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "description",
+                      "Téléphone Samsung Galaxy avec accessoires"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 12,
+            "name": "I send a POST request to \"/packages\" with data:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 295809300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 22,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 866899
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "orderId",
+                      "order-test-001",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "sellerId",
+                      "seller1",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "buyerId",
+                      "buyer1",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "finalRelayPointId",
+                      "{{finalRelayPointId}}",
+                      "exact",
+                      "uuid"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "2500",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "heightCm",
+                      "15",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "widthCm",
+                      "25",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "description",
+                      "Téléphone Samsung Galaxy avec accessoires",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status",
+                      "CREATED",
+                      "exact",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 23,
+            "name": "the response should contain the following \"package data\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 17243300
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "id",
+                      "",
+                      "exists",
+                      "uuid"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "code",
+                      "",
+                      "exists",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "qrCodePath",
+                      "",
+                      "exists",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "createdAt",
+                      "",
+                      "exists",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "updatedAt",
+                      "",
+                      "exists",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 34,
+            "name": "the response should contain the following \"created package\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 6735600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 41,
+            "name": "the tracking code should have format \"LBP-YYYYMMDD-XXXXXX\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\create-package.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 4011699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 42,
+            "name": "the delivery should be created automatically",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\create-package.steps.ts:28"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 2203799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 43,
+            "name": "the delivery steps should be generated automatically",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\create-package.steps.ts:51"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 11909600
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@package-create",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "créer-un-package-manuellement---post-/packages;créer-un-package-sans-point-relais-final-(optionnel)",
+        "keyword": "Scenario",
+        "line": 45,
+        "name": "Créer un package sans point relais final (optionnel)",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 66503800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 831399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 46,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 6256599
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "orderId",
+                      "order-test-002"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "sellerId",
+                      "seller1"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "buyerId",
+                      "buyer1"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "1500"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "heightCm",
+                      "10"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "widthCm",
+                      "20"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "description",
+                      "Livre collection rare"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 47,
+            "name": "I send a POST request to \"/packages\" with data:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 396631999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 56,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 253700
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "orderId",
+                      "order-test-002",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "finalRelayPointId",
+                      "",
+                      "is_null",
+                      "null"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "1500",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status",
+                      "CREATED",
+                      "exact",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 57,
+            "name": "the response should contain the following \"package data\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 20075100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 63,
+            "name": "the delivery should be created automatically",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\create-package.steps.ts:28"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 23335600
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@package-create",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "créer-un-package-manuellement---post-/packages;échec---données-invalides-(poids-négatif)",
+        "keyword": "Scenario",
+        "line": 65,
+        "name": "Échec - Données invalides (poids négatif)",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 65377099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1354999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 66,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 2332500
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "orderId",
+                      "order-test-003"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "sellerId",
+                      "seller1"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "buyerId",
+                      "buyer1"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "-100"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "heightCm",
+                      "15"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "widthCm",
+                      "25"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 67,
+            "name": "I send a POST request to \"/packages\" with data:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 41901899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 75,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 231899
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "Le poids doit être positif",
+                      "includes_in_array",
+                      "array"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 76,
+            "name": "the response should contain the following \"error details\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 11197799
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@package-create",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "créer-un-package-manuellement---post-/packages;échec---champs-obligatoires-manquants",
+        "keyword": "Scenario",
+        "line": 80,
+        "name": "Échec - Champs obligatoires manquants",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 30845699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 629300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 81,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1522399
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "orderId",
+                      "order-test-004"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "sellerId",
+                      "seller1"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "weightGrams",
+                      "2000"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "heightCm",
+                      "15"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "widthCm",
+                      "25"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 82,
+            "name": "I send a POST request to \"/packages\" with data:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 37104900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 89,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 236399
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "buyerId",
+                      "includes_in_array",
+                      "array"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 90,
+            "name": "the response should contain the following \"error details\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 22259799
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@package-create",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      }
+    ],
+    "id": "créer-un-package-manuellement---post-/packages",
+    "line": 2,
+    "keyword": "Feature",
+    "name": "Créer un package manuellement - POST /packages",
+    "tags": [
+      {
+        "name": "@package-create",
+        "line": 1
+      }
+    ],
+    "uri": "test\\blackbox\\features\\package\\create-package.feature"
+  },
+  {
     "description": "  En tant qu'utilisateur authentifié\n  Je veux récupérer la liste des points relais actifs et compatibles\n  Afin de sélectionner un point relais pour mon colis",
     "elements": [
       {
@@ -14,7 +876,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28753299
+              "duration": 68388199
             }
           },
           {
@@ -27,7 +889,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1838600
+              "duration": 564750299
             }
           },
           {
@@ -40,7 +902,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 974399
+              "duration": 612300
             }
           },
           {
@@ -53,7 +915,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1318999
+              "duration": 4026400
             }
           },
           {
@@ -66,7 +928,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 43138800
+              "duration": 8499975199
             }
           },
           {
@@ -79,7 +941,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 707499
+              "duration": 127999
             }
           },
           {
@@ -92,7 +954,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 578499
+              "duration": 227100
             }
           },
           {
@@ -105,7 +967,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 581799
+              "duration": 466899
             }
           },
           {
@@ -118,7 +980,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 823700
+              "duration": 530200
             }
           },
           {
@@ -172,11 +1034,11 @@
             "line": 19,
             "name": "each \"relay point\" should have the following fields:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:158"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:198"
             },
             "result": {
               "status": "passed",
-              "duration": 9150399
+              "duration": 8349100
             }
           }
         ],
@@ -204,7 +1066,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 18862699
+              "duration": 19079799
             }
           },
           {
@@ -217,7 +1079,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 802600
+              "duration": 1004199
             }
           },
           {
@@ -230,7 +1092,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 918799
+              "duration": 1468699
             }
           },
           {
@@ -243,7 +1105,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 936999
+              "duration": 1132300
             }
           },
           {
@@ -279,7 +1141,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 17340600
+              "duration": 17419900
             }
           },
           {
@@ -292,7 +1154,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 245999
+              "duration": 210699
             }
           },
           {
@@ -305,7 +1167,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 252200
+              "duration": 185700
             }
           },
           {
@@ -314,11 +1176,11 @@
             "line": 38,
             "name": "all returned relay points should be compatible with package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:140"
             },
             "result": {
               "status": "passed",
-              "duration": 4395200
+              "duration": 3074000
             }
           },
           {
@@ -331,7 +1193,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 659400
+              "duration": 832999
             }
           }
         ],
@@ -363,7 +1225,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22156199
+              "duration": 18502799
             }
           },
           {
@@ -376,7 +1238,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 933000
+              "duration": 608200
             }
           },
           {
@@ -389,7 +1251,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 862399
+              "duration": 1017700
             }
           },
           {
@@ -402,7 +1264,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1008299
+              "duration": 832399
             }
           },
           {
@@ -438,7 +1300,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 82524900
+              "duration": 21829799
             }
           },
           {
@@ -451,7 +1313,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 207199
+              "duration": 201199
             }
           },
           {
@@ -464,7 +1326,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 180500
+              "duration": 199300
             }
           },
           {
@@ -473,11 +1335,11 @@
             "line": 50,
             "name": "all returned relay points should be compatible with package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:140"
             },
             "result": {
               "status": "passed",
-              "duration": 968000
+              "duration": 2272600
             }
           },
           {
@@ -490,7 +1352,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 539500
+              "duration": 3264299
             }
           },
           {
@@ -503,7 +1365,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 749700
+              "duration": 902600
             }
           }
         ],
@@ -551,7 +1413,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 50819300
+              "duration": 42243299
             }
           },
           {
@@ -564,7 +1426,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 664500
+              "duration": 553699
             }
           },
           {
@@ -577,7 +1439,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 643200
+              "duration": 1165899
             }
           },
           {
@@ -590,7 +1452,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 37825400
+              "duration": 45416600
             }
           },
           {
@@ -603,7 +1465,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 228499
+              "duration": 175999
             }
           },
           {
@@ -745,11 +1607,11 @@
             "line": 11,
             "name": "the response should contain the following \"relay point data\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
             },
             "result": {
               "status": "passed",
-              "duration": 10847200
+              "duration": 59124299
             }
           }
         ],
@@ -773,7 +1635,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 25133400
+              "duration": 35624499
             }
           },
           {
@@ -786,7 +1648,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 630199
+              "duration": 594799
             }
           },
           {
@@ -799,7 +1661,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 684200
+              "duration": 2757499
             }
           },
           {
@@ -812,7 +1674,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 19947599
+              "duration": 30443299
             }
           },
           {
@@ -825,7 +1687,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 188399
+              "duration": 2280099
             }
           },
           {
@@ -911,11 +1773,11 @@
             "line": 33,
             "name": "the response should contain the following \"minimal relay point data\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
             },
             "result": {
               "status": "passed",
-              "duration": 10970899
+              "duration": 46321100
             }
           }
         ],
@@ -939,7 +1801,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 42519299
+              "duration": 46821099
             }
           },
           {
@@ -952,7 +1814,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 671099
+              "duration": 986600
             }
           },
           {
@@ -965,7 +1827,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 644299
+              "duration": 1594800
             }
           },
           {
@@ -978,7 +1840,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 19698300
+              "duration": 14717599
             }
           },
           {
@@ -991,7 +1853,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 384500
+              "duration": 216000
             }
           },
           {
@@ -1029,11 +1891,11 @@
             "line": 48,
             "name": "the response should contain the following \"validation error\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
             },
             "result": {
               "status": "passed",
-              "duration": 2889900
+              "duration": 7456099
             }
           }
         ],
@@ -1057,7 +1919,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 31480999
+              "duration": 45581900
             }
           },
           {
@@ -1070,7 +1932,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 638599
+              "duration": 614699
             }
           },
           {
@@ -1083,7 +1945,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 631399
+              "duration": 5930799
             }
           },
           {
@@ -1096,7 +1958,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 20198199
+              "duration": 60227599
             }
           },
           {
@@ -1109,7 +1971,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 173200
+              "duration": 176199
             }
           },
           {
@@ -1139,11 +2001,11 @@
             "line": 57,
             "name": "the response should contain the following \"not found error\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:244"
             },
             "result": {
               "status": "passed",
-              "duration": 1830099
+              "duration": 21138200
             }
           }
         ],
@@ -1183,7 +2045,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 34224500
+              "duration": 60964100
             }
           },
           {
@@ -1196,7 +2058,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1061999
+              "duration": 725900
             }
           },
           {
@@ -1209,7 +2071,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 21785700
+              "duration": 47996300
             }
           },
           {
@@ -1222,7 +2084,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 618599
+              "duration": 173699
             }
           },
           {
@@ -1235,7 +2097,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1018299
+              "duration": 6982899
             }
           },
           {
@@ -1289,11 +2151,11 @@
             "line": 14,
             "name": "each \"relay point\" should have the following fields:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:158"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:198"
             },
             "result": {
               "status": "passed",
-              "duration": 6137899
+              "duration": 33682500
             }
           },
           {
@@ -1306,7 +2168,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 780500
+              "duration": 9363199
             }
           },
           {
@@ -1314,7 +2176,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 14761400
+              "duration": 18736400
             }
           }
         ],
@@ -1338,7 +2200,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 11982100
+              "duration": 17371299
             }
           },
           {
@@ -1351,7 +2213,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1259599
+              "duration": 614000
             }
           },
           {
@@ -1364,7 +2226,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 26199700
+              "duration": 29705099
             }
           },
           {
@@ -1377,7 +2239,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 187799
+              "duration": 169599
             }
           },
           {
@@ -1390,7 +2252,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 541400
+              "duration": 515200
             }
           },
           {
@@ -1444,11 +2306,11 @@
             "line": 29,
             "name": "each \"relay point\" should have the following fields:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:158"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:198"
             },
             "result": {
               "status": "passed",
-              "duration": 4309699
+              "duration": 7542099
             }
           },
           {
@@ -1461,7 +2323,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 614499
+              "duration": 6908299
             }
           },
           {
@@ -1469,7 +2331,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 13951199
+              "duration": 12247100
             }
           }
         ],
@@ -1493,7 +2355,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 21759399
+              "duration": 34552100
             }
           },
           {
@@ -1506,7 +2368,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 776799
+              "duration": 3164899
             }
           },
           {
@@ -1519,7 +2381,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 31835900
+              "duration": 53671099
             }
           },
           {
@@ -1532,7 +2394,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 213700
+              "duration": 161599
             }
           },
           {
@@ -1545,7 +2407,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 525600
+              "duration": 7536900
             }
           },
           {
@@ -1558,7 +2420,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 657400
+              "duration": 13791800
             }
           },
           {
@@ -1566,7 +2428,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 12915300
+              "duration": 10187100
             }
           }
         ],
@@ -1590,7 +2452,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 16529300
+              "duration": 25969000
             }
           },
           {
@@ -1603,7 +2465,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1160600
+              "duration": 615200
             }
           },
           {
@@ -1616,7 +2478,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 20689800
+              "duration": 25111100
             }
           },
           {
@@ -1629,7 +2491,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 168100
+              "duration": 148399
             }
           },
           {
@@ -1642,7 +2504,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 527300
+              "duration": 633399
             }
           },
           {
@@ -1655,7 +2517,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 537700
+              "duration": 614499
             }
           },
           {
@@ -1663,7 +2525,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 18832000
+              "duration": 8669400
             }
           }
         ],
@@ -1703,7 +2565,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 57927499
+              "duration": 70702399
             }
           },
           {
@@ -1716,7 +2578,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 619699
+              "duration": 8122999
             }
           },
           {
@@ -1729,7 +2591,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 586100
+              "duration": 5589399
             }
           },
           {
@@ -1742,7 +2604,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 947100
+              "duration": 3737599
             }
           },
           {
@@ -1766,7 +2628,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 40909200
+              "duration": 117438099
             }
           },
           {
@@ -1779,7 +2641,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 187200
+              "duration": 163099
             }
           },
           {
@@ -1792,7 +2654,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 272100
+              "duration": 252400
             }
           },
           {
@@ -1805,7 +2667,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 342800
+              "duration": 140099
             }
           },
           {
@@ -1818,7 +2680,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 167400
+              "duration": 133999
             }
           },
           {
@@ -1831,7 +2693,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 993099
+              "duration": 764400
             }
           },
           {
@@ -1844,7 +2706,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 2344600
+              "duration": 23007100
             }
           },
           {
@@ -1857,7 +2719,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1071400
+              "duration": 1037999
             }
           }
         ],
@@ -1885,7 +2747,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 69706099
+              "duration": 45906800
             }
           },
           {
@@ -1898,7 +2760,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 533899
+              "duration": 579800
             }
           },
           {
@@ -1911,7 +2773,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 470600
+              "duration": 2745000
             }
           },
           {
@@ -1924,7 +2786,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 610399
+              "duration": 2744699
             }
           },
           {
@@ -1948,7 +2810,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 36561700
+              "duration": 52688099
             }
           },
           {
@@ -1961,7 +2823,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 181700
+              "duration": 171800
             }
           },
           {
@@ -1974,7 +2836,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 181300
+              "duration": 162499
             }
           },
           {
@@ -1987,7 +2849,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1192200
+              "duration": 1303300
             }
           },
           {
@@ -2000,7 +2862,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 570700
+              "duration": 4253199
             }
           }
         ],
@@ -2028,7 +2890,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 37884600
+              "duration": 60055499
             }
           },
           {
@@ -2041,7 +2903,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 604700
+              "duration": 5984500
             }
           },
           {
@@ -2054,7 +2916,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 654200
+              "duration": 5895000
             }
           },
           {
@@ -2067,7 +2929,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 695600
+              "duration": 13554099
             }
           },
           {
@@ -2103,7 +2965,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 23639499
+              "duration": 48047699
             }
           },
           {
@@ -2116,7 +2978,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 169300
+              "duration": 189999
             }
           },
           {
@@ -2129,7 +2991,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 152899
+              "duration": 148699
             }
           },
           {
@@ -2142,7 +3004,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1906699
+              "duration": 10754600
             }
           },
           {
@@ -2155,7 +3017,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 766300
+              "duration": 828500
             }
           }
         ],
@@ -2187,7 +3049,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 31494999
+              "duration": 30928300
             }
           },
           {
@@ -2200,7 +3062,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 562099
+              "duration": 5482199
             }
           },
           {
@@ -2213,7 +3075,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 545099
+              "duration": 1784999
             }
           },
           {
@@ -2226,7 +3088,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 597099
+              "duration": 8420099
             }
           },
           {
@@ -2268,7 +3130,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 24794100
+              "duration": 41861899
             }
           },
           {
@@ -2281,7 +3143,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 179199
+              "duration": 177599
             }
           },
           {
@@ -2290,11 +3152,11 @@
             "line": 55,
             "name": "all returned relay points should be compatible with package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:140"
             },
             "result": {
               "status": "passed",
-              "duration": 2284599
+              "duration": 2874100
             }
           },
           {
@@ -2307,7 +3169,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1439300
+              "duration": 4934699
             }
           }
         ],
@@ -2339,7 +3201,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 38034499
+              "duration": 33309499
             }
           },
           {
@@ -2352,7 +3214,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 556599
+              "duration": 716199
             }
           },
           {
@@ -2365,7 +3227,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 540700
+              "duration": 2300599
             }
           },
           {
@@ -2378,7 +3240,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 570200
+              "duration": 3501700
             }
           },
           {
@@ -2391,7 +3253,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 28432600
+              "duration": 45841099
             }
           },
           {
@@ -2404,7 +3266,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 151300
+              "duration": 170700
             }
           },
           {
@@ -2417,7 +3279,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1132200
+              "duration": 807099
             }
           }
         ],
@@ -2445,7 +3307,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 34180200
+              "duration": 52971099
             }
           },
           {
@@ -2458,7 +3320,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 667800
+              "duration": 695799
             }
           },
           {
@@ -2471,7 +3333,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 587299
+              "duration": 6832900
             }
           },
           {
@@ -2484,7 +3346,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 716300
+              "duration": 5086499
             }
           },
           {
@@ -2508,7 +3370,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 31297700
+              "duration": 34510500
             }
           },
           {
@@ -2521,7 +3383,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 156399
+              "duration": 160800
             }
           },
           {
@@ -2534,7 +3396,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 543400
+              "duration": 563299
             }
           }
         ],

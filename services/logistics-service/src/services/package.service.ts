@@ -86,7 +86,7 @@ export class PackageService {
     const delivery = await this.deliveryRepo.create(deliveryData);
     
     // Créer étapes minimales obligatoires LinkedList
-    await this.createMandatorySteps(delivery.id, dto);
+    const createdSteps = await this.createMandatorySteps(delivery.id, dto);
     
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
@@ -123,13 +123,14 @@ export class PackageService {
       // Ne pas faire échouer l'opération principale
     }
 
-    return updatedPackage!
+    // Retourner le package avec les steps créés pour éviter les race conditions
+    return { ...updatedPackage!, _createdSteps: createdSteps } as any
   }
 
   /**
    * Créer les étapes minimales obligatoires avec Pure LinkedList
    */
-  private async createMandatorySteps(deliveryId: string, dto: CreatePackageFromPaymentDto): Promise<void> {
+  private async createMandatorySteps(deliveryId: string, dto: CreatePackageFromPaymentDto): Promise<any[]> {
     this.logger.info('Creating mandatory delivery steps', { deliveryId });
 
     // Selon la nouvelle architecture: créer UNIQUEMENT l'étape finale (RELAY_POINT → BUYER)
@@ -150,6 +151,8 @@ export class PackageService {
       deliveryId,
       finalStepId: finalStep.id 
     });
+
+    return [finalStep];
   }
 
   async getPackageById(id: string): Promise<Package> {
@@ -201,9 +204,18 @@ export class PackageService {
     return await this.packageRepo.findByStatus('CREATED');
   }
 
-  // Méthode publique pour le controller
+  // Méthode publique pour le controller POST /packages
+  // TODO: Cette méthode simule exactement ce qui se passe lors de payment.completed
+  // Une fois les communications service-à-service implémentées, elle pourra être simplifiée
   async createPackageFromDto(dto: CreatePackageDto): Promise<Package> {
-    return this.createPackage({
+    this.logger.info('Creating package manually via API (simulating payment.completed workflow)', { 
+      orderId: dto.orderId,
+      sellerId: dto.sellerId,
+      finalRelayPointId: dto.finalRelayPointId 
+    });
+
+    // Utiliser la même logique que payment.completed pour cohérence
+    return this.createPackageFromPayment({
       orderId: dto.orderId,
       sellerId: dto.sellerId,
       buyerId: dto.buyerId,
@@ -248,7 +260,7 @@ export class PackageService {
     const delivery = await this.deliveryRepo.create(deliveryData);
     
     // Créer étapes minimales obligatoires LinkedList
-    await this.createMandatorySteps(delivery.id, dto);
+    const createdSteps = await this.createMandatorySteps(delivery.id, dto);
     
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
@@ -294,7 +306,8 @@ export class PackageService {
       code: newPackage.code 
     });
 
-    return updatedPackage!
+    // Retourner le package avec les steps créés pour éviter les race conditions
+    return { ...updatedPackage!, _createdSteps: createdSteps } as any
   }
 
   async getPackagesByOrderId(orderId: string): Promise<Package[]> {
