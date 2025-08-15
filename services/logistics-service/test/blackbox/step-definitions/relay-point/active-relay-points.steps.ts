@@ -49,29 +49,7 @@ Then('the response should contain at least {int} relay points', function (minCou
   }
 });
 
-// Step supprimé - maintenant dans common.steps.ts pour gérer les deux formats
-
-Then('each relay point should have required fields', function () {
-  expect(this.response.body).to.be.an('array');
-
-  const requiredFields = [
-    'id', 'representantId', 'name', 'address', 'status',
-    'capacityWeightGrams', 'capacityHeightCm', 'capacityWidthCm'
-  ];
-
-  this.response.body.forEach((relayPoint: any, index: number) => {
-    requiredFields.forEach(field => {
-      expect(relayPoint).to.have.property(field);
-      expect(relayPoint[field]).to.not.be.null;
-      expect(relayPoint[field]).to.not.be.undefined;
-    });
-
-    // Vérifier que les capacités sont des nombres positifs
-    expect(relayPoint.capacityWeightGrams).to.be.a('number').and.to.be.above(0);
-    expect(relayPoint.capacityHeightCm).to.be.a('number').and.to.be.above(0);
-    expect(relayPoint.capacityWidthCm).to.be.a('number').and.to.be.above(0);
-  });
-});
+// Step removed - now handled by universal DataTable step in common.steps.ts
 
 // Step supprimé - maintenant dans common.steps.ts pour éviter les conflits
 
