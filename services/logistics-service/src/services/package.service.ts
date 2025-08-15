@@ -1,12 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PackageRepositoryService } from '../repositories/package.repository';
 import { DeliveryRepositoryService } from '../repositories/delivery.repository';
 import { QRCodeService } from './qrcode.service';
 import { StepManagementService } from './step-management.service';
+import { DeliveryService } from './delivery.service';
+import { RelayPointService } from './relay-point.service';
 import { NewPackage, Package, NewDelivery } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
-import { CreatePackageDto } from '../dto/package.dto';
+import { CreatePackageDto, InitiateDeliveryDto } from '../dto/package.dto';
 
 // DTO pour création package depuis événement payment.confirmed
 interface CreatePackageFromPaymentDto {
@@ -39,6 +41,8 @@ export class PackageService {
     private readonly deliveryRepo: DeliveryRepositoryService,
     private readonly qrCodeService: QRCodeService,
     private readonly stepManagementService: StepManagementService,
+    private readonly deliveryService: DeliveryService,
+    private readonly relayPointService: RelayPointService,
     private readonly logger: LoggerService,
     private readonly kafkaProducer: KafkaProducerService
   ) {}
@@ -128,19 +132,11 @@ export class PackageService {
   private async createMandatorySteps(deliveryId: string, dto: CreatePackageFromPaymentDto): Promise<void> {
     this.logger.info('Creating mandatory delivery steps', { deliveryId });
 
-    // Étape 1: SELLER → RELAY_POINT (dépôt initial)
-    const step1 = await this.stepManagementService.createStep(deliveryId, {
-      handlerType: 'SELLER',
-      handlerId: dto.sellerId,
-      recipientType: 'RELAY_POINT',
-      recipientId: dto.finalRelayPointId || 'default-relay-point', // TODO: Gérer relay point par défaut
-      isMandatory: true,
-      description: 'Dépôt initial par le vendeur',
-      relayPointId: dto.finalRelayPointId
-    });
-
-    // Étape 2: RELAY_POINT → BUYER (récupération finale)
-    await this.stepManagementService.createStep(deliveryId, {
+    // Selon la nouvelle architecture: créer UNIQUEMENT l'étape finale (RELAY_POINT → BUYER)
+    // L'étape initiale (SELLER → RELAY_POINT) ne sera créée que lors de l'initiation de livraison par le vendeur
+    
+    // Étape finale: RELAY_POINT → BUYER (récupération finale)
+    const finalStep = await this.stepManagementService.createStep(deliveryId, {
       handlerType: 'RELAY_POINT',
       handlerId: dto.finalRelayPointId || 'default-relay-point',
       recipientType: 'BUYER', 
@@ -150,9 +146,9 @@ export class PackageService {
       relayPointId: dto.finalRelayPointId
     });
 
-    this.logger.info('Mandatory steps created successfully', { 
+    this.logger.info('Final mandatory step created successfully', { 
       deliveryId,
-      firstStepId: step1.id 
+      finalStepId: finalStep.id 
     });
   }
 
@@ -251,6 +247,9 @@ export class PackageService {
     };
     const delivery = await this.deliveryRepo.create(deliveryData);
     
+    // Créer étapes minimales obligatoires LinkedList
+    await this.createMandatorySteps(delivery.id, dto);
+    
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
     
@@ -301,6 +300,113 @@ export class PackageService {
   async getPackagesByOrderId(orderId: string): Promise<Package[]> {
     const pkg = await this.packageRepo.findByOrderId(orderId);
     return pkg ? [pkg] : [];
+  }
+
+  async initiateDelivery(packageId: string, dto: any, sellerId: string): Promise<any> {
+    this.logger.info('Initiating delivery for package', { packageId, sellerId, initialRelayPointId: dto.initialRelayPointId });
+
+    // 1. Vérifier que le package existe et que l'utilisateur est le vendeur
+    const packageData = await this.packageRepo.findById(packageId);
+    if (!packageData) {
+      throw new NotFoundException(`Package with ID ${packageId} not found`);
+    }
+
+    if (packageData.sellerId !== sellerId) {
+      throw new ForbiddenException('Only the seller can initiate delivery for this package');
+    }
+
+    // 2. Vérifier que la livraison n'a pas déjà été initiée
+    this.logger.info('Package data check', { 
+      packageId: packageData.id, 
+      currentInitialRelayPointId: packageData.initialRelayPointId,
+      newInitialRelayPointId: dto.initialRelayPointId
+    });
+    
+    if (packageData.initialRelayPointId) {
+      this.logger.error(
+        'Delivery already initiated',
+        new Error('Delivery already initiated for this package'),
+        { packageId, existingRelayPointId: packageData.initialRelayPointId }
+      );
+      throw new BadRequestException('Delivery already initiated for this package');
+    }
+
+    // 3. Vérifier que le point relais initial existe
+    const relayPoint = await this.relayPointService.findById(dto.initialRelayPointId);
+    if (!relayPoint) {
+      throw new NotFoundException(`Relay point with ID ${dto.initialRelayPointId} not found`);
+    }
+
+    // 4. Mettre à jour le package avec le point relais initial
+    await this.packageRepo.update(packageId, {
+      initialRelayPointId: dto.initialRelayPointId
+    });
+
+    // 5. Récupérer la delivery existante
+    const delivery = await this.deliveryService.findByPackageId(packageId);
+    if (!delivery) {
+      throw new NotFoundException(`Delivery not found for package ${packageId}`);
+    }
+
+    // 6. Créer l'étape initiale SELLER → RELAY_POINT au début de la chaîne
+    const initialStep = await this.stepManagementService.createInitialStep(delivery.id, {
+      handlerType: 'SELLER',
+      handlerId: sellerId, // User ID du vendeur
+      recipientType: 'RELAY_POINT',
+      recipientId: dto.initialRelayPointId, // ID du relay point
+      isMandatory: true,
+      description: 'Dépôt initial par le vendeur',
+      relayPointId: dto.initialRelayPointId
+    });
+
+    // 6.5. Activer l'étape initiale pour qu'elle soit scannable
+    await this.stepManagementService.advanceToNextStep(delivery.id);
+    this.logger.info('Initial delivery step activated', { 
+      deliveryId: delivery.id, 
+      initialStepId: initialStep.id 
+    });
+
+    // 7. Publier événement Kafka
+    try {
+      await this.kafkaProducer.emit(KAFKA_EVENTS.DELIVERY_INITIATED, {
+        packageId,
+        deliveryId: delivery.id,
+        initialRelayPointId: dto.initialRelayPointId,
+        sellerId,
+        timestamp: new Date(),
+        initialStepId: initialStep.id
+      });
+    } catch (kafkaError) {
+      this.logger.error('Failed to publish delivery initiated event',
+        kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)),
+        { packageId, deliveryId: delivery.id }
+      );
+    }
+
+    this.logger.info('Delivery initiated successfully', {
+      packageId,
+      deliveryId: delivery.id,
+      initialStepId: initialStep.id,
+      sellerId
+    });
+
+    // 8. Récupérer le package mis à jour pour obtenir l'URL du QR code
+    const updatedPackage = await this.packageRepo.findById(packageId);
+    const qrCodeUrl = updatedPackage?.qrCodePath ? `/packages/${updatedPackage.code}/qrcode` : null;
+
+    return {
+      success: true,
+      packageId,
+      deliveryId: delivery.id,
+      initialStep: {
+        id: initialStep.id,
+        description: initialStep.description,
+        status: initialStep.status
+      },
+      qrCodeUrl,
+      trackingCode: updatedPackage?.code,
+      message: 'Livraison initiée. Déposez le package au point relais.'
+    };
   }
 
   private generateTrackingCode(): string {

@@ -15,7 +15,8 @@ export const packages = pgTable('packages', {
   orderId: varchar('order_id', { length: 255 }).notNull(), // refs order from escrow-sales
   sellerId: varchar('seller_id', { length: 255 }).notNull(), // refs user from user-service
   buyerId: varchar('buyer_id', { length: 255 }).notNull(), // refs user from user-service
-  finalRelayPointId: uuid('final_relay_point_id').references(() => relayPoints.id), // FK vers relay_points
+  initialRelayPointId: uuid('initial_relay_point_id').references(() => relayPoints.id), // FK vers relay_points (choisi par vendeur lors initiation)
+  finalRelayPointId: uuid('final_relay_point_id').references(() => relayPoints.id), // FK vers relay_points (choisi par acheteur)
   weightGrams: integer('weight_grams').notNull(), // poids en grammes
   heightCm: integer('height_cm').notNull(), // hauteur en cm
   widthCm: integer('width_cm').notNull(), // largeur en cm

@@ -1,9 +1,9 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, or, and } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
-import { deliveries, NewDelivery, Delivery, deliveryStatusEnum } from '../database/schema';
+import { deliveries, NewDelivery, Delivery, deliveryStatusEnum, deliverySteps } from '../database/schema';
 
 @Injectable()
 export class DeliveryRepositoryService {
@@ -111,5 +111,100 @@ export class DeliveryRepositoryService {
       .from(deliveries)
       .where(eq(deliveries.status, 'pending'))
       .orderBy(deliveries.createdAt);
+  }
+
+  async findStepsByActorUserId(deliveryId: string, userId: string): Promise<any[]> {
+    // Nouvelle logique: selon handlerType/recipientType, handlerId/recipientId peut contenir:
+    // - SELLER/BUYER: directement l'user ID
+    // - TRANSPORTER: transporter.id (il faut joindre avec transporters.representantId)
+    // - RELAY_POINT: relay_point.id (il faut joindre avec relay_points.representantId)
+    
+    // Pour simplifier, on fait 3 requêtes séparées et on combine les résultats
+    const directUserSteps = await this.db
+      .select()
+      .from(deliverySteps)
+      .where(
+        and(
+          eq(deliverySteps.deliveryId, deliveryId),
+          or(
+            // Direct user ID pour SELLER/BUYER
+            and(
+              or(
+                eq(deliverySteps.handlerType, 'SELLER'),
+                eq(deliverySteps.handlerType, 'BUYER')
+              ),
+              eq(deliverySteps.handlerId, userId)
+            ),
+            and(
+              or(
+                eq(deliverySteps.recipientType, 'SELLER'),
+                eq(deliverySteps.recipientType, 'BUYER')
+              ),
+              eq(deliverySteps.recipientId, userId)
+            )
+          )
+        )
+      );
+
+    // JOIN avec transporters pour les steps TRANSPORTER
+    const { transporters } = schema;
+    const transporterSteps = await this.db
+      .select({
+        id: deliverySteps.id,
+        deliveryId: deliverySteps.deliveryId,
+        handlerType: deliverySteps.handlerType,
+        handlerId: deliverySteps.handlerId,
+        recipientType: deliverySteps.recipientType,
+        recipientId: deliverySteps.recipientId,
+        status: deliverySteps.status
+      })
+      .from(deliverySteps)
+      .innerJoin(transporters, 
+        or(
+          and(
+            eq(deliverySteps.handlerType, 'TRANSPORTER'),
+            eq(deliverySteps.handlerId, transporters.id),
+            eq(transporters.representantId, userId)
+          ),
+          and(
+            eq(deliverySteps.recipientType, 'TRANSPORTER'),
+            eq(deliverySteps.recipientId, transporters.id),
+            eq(transporters.representantId, userId)
+          )
+        )
+      )
+      .where(eq(deliverySteps.deliveryId, deliveryId));
+
+    // JOIN avec relay_points pour les steps RELAY_POINT
+    const { relayPoints } = schema;
+    const relayPointSteps = await this.db
+      .select({
+        id: deliverySteps.id,
+        deliveryId: deliverySteps.deliveryId,
+        handlerType: deliverySteps.handlerType,
+        handlerId: deliverySteps.handlerId,
+        recipientType: deliverySteps.recipientType,
+        recipientId: deliverySteps.recipientId,
+        status: deliverySteps.status
+      })
+      .from(deliverySteps)
+      .innerJoin(relayPoints,
+        or(
+          and(
+            eq(deliverySteps.handlerType, 'RELAY_POINT'),
+            eq(deliverySteps.handlerId, relayPoints.id),
+            eq(relayPoints.representantId, userId)
+          ),
+          and(
+            eq(deliverySteps.recipientType, 'RELAY_POINT'),
+            eq(deliverySteps.recipientId, relayPoints.id),
+            eq(relayPoints.representantId, userId)
+          )
+        )
+      )
+      .where(eq(deliverySteps.deliveryId, deliveryId));
+
+    // Combiner tous les résultats
+    return [...directUserSteps, ...transporterSteps, ...relayPointSteps];
   }
 }
