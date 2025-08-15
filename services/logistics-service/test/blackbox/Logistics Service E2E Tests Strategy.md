@@ -207,3 +207,51 @@ Pour chaque endpoint testé :
 
 **Prêt pour l'endpoint suivant** - Architecture scalable et patterns validés.
 
+## ✅ Phase 2 - Deuxième Endpoint avec Harmonisation
+
+### Endpoint 2: GET /relay-points/search (`@relay-point-search`)
+**Statut: TERMINÉ ✅**
+
+- **Feature complète créée** : `search-relay-points.feature` avec 6 scénarios complets validés
+- **Scénarios couverts** :
+  - Recherche par ville (Paris) - validation filtrage géographique
+  - Recherche par adresse (République) - validation recherche textuelle
+  - Recherche géolocalisée (lat/lng + rayon) - validation spatiale avec rayon 5km
+  - Recherche avec filtrage compatibilité package - validation dimensions (2kg, 25cm, 20cm)
+  - Gestion d'erreurs - aucun critère fourni (400)
+  - Gestion d'erreurs - coordonnées incomplètes (400)
+
+- **Architecture modulaire respectée** :
+  - `search-relay-points.hooks.ts` : Seeds 6 points géographiquement diversifiés (Paris/Lyon)
+  - `search-relay-points.steps.ts` : Steps spécifiques au format de réponse search
+  - Tag unique `@relay-point-search` pour isolation des tests
+
+- **Standardisation des paramètres** :
+  - **BREAKING CHANGE** : Noms de paramètres unifiés avec unités
+  - `packageWeight` → `packageWeightGrams`
+  - `packageHeight` → `packageHeightCm` 
+  - `packageWidth` → `packageWidthCm`
+  - Mise à jour complète : DTOs, contrôleurs, services pour cohérence API
+
+- **Résolution des conflits techniques** :
+  - **Step definitions communes** : Consolidation dans `common.steps.ts`
+  - **Support multi-format** : Gestion array direct (active) ET objet {relayPoints} (search)
+  - **Authentification robuste** : Intégration Custom World pour tokens via cache
+  - **Validation boolean fixée** : `!!` pour conversion critères de recherche
+
+- **Tests validés** : 100% passent - recherche géographique, textuelle, spatiale, compatibilité, erreurs
+
+### Données de test étendues
+- **6 points relais géo-diversifiés** : 5 Paris (République, Saint-Germain, Châtelet, Opéra) + 1 Lyon
+- **Capacités variées** : 5kg→25kg pour tests compatibilité granulaires
+- **Statuts mixtes** : 'active' + 'maintenance' pour validation filtrage
+- **Coordonnées réalistes** : Latitude/longitude Paris centre pour tests géospatiaux
+
+### Architecture consolidée
+- **Step definitions partagées** : `common.steps.ts` gère les 2 formats de réponse
+- **Authentification unifiée** : Custom World + cache tokens pour tous endpoints
+- **Paramètres standardisés** : Convention unités dans toute l'API relay-points
+- **Hooks autonomes** : Chaque feature est self-contained avec ses propres seeds
+
+**2 endpoints validés** - Patterns robustes pour suite du développement E2E.
+
