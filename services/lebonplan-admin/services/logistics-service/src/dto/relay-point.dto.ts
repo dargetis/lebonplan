@@ -81,7 +81,7 @@ export class SearchRelayPointsDto {
   @IsNumber()
   @Min(100)
   @Max(100000)
-  packageWeight?: number;
+  packageWeightGrams?: number;
 
   @ApiPropertyOptional({
     description: 'Hauteur du package pour vérification de compatibilité (en cm)',
@@ -94,7 +94,7 @@ export class SearchRelayPointsDto {
   @IsNumber()
   @Min(1)
   @Max(200)
-  packageHeight?: number;
+  packageHeightCm?: number;
 
   @ApiPropertyOptional({
     description: 'Largeur du package pour vérification de compatibilité (en cm)',
@@ -107,7 +107,7 @@ export class SearchRelayPointsDto {
   @IsNumber()
   @Min(1)
   @Max(200)
-  packageWidth?: number;
+  packageWidthCm?: number;
 }
 
 export class CreateRelayPointDto {

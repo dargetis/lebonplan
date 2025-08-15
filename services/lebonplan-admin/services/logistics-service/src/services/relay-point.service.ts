@@ -37,9 +37,9 @@ export class RelayPointService {
           address: searchParams.address,
           city: searchParams.city,
           radiusKm: searchParams.radiusKm || 10,
-          packageWeight: searchParams.packageWeight,
-          packageHeight: searchParams.packageHeight,
-          packageWidth: searchParams.packageWidth
+          packageWeight: searchParams.packageWeightGrams,
+          packageHeight: searchParams.packageHeightCm,
+          packageWidth: searchParams.packageWidthCm
         }
       });
       
@@ -49,9 +49,9 @@ export class RelayPointService {
         address: searchParams.address,
         city: searchParams.city,
         radiusKm: searchParams.radiusKm || 10,
-        packageWeight: searchParams.packageWeight,
-        packageHeight: searchParams.packageHeight,
-        packageWidth: searchParams.packageWidth
+        packageWeight: searchParams.packageWeightGrams,
+        packageHeight: searchParams.packageHeightCm,
+        packageWidth: searchParams.packageWidthCm
       });
 
       this.logger.info('🔍 SERVICE: Repository returned relay points', { 
