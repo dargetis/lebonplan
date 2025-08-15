@@ -94,4 +94,16 @@ export class PackageRepositoryService {
       .returning();
     return updated || null;
   }
+
+  async update(id: string, data: Partial<Pick<Package, 'initialRelayPointId' | 'finalRelayPointId' | 'status' | 'description' | 'qrCodePath'>>): Promise<Package | null> {
+    const [updated] = await this.db
+      .update(packages)
+      .set({
+        ...data,
+        updatedAt: new Date()
+      } as any)
+      .where(eq(packages.id, id))
+      .returning();
+    return updated || null;
+  }
 }

@@ -34,7 +34,9 @@ import {
   CreatePackageDto, 
   PackageResponseDto,
   TrackingResponseDto,
-  PackageStatus
+  PackageStatus,
+  DeliveryInfoDto,
+  InitiateDeliveryDto
 } from '../dto/package.dto';
 import { 
   IsString, 
@@ -125,13 +127,39 @@ export class PackageController {
 
       const createdPackage = await this.packageService.createPackageFromDto(createPackageDto);
 
-      // Récupérer le delivery associé qui a été créé automatiquement
+      // Récupérer le delivery associé qui a été créé automatiquement avec ses steps
       const delivery = await this.deliveryService.findByPackageId(createdPackage.id);
+      let deliveryInfo: DeliveryInfoDto | undefined = undefined;
+
+      if (delivery) {
+        // Récupérer les steps ordonnés via le service step management
+        const steps = await this.stepManagementService.getStepsInOrder(delivery.id);
+        
+        deliveryInfo = {
+          id: delivery.id,
+          status: delivery.status,
+          transporterId: delivery.transporterId || undefined,
+          steps: steps.map(step => ({
+            id: step.id,
+            handlerType: step.handlerType,
+            handlerId: step.handlerId,
+            recipientType: step.recipientType,
+            recipientId: step.recipientId,
+            status: step.status,
+            description: step.description || '',
+            relayPointId: step.relayPointId || undefined,
+            isMandatory: step.isMandatory
+          })),
+          estimatedEnd: delivery.estimatedEnd?.toISOString(),
+          createdAt: delivery.createdAt.toISOString()
+        };
+      }
 
       logger.info('Package created successfully via API', {
         packageId: createdPackage.id,
         trackingCode: createdPackage.code,
         deliveryId: delivery?.id,
+        stepsCount: deliveryInfo?.steps?.length || 0,
         userId
       });
 
@@ -148,7 +176,7 @@ export class PackageController {
         widthCm: createdPackage.widthCm,
         description: createdPackage.description,
         qrCodePath: createdPackage.qrCodePath,
-        deliveryId: delivery?.id,
+        delivery: deliveryInfo,
         createdAt: createdPackage.createdAt,
         updatedAt: createdPackage.updatedAt
       };
@@ -480,14 +508,24 @@ export class PackageController {
 
   /**
    * Valider que l'utilisateur peut scanner à cette étape
-   * Vérifie via ownership dans la base de données
+   * Vérifie qui doit scanner selon le workflow: 
+   * - Le recipientType scan pour recevoir le package
    */
   private async validateUserPermissionForStep(userId: string, step: any): Promise<boolean> {
     try {
+      this.logger.info('Permission validation debug', {
+        userId,
+        stepId: step.id,
+        stepRecipientType: step.recipientType,
+        stepHandlerType: step.handlerType,
+        stepRelayPointId: step.relayPointId,
+        stepDescription: step.description
+      });
+      
+      // Le recipient scan pour confirmer la réception
       switch (step.recipientType) {
         case 'SELLER':
           // L'utilisateur doit être le vendeur du package
-          // Nous devons récupérer le package via la delivery
           const delivery = await this.deliveryService.findById(step.deliveryId);
           if (!delivery) return false;
           const pkg = await this.packageService.getPackageById(delivery.packageId);
@@ -496,8 +534,18 @@ export class PackageController {
         case 'BUYER':
           // L'utilisateur doit être l'acheteur du package
           const buyerDelivery = await this.deliveryService.findById(step.deliveryId);
-          if (!buyerDelivery) return false;
+          if (!buyerDelivery) {
+            this.logger.warn('Buyer validation: delivery not found', { stepDeliveryId: step.deliveryId });
+            return false;
+          }
           const buyerPkg = await this.packageService.getPackageById(buyerDelivery.packageId);
+          this.logger.info('Buyer validation debug', {
+            userId,
+            packageBuyerId: buyerPkg.buyerId,
+            packageId: buyerPkg.id,
+            deliveryId: buyerDelivery.id,
+            matches: buyerPkg.buyerId === userId
+          });
           return buyerPkg.buyerId === userId;
 
         case 'RELAY_POINT':
@@ -520,6 +568,95 @@ export class PackageController {
         { userId, stepId: step.id }
       );
       return false;
+    }
+  }
+
+  @Post(':id/initiate-delivery')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Initier la livraison d\'un package (vendeur uniquement)',
+    description: '**Permet au vendeur de démarrer le processus de livraison**\n\n' +
+                 '🚀 **Workflow d\'initiation :** Création de l\'étape initiale de livraison\n\n' +
+                 '🔄 **Processus automatique :**\n' +
+                 '1. Validation que l\'utilisateur est le vendeur du package\n' +
+                 '2. Mise à jour du package avec le point relais initial choisi\n' +
+                 '3. Création de l\'étape initiale SELLER → RELAY_POINT\n' +
+                 '4. Publication d\'événements Kafka (DELIVERY_INITIATED)\n\n' +
+                 '👤 **Accès :** Vendeur uniquement (propriétaire du package)'
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'ID du package à initier',
+    example: 'package-uuid-v4'
+  })
+  @ApiBody({ type: InitiateDeliveryDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Livraison initiée avec succès',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        packageId: { type: 'string', example: 'package-uuid-v4' },
+        deliveryId: { type: 'string', example: 'delivery-uuid-v4' },
+        initialStep: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            description: { type: 'string', example: 'Dépôt initial par le vendeur' },
+            status: { type: 'string', example: 'pending' }
+          }
+        },
+        qrCodeUrl: { type: 'string', example: '/packages/LBP-20250815-ABC123/qrcode', description: 'URL pour télécharger le QR code à imprimer' },
+        trackingCode: { type: 'string', example: 'LBP-20250815-ABC123', description: 'Code de tracking du package' },
+        message: { type: 'string', example: 'Livraison initiée. Déposez le package au point relais.' }
+      }
+    }
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Accès refusé - seul le vendeur peut initier la livraison'
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Package non trouvé'
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Point relais invalide ou livraison déjà initiée'
+  })
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async initiateDelivery(
+    @Param('id') packageId: string,
+    @Body() dto: InitiateDeliveryDto,
+    @CurrentUser() user: AuthPayload,
+    @Res() res: Response
+  ): Promise<void> {
+    const logger = this.logger;
+
+    try {
+      logger.info('Initiating package delivery', { 
+        packageId, 
+        initialRelayPointId: dto.initialRelayPointId 
+      });
+
+      // Créer la méthode dans le service
+      const result = await this.packageService.initiateDelivery(packageId, dto, String(user.id));
+
+      logger.info('Package delivery initiated successfully', {
+        packageId,
+        deliveryId: result.deliveryId,
+        initialStepId: result.initialStep.id
+      });
+
+      res.status(HttpStatus.CREATED).json(result);
+    } catch (error) {
+      logger.error(
+        'Failed to initiate package delivery',
+        error instanceof Error ? error : new Error(String(error)),
+        { packageId, sellerId: user.id }
+      );
+      throw error;
     }
   }
 

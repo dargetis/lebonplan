@@ -27,9 +27,9 @@ export const deliverySteps = pgTable('delivery_steps', {
   
   // Acteurs de la transition
   handlerType: handlerTypeEnum('handler_type').notNull(),
-  handlerId: varchar('handler_id', { length: 255 }).notNull(), // User ID from users-service
+  handlerId: varchar('handler_id', { length: 255 }).notNull(), // SELLER/BUYER: User ID, TRANSPORTER: transporter.id, RELAY_POINT: relay_point.id
   recipientType: handlerTypeEnum('recipient_type').notNull(),
-  recipientId: varchar('recipient_id', { length: 255 }).notNull(), // User ID or RelayPoint ID
+  recipientId: varchar('recipient_id', { length: 255 }).notNull(), // SELLER/BUYER: User ID, TRANSPORTER: transporter.id, RELAY_POINT: relay_point.id
   
   // Métadonnées étape
   isMandatory: boolean('is_mandatory').notNull().default(false),

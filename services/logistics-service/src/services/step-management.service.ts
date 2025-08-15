@@ -79,6 +79,62 @@ export class StepManagementService {
   }
 
   /**
+   * Créer une étape initiale au début de la chaîne
+   */
+  async createInitialStep(deliveryId: string, stepData: CreateStepData): Promise<DeliveryStep> {
+    this.logger.info('Creating initial step', { deliveryId, stepData });
+    return await this.db.transaction(async (tx) => {
+      // Trouver la première étape actuelle de la chaîne
+      const firstStepResult = await tx
+        .select()
+        .from(deliverySteps)
+        .where(and(
+          eq(deliverySteps.deliveryId, deliveryId),
+          isNull(deliverySteps.previousStepId)
+        ))
+        .limit(1);
+      const currentFirstStep = firstStepResult[0] as DeliveryStep;
+
+      const newStepData: NewDeliveryStep = {
+        deliveryId,
+        handlerType: stepData.handlerType,
+        handlerId: stepData.handlerId,
+        recipientType: stepData.recipientType,
+        recipientId: stepData.recipientId,
+        isMandatory: stepData.isMandatory || false,
+        description: stepData.description,
+        relayPointId: stepData.relayPointId,
+        customLocation: stepData.customLocation,
+        previousStepId: null, // Cette étape devient la première
+        nextStepId: currentFirstStep?.id || null // Elle pointe vers l'ancienne première étape
+      };
+
+      // Créer la nouvelle étape initiale
+      const result = await tx
+        .insert(deliverySteps)
+        .values(newStepData)
+        .returning();
+      const newStep = result[0];
+
+      // Mettre à jour l'ancienne première étape pour qu'elle pointe vers la nouvelle
+      if (currentFirstStep) {
+        await tx
+          .update(deliverySteps)
+          .set({ previousStepId: newStep.id })
+          .where(eq(deliverySteps.id, currentFirstStep.id));
+      }
+
+      this.logger.info('Initial step created successfully', { 
+        deliveryId, 
+        stepId: newStep.id,
+        previousFirstStepId: currentFirstStep?.id
+      });
+
+      return newStep as DeliveryStep;
+    });
+  }
+
+  /**
    * Insérer une étape entre deux étapes existantes
    */
   async insertStepBetween(
