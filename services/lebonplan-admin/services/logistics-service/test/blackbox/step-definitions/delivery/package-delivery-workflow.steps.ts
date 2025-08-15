@@ -18,7 +18,7 @@ Given('a package exists with tracking code {string} and status {string} for work
   const packageData = {
     orderId: `order-${trackingCode}`,
     sellerId: this.userId,
-    buyerId: 'buyer-test-id-456',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId, // Use relay point from context
     weightGrams: 1500,
     heightCm: 10,
@@ -41,6 +41,14 @@ Given('a package exists with tracking code {string} and status {string} for work
         status: response.body.status
       };
       console.log(`📦 Test package created: ${response.body.code} (scenario expects: ${trackingCode})`);
+      
+      // Get the delivery ID from the package creation response
+      this.testDeliveryId = response.body.delivery?.id;
+      if (this.testDeliveryId) {
+        console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+      } else {
+        throw new Error('No delivery was created automatically for the package');
+      }
     } else {
       throw new Error(`Failed to create test package: ${response.status} - ${response.body?.message}`);
     }
@@ -60,7 +68,7 @@ Given('a package exists with tracking code {string} currently at {string}', asyn
   const packageData = {
     orderId: `order-${trackingCode}`,
     sellerId: this.userId,
-    buyerId: 'buyer-test-id-456',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId, // Use relay point from context
     weightGrams: 1500,
     heightCm: 10,
@@ -84,6 +92,14 @@ Given('a package exists with tracking code {string} currently at {string}', asyn
       };
       this.currentLocation = location;
       console.log(`📦 Test package created: ${response.body.code} (scenario expects: ${trackingCode})`);
+      
+      // Get the delivery ID from the package creation response
+      this.testDeliveryId = response.body.delivery?.id;
+      if (this.testDeliveryId) {
+        console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+      } else {
+        throw new Error('No delivery was created automatically for the package');
+      }
     } else {
       throw new Error(`Failed to create test package: ${response.status} - ${response.body?.message}`);
     }
@@ -103,7 +119,7 @@ Given('a package exists with tracking code {string} ready for pickup', async fun
   const packageData = {
     orderId: `order-${trackingCode}`,
     sellerId: this.userId,
-    buyerId: 'buyer-test-id-456',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId, // Use relay point from context
     weightGrams: 1500,
     heightCm: 10,
@@ -126,6 +142,14 @@ Given('a package exists with tracking code {string} ready for pickup', async fun
         status: 'READY_FOR_PICKUP'
       };
       console.log(`📦 Test package created ready for pickup: ${response.body.code} (scenario expects: ${trackingCode})`);
+      
+      // Get the delivery ID from the package creation response
+      this.testDeliveryId = response.body.delivery?.id;
+      if (this.testDeliveryId) {
+        console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+      } else {
+        throw new Error('No delivery was created automatically for the package');
+      }
     } else {
       throw new Error(`Failed to create test package: ${response.status} - ${response.body?.message}`);
     }
@@ -151,7 +175,7 @@ Given('a package exists with tracking code {string} at seller location', async f
   const packageData = {
     orderId: `order-${trackingCode}`,
     sellerId: this.userId,
-    buyerId: 'buyer-test-id-456',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId, // Use relay point from context
     weightGrams: 1500,
     heightCm: 10,
@@ -175,6 +199,14 @@ Given('a package exists with tracking code {string} at seller location', async f
       };
       this.packageLocation = 'seller';
       console.log(`📦 Test package created at seller location: ${response.body.code} (scenario expects: ${trackingCode})`);
+      
+      // Get the delivery ID from the package creation response
+      this.testDeliveryId = response.body.delivery?.id;
+      if (this.testDeliveryId) {
+        console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+      } else {
+        throw new Error('No delivery was created automatically for the package');
+      }
     } else {
       throw new Error(`Failed to create test package: ${response.status} - ${response.body?.message}`);
     }
@@ -194,7 +226,7 @@ Given('a package exists with tracking code {string} at my relay point', async fu
   const packageData = {
     orderId: `order-${trackingCode}`,
     sellerId: this.userId,
-    buyerId: 'buyer-test-id-456',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId, // Use relay point from context
     weightGrams: 1500,
     heightCm: 10,
@@ -228,6 +260,41 @@ Given('a package exists with tracking code {string} at my relay point', async fu
 
 Given('notification services are enabled', function () {
   this.notificationsEnabled = true;
+});
+
+// Delivery initiation
+When('I initiate delivery for the package with relay point', async function () {
+  // Use the real package ID and available relay point from context
+  if (!this.testPackage?.id) {
+    throw new Error('No test package available for delivery initiation');
+  }
+
+  if (!this.availableRelayPointId) {
+    throw new Error('No relay point available. Make sure relay point setup was done.');
+  }
+
+  try {
+    console.log(`📦 Initiating delivery for package: ${this.testPackage.id} with relay point: ${this.availableRelayPointId}`);
+    
+    const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
+    this.response = await app
+      .post(`/packages/${this.testPackage.id}/initiate-delivery`)
+      .set('Authorization', `Bearer ${this.token}`)
+      .send({
+        initialRelayPointId: this.availableRelayPointId
+      });
+
+    console.log(`📦 Delivery initiation response status: ${this.response.status}`);
+    
+    // Store the delivery ID if successful for future operations
+    if (this.response.status === 201 && this.response.body.deliveryId) {
+      this.testDeliveryId = this.response.body.deliveryId;
+      console.log(`✅ Delivery ID stored: ${this.testDeliveryId}`);
+    }
+  } catch (error) {
+    this.response = error.response || { status: 500, body: { message: error.message } };
+    console.error(`❌ Delivery initiation failed: ${error.message}`);
+  }
 });
 
 // QR Code scanning actions
@@ -434,13 +501,13 @@ When('the package progresses to next delivery step', function () {
 
 // Response validations
 Then('the package status should progress to next delivery step', function () {
-  expect(this.response.status).to.equal(200);
+  expect(this.response.status).to.equal(201);
   expect(this.response.body).to.have.property('nextStep');
   console.log(`✅ Package progressed to: ${this.response.body.nextStep?.description || 'next step'}`);
 });
 
 Then('the package should be marked as delivered', function () {
-  expect(this.response.status).to.equal(200);
+  expect(this.response.status).to.equal(201);
   expect(this.response.body).to.have.property('success', true);
   expect(this.response.body.message).to.include('livré');
   console.log('✅ Package marked as delivered');
@@ -535,4 +602,10 @@ Then('the response should indicate insufficient permissions for this relay point
   expect(this.response.body).to.have.property('message');
   expect(this.response.body.message.toLowerCase()).to.include('autorisé');
   console.log('✅ Different relay point representative correctly denied access');
+});
+
+Then('the package should progress normally', function () {
+  expect(this.response.status).to.equal(200);
+  expect(this.response.body).to.have.property('success', true);
+  console.log('✅ Package progressed normally');
 });

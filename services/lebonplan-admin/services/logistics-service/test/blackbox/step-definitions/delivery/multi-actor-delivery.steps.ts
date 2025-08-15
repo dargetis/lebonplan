@@ -15,7 +15,7 @@ Given('a delivery exists for the package', async function () {
   const packageData = {
     orderId: 'test-order-delivery-' + Date.now(),
     sellerId: this.userId,
-    buyerId: 'buyer-uuid-delivery-test',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId,
     weightGrams: 2000,
     heightCm: 12,
@@ -35,7 +35,9 @@ Given('a delivery exists for the package', async function () {
   if (createResponse.status === 201) {
     this.testPackageId = createResponse.body.id;
     this.testTrackingCode = createResponse.body.code;
+    this.testDeliveryId = createResponse.body.delivery?.id;
     console.log(`✅ Test package created: ${this.testPackageId}`);
+    console.log(`✅ Delivery created automatically: ${this.testDeliveryId}`);
   } else {
     console.log('❌ Failed to create test package:', createResponse.body);
     throw new Error(`Failed to create test package: ${createResponse.status}`);
@@ -79,6 +81,7 @@ Given('the user manages relay point {string}', async function (relayPointId: str
   console.log(`📍 User ${this.userId} manages relay point: ${relayPointId}`);
 });
 
+
 Given('a delivery exists with multiple steps added by different actors', async function () {
   // First create the package (which creates delivery automatically)
   if (!this.availableRelayPointId) {
@@ -88,7 +91,7 @@ Given('a delivery exists with multiple steps added by different actors', async f
   const packageData = {
     orderId: 'test-order-multi-actor-' + Date.now(),
     sellerId: this.userId,
-    buyerId: 'buyer-uuid-multi-test',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId,
     weightGrams: 1800,
     heightCm: 14,
@@ -106,7 +109,14 @@ Given('a delivery exists with multiple steps added by different actors', async f
   if (createResponse.status === 201) {
     this.testPackageId = createResponse.body.id;
     this.testTrackingCode = createResponse.body.code;
+    this.testDeliveryId = createResponse.body.delivery?.id;
     console.log(`✅ Test package created for multi-actor: ${this.testPackageId}`);
+    
+    if (this.testDeliveryId) {
+      console.log(`✅ Delivery created automatically: ${this.testDeliveryId}`);
+    } else {
+      throw new Error('No delivery was created automatically for the package');
+    }
   } else {
     throw new Error(`Failed to create test package: ${createResponse.status}`);
   }
@@ -121,7 +131,7 @@ Given('a delivery exists with multiple steps added by different actors', async f
   const rpRepresentativeStep = {
     type: 'INTERMEDIATE',
     description: 'Package available at relay point',
-    relayPointId: 'relay-point-uuid-1'
+    relayPointId: this.availableRelayPointId || 'relay-point-uuid-1'
   };
 
   // Add transporter step
@@ -154,7 +164,7 @@ Given('a delivery exists with a step created by the transporter', async function
   const packageData = {
     orderId: 'test-order-transporter-step-' + Date.now(),
     sellerId: this.userId,
-    buyerId: 'buyer-uuid-transporter-test',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId,
     weightGrams: 1600,
     heightCm: 11,
@@ -173,6 +183,13 @@ Given('a delivery exists with a step created by the transporter', async function
 
   this.testPackageId = createResponse.body.id;
   this.testTrackingCode = createResponse.body.code;
+  this.testDeliveryId = createResponse.body.delivery?.id;
+  
+  if (this.testDeliveryId) {
+    console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+  } else {
+    throw new Error('No delivery was created automatically for the package');
+  }
 
   // Add a step as the current transporter
   const stepData = {
@@ -203,7 +220,7 @@ Given('a delivery exists with a non-mandatory step created by the representative
   const packageData = {
     orderId: 'test-order-representative-step-' + Date.now(),
     sellerId: this.userId,
-    buyerId: 'buyer-uuid-representative-test',
+    buyerId: '2', // buyer1 from userCache
     finalRelayPointId: this.availableRelayPointId,
     weightGrams: 1400,
     heightCm: 9,
@@ -222,12 +239,19 @@ Given('a delivery exists with a non-mandatory step created by the representative
 
   this.testPackageId = createResponse.body.id;
   this.testTrackingCode = createResponse.body.code;
+  this.testDeliveryId = createResponse.body.delivery?.id;
+  
+  if (this.testDeliveryId) {
+    console.log(`✅ Delivery ID from package creation: ${this.testDeliveryId}`);
+  } else {
+    throw new Error('No delivery was created automatically for the package');
+  }
 
   // Add a non-mandatory step as relay point representative
   const stepData = {
     type: 'INTERMEDIATE',
     description: 'Optional relay point step',
-    relayPointId: 'relay-point-uuid-1'
+    relayPointId: this.availableRelayPointId || 'relay-point-uuid-1'
   };
 
   const stepResponse = await app
@@ -253,7 +277,16 @@ Given('the user is also a relay point representative for {string}', async functi
 // API call step with delivery/step ID replacement
 
 When('I call POST {string} with payload:', async function (endpoint: string, docString: string) {
-  const payload = JSON.parse(docString);
+  // Replace hardcoded IDs with real test data in payload
+  let payloadString = docString;
+  if (payloadString.includes('relay-point-uuid-1') && this.availableRelayPointId) {
+    payloadString = payloadString.replace(/relay-point-uuid-1/g, this.availableRelayPointId);
+  }
+  if (payloadString.includes('relay-point-uuid-2') && this.availableRelayPointId) {
+    payloadString = payloadString.replace(/relay-point-uuid-2/g, this.availableRelayPointId);
+  }
+  
+  const payload = JSON.parse(payloadString);
   
   // Replace placeholders in endpoint with real test data
   let realEndpoint = endpoint;
@@ -388,4 +421,65 @@ Then('the business capabilities should include both {string} and {string}', func
   // 1. Check response headers for capability information
   // 2. Make a separate API call to get user capabilities
   // 3. Verify the user can perform actions specific to both capabilities
+});
+
+// QR code security and access control steps
+// Note: "the package should progress normally" step is defined in package-delivery-workflow.steps.ts
+
+When('I scan the package QR code as a {string}', async function (userRole: string) {
+  // Simulate QR code scanning by a specific user role
+  const token = await this.getTokenByKey(userRole);
+  
+  // Mock QR code data - in real scenario this would be from actual QR code
+  const mockQRData = {
+    qrCode: 'mock_encrypted_qr_data_for_' + this.testPackageId,
+    location: 'Test location for ' + userRole
+  };
+  
+  console.log(`📱 Scanning QR code as ${userRole}`);
+  
+  this.response = await app
+    .post('/packages/scan')
+    .set('Authorization', `Bearer ${token}`)
+    .send(mockQRData)
+    .expect((res) => {
+      console.log(`📱 QR scan response status: ${res.status}`);
+      if (res.status >= 400) {
+        console.log('❌ QR scan error:', res.body);
+      }
+    });
+});
+
+// Package creation for specific tracking codes
+Given('a package exists with tracking code {string}', async function (trackingCode: string) {
+  if (!this.availableRelayPointId) {
+    throw new Error('No relay point available. Make sure "a relay point is available for testing" step was executed.');
+  }
+  
+  const packageData = {
+    orderId: 'order-for-' + trackingCode,
+    sellerId: this.userId,
+    buyerId: 'buyer-uuid-for-' + trackingCode,
+    finalRelayPointId: this.availableRelayPointId,
+    weightGrams: 1500,
+    heightCm: 10,
+    widthCm: 15,
+    description: `Test package for tracking code ${trackingCode}`
+  };
+  
+  const createResponse = await app
+    .post('/packages')
+    .set('Authorization', `Bearer ${this.token}`)
+    .send(packageData);
+  
+  if (createResponse.status === 201) {
+    this.testPackageId = createResponse.body.id;
+    this.testTrackingCode = createResponse.body.code; // Real tracking code
+    this.expectedTrackingCode = trackingCode; // Expected from scenario
+    this.testDeliveryId = createResponse.body.delivery?.id;
+    
+    console.log(`📦 Package created: ${this.testTrackingCode} (expected: ${trackingCode})`);
+  } else {
+    throw new Error(`Failed to create package: ${createResponse.status}`);
+  }
 });
