@@ -16,7 +16,15 @@ Feature: Récupération des points relais actifs
     And the response should be an array
     And the response should contain at least 3 relay points
     And all relay points should have status "active"
-    And each relay point should have required fields
+    And each "relay point" should have the following fields:
+      | id |
+      | representantId |
+      | name |
+      | address |
+      | status |
+      | capacityWeightGrams |
+      | capacityHeightCm |
+      | capacityWidthCm |
 
   @compatibility @nominal
   Scenario: Récupérer les points relais compatibles avec les dimensions d'un petit colis

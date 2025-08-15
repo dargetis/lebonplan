@@ -1,5 +1,1694 @@
 [
   {
+    "description": "  En tant qu'utilisateur authentifié\n  Je veux récupérer la liste des points relais actifs et compatibles\n  Afin de sélectionner un point relais pour mon colis",
+    "elements": [
+      {
+        "description": "",
+        "id": "récupération-des-points-relais-actifs;récupérer-tous-les-points-relais-actifs-sans-filtrage",
+        "keyword": "Scenario",
+        "line": 12,
+        "name": "Récupérer tous les points relais actifs sans filtrage",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 28753299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1838600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 974399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 13,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1318999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 14,
+            "name": "I call GET \"/relay-points/active\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:12"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 43138800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 15,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 707499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 16,
+            "name": "the response should be an array",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:36"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 578499
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 17,
+            "name": "the response should contain at least 3 relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:40"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 581799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 18,
+            "name": "all relay points should have status \"active\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 823700
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "representantId"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "name"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "address"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWeightGrams"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityHeightCm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWidthCm"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 19,
+            "name": "each \"relay point\" should have the following fields:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:158"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 9150399
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-active",
+            "line": 1
+          },
+          {
+            "name": "@nominal",
+            "line": 11
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "récupération-des-points-relais-actifs;récupérer-les-points-relais-compatibles-avec-les-dimensions-d'un-petit-colis",
+        "keyword": "Scenario",
+        "line": 30,
+        "name": "Récupérer les points relais compatibles avec les dimensions d'un petit colis",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 18862699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 802600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 918799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 31,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 936999
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "packageWeightGrams",
+                      "1000"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageHeightCm",
+                      "20"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageWidthCm",
+                      "15"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 32,
+            "name": "I call GET \"/relay-points/active\" with query parameters:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 17340600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 36,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 245999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 37,
+            "name": "the response should be an array",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:36"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 252200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 38,
+            "name": "all returned relay points should be compatible with package dimensions",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 4395200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 39,
+            "name": "all relay points should have status \"active\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 659400
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-active",
+            "line": 1
+          },
+          {
+            "name": "@compatibility",
+            "line": 29
+          },
+          {
+            "name": "@nominal",
+            "line": 29
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "récupération-des-points-relais-actifs;récupérer-les-points-relais-compatibles-avec-les-dimensions-d'un-gros-colis",
+        "keyword": "Scenario",
+        "line": 42,
+        "name": "Récupérer les points relais compatibles avec les dimensions d'un gros colis",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 22156199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 933000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 862399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 43,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1008299
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "packageWeightGrams",
+                      "20000"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageHeightCm",
+                      "50"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageWidthCm",
+                      "50"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 44,
+            "name": "I call GET \"/relay-points/active\" with query parameters:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 82524900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 48,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 207199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 49,
+            "name": "the response should be an array",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:36"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 180500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 50,
+            "name": "all returned relay points should be compatible with package dimensions",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 968000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 51,
+            "name": "all relay points should have status \"active\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 539500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 52,
+            "name": "the response should contain fewer relay points than without filter",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:56"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 749700
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-active",
+            "line": 1
+          },
+          {
+            "name": "@compatibility",
+            "line": 41
+          },
+          {
+            "name": "@nominal",
+            "line": 41
+          }
+        ],
+        "type": "scenario"
+      }
+    ],
+    "id": "récupération-des-points-relais-actifs",
+    "line": 2,
+    "keyword": "Feature",
+    "name": "Récupération des points relais actifs",
+    "tags": [
+      {
+        "name": "@relay-point-active",
+        "line": 1
+      }
+    ],
+    "uri": "test\\blackbox\\features\\relay-point\\active-relay-points.feature"
+  },
+  {
+    "description": "",
+    "elements": [
+      {
+        "description": "",
+        "id": "get-/relay-points/:id---récupérer-un-point-relais-par-id;récupération-réussie-d'un-point-relais-avec-tous-les-champs",
+        "keyword": "Scenario",
+        "line": 7,
+        "name": "Récupération réussie d'un point relais avec tous les champs",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 50819300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 664500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 643200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 9,
+            "name": "I send a GET request to \"/relay-points/{relayPointFullId}\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-point-by-id.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 37825400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 10,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 228499
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "id",
+                      "{{relayPointFullId}}",
+                      "exact",
+                      "uuid"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "name",
+                      "Point Relais Complet",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status",
+                      "active",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "representantId",
+                      "",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "address",
+                      "",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWeightGrams",
+                      "15000",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityHeightCm",
+                      "50",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWidthCm",
+                      "40",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "latitude",
+                      "48.85660000",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "longitude",
+                      "2.35220000",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "contactPerson",
+                      "Jean Dupont",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "contactPhone",
+                      "+33123456789",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "contactEmail",
+                      "jean.dupont@example.com",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "openingHours",
+                      "Lun-Ven: 9h-18h, Sam: 9h-12h",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "specialInstructions",
+                      "Entrée par l'arrière du bâtiment",
+                      "exact",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 11,
+            "name": "the response should contain the following \"relay point data\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 10847200
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-id",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-/relay-points/:id---récupérer-un-point-relais-par-id;récupération-réussie-d'un-point-relais-avec-champs-minimaux",
+        "keyword": "Scenario",
+        "line": 29,
+        "name": "Récupération réussie d'un point relais avec champs minimaux",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 25133400
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 630199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 30,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 684200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 31,
+            "name": "I send a GET request to \"/relay-points/{relayPointMinimalId}\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-point-by-id.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 19947599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 32,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 188399
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "id",
+                      "{{relayPointMinimalId}}",
+                      "exact",
+                      "uuid"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "name",
+                      "Point Relais Minimal",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status",
+                      "active",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "representantId",
+                      "",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "address",
+                      "",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWeightGrams",
+                      "8000",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityHeightCm",
+                      "30",
+                      "exact",
+                      "number"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWidthCm",
+                      "25",
+                      "exact",
+                      "number"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 33,
+            "name": "the response should contain the following \"minimal relay point data\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 10970899
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-id",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-/relay-points/:id---récupérer-un-point-relais-par-id;erreur-400-pour-un-id-invalide-(non-uuid)",
+        "keyword": "Scenario",
+        "line": 44,
+        "name": "Erreur 400 pour un ID invalide (non-UUID)",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 42519299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 671099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 45,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 644299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 46,
+            "name": "I send a GET request to \"/relay-points/invalid-uuid-format\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-point-by-id.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 19698300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 47,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 384500
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "invalide",
+                      "includes",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "UUID",
+                      "includes",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 48,
+            "name": "the response should contain the following \"validation error\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 2889900
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-id",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-/relay-points/:id---récupérer-un-point-relais-par-id;erreur-404-pour-un-point-relais-inexistant-(uuid-valide)",
+        "keyword": "Scenario",
+        "line": 53,
+        "name": "Erreur 404 pour un point relais inexistant (UUID valide)",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 31480999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 5,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 638599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 54,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 631399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 55,
+            "name": "I send a GET request to \"/relay-points/00000000-0000-4000-8000-000000000000\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-point-by-id.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 20198199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 56,
+            "name": "the response status should be 404",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 173200
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "non trouvé",
+                      "includes",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 57,
+            "name": "the response should contain the following \"not found error\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1830099
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-id",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      }
+    ],
+    "id": "get-/relay-points/:id---récupérer-un-point-relais-par-id",
+    "line": 2,
+    "keyword": "Feature",
+    "name": "GET /relay-points/:id - Récupérer un point relais par ID",
+    "tags": [
+      {
+        "name": "@relay-point-by-id",
+        "line": 1
+      }
+    ],
+    "uri": "test\\blackbox\\features\\relay-point\\get-relay-point-by-id.feature"
+  },
+  {
+    "description": "  As a user of the logistics service\n  I want to get all relay points managed by a specific representant\n  So that I can see which relay points a representant manages",
+    "elements": [
+      {
+        "description": "",
+        "id": "get-relay-points-by-representant;successfully-get-relay-points-for-representant-with-multiple-points",
+        "keyword": "Scenario",
+        "line": 10,
+        "name": "Successfully get relay points for representant with multiple points",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 34224500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1061999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 11,
+            "name": "I request relay points for representant \"repr-multiple-id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 21785700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 12,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 618599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 13,
+            "name": "the response should contain 3 relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:25"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1018299
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "representantId"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "name"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "address"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWeightGrams"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityHeightCm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWidthCm"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 14,
+            "name": "each \"relay point\" should have the following fields:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:158"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 6137899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 23,
+            "name": "all relay points should have representantId \"repr-multiple-id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:34"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 780500
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 14761400
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-representant",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-relay-points-by-representant;successfully-get-relay-points-for-representant-with-one-point",
+        "keyword": "Scenario",
+        "line": 25,
+        "name": "Successfully get relay points for representant with one point",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 11982100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1259599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 26,
+            "name": "I request relay points for representant \"repr-single-id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 26199700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 27,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 187799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 28,
+            "name": "the response should contain 1 relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:25"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 541400
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "representantId"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "name"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "address"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "status"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWeightGrams"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityHeightCm"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "capacityWidthCm"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 29,
+            "name": "each \"relay point\" should have the following fields:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:158"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 4309699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 38,
+            "name": "all relay points should have representantId \"repr-single-id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:34"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 614499
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 13951199
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-representant",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-relay-points-by-representant;successfully-get-empty-list-for-representant-with-no-relay-points",
+        "keyword": "Scenario",
+        "line": 40,
+        "name": "Successfully get empty list for representant with no relay points",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 21759399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 776799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 41,
+            "name": "I request relay points for representant \"repr-empty-id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 31835900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 42,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 213700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 43,
+            "name": "the response should contain 0 relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:25"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 525600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 44,
+            "name": "the response should be an empty array",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:46"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 657400
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 12915300
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-representant",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "get-relay-points-by-representant;successfully-get-empty-list-for-non-existent-representant",
+        "keyword": "Scenario",
+        "line": 46,
+        "name": "Successfully get empty list for non-existent representant",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 16529300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1160600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 47,
+            "name": "I request relay points for representant \"non-existent-repr-id\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:5"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 20689800
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 48,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 168100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 49,
+            "name": "the response should contain 0 relay points",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:25"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 527300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 50,
+            "name": "the response should be an empty array",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-points-by-representant.steps.ts:46"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 537700
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 18832000
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-by-representant",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      }
+    ],
+    "id": "get-relay-points-by-representant",
+    "line": 2,
+    "keyword": "Feature",
+    "name": "Get Relay Points by Representant",
+    "tags": [
+      {
+        "name": "@relay-point-by-representant",
+        "line": 1
+      }
+    ],
+    "uri": "test\\blackbox\\features\\relay-point\\get-relay-points-by-representant.feature"
+  },
+  {
     "description": "  En tant qu'utilisateur authentifié\n  Je veux rechercher des points relais selon différents critères\n  Afin de trouver le point relais le plus adapté à mes besoins",
     "elements": [
       {
@@ -14,7 +1703,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 36109399
+              "duration": 57927499
             }
           },
           {
@@ -27,7 +1716,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 2774699
+              "duration": 619699
             }
           },
           {
@@ -40,7 +1729,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1080799
+              "duration": 586100
             }
           },
           {
@@ -53,7 +1742,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1418200
+              "duration": 947100
             }
           },
           {
@@ -77,7 +1766,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 74576799
+              "duration": 40909200
             }
           },
           {
@@ -90,7 +1779,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 735000
+              "duration": 187200
             }
           },
           {
@@ -103,7 +1792,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1511099
+              "duration": 272100
             }
           },
           {
@@ -116,7 +1805,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 715500
+              "duration": 342800
             }
           },
           {
@@ -129,7 +1818,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 432200
+              "duration": 167400
             }
           },
           {
@@ -142,7 +1831,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1972599
+              "duration": 993099
             }
           },
           {
@@ -155,7 +1844,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 3812700
+              "duration": 2344600
             }
           },
           {
@@ -168,7 +1857,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1616299
+              "duration": 1071400
             }
           }
         ],
@@ -196,7 +1885,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 25729900
+              "duration": 69706099
             }
           },
           {
@@ -209,7 +1898,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 977699
+              "duration": 533899
             }
           },
           {
@@ -222,7 +1911,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 761300
+              "duration": 470600
             }
           },
           {
@@ -235,7 +1924,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 838200
+              "duration": 610399
             }
           },
           {
@@ -259,7 +1948,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 35599400
+              "duration": 36561700
             }
           },
           {
@@ -272,7 +1961,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 271699
+              "duration": 181700
             }
           },
           {
@@ -285,7 +1974,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 255400
+              "duration": 181300
             }
           },
           {
@@ -298,7 +1987,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1588200
+              "duration": 1192200
             }
           },
           {
@@ -311,7 +2000,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 778900
+              "duration": 570700
             }
           }
         ],
@@ -339,7 +2028,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28766099
+              "duration": 37884600
             }
           },
           {
@@ -352,7 +2041,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 893000
+              "duration": 604700
             }
           },
           {
@@ -365,7 +2054,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 749200
+              "duration": 654200
             }
           },
           {
@@ -378,7 +2067,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1171100
+              "duration": 695600
             }
           },
           {
@@ -414,7 +2103,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 36146800
+              "duration": 23639499
             }
           },
           {
@@ -427,7 +2116,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 285799
+              "duration": 169300
             }
           },
           {
@@ -440,7 +2129,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 247800
+              "duration": 152899
             }
           },
           {
@@ -453,7 +2142,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 3580800
+              "duration": 1906699
             }
           },
           {
@@ -466,7 +2155,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 852600
+              "duration": 766300
             }
           }
         ],
@@ -498,7 +2187,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 27097599
+              "duration": 31494999
             }
           },
           {
@@ -511,7 +2200,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 787500
+              "duration": 562099
             }
           },
           {
@@ -524,7 +2213,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 893200
+              "duration": 545099
             }
           },
           {
@@ -537,7 +2226,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1377299
+              "duration": 597099
             }
           },
           {
@@ -579,7 +2268,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 43381900
+              "duration": 24794100
             }
           },
           {
@@ -592,7 +2281,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 255899
+              "duration": 179199
             }
           },
           {
@@ -605,7 +2294,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 3964500
+              "duration": 2284599
             }
           },
           {
@@ -618,7 +2307,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 690100
+              "duration": 1439300
             }
           }
         ],
@@ -650,7 +2339,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 34167300
+              "duration": 38034499
             }
           },
           {
@@ -663,7 +2352,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 586900
+              "duration": 556599
             }
           },
           {
@@ -676,7 +2365,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1084500
+              "duration": 540700
             }
           },
           {
@@ -689,7 +2378,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1552100
+              "duration": 570200
             }
           },
           {
@@ -702,7 +2391,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 37931500
+              "duration": 28432600
             }
           },
           {
@@ -715,7 +2404,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 202300
+              "duration": 151300
             }
           },
           {
@@ -728,7 +2417,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1299600
+              "duration": 1132200
             }
           }
         ],
@@ -756,7 +2445,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28955599
+              "duration": 34180200
             }
           },
           {
@@ -769,7 +2458,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 838900
+              "duration": 667800
             }
           },
           {
@@ -782,7 +2471,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 902900
+              "duration": 587299
             }
           },
           {
@@ -795,7 +2484,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 864100
+              "duration": 716300
             }
           },
           {
@@ -819,7 +2508,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 54770299
+              "duration": 31297700
             }
           },
           {
@@ -832,7 +2521,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 341999
+              "duration": 156399
             }
           },
           {
@@ -845,7 +2534,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 7058699
+              "duration": 543400
             }
           }
         ],

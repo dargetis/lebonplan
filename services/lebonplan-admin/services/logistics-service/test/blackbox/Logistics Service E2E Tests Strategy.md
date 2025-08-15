@@ -255,3 +255,130 @@ Pour chaque endpoint testé :
 
 **2 endpoints validés** - Patterns robustes pour suite du développement E2E.
 
+## ✅ Phase 4 - Quatrième Endpoint avec Patterns Avancés
+
+### Endpoint 4: GET /relay-points/by-representant/:representantId (`@relay-point-by-representant`)
+**Statut: TERMINÉ ✅**
+
+- **Feature complète créée** : `get-relay-points-by-representant.feature` avec 4 scénarios validés
+- **Scénarios couverts** :
+  - Représentant avec 3 points relais multiples - validation isolation par representantId
+  - Représentant avec 1 point relais unique - validation retour single item
+  - Représentant sans points relais - validation array vide
+  - Représentant inexistant - validation comportement robuste (array vide)
+
+- **Architecture modulaire respectée** :
+  - `relay-point-by-representant.hooks.ts` : Seeds 4 points pour 2 représentants différents
+  - `get-relay-points-by-representant.steps.ts` : Steps spécifiques pour validation representantId
+  - Tag unique `@relay-point-by-representant` pour isolation
+
+- **Patterns de validation révolutionnés** :
+  - **BREAKING INNOVATION** : Introduction des patterns DataTable avancés
+  - **Pattern 1** : Validation présence champs (`each "relay point" should have the following fields`)
+  - **Pattern 2** : Validation avancée 4-colonnes (`the response should contain the following "context" properties`)
+  - **Résolution intelligente** : Variables dynamiques `{{variableName}}` automatiques
+
+- **Tests validés** : 100% passent - représentants multiples, unique, vides, inexistants
+
+### Données de test sophistiquées
+- **4 points relais** : 3 pour `repr-multiple-id`, 1 pour `repr-single-id`, 0 pour `repr-empty-id`
+- **Isolation parfaite** : Validation que chaque représentant ne voit que ses points
+- **Statuts mixtes** : 'active' + 'maintenance' pour robustesse validation
+- **Données camerounaises** : Douala + Yaoundé pour contexte réaliste
+
+### Architecture révolutionnée
+- **DataTable 4-colonnes** : `field | value | match_type | data_type` avec variable contextuelle
+- **Résolution dynamique** : `{{relayPointFullId}}` → UUID résolu automatiquement via regex
+- **Steps universels** : Patterns réutilisables pour tous futurs endpoints (packages, deliveries)
+- **Logs expressifs** : `✅ Error details property 'message' includes 'non trouvé'`
+
+**4 endpoints relay-point validés** - Patterns révolutionnaires pour E2E scalable et maintenable.
+
+## ✅ Phase 3 - Troisième Endpoint avec Validation Robuste
+
+### Endpoint 3: GET /relay-points/:id (`@relay-point-by-id`)
+**Statut: TERMINÉ ✅**
+
+- **Feature créée** : `get-relay-point-by-id.feature` avec 4 scénarios (2 succès + 2 erreurs)
+- **UUID validation ajoutée** : Service retourne 400 BadRequestException pour IDs invalides (fix bug 500)
+- **Tests complets** : Point relais complet/minimal, 400 ID invalide, 404 UUID inexistant
+- **Hooks autonomes** : Seeds 2 points (full/minimal) avec génération UUID dynamique
+- **Steps dédiés** : Validation champs obligatoires/optionnels, gestion erreurs appropriées
+- **Bug fix intégré** : Validation préventive évite les erreurs 500 PostgreSQL
+
+**4 endpoints relay-point validés** - Architecture modulaire et patterns de validation avancés établis.
+
+# Techniques
+
+## Pattern DataTable pour Validation de Réponses
+
+### Approche en deux patterns spécialisés
+
+Nous avons développé une approche modulaire avec **deux patterns DataTable distincts** pour optimiser la lisibilité des tests et la réutilisabilité du code :
+
+#### Pattern 1 : Validation de présence de champs (structures d'objets)
+```gherkin
+Then each "relay point" should have the following fields:
+  | id |
+  | representantId |
+  | name |
+  | address |
+  | status |
+  | capacityWeightGrams |
+  | capacityHeightCm |
+  | capacityWidthCm |
+```
+- **Usage** : Vérifier l'existence de champs dans des arrays d'objets
+- **Validation** : Présence des champs + validation des types pour les capacités (nombres positifs)
+- **Avantage** : Pattern simple et rapide pour valider les structures de données
+
+#### Pattern 2 : Validation avancée field/value avec contexte (4 colonnes)
+```gherkin
+Then the response should contain the following "error details" properties:
+  | field   | value      | match_type | data_type |
+  | message | non trouvé | includes   | string    |
+  | status  | 404        | exact      | number    |
+```
+- **Usage** : Validation précise de contenu avec contexte métier
+- **Colonnes** :
+  - `field` : Nom du champ à valider
+  - `value` : Valeur attendue 
+  - `match_type` : Type de comparaison (`includes`, `exact`, `starts_with`, `ends_with`, `greater_than`, `less_than`)
+  - `data_type` : Type de données (`string`, `number`, `boolean`, `array`, `object`, `uuid`)
+- **Variable contextuelle** : Améliore la lisibilité des logs (`"error details"`, `"relay point data"`, `"package info"`)
+
+### Avantages de cette architecture
+
+1. **Logs expressifs** : `✅ Error details property 'message' includes 'non trouvé'`
+2. **Flexibilité maximale** : Support de multiples types de comparaison et validation de types
+3. **Réutilisabilité** : Patterns applicables à tous les endpoints (packages, deliveries, etc.)
+4. **Maintenabilité** : Séparation claire des responsabilités entre validation de structure et validation de contenu
+5. **Évolutivité** : Facile d'ajouter de nouveaux types de match ou de validation
+
+Cette approche remplace tous les steps spécifiques précédents et devient le standard pour tous les futurs tests E2E.
+
+### Gestion intelligente des variables dynamiques
+
+#### Convention `{{variableName}}` pour valeurs dynamiques
+```gherkin
+Then the response should contain the following "relay point data" properties:
+  | field | value                | match_type | data_type |
+  | id    | {{relayPointFullId}} | exact      | uuid      |
+  | name  | {{expectedName}}     | exact      | string    |
+```
+
+#### Résolution automatique générique
+- **Pattern de détection** : Regex `/\{\{([^}]+)\}\}/g` capture toute variable entre doubles accolades
+- **Source de données** : `this.testData` peuplé par les hooks de chaque feature
+- **Logging intelligent** : `🔄 Resolved variable: {{relayPointFullId}} → 769a9f97-f346-42c2-b8cf-b2691929008a`
+- **Gestion d'erreurs** : Variables non trouvées conservées avec warning
+
+#### Avantages
+1. **Générique** : Fonctionne pour tout nom de variable (relayPointId, packageId, userId, etc.)
+2. **Automatique** : Aucun code hardcodé à maintenir
+3. **Extensible** : Support futur de formules complexes (`{{baseUrl}}/{{resourceId}}`)
+4. **Debuggable** : Logs détaillés de résolution des variables
+5. **Robuste** : Variables non trouvées ne cassent pas les tests
+
+Cette approche résout le problème des UUIDs dynamiques de manière intelligente et maintenable.
+

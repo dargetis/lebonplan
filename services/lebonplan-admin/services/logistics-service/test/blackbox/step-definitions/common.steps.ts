@@ -150,3 +150,143 @@ Then('all returned relay points should be compatible with package dimensions', f
     });
   });
 });
+
+// =============================================================================
+// UNIVERSAL FIELD VALIDATION STEPS WITH DATATABLE
+// =============================================================================
+
+Then('each {string} should have the following fields:', function (entityType: string, dataTable: any) {
+  expect(this.response.body).to.be.an('array');
+  
+  // Parse DataTable to get list of expected fields
+  const expectedFields = dataTable.raw().map((row: string[]) => row[0]); // Each row contains one field name
+  console.log(`🔍 Validating ${expectedFields.length} fields for each ${entityType}:`, expectedFields);
+  
+  this.response.body.forEach((entity: any, index: number) => {
+    expectedFields.forEach(field => {
+      expect(entity).to.have.property(field);
+      expect(entity[field]).to.not.be.null;
+      expect(entity[field]).to.not.be.undefined;
+    });
+    
+    // Specific validations for numeric capacity fields (if present)
+    if (expectedFields.includes('capacityWeightGrams')) {
+      expect(entity.capacityWeightGrams).to.be.a('number').and.to.be.above(0,
+        `${entityType} at index ${index}: capacityWeightGrams must be a positive number`
+      );
+    }
+    if (expectedFields.includes('capacityHeightCm')) {
+      expect(entity.capacityHeightCm).to.be.a('number').and.to.be.above(0,
+        `${entityType} at index ${index}: capacityHeightCm must be a positive number`
+      );
+    }
+    if (expectedFields.includes('capacityWidthCm')) {
+      expect(entity.capacityWidthCm).to.be.a('number').and.to.be.above(0,
+        `${entityType} at index ${index}: capacityWidthCm must be a positive number`
+      );
+    }
+    
+    console.log(`✅ ${entityType} ${index + 1} has all ${expectedFields.length} required fields:`, {
+      id: entity.id,
+      name: entity.name || entity.code || 'N/A'
+    });
+  });
+  
+  console.log(`🎯 All ${this.response.body.length} ${entityType}(s) validated successfully`);
+});
+
+// Old generic step removed - replaced by advanced 4-column pattern below
+
+// =============================================================================  
+// ADVANCED RESPONSE VALIDATION WITH CONTEXT AND 4-COLUMN DATATABLE
+// =============================================================================
+
+Then('the response should contain the following {string} properties:', function (context: string, dataTable: any) {
+  const rows = dataTable.hashes(); // [{ field: 'message', value: 'non trouvé', match_type: 'includes', data_type: 'string' }]
+  
+  console.log(`🔍 Validating ${rows.length} ${context} properties...`);
+  
+  rows.forEach((row: any) => {
+    const field = row.field;
+    let expectedValue = row.value;
+    const matchType = row.match_type || 'exact';
+    const dataType = row.data_type || 'string';
+    
+    // Resolve dynamic variables with {{variableName}} pattern
+    if (expectedValue && this.testData) {
+      expectedValue = this.resolveDynamicVariables(expectedValue, this.testData);
+    }
+    
+    // Check if field exists
+    expect(this.response.body).to.have.property(field);
+    const actualValue = this.response.body[field];
+    
+    // Validate data type if specified
+    if (dataType && dataType !== '') {
+      switch (dataType) {
+        case 'string':
+          expect(actualValue).to.be.a('string');
+          break;
+        case 'number':
+          expect(actualValue).to.be.a('number');
+          break;
+        case 'boolean':
+          expect(actualValue).to.be.a('boolean');
+          break;
+        case 'array':
+          expect(actualValue).to.be.an('array');
+          break;
+        case 'object':
+          expect(actualValue).to.be.an('object');
+          break;
+        case 'uuid':
+          expect(actualValue).to.be.a('string');
+          expect(actualValue).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+          break;
+      }
+    }
+    
+    // Validate value if provided
+    if (expectedValue && expectedValue.trim() !== '') {
+      switch (matchType) {
+        case 'includes':
+          expect(actualValue.toString()).to.include(expectedValue);
+          console.log(`✅ ${context} property '${field}' includes '${expectedValue}'`);
+          break;
+        case 'exact':
+          // Convert expectedValue to correct type based on dataType
+          let convertedValue = expectedValue;
+          if (dataType === 'number') {
+            convertedValue = Number(expectedValue);
+          } else if (dataType === 'boolean') {
+            convertedValue = expectedValue.toLowerCase() === 'true';
+          }
+          expect(actualValue).to.equal(convertedValue);
+          console.log(`✅ ${context} property '${field}' exactly matches '${expectedValue}'`);
+          break;
+        case 'starts_with':
+          expect(actualValue.toString()).to.match(new RegExp(`^${expectedValue}`));
+          console.log(`✅ ${context} property '${field}' starts with '${expectedValue}'`);
+          break;
+        case 'ends_with':
+          expect(actualValue.toString()).to.match(new RegExp(`${expectedValue}$`));
+          console.log(`✅ ${context} property '${field}' ends with '${expectedValue}'`);
+          break;
+        case 'greater_than':
+          expect(Number(actualValue)).to.be.above(Number(expectedValue));
+          console.log(`✅ ${context} property '${field}' (${actualValue}) is greater than ${expectedValue}`);
+          break;
+        case 'less_than':
+          expect(Number(actualValue)).to.be.below(Number(expectedValue));
+          console.log(`✅ ${context} property '${field}' (${actualValue}) is less than ${expectedValue}`);
+          break;
+        default:
+          throw new Error(`Unknown match_type: ${matchType}`);
+      }
+    } else {
+      console.log(`✅ ${context} property '${field}' exists with type ${dataType}: ${actualValue}`);
+    }
+  });
+  
+  console.log(`🎯 All ${rows.length} ${context} properties validated successfully`);
+});
