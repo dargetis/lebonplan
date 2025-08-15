@@ -52,7 +52,7 @@ lerna-debug.log*
 .temp
 .tmp9
 *.db
-*.mdb
+**/*.mdb
 *.db-journal
 
 # Runtime data
@@ -92,6 +92,5 @@ node_modules/
 # tasks/
 **/allure-results/
 **/uploads/qrcodes/**
-**/test/**/reports
-**/test/blackbox/reports/**
 .aispecs/
+services/users-service/signer-db/*.mdb

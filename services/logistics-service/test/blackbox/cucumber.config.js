@@ -5,7 +5,7 @@ import * as process from "node:process";
 export default {
   require: [
     'test/blackbox/support/CustomUserWorld.js',
-    'test/blackbox/support/hooks.ts',
+    'test/blackbox/hooks/**/*.hooks.ts',
     'test/blackbox/step-definitions/**/*.steps.ts'
   ],
   requireModule: [
