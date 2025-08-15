@@ -89,21 +89,21 @@ export class RelayPointController {
     example: 5
   })
   @ApiQuery({
-    name: 'packageWeight',
+    name: 'packageWeightGrams',
     required: false,
     type: Number,
     description: 'Poids du package pour vérification de compatibilité (en grammes)',
     example: 2500
   })
   @ApiQuery({
-    name: 'packageHeight',
+    name: 'packageHeightCm',
     required: false,
     type: Number,
     description: 'Hauteur du package pour vérification de compatibilité (en centimètres)',
     example: 30
   })
   @ApiQuery({
-    name: 'packageWidth',
+    name: 'packageWidthCm',
     required: false,
     type: Number,
     description: 'Largeur du package pour vérification de compatibilité (en centimètres)',
@@ -164,21 +164,21 @@ export class RelayPointController {
     description: 'Récupère la liste de tous les points relais actifs et compatibles avec les dimensions du package si spécifiées'
   })
   @ApiQuery({
-    name: 'packageWeight',
+    name: 'packageWeightGrams',
     required: false,
     type: Number,
     description: 'Poids du package pour filtrage de compatibilité (en grammes)',
     example: 2500
   })
   @ApiQuery({
-    name: 'packageHeight',
+    name: 'packageHeightCm',
     required: false,
     type: Number,
     description: 'Hauteur du package pour filtrage de compatibilité (en centimètres)',
     example: 30
   })
   @ApiQuery({
-    name: 'packageWidth',
+    name: 'packageWidthCm',
     required: false,
     type: Number,
     description: 'Largeur du package pour filtrage de compatibilité (en centimètres)',
@@ -192,22 +192,22 @@ export class RelayPointController {
   async getActiveRelayPoints(
     @CurrentUser() user: AuthPayload,
     @Req() req: any,
-    @Query('packageWeight') packageWeight?: number,
-    @Query('packageHeight') packageHeight?: number,
-    @Query('packageWidth') packageWidth?: number
+    @Query('packageWeightGrams') packageWeightGrams?: number,
+    @Query('packageHeightCm') packageHeightCm?: number,
+    @Query('packageWidthCm') packageWidthCm?: number
   ): Promise<RelayPointResponseDto[]> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
     
     logger.info('Getting active relay points via API', { 
       userId,
-      packageDimensions: { packageWeight, packageHeight, packageWidth }
+      packageDimensions: { packageWeightGrams, packageHeightCm, packageWidthCm }
     });
 
     const relayPoints = await this.relayPointService.getActiveRelayPoints({
-      packageWeight,
-      packageHeight,
-      packageWidth
+      packageWeight: packageWeightGrams,
+      packageHeight: packageHeightCm,
+      packageWidth: packageWidthCm
     });
 
     logger.info('Active relay points retrieved via API', {

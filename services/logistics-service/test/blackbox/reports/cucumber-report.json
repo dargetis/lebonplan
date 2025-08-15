@@ -1,20 +1,20 @@
 [
   {
-    "description": "  En tant qu'utilisateur authentifié\n  Je veux récupérer la liste des points relais actifs et compatibles\n  Afin de sélectionner un point relais pour mon colis",
+    "description": "  En tant qu'utilisateur authentifié\n  Je veux rechercher des points relais selon différents critères\n  Afin de trouver le point relais le plus adapté à mes besoins",
     "elements": [
       {
         "description": "",
-        "id": "récupération-des-points-relais-actifs;récupérer-tous-les-points-relais-actifs-sans-filtrage",
+        "id": "recherche-de-points-relais-avec-filtrage;recherche-de-points-relais-par-ville",
         "keyword": "Scenario",
         "line": 12,
-        "name": "Récupérer tous les points relais actifs sans filtrage",
+        "name": "Recherche de points relais par ville",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 40787699
+              "duration": 36109399
             }
           },
           {
@@ -23,11 +23,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
             },
             "result": {
               "status": "passed",
-              "duration": 1545199
+              "duration": 2774699
             }
           },
           {
@@ -36,11 +36,11 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
             },
             "result": {
               "status": "passed",
-              "duration": 1298400
+              "duration": 1080799
             }
           },
           {
@@ -49,95 +49,132 @@
             "line": 13,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:9"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 447400
+              "duration": 1418200
             }
           },
           {
-            "arguments": [],
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "city",
+                      "Paris"
+                    ]
+                  }
+                ]
+              }
+            ],
             "keyword": "When ",
             "line": 14,
-            "name": "I call GET \"/relay-points/active\"",
+            "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:12"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
             },
             "result": {
               "status": "passed",
-              "duration": 47526100
+              "duration": 74576799
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 15,
+            "line": 16,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:18"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 756599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 16,
-            "name": "the response should be an array",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:75"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 417000
+              "duration": 735000
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 17,
-            "name": "the response should contain at least 3 relay points",
+            "name": "the response should have field \"relayPoints\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:79"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
             },
             "result": {
               "status": "passed",
-              "duration": 595299
+              "duration": 1511099
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 18,
-            "name": "all relay points should have status \"active\"",
+            "name": "the response should have field \"total\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:91"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
             },
             "result": {
               "status": "passed",
-              "duration": 280099
+              "duration": 715500
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 19,
-            "name": "each relay point should have required fields",
+            "name": "the response should have field \"searchParams\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:101"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
             },
             "result": {
               "status": "passed",
-              "duration": 6048099
+              "duration": 432200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 20,
+            "name": "the response field \"searchParams\" should contain the search criteria",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\search-relay-points.steps.ts:34"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1972599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 21,
+            "name": "all returned relay points should be in Paris",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\search-relay-points.steps.ts:47"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 3812700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 22,
+            "name": "all relay points should have status \"active\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1616299
             }
           }
         ],
         "tags": [
           {
-            "name": "@relay-point-active",
+            "name": "@relay-point-search",
             "line": 1
           },
           {
@@ -149,17 +186,17 @@
       },
       {
         "description": "",
-        "id": "récupération-des-points-relais-actifs;récupérer-les-points-relais-compatibles-avec-les-dimensions-d'un-petit-colis",
+        "id": "recherche-de-points-relais-avec-filtrage;recherche-de-points-relais-par-adresse",
         "keyword": "Scenario",
-        "line": 22,
-        "name": "Récupérer les points relais compatibles avec les dimensions d'un petit colis",
+        "line": 25,
+        "name": "Recherche de points relais par adresse",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 29624499
+              "duration": 25729900
             }
           },
           {
@@ -168,11 +205,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
             },
             "result": {
               "status": "passed",
-              "duration": 547800
+              "duration": 977699
             }
           },
           {
@@ -181,24 +218,24 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
             },
             "result": {
               "status": "passed",
-              "duration": 597200
+              "duration": 761300
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 23,
+            "line": 26,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:9"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 620300
+              "duration": 838200
             }
           },
           {
@@ -207,118 +244,102 @@
                 "rows": [
                   {
                     "cells": [
-                      "packageWeightGrams",
-                      "1000"
-                    ]
-                  },
-                  {
-                    "cells": [
-                      "packageHeightCm",
-                      "20"
-                    ]
-                  },
-                  {
-                    "cells": [
-                      "packageWidthCm",
-                      "15"
+                      "address",
+                      "République"
                     ]
                   }
                 ]
               }
             ],
             "keyword": "When ",
-            "line": 24,
-            "name": "I call GET \"/relay-points/active\" with query parameters:",
+            "line": 27,
+            "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:30"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
             },
             "result": {
               "status": "passed",
-              "duration": 15013699
+              "duration": 35599400
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 28,
+            "line": 29,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:18"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 256099
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 29,
-            "name": "the response should be an array",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:75"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 208599
+              "duration": 271699
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 30,
-            "name": "all returned relay points should be compatible with package dimensions",
+            "name": "the response should have field \"relayPoints\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:123"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
             },
             "result": {
               "status": "passed",
-              "duration": 922300
+              "duration": 255400
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 31,
-            "name": "all relay points should have status \"active\"",
+            "name": "all returned relay points should match the address search",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:91"
+              "location": "test\\blackbox\\step-definitions\\relay-point\\search-relay-points.steps.ts:63"
             },
             "result": {
               "status": "passed",
-              "duration": 321899
+              "duration": 1588200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 32,
+            "name": "all relay points should have status \"active\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 778900
             }
           }
         ],
         "tags": [
           {
-            "name": "@relay-point-active",
+            "name": "@relay-point-search",
             "line": 1
           },
           {
-            "name": "@compatibility",
-            "line": 21
-          },
-          {
             "name": "@nominal",
-            "line": 21
+            "line": 24
           }
         ],
         "type": "scenario"
       },
       {
         "description": "",
-        "id": "récupération-des-points-relais-actifs;récupérer-les-points-relais-compatibles-avec-les-dimensions-d'un-gros-colis",
+        "id": "recherche-de-points-relais-avec-filtrage;recherche-géolocalisée-de-points-relais-avec-rayon",
         "keyword": "Scenario",
-        "line": 34,
-        "name": "Récupérer les points relais compatibles avec les dimensions d'un gros colis",
+        "line": 35,
+        "name": "Recherche géolocalisée de points relais avec rayon",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 75367400
+              "duration": 28766099
             }
           },
           {
@@ -327,11 +348,11 @@
             "line": 8,
             "name": "I ensure a \"seller1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
             },
             "result": {
               "status": "passed",
-              "duration": 455700
+              "duration": 893000
             }
           },
           {
@@ -340,24 +361,24 @@
             "line": 9,
             "name": "I ensure a \"buyer1\" is authenticated for testing",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
             },
             "result": {
               "status": "passed",
-              "duration": 362600
+              "duration": 749200
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 35,
+            "line": 36,
             "name": "I am authenticated as a \"buyer1\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:9"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 535399
+              "duration": 1171100
             }
           },
           {
@@ -366,130 +387,491 @@
                 "rows": [
                   {
                     "cells": [
-                      "packageWeightGrams",
-                      "20000"
+                      "latitude",
+                      "48.8566"
                     ]
                   },
                   {
                     "cells": [
-                      "packageHeightCm",
-                      "50"
+                      "longitude",
+                      "2.3522"
                     ]
                   },
                   {
                     "cells": [
-                      "packageWidthCm",
-                      "50"
+                      "radiusKm",
+                      "5"
                     ]
                   }
                 ]
               }
             ],
             "keyword": "When ",
-            "line": 36,
-            "name": "I call GET \"/relay-points/active\" with query parameters:",
+            "line": 37,
+            "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:30"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
             },
             "result": {
               "status": "passed",
-              "duration": 13811099
+              "duration": 36146800
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 40,
+            "line": 41,
             "name": "the response status should be 200",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:18"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 242599
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 41,
-            "name": "the response should be an array",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:75"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 318699
+              "duration": 285799
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 42,
-            "name": "all returned relay points should be compatible with package dimensions",
+            "name": "the response should have field \"relayPoints\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:123"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
             },
             "result": {
-              "status": "failed",
-              "duration": 1295799,
-              "error_message": "AssertionError: Relay point at index 1 (Moyen Point Relais) has insufficient weight capacity: 15000g < 20000g: expected 15000 to be at least 20000\n    + expected - actual\n\n    -15000\n    +20000\n\n    at C:\\PROJETS\\lebonplan\\services\\logistics-service\\test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:134:55\n    at CustomUserWorld.<anonymous> (C:\\PROJETS\\lebonplan\\services\\logistics-service\\test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:131:22)"
+              "status": "passed",
+              "duration": 247800
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 43,
-            "name": "all relay points should have status \"active\"",
+            "name": "all returned relay points should be within the geographic radius",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:91"
+              "location": "test\\blackbox\\step-definitions\\relay-point\\search-relay-points.steps.ts:81"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 3580800
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 44,
-            "name": "the response should contain fewer relay points than without filter",
+            "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\relay-point\\active-relay-points.steps.ts:155"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
             },
             "result": {
-              "status": "skipped",
-              "duration": 0
+              "status": "passed",
+              "duration": 852600
             }
           }
         ],
         "tags": [
           {
-            "name": "@relay-point-active",
+            "name": "@relay-point-search",
+            "line": 1
+          },
+          {
+            "name": "@geolocation",
+            "line": 34
+          },
+          {
+            "name": "@nominal",
+            "line": 34
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-de-points-relais-avec-filtrage;recherche-avec-filtrage-de-compatibilité-package",
+        "keyword": "Scenario",
+        "line": 47,
+        "name": "Recherche avec filtrage de compatibilité package",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 27097599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 787500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 893200
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 48,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1377299
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "city",
+                      "Paris"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageWeightGrams",
+                      "2000"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageHeightCm",
+                      "25"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageWidthCm",
+                      "20"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 49,
+            "name": "I call GET \"/relay-points/search\" with query parameters:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 43381900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 54,
+            "name": "the response status should be 200",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 255899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 55,
+            "name": "all returned relay points should be compatible with package dimensions",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 3964500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 56,
+            "name": "all relay points should have status \"active\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 690100
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-search",
             "line": 1
           },
           {
             "name": "@compatibility",
-            "line": 33
+            "line": 46
           },
           {
             "name": "@nominal",
-            "line": 33
+            "line": 46
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-de-points-relais-avec-filtrage;erreur---aucun-critère-de-recherche-fourni",
+        "keyword": "Scenario",
+        "line": 59,
+        "name": "Erreur - Aucun critère de recherche fourni",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 34167300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 586900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1084500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 60,
+            "name": "I am authenticated as a \"seller1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1552100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 61,
+            "name": "I call GET \"/relay-points/search\" without parameters",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\search-relay-points.steps.ts:11"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 37931500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 62,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 202300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 63,
+            "name": "the response should contain error message \"Au moins un critère de recherche est requis\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\search-relay-points.steps.ts:99"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1299600
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-search",
+            "line": 1
+          },
+          {
+            "name": "@error",
+            "line": 58
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "recherche-de-points-relais-avec-filtrage;erreur---coordonnées-incomplètes",
+        "keyword": "Scenario",
+        "line": 66,
+        "name": "Erreur - Coordonnées incomplètes",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 28955599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 838900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 902900
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 67,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 864100
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "latitude",
+                      "48.8566"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "When ",
+            "line": 68,
+            "name": "I call GET \"/relay-points/search\" with query parameters:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 54770299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 70,
+            "name": "the response status should be 400",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 341999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 71,
+            "name": "the response should contain error message \"Latitude et longitude doivent être fournies ensemble\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\relay-point\\search-relay-points.steps.ts:99"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 7058699
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@relay-point-search",
+            "line": 1
+          },
+          {
+            "name": "@error",
+            "line": 65
           }
         ],
         "type": "scenario"
       }
     ],
-    "id": "récupération-des-points-relais-actifs",
+    "id": "recherche-de-points-relais-avec-filtrage",
     "line": 2,
     "keyword": "Feature",
-    "name": "Récupération des points relais actifs",
+    "name": "Recherche de points relais avec filtrage",
     "tags": [
       {
-        "name": "@relay-point-active",
+        "name": "@relay-point-search",
         "line": 1
       }
     ],
-    "uri": "test\\blackbox\\features\\relay-point\\active-relay-points.feature"
+    "uri": "test\\blackbox\\features\\relay-point\\search-relay-points.feature"
   }
 ]
