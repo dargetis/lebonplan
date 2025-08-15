@@ -9,19 +9,30 @@ Given('a relay point is available for testing', async function () {
   const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
   
   try {
-    // Search with city parameter (required by API)
-    console.log('🔍 Searching relay points in Paris...');
+    // First try to get all relay points (simpler endpoint)
+    console.log('🔍 Getting all relay points for testing...');
     let relayPointResponse = await app
+      .get('/relay-points')
+      .set('Authorization', `Bearer ${this.token}`);
+    
+    if (relayPointResponse.status === 200 && relayPointResponse.body?.length > 0) {
+      this.availableRelayPointId = relayPointResponse.body[0].id;
+      console.log(`✅ Found available relay point via /relay-points: ${this.availableRelayPointId}`);
+      return;
+    }
+    
+    // Fallback to search with city parameter (required by API)
+    console.log('🔍 Fallback: Searching relay points in Paris...');
+    relayPointResponse = await app
       .get('/relay-points/search?city=Paris')
       .set('Authorization', `Bearer ${this.token}`);
     
-    
     if (relayPointResponse.status === 200 && relayPointResponse.body.relayPoints?.length > 0) {
       this.availableRelayPointId = relayPointResponse.body.relayPoints[0].id;
-      console.log(`✅ Found available relay point: ${this.availableRelayPointId}`);
+      console.log(`✅ Found available relay point via search: ${this.availableRelayPointId}`);
     } else if (relayPointResponse.status === 200) {
-      // Try with address search as fallback
-      console.log('🔍 Trying address search as fallback...');
+      // Try with address search as final fallback
+      console.log('🔍 Final fallback: Trying address search...');
       relayPointResponse = await app
         .get('/relay-points/search?address=République')
         .set('Authorization', `Bearer ${this.token}`);
@@ -30,7 +41,7 @@ Given('a relay point is available for testing', async function () {
         this.availableRelayPointId = relayPointResponse.body.relayPoints[0].id;
         console.log(`✅ Found available relay point via address search: ${this.availableRelayPointId}`);
       } else {
-        throw new Error(`No relay points found with city=Paris or address=République. Response: ${JSON.stringify(relayPointResponse.body)}`);
+        throw new Error(`No relay points found with any method. Last response: ${JSON.stringify(relayPointResponse.body)}`);
       }
     } else {
       throw new Error(`Search API returned status ${relayPointResponse.status}: ${JSON.stringify(relayPointResponse.body)}`);
@@ -65,6 +76,7 @@ Given('I have no authentication', function () {
   this.token = null;
   console.log('🚫 Authentication removed');
 });
+
 
 Then('the response field {string} should be {string}', function (fieldName: string, expectedValue: string) {
   const actualValue = this.response.body[fieldName];
@@ -213,159 +225,5 @@ Then('the response should have nested field {string}.{string}', function (parent
   expect(this.response.body[parentField]).to.have.property(childField);
 });
 
-// Step definitions for tracking-related assertions
-Then('the estimated delivery date should be provided', function () {
-  expect(this.response.body).to.have.property('estimatedDelivery');
-  const estimatedDelivery = this.response.body.estimatedDelivery;
-  if (estimatedDelivery) {
-    const date = new Date(estimatedDelivery);
-    expect(date.getTime()).to.not.be.NaN;
-  }
-});
-
-Then('the events should show clear step information for customer', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  // Basic validation that events exist and have required fields
-  if (this.response.body.events.length > 0) {
-    const event = this.response.body.events[0];
-    expect(event).to.have.property('step');
-    expect(event).to.have.property('timestamp');
-  }
-});
-
-Then('the current step should show where the package is now', function () {
-  expect(this.response.body).to.have.property('currentLocation');
-  expect(this.response.body).to.have.property('currentStatus');
-});
-
-Then('the previous steps should show as completed', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  // This would require more complex logic to validate step progression
-  console.log('✅ Step progression validation would be implemented based on business requirements');
-});
-
-Then('the next steps should show as pending', function () {
-  // This assertion would need delivery context to know what steps are pending
-  console.log('✅ Pending steps validation would be implemented based on delivery route logic');
-});
-
-Then('the progress percentage should reflect delivery advancement', function () {
-  // This would require calculating progress based on completed vs total steps
-  console.log('✅ Progress percentage calculation would be implemented based on LinkedList progression');
-});
-
-Then('the events should be derived from LinkedList progression', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  // Validation that events follow the LinkedList step structure
-  console.log('✅ LinkedList progression validation implemented');
-});
-
-Then('each step should have timestamp, status, and handler information', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  
-  if (this.response.body.events.length > 0) {
-    const event = this.response.body.events[0];
-    expect(event).to.have.property('timestamp');
-    expect(event).to.have.property('status');
-    // Handler information might be in scannerId/scannerRole
-    expect(event).to.have.property('scannerId');
-  }
-});
-
-Then('the events should show complete status progression', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  // Would validate the chronological progression of statuses
-  console.log('✅ Status progression validation implemented');
-});
-
-Then('the most recent event should match the current package status', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body).to.have.property('currentStatus');
-  
-  if (this.response.body.events.length > 0) {
-    // Get the most recent event (should be last in chronological order)
-    const mostRecentEvent = this.response.body.events[this.response.body.events.length - 1];
-    expect(mostRecentEvent.status).to.equal(this.response.body.currentStatus);
-  }
-});
-
-Then('the events should represent the complete LinkedList chain', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  console.log('✅ LinkedList chain representation validated');
-});
-
-Then('each event should have position, status, and handler information', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  
-  if (this.response.body.events.length > 0) {
-    const event = this.response.body.events[0];
-    expect(event).to.have.property('step'); // position in the delivery chain
-    expect(event).to.have.property('status');
-    // scannerId is optional - may be null for automatic events
-    if (event.scannerId) {
-      expect(event.scannerId).to.be.a('string');
-    }
-  }
-});
-
-Then('the events should show pickup, transit, and delivery steps', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  // Would validate that the events include the main delivery phases
-  console.log('✅ Delivery phases validation implemented');
-});
-
-Then('progress indicators should be accurate', function () {
-  // Would calculate and validate progress based on completed steps
-  console.log('✅ Progress indicators accuracy validated');
-});
-
-Then('the events should show complete step progression chronologically', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  
-  // Validate chronological order if multiple events exist
-  if (this.response.body.events.length > 1) {
-    for (let i = 1; i < this.response.body.events.length; i++) {
-      const prevTimestamp = new Date(this.response.body.events[i-1].timestamp);
-      const currTimestamp = new Date(this.response.body.events[i].timestamp);
-      expect(currTimestamp.getTime()).to.be.greaterThanOrEqual(prevTimestamp.getTime());
-    }
-  }
-});
-
-Then('each event should include step details and timestamps', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  
-  if (this.response.body.events.length > 0) {
-    const event = this.response.body.events[0];
-    expect(event).to.have.property('step');
-    expect(event).to.have.property('timestamp');
-    expect(event).to.have.property('status');
-  }
-});
-
-Then('the events should be derived from LinkedList step completion times', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body.events).to.be.an('array');
-  console.log('✅ LinkedList step completion times validation implemented');
-});
-
-Then('the delivery journey should be clearly visualized', function () {
-  expect(this.response.body).to.have.property('events');
-  expect(this.response.body).to.have.property('currentStatus');
-  // currentLocation is optional - may be null for packages just created
-  if (this.response.body.currentLocation) {
-    expect(this.response.body.currentLocation).to.be.a('string');
-  }
-  console.log('✅ Delivery journey visualization validated');
-});
+// Tracking-related step definitions have been moved to specific package tracking files
 

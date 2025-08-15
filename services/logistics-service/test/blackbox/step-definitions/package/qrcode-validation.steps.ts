@@ -6,6 +6,71 @@ import request from 'supertest';
 
 const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
 
+// Package creation with JSON payload step definition
+When('I create a package manually with payload:', async function (docString: string) {
+  const payload = JSON.parse(docString);
+  
+  console.log('📦 Creating package manually via API with payload:', JSON.stringify(payload, null, 2));
+  
+  this.response = await app
+    .post('/packages')
+    .set('Authorization', `Bearer ${this.token}`)
+    .send(payload)
+    .expect((res) => {
+      console.log(`📦 Package creation response status: ${res.status}`);
+      if (res.status >= 400) {
+        console.log('❌ Package creation error:', res.body);
+      }
+    });
+  
+  // Store relevant data in context if successful
+  if (this.response.status === 201) {
+    this.testPackageId = this.response.body.id;
+    this.testTrackingCode = this.response.body.code;
+    this.testDeliveryId = this.response.body.delivery?.id;
+    console.log(`✅ Package created: ${this.testPackageId}, tracking: ${this.testTrackingCode}`);
+    if (this.testDeliveryId) {
+      console.log(`✅ Associated delivery: ${this.testDeliveryId}`);
+    }
+  }
+});
+
+// Additional validation steps
+Then('the package should be created successfully', function () {
+  expect(this.response.status).to.equal(201);
+  expect(this.response.body).to.have.property('id');
+  expect(this.response.body).to.have.property('code');
+  console.log('✅ Package created successfully with ID and tracking code');
+});
+
+Then('the QR code file should exist on disk', async function () {
+  expect(this.response.body).to.have.property('qrCodePath');
+  const qrCodePath = this.response.body.qrCodePath;
+  expect(qrCodePath).to.not.be.null;
+  
+  const fullPath = path.join(process.cwd(), qrCodePath);
+  
+  try {
+    await fs.access(fullPath);
+    console.log('✅ QR code file exists on disk:', fullPath);
+  } catch (error) {
+    throw new Error(`QR code file does not exist: ${fullPath}`);
+  }
+});
+
+Then('the QR code should be downloadable via API', async function () {
+  const trackingCode = this.response.body.code;
+  expect(trackingCode).to.not.be.undefined;
+  
+  const qrResponse = await app
+    .get(`/packages/${trackingCode}/qrcode`)
+    .set('Authorization', `Bearer ${this.token}`);
+  
+  expect(qrResponse.status).to.equal(200);
+  expect(qrResponse.headers['content-type']).to.include('image/png');
+  console.log('✅ QR code is downloadable via API');
+});
+
 // QR Code specific validations
 When('I retrieve the QR code for tracking code {string}', async function (trackingCode: string) {
   // Use the real tracking code from test setup instead of the provided one
@@ -86,7 +151,7 @@ Given('a package with sensitive information exists', async function () {
   const packageData = {
     orderId: 'sensitive-order-' + Date.now(),
     sellerId: this.userId,
-    buyerId: 'buyer-uuid-sensitive',
+    buyerId: '2', // buyer1 from userCache
     weight: 2.0,
     height: 15.0,
     width: 20.0,
@@ -123,7 +188,7 @@ When('a package is created', async function () {
   const testPackageData = {
     orderId: 'timing-test-order-123',
     sellerId: 'seller-uuid-timing',
-    buyerId: 'buyer-uuid-timing',
+    buyerId: '2', // buyer1 from userCache
     weightGrams: 1500, // 1.5kg = 1500g
     heightCm: 12,      // 12cm
     widthCm: 18,       // 18cm
@@ -260,6 +325,102 @@ Then('QR code files should be organized properly in the file system', async func
   } catch (error) {
     throw new Error(`Error checking QR code directory: ${error.message}`);
   }
+});
+
+// Additional missing QR code validation steps
+Given('multiple packages exist with QR codes', async function () {
+  this.multipleQRPackages = [];
+  
+  // Create 3 packages with QR codes for batch testing
+  for (let i = 1; i <= 3; i++) {
+    if (!this.availableRelayPointId) {
+      throw new Error('No relay point available for testing');
+    }
+    
+    const packageData = {
+      orderId: `qr-batch-order-${i}-${Date.now()}`,
+      sellerId: this.userId,
+      buyerId: `buyer-qr-batch-${i}`,
+      finalRelayPointId: this.availableRelayPointId,
+      weightGrams: 1500,
+      heightCm: 10,
+      widthCm: 15,
+      description: `QR batch test package ${i}`
+    };
+    
+    const createResponse = await app
+      .post('/packages')
+      .set('Authorization', `Bearer ${this.token}`)
+      .send(packageData);
+      
+    if (createResponse.status === 201) {
+      this.multipleQRPackages.push(createResponse.body);
+      console.log(`📦 QR batch package ${i} created: ${createResponse.body.code}`);
+    } else {
+      throw new Error(`Failed to create QR batch package ${i}: ${createResponse.status}`);
+    }
+  }
+  
+  console.log(`✅ ${this.multipleQRPackages.length} packages with QR codes created`);
+});
+
+Then('QR code files should follow the naming convention {string}', function (namingPattern: string) {
+  // Verify QR code files follow the expected naming pattern
+  expect(this.multipleQRPackages).to.be.an('array').that.is.not.empty;
+  
+  this.multipleQRPackages.forEach(pkg => {
+    expect(pkg).to.have.property('qrCodePath');
+    
+    if (pkg.qrCodePath) {
+      const filename = path.basename(pkg.qrCodePath);
+      const expectedPattern = namingPattern.replace('{trackingCode}', pkg.code);
+      expect(filename).to.equal(expectedPattern);
+    }
+  });
+  
+  console.log(`✅ All QR code files follow naming convention: ${namingPattern}`);
+});
+
+Then('all QR code files should be valid PNG images', async function () {
+  expect(this.multipleQRPackages).to.be.an('array').that.is.not.empty;
+  
+  for (const pkg of this.multipleQRPackages) {
+    if (pkg.qrCodePath) {
+      const fullPath = path.join(process.cwd(), pkg.qrCodePath);
+      
+      try {
+        await fs.access(fullPath);
+        
+        // Verify it's a PNG by checking file signature (basic validation)
+        const buffer = await fs.readFile(fullPath);
+        const isPNG = buffer.length >= 8 && 
+                     buffer[0] === 0x89 && 
+                     buffer[1] === 0x50 && 
+                     buffer[2] === 0x4E && 
+                     buffer[3] === 0x47;
+        
+        expect(isPNG).to.be.true;
+        console.log(`✅ Valid PNG: ${pkg.qrCodePath}`);
+      } catch (error) {
+        throw new Error(`QR code file validation failed for ${pkg.code}: ${error.message}`);
+      }
+    }
+  }
+  
+  console.log('✅ All QR code files are valid PNG images');
+});
+
+Then('QR code paths should be correctly stored in package records', function () {
+  expect(this.multipleQRPackages).to.be.an('array').that.is.not.empty;
+  
+  this.multipleQRPackages.forEach(pkg => {
+    expect(pkg).to.have.property('qrCodePath');
+    expect(pkg.qrCodePath).to.be.a('string').that.is.not.empty;
+    expect(pkg.qrCodePath).to.include('uploads/qrcodes/');
+    expect(pkg.qrCodePath).to.include(pkg.code);
+  });
+  
+  console.log('✅ QR code paths correctly stored in package records');
 });
 
 // Performance validations

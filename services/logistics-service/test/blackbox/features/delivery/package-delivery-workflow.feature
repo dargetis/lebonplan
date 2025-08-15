@@ -12,9 +12,16 @@ Feature: Package Delivery Multi-Actor Workflow
     Given I am authenticated as a "seller1"
     And a package exists with tracking code "LBP-20250812-E2E001" and status "CREATED"
     
-    # Seller deposits package at relay point
-    When I scan the package QR code as a "seller1" at location "Point Relais République"
-    Then the response status should be 200
+    # Seller first initiates delivery to create initial step
+    When I initiate delivery for the package with relay point
+    Then the response status should be 201
+    And the response should have field "success" with value "true"
+    And the response should have field "message" containing "initiée"
+    And the response should have field "initialStep"
+    
+    # Seller deposits package at relay point, then relay point representative scans to activate step
+    When I scan the package QR code as a "relay_point_representative1" at location "Point Relais République"
+    Then the response status should be 201
     And the response should have field "success" with value "true"
     And the response should have field "message" containing "Étape"
     And the package status should progress to next delivery step
@@ -22,7 +29,7 @@ Feature: Package Delivery Multi-Actor Workflow
     # Buyer picks up package from relay point  
     When I am authenticated as a "buyer1"
     And I scan the package QR code as a "buyer1" at location "Point Relais République"
-    Then the response status should be 200
+    Then the response status should be 201
     And the response should have field "success" with value "true"
     And the response should have field "message" containing "Package livré"
     And the package should be marked as delivered
@@ -62,6 +69,10 @@ Feature: Package Delivery Multi-Actor Workflow
   Scenario: QR code security and access control during delivery
     Given I am authenticated as a "seller1"
     And a package exists with tracking code "LBP-20250812-SEC001" at seller location
+    
+    # Seller must first initiate delivery
+    When I initiate delivery for the package with relay point
+    Then the response status should be 201
     
     # Unauthorized user cannot scan
     When I am authenticated as a "buyer2"
