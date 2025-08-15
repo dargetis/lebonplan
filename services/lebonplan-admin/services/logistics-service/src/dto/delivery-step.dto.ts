@@ -46,7 +46,6 @@ export class AddStepDto {
   })
   @IsOptional()
   @IsString()
-  @ValidateIf((obj) => !obj.relayPointId) // Requis si pas de relayPointId
   customLocation?: string;
 
   @ApiPropertyOptional({
@@ -57,12 +56,13 @@ export class AddStepDto {
   @IsString()
   description?: string;
 
-  @ApiProperty({
-    description: 'Date et heure d\'arrivée estimée',
+  @ApiPropertyOptional({
+    description: 'Date et heure d\'arrivée estimée (optionnelle)',
     example: '2025-08-15T14:30:00Z'
   })
+  @IsOptional()
   @IsDateString()
-  estimatedArrival: string;
+  estimatedArrival?: string;
 
   @ApiPropertyOptional({
     description: 'ID de l\'étape précédente (pour insertion spécifique)',

@@ -67,9 +67,26 @@ export class BusinessCapabilitiesService {
       }
 
       // 4. Vérifier TRANSPORTER capability
-      if (delivery.transporterId === userId) {
+      // 4a. Vérifier si l'utilisateur est représentant d'un transporteur
+      const userTransporters = await this.transporterRepo.findByRepresentantId(userId);
+      if (userTransporters.length > 0) {
         capabilities.push('TRANSPORTER');
-        this.logger.debug('User has TRANSPORTER capability', { userId, deliveryId });
+        this.logger.debug('User has TRANSPORTER capability (transporter representative)', { 
+          userId, 
+          deliveryId,
+          transporterCount: userTransporters.length 
+        });
+      }
+      
+      // 4b. Ou vérifier si l'utilisateur est acteur (handler ou recipient) dans les delivery steps
+      const userSteps = await this.deliveryRepo.findStepsByActorUserId(deliveryId, userId);
+      if (userSteps.length > 0 && !capabilities.includes('TRANSPORTER')) {
+        capabilities.push('TRANSPORTER');
+        this.logger.debug('User has TRANSPORTER capability (actor in steps)', { 
+          userId, 
+          deliveryId, 
+          stepsCount: userSteps.length 
+        });
       }
 
       // 5. Vérifier RELAY_POINT_REPRESENTATIVE capability

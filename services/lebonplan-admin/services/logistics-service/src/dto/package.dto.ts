@@ -22,6 +22,106 @@ export enum PackageStatus {
   RETURNED = 'RETURNED'
 }
 
+// DTO pour les informations de step de delivery
+export class DeliveryStepInfoDto {
+  @ApiProperty({
+    description: 'ID unique du step',
+    example: 'step-uuid-v4-string'
+  })
+  id: string;
+
+  @ApiProperty({
+    description: 'Type d\'acteur responsable (SELLER, BUYER, TRANSPORTER, RELAY_POINT)',
+    example: 'SELLER'
+  })
+  handlerType: string;
+
+  @ApiProperty({
+    description: 'ID de l\'acteur responsable',
+    example: 'user-uuid-v4-string'
+  })
+  handlerId: string;
+
+  @ApiProperty({
+    description: 'Type d\'acteur destinataire (SELLER, BUYER, TRANSPORTER, RELAY_POINT)',
+    example: 'RELAY_POINT'
+  })
+  recipientType: string;
+
+  @ApiProperty({
+    description: 'ID de l\'acteur destinataire',
+    example: 'relay-point-uuid-v4-string'
+  })
+  recipientId: string;
+
+  @ApiProperty({
+    description: 'Statut du step (pending, active, completed, failed, skipped)',
+    example: 'pending'
+  })
+  status: string;
+
+  @ApiProperty({
+    description: 'Description du step',
+    example: 'Dépôt initial par le vendeur'
+  })
+  description: string;
+
+  @ApiPropertyOptional({
+    description: 'ID du point relais si applicable',
+    example: 'relay-point-uuid-v4-string',
+    nullable: true
+  })
+  relayPointId?: string;
+
+  @ApiProperty({
+    description: 'Indique si le step est obligatoire',
+    example: true
+  })
+  isMandatory: boolean;
+}
+
+// DTO pour les informations complètes de delivery
+export class DeliveryInfoDto {
+  @ApiProperty({
+    description: 'ID unique de la delivery',
+    example: 'delivery-uuid-v4-string'
+  })
+  id: string;
+
+  @ApiProperty({
+    description: 'Statut de la delivery (pending, in_progress, completed, failed, cancelled)',
+    example: 'pending'
+  })
+  status: string;
+
+  @ApiPropertyOptional({
+    description: 'ID du transporteur principal assigné',
+    example: 'transporter-uuid-v4-string',
+    nullable: true
+  })
+  transporterId?: string;
+
+  @ApiProperty({
+    description: 'Steps de delivery ordonnés selon la LinkedList',
+    type: [DeliveryStepInfoDto],
+    isArray: true
+  })
+  steps: DeliveryStepInfoDto[];
+
+  @ApiPropertyOptional({
+    description: 'Date estimée de livraison',
+    example: '2025-01-15T14:30:00Z',
+    nullable: true
+  })
+  estimatedEnd?: string;
+
+  @ApiProperty({
+    description: 'Date de création de la delivery',
+    example: '2025-01-13T10:00:00Z'
+  })
+  createdAt: string;
+}
+
 // Enum pour les rôles de scanner
 export enum ScannerRole {
   SELLER = 'SELLER',
@@ -123,6 +223,13 @@ export class PackageResponseDto {
     example: 'LBP-20250811-ABC123'
   })
   code: string;
+
+  @ApiPropertyOptional({
+    description: 'Informations complètes de la delivery associée automatiquement créée',
+    nullable: true,
+    type: () => DeliveryInfoDto
+  })
+  delivery?: DeliveryInfoDto;
 
   @ApiProperty({
     description: 'ID de la commande associée',
@@ -296,4 +403,23 @@ export class TrackingResponseDto {
     example: '2025-08-11T02:15:00Z'
   })
   lastUpdate: Date;
+}
+
+export class InitiateDeliveryDto {
+  @ApiProperty({
+    description: 'ID du point relais initial choisi par le vendeur',
+    example: 'uuid-v4-initial-relay-point-id'
+  })
+  @IsString()
+  @IsNotEmpty()
+  initialRelayPointId: string;
+
+  @ApiPropertyOptional({
+    description: 'Instructions spéciales pour la livraison',
+    example: 'Fragile - manipuler avec précaution'
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  specialInstructions?: string;
 }
