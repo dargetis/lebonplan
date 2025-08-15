@@ -97,6 +97,46 @@ When('I call GET {string} with query parameters:', async function (endpoint: str
   }
 });
 
+When('I send a POST request to {string} with data:', async function (endpoint: string, dataTable: any) {
+  console.log(`🌐 Making POST request to: ${endpoint}`);
+
+  // Parse data table into object - completely generic approach
+  const requestData: any = {};
+  dataTable.hashes().forEach((row: any) => {
+    let value = row.value;
+    
+    // Use existing CustomWorld helper for variable resolution
+    value = this.resolveDynamicVariables(value);
+    
+    // Auto-detect and convert numeric fields - generic pattern (including negative numbers)
+    if (typeof value === 'string' && /^-?\d+$/.test(value)) {
+      value = parseInt(value, 10);
+    }
+    
+    requestData[row.field] = value;
+  });
+
+  console.log('📦 Request data to send:', JSON.stringify(requestData, null, 2));
+
+  try {
+    const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
+    this.response = await app
+      .post(endpoint)
+      .set('Authorization', `Bearer ${this.token}`)
+      .send(requestData);
+
+    console.log(`🌐 POST ${endpoint} response status: ${this.response.status}`);
+    if (this.response.status >= 400) {
+      console.log('❌ POST error:', this.response.body);
+    } else {
+      console.log(`✅ POST request successful`);
+    }
+  } catch (error) {
+    this.response = error.response || { status: 500, body: { message: error.message } };
+    console.error(`❌ POST request failed: ${error.message}`);
+  }
+});
+
 Then('all returned relay points should be compatible with package dimensions', function () {
   // Support both response formats: { relayPoints: [] } and direct array []
   const relayPoints = this.response.body.relayPoints || this.response.body;
@@ -279,6 +319,19 @@ Then('the response should contain the following {string} properties:', function 
         case 'less_than':
           expect(Number(actualValue)).to.be.below(Number(expectedValue));
           console.log(`✅ ${context} property '${field}' (${actualValue}) is less than ${expectedValue}`);
+          break;
+        case 'is_null':
+          expect(actualValue).to.be.null;
+          console.log(`✅ ${context} property '${field}' is null`);
+          break;
+        case 'exists':
+          expect(actualValue).to.exist;
+          console.log(`✅ ${context} property '${field}' exists: ${actualValue}`);
+          break;
+        case 'includes_in_array':
+          expect(actualValue).to.be.an('array');
+          expect(actualValue.join(' ')).to.include(expectedValue);
+          console.log(`✅ ${context} property '${field}' array includes '${expectedValue}'`);
           break;
         default:
           throw new Error(`Unknown match_type: ${matchType}`);

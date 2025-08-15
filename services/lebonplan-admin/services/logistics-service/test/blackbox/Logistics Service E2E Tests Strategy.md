@@ -292,7 +292,21 @@ Pour chaque endpoint testé :
 - **Steps universels** : Patterns réutilisables pour tous futurs endpoints (packages, deliveries)
 - **Logs expressifs** : `✅ Error details property 'message' includes 'non trouvé'`
 
-**4 endpoints relay-point validés** - Patterns révolutionnaires pour E2E scalable et maintenable.
+**4/6 endpoints relay-point validés** - Patterns révolutionnaires pour E2E scalable et maintenable.
+
+## 🚧 Endpoints relay-point restants à implémenter
+
+### Endpoint 5: POST /relay-points (`@relay-point-create`)
+**Statut: EN ATTENTE**
+- Créer un nouveau point relais
+- Validation données obligatoires (nom, adresse, capacités)
+- Tests représentant autorisé, données invalides
+
+### Endpoint 6: PUT /relay-points/:id (`@relay-point-update`)  
+**Statut: EN ATTENTE**
+- Modifier un point relais existant
+- Validation permissions représentant
+- Tests mise à jour partielle, point relais inexistant
 
 ## ✅ Phase 3 - Troisième Endpoint avec Validation Robuste
 
@@ -307,6 +321,24 @@ Pour chaque endpoint testé :
 - **Bug fix intégré** : Validation préventive évite les erreurs 500 PostgreSQL
 
 **4 endpoints relay-point validés** - Architecture modulaire et patterns de validation avancés établis.
+
+---
+
+## 🚀 Phase PACKAGES - Tests API Packages
+
+### **POST /packages (create) - ✅ TERMINÉ**
+- **Bug fix critique** : Corrected payment.completed event to include relayPointId from order
+- **Race condition résolu** : Steps créés directement dans service, pas de getStepsInOrder séparé  
+- **Business logic corrigée** : Buyer-driven creation (buyer1 au lieu de seller1)
+- **Generic steps** : POST step réutilisable avec CustomWorld variable resolution
+- **Validation patterns** : Support null, exists, includes_in_array pour erreurs NestJS
+- **Tests 100% passent** : Création package + delivery + steps automatiques validés
+
+### Prochains endpoints packages (4 restants) :
+- GET /packages/:trackingCode/tracking ❌
+- GET /packages/:trackingCode/qrcode ❌  
+- POST /packages/:trackingCode/scan ❌
+- POST /packages/:trackingCode/initiate-delivery ❌
 
 # Techniques
 
@@ -381,4 +413,35 @@ Then the response should contain the following "relay point data" properties:
 5. **Robuste** : Variables non trouvées ne cassent pas les tests
 
 Cette approche résout le problème des UUIDs dynamiques de manière intelligente et maintenable.
+
+## Convention de Langue pour Features Gherkin
+
+### Pattern de langue standardisé
+- **Titre Feature** : Français (description métier claire)
+- **Narratif** : Français (contexte utilisateur métier)
+- **Steps techniques** : **ANGLAIS** (réutilisabilité maximale entre features)
+- **Valeurs de test** : Français pour contenu métier, anglais pour données techniques
+
+### Structure type respectée
+```gherkin
+@tag-name
+Feature: Titre français - Description métier
+  En tant qu'utilisateur authentifié...  # Narratif français
+  
+  Background:
+    Given I ensure a "seller1" is authenticated for testing  # Steps anglais
+    
+  Scenario: Description française du cas métier
+    Given I am authenticated as a "seller1"     # Steps anglais réutilisables
+    When I call GET "/endpoint"                 # Steps anglais réutilisables
+    Then the response status should be 200      # Steps anglais réutilisables
+```
+
+**Avantage** : Steps techniques en anglais permettent réutilisation dans `common.steps.ts` tout en gardant lisibilité métier française.
+
+### Prochains endpoints packages (4 restants) :
+- GET /packages/:trackingCode/tracking ❌
+- GET /packages/:trackingCode/qrcode ❌  
+- POST /packages/:trackingCode/scan ❌
+- POST /packages/:trackingCode/initiate-delivery ❌
 
