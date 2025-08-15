@@ -4,6 +4,16 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { RelayPoint } from '../database/schema';
 import { SearchRelayPointsDto } from '../dto/relay-point.dto';
 
+/**
+ * Valide qu'une chaîne est un UUID v4 valide
+ * @param id Chaîne à valider
+ * @returns true si l'ID est un UUID valide
+ */
+function isValidUUID(id: string): boolean {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  return uuidRegex.test(id);
+}
+
 @Injectable()
 export class RelayPointService {
   constructor(
@@ -86,6 +96,11 @@ export class RelayPointService {
    */
   async getRelayPointById(id: string): Promise<RelayPoint> {
     this.logger.info('Getting relay point by ID', { id });
+
+    // Validation UUID
+    if (!isValidUUID(id)) {
+      throw new BadRequestException(`ID du point relais invalide. Format UUID attendu : ${id}`);
+    }
 
     const relayPoint = await this.relayPointRepo.findById(id);
     if (!relayPoint) {
