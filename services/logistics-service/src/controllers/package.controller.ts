@@ -125,15 +125,18 @@ export class PackageController {
         userInfo: JSON.stringify(user)
       });
 
-      const createdPackage = await this.packageService.createPackageFromDto(createPackageDto);
+      const createdPackageWithSteps = await this.packageService.createPackageFromDto(createPackageDto);
+      
+      // Extraire le package et les steps créés (évite race condition)
+      const { _createdSteps, ...createdPackage } = createdPackageWithSteps as any;
 
       // Récupérer le delivery associé qui a été créé automatiquement avec ses steps
       const delivery = await this.deliveryService.findByPackageId(createdPackage.id);
       let deliveryInfo: DeliveryInfoDto | undefined = undefined;
 
       if (delivery) {
-        // Récupérer les steps ordonnés via le service step management
-        const steps = await this.stepManagementService.getStepsInOrder(delivery.id);
+        // Utiliser les steps créés directement (pas de race condition)
+        const steps = _createdSteps || [];
         
         deliveryInfo = {
           id: delivery.id,
