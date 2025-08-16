@@ -299,13 +299,15 @@ export class PackageController {
       userId 
     });
 
-    const qrCodePath = await this.qrCodeService.getQRCodePath(trackingCode);
+    // Utiliser la nouvelle méthode qui régénère automatiquement si nécessaire
+    const qrCodePath = await this.qrCodeService.getOrRegenerateQRCodePath(trackingCode);
     if (!qrCodePath) {
-      throw new NotFoundException(`QR code not found for package ${trackingCode}`);
+      throw new NotFoundException(`Package not found: ${trackingCode}`);
     }
 
     const fullPath = path.join(process.cwd(), qrCodePath);
     
+    // À ce point, le fichier devrait exister car la méthode le régénère si nécessaire
     try {
       await fs.access(fullPath);
       
@@ -315,8 +317,9 @@ export class PackageController {
       
       logger.info('QR code served successfully', { trackingCode, path: qrCodePath });
     } catch (error) {
-      logger.warn('QR code file not accessible', { trackingCode, path: fullPath });
-      throw new NotFoundException(`QR code file not found for package ${trackingCode}`);
+      // Ceci ne devrait normalement jamais arriver avec la nouvelle logique
+      logger.error('QR code file still not accessible after regeneration', { trackingCode, path: fullPath, error });
+      throw new NotFoundException(`Failed to serve QR code for package ${trackingCode}`);
     }
   }
 

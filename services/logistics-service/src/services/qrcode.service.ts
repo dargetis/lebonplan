@@ -105,6 +105,43 @@ export class QRCodeService {
   }
 
   /**
+   * Récupère ou régénère automatiquement le QR code si le fichier physique est manquant
+   * @param trackingCode Code de tracking du package
+   * @returns Chemin vers le fichier QR code (existant ou régénéré)
+   */
+  async getOrRegenerateQRCodePath(trackingCode: string): Promise<string | null> {
+    this.logger.info('Getting or regenerating QR code path', { trackingCode });
+
+    const packageData = await this.packageRepo.findByCode(trackingCode);
+    if (!packageData) {
+      this.logger.warn('Package not found for QR code request', { trackingCode });
+      return null;
+    }
+
+    // Si le package n'a pas de qrCodePath, le générer
+    if (!packageData.qrCodePath) {
+      this.logger.info('Package has no QR code path, generating new one', { trackingCode, packageId: packageData.id });
+      return await this.generateAndSaveQRCode(packageData.id);
+    }
+
+    // Vérifier si le fichier physique existe
+    const fullPath = path.join(process.cwd(), packageData.qrCodePath);
+    try {
+      await fs.access(fullPath);
+      this.logger.info('QR code file exists, returning existing path', { trackingCode, path: packageData.qrCodePath });
+      return packageData.qrCodePath;
+    } catch (error) {
+      // Le fichier physique est manquant, régénérer
+      this.logger.warn('QR code file missing, regenerating', { 
+        trackingCode, 
+        packageId: packageData.id,
+        missingPath: packageData.qrCodePath 
+      });
+      return await this.generateAndSaveQRCode(packageData.id);
+    }
+  }
+
+  /**
    * Vérifie et déchiffre les données d'un QR code scanné
    */
   async verifyAndDecryptQRData(encryptedData: string): Promise<{ valid: boolean; trackingCode?: string; packageId?: string }> {
@@ -141,7 +178,9 @@ export class QRCodeService {
         packageId: data.packageId
       };
     } catch (error) {
-      this.logger.warn('Failed to verify QR data', { error });
+      this.logger.error('QR verification failed with error',
+        error instanceof Error ? error : new Error(String(error))
+      );
       return { valid: false };
     }
   }
@@ -153,19 +192,12 @@ export class QRCodeService {
     const result = await this.verifyAndDecryptQRData(qrCodeData);
     
     if (!result.valid || !result.packageId) {
-      this.logger.warn('QR code validation failed', { 
-        valid: result.valid, 
-        hasPackageId: !!result.packageId 
-      });
       return null;
     }
 
     // Vérifier que le package existe toujours
     const packageExists = await this.packageRepo.findById(result.packageId);
     if (!packageExists) {
-      this.logger.warn('QR code references non-existent package', { 
-        packageId: result.packageId 
-      });
       return null;
     }
 
