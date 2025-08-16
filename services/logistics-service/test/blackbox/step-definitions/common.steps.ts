@@ -14,7 +14,7 @@ Given('I am authenticated as a {string}', async function (userKey: string) {
   // Utiliser le Custom World pour récupérer le token
   await this.getTokenByKey(userKey);
   expect(this.token).to.exist;
-  console.log(`🔐 Using authentication token for ${userKey}`);
+  console.log(`🔐 Using authentication token for ${userKey}, userId: ${this.userId}`);
 });
 
 Given('I ensure a {string} is authenticated for testing', async function (userKey: string) {
@@ -39,6 +39,10 @@ Then('the response status should be {int}', function (expectedStatus: number) {
 
 Then('the response should have field {string}', function (fieldName: string) {
   expect(this.response.body).to.have.property(fieldName);
+});
+
+Then('the response should not have field {string}', function (fieldName: string) {
+  expect(this.response.body).to.not.have.property(fieldName);
 });
 
 Then('all relay points should have status {string}', function (expectedStatus: string) {

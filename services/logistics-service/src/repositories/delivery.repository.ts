@@ -38,13 +38,14 @@ export class DeliveryRepositoryService {
     return delivery || null;
   }
 
-  async findByTransporterId(transporterId: string): Promise<Delivery[]> {
-    return await this.db
-      .select()
-      .from(deliveries)
-      .where(eq(deliveries.transporterId, transporterId))
-      .orderBy(desc(deliveries.createdAt));
-  }
+  // Deprecated: Use step-based queries instead
+  // async findByTransporterId(transporterId: string): Promise<Delivery[]> {
+  //   return await this.db
+  //     .select()
+  //     .from(deliveries)
+  //     .where(eq(deliveries.transporterId, transporterId))
+  //     .orderBy(desc(deliveries.createdAt));
+  // }
 
   async updateStatus(id: string, status: typeof deliveryStatusEnum.enumValues[number]): Promise<Delivery | null> {
     const [updated] = await this.db
@@ -58,19 +59,20 @@ export class DeliveryRepositoryService {
     return updated || null;
   }
 
-  async startDelivery(id: string, transporterId: string): Promise<Delivery | null> {
-    const [updated] = await this.db
-      .update(deliveries)
-      .set({
-        transporterId,
-        status: 'in_progress',
-        startedAt: new Date(),
-        updatedAt: new Date()
-      })
-      .where(eq(deliveries.id, id))
-      .returning();
-    return updated || null;
-  }
+  // Deprecated: Use step-based delivery management instead
+  // async startDelivery(id: string, transporterId: string): Promise<Delivery | null> {
+  //   const [updated] = await this.db
+  //     .update(deliveries)
+  //     .set({
+  //       transporterId,
+  //       status: 'in_progress',
+  //       startedAt: new Date(),
+  //       updatedAt: new Date()
+  //     })
+  //     .where(eq(deliveries.id, id))
+  //     .returning();
+  //   return updated || null;
+  // }
 
   async completeDelivery(id: string): Promise<Delivery | null> {
     const [updated] = await this.db

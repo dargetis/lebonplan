@@ -30,6 +30,7 @@ import { QRCodeService } from '../services/qrcode.service';
 import { StepManagementService } from '../services/step-management.service';
 import { DeliveryService } from '../services/delivery.service';
 import { RelayPointService } from '../services/relay-point.service';
+import { TransporterRepositoryService } from '../repositories/transporter.repository';
 import { 
   CreatePackageDto, 
   PackageResponseDto,
@@ -83,6 +84,7 @@ export class PackageController {
     private readonly stepManagementService: StepManagementService,
     private readonly deliveryService: DeliveryService,
     private readonly relayPointService: RelayPointService,
+    private readonly transporterRepository: TransporterRepositoryService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) {}
@@ -141,7 +143,6 @@ export class PackageController {
         deliveryInfo = {
           id: delivery.id,
           status: delivery.status,
-          transporterId: delivery.transporterId || undefined,
           steps: steps.map(step => ({
             id: step.id,
             handlerType: step.handlerType,
@@ -457,13 +458,22 @@ export class PackageController {
             stepDescription: nextStep.description
           });
         } else {
-          await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_DELIVERED, {
-            packageId,
-            deliveryId: delivery.id,
-            completedAt: new Date(),
-            finalScannerId: userId,
-            trackingCode: packageData.code
-          });
+          // Package livré seulement si l'acheteur final scanne (dernière étape)
+          if (currentStep.recipientType === 'BUYER') {
+            await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_DELIVERED, {
+              packageId,
+              deliveryId: delivery.id,
+              completedAt: new Date(),
+              finalScannerId: userId,
+              trackingCode: packageData.code
+            });
+            logger.info('Package marked as delivered - buyer final scan completed', { packageId, trackingCode: packageData.code });
+          } else {
+            logger.warn('Final step completed but not by buyer - package not marked as delivered', { 
+              packageId, 
+              currentStepRecipientType: currentStep.recipientType 
+            });
+          }
         }
 
       } catch (kafkaError) {
@@ -474,7 +484,12 @@ export class PackageController {
         // Ne pas faire échouer l'opération principale
       }
 
-      const response = {
+      logger.info('Building response with nextStep debug', { 
+        nextStepIsNull: nextStep === null,
+        nextStepValue: nextStep?.id || 'NULL'
+      });
+
+      const response: any = {
         success: true,
         packageId,
         trackingCode: packageData.code,
@@ -483,16 +498,20 @@ export class PackageController {
           description: currentStep.description,
           status: 'completed'
         },
-        nextStep: nextStep ? {
-          id: nextStep.id,
-          description: nextStep.description,
-          handlerType: nextStep.handlerType,
-          recipientType: nextStep.recipientType
-        } : null,
         message: nextStep 
           ? `Étape "${currentStep.description}" complétée. Prochaine étape: "${nextStep.description}"`
           : `Package livré ! Étape finale "${currentStep.description}" complétée.`
       };
+
+      // Ajouter nextStep seulement s'il existe
+      if (nextStep) {
+        response.nextStep = {
+          id: nextStep.id,
+          description: nextStep.description,
+          handlerType: nextStep.handlerType,
+          recipientType: nextStep.recipientType
+        };
+      }
 
       logger.info('QR scan processed successfully', {
         packageId,
@@ -531,11 +550,9 @@ export class PackageController {
       // Le recipient scan pour confirmer la réception
       switch (step.recipientType) {
         case 'SELLER':
-          // L'utilisateur doit être le vendeur du package
-          const delivery = await this.deliveryService.findById(step.deliveryId);
-          if (!delivery) return false;
-          const pkg = await this.packageService.getPackageById(delivery.packageId);
-          return pkg.sellerId === userId;
+          // Les vendeurs utilisent l'endpoint initiate-delivery, pas le scan QR
+          this.logger.warn('Seller attempted to scan QR code - should use initiate-delivery instead', { userId, stepId: step.id });
+          return false;
 
         case 'BUYER':
           // L'utilisateur doit être l'acheteur du package
@@ -561,9 +578,19 @@ export class PackageController {
           return relayPoint?.representantId === userId;
 
         case 'TRANSPORTER':
-          // L'utilisateur doit être le transporteur assigné
-          const transporterDelivery = await this.deliveryService.findById(step.deliveryId);
-          return transporterDelivery?.transporterId === userId;
+          // L'utilisateur doit être le transporteur représentant assigné à cette étape
+          // Dans le nouveau système, recipientId contient l'ID du transporteur et userId est le représentant
+          if (!step.recipientId) return false;
+          
+          // Vérifier que l'utilisateur est le représentant du transporteur 
+          const transporter = await this.transporterRepository.findById(step.recipientId);
+          this.logger.info('Transporter validation debug', {
+            userId,
+            stepRecipientId: step.recipientId,
+            transporterRepresentantId: transporter?.representantId,
+            matches: transporter?.representantId === userId
+          });
+          return transporter?.representantId === userId;
 
         default:
           return false;

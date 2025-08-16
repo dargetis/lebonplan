@@ -128,28 +128,30 @@ export class OwnershipValidationService {
   }
 
   /**
-   * Valider que l'utilisateur est le transporteur assigné à cette delivery
+   * Valider que l'utilisateur est le transporteur représentant dans les étapes de cette delivery
+   * Note: With the new step-based system, we check if the user is a transporter representative
+   * for any TRANSPORTER steps in this delivery
    */
   async validateTransporterOwnership(userId: string, deliveryId: string): Promise<boolean> {
-    this.logger.debug('Validating transporter ownership', { userId, deliveryId });
+    this.logger.debug('Validating transporter ownership via steps', { userId, deliveryId });
 
     try {
-      const delivery = await this.deliveryRepo.findById(deliveryId);
-      if (!delivery) {
-        this.logger.warn('Delivery not found for transporter validation', { deliveryId });
-        return false;
-      }
-
-      const isOwner = delivery.transporterId === userId;
+      // Get all steps for this delivery where the user is involved as transporter
+      const userSteps = await this.deliveryRepo.findStepsByActorUserId(deliveryId, userId);
       
-      this.logger.debug('Transporter ownership validation result', { 
+      // Check if user has any TRANSPORTER roles in the steps
+      const isTransporterInSteps = userSteps.some(step => 
+        step.handlerType === 'TRANSPORTER' || step.recipientType === 'TRANSPORTER'
+      );
+      
+      this.logger.debug('Transporter ownership validation result via steps', { 
         userId, 
         deliveryId, 
-        deliveryTransporterId: delivery.transporterId,
-        isOwner 
+        userStepsCount: userSteps.length,
+        isTransporterInSteps 
       });
 
-      return isOwner;
+      return isTransporterInSteps;
 
     } catch (error) {
       this.logger.error('Failed to validate transporter ownership',

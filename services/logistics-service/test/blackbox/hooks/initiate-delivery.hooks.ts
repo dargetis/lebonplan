@@ -131,14 +131,12 @@ async function seedInitiateDeliveryData() {
       id: testDeliveryId1,
       packageId: packageForSeller1.id,
       status: 'pending' as const,
-      transporterId: null,
       estimatedEnd: null
     },
     {
       id: testDeliveryId2,
       packageId: packageAlreadyInitiated.id,
       status: 'in_progress' as const, // Corrigé: 'active' n'existe pas
-      transporterId: null,
       estimatedEnd: null
     }
   ];

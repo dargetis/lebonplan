@@ -8,6 +8,7 @@ Feature: Scanner un QR code de package - POST /packages/scan
     Given I ensure a "seller1" is authenticated for testing
     Given I ensure a "buyer1" is authenticated for testing
     Given I ensure a "relay_point_representative1" is authenticated for testing
+    Given I ensure a "transporter1" is authenticated for testing
 
   Scenario: Scan réussi par le représentant du point relais (réception après dépôt vendeur)
     Given I am authenticated as a "relay_point_representative1"
@@ -20,7 +21,8 @@ Feature: Scanner un QR code de package - POST /packages/scan
       | success      | true                     | exact      | boolean   |
       | packageId    | {{packageForSeller1}}    | exact      | string    |
       | trackingCode | {{packageTrackingCode}}  | exact      | string    |
-      | message      | Package livré            | includes   | string    |
+      | message      | Étape                    | includes   | string    |
+      | message      | complétée                | includes   | string    |
     And the response should have field "currentStep"
     And the response should have field "nextStep"
 
@@ -35,9 +37,26 @@ Feature: Scanner un QR code de package - POST /packages/scan
       | success      | true                          | exact      | boolean   |
       | packageId    | {{packageAtRelayPoint}}       | exact      | string    |
       | trackingCode | {{packageAtRelayPointCode}}   | exact      | string    |
-      | message      | Package livré                 | includes   | string    |
+      | message      | Étape                         | includes   | string    |
+      | message      | complétée                     | includes   | string    |
 
-  Scenario: Erreur 403 - Utilisateur non autorisé pour l'étape courante
+  Scenario: Scan réussi par le transporteur lors de la collecte au point relais
+    Given I am authenticated as a "transporter1"
+    And a package "{{packageForTransporter}}" is ready for transporter pickup
+    When I download the QR code for package "{{packageTransporterCode}}"
+    And I scan the downloaded QR code with location "Collecte Transporteur - Point Relais Initial"
+    Then the response status should be 201
+    And the response should contain the following "scan result" properties:
+      | field        | value                         | match_type | data_type |
+      | success      | true                          | exact      | boolean   |
+      | packageId    | {{packageForTransporter}}     | exact      | string    |
+      | trackingCode | {{packageTransporterCode}}    | exact      | string    |
+      | message      | Étape                         | includes   | string    |
+      | message      | complétée                     | includes   | string    |
+    And the response should have field "currentStep"
+    And the response should have field "nextStep"
+
+  Scenario: Erreur 403 - Vendeur ne peut pas scanner (doit utiliser initiate-delivery)
     Given I am authenticated as a "seller1"
     And a package "{{packageForSeller1}}" is ready for relay point reception
     When I download the QR code for package "{{packageTrackingCode}}"
@@ -87,3 +106,16 @@ Feature: Scanner un QR code de package - POST /packages/scan
     And the response should be a valid PNG image
     And I can decode the regenerated QR code successfully
     And the decoded QR code contains valid package data
+
+  Scenario: Scan final par l'acheteur - Package marqué comme livré
+    Given I am authenticated as a "buyer1"
+    And a package is ready for buyer pickup
+    When I download the QR code for the package ready for pickup
+    And I scan the downloaded QR code with location "Récupération Acheteur - Point Relais Final"
+    Then the response status should be 201
+    And the response should contain the following "scan result" properties:
+      | field        | value                    | match_type | data_type |
+      | success      | true                     | exact      | boolean   |
+      | message      | Package livré            | includes   | string    |
+    And the response should have field "currentStep"
+    And the response should not have field "nextStep"
