@@ -98,7 +98,9 @@ When('I call GET {string} with query parameters:', async function (endpoint: str
 });
 
 When('I send a POST request to {string} with data:', async function (endpoint: string, dataTable: any) {
-  console.log(`🌐 Making POST request to: ${endpoint}`);
+  // Resolve dynamic variables in endpoint URL
+  const resolvedEndpoint = this.resolveDynamicVariables(endpoint);
+  console.log(`🌐 Making POST request to: ${resolvedEndpoint}`);
 
   // Parse data table into object - completely generic approach
   const requestData: any = {};
@@ -121,11 +123,11 @@ When('I send a POST request to {string} with data:', async function (endpoint: s
   try {
     const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
     this.response = await app
-      .post(endpoint)
+      .post(resolvedEndpoint)
       .set('Authorization', `Bearer ${this.token}`)
       .send(requestData);
 
-    console.log(`🌐 POST ${endpoint} response status: ${this.response.status}`);
+    console.log(`🌐 POST ${resolvedEndpoint} response status: ${this.response.status}`);
     if (this.response.status >= 400) {
       console.log('❌ POST error:', this.response.body);
     } else {

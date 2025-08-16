@@ -3,10 +3,8 @@ import request from 'supertest';
 import { expect } from 'chai';
 
 When('I send a GET request to {string}', async function (endpoint: string) {
-  // Remplacer les variables dans l'endpoint
-  const resolvedEndpoint = endpoint
-    .replace('{relayPointFullId}', this.testData.relayPointFullId)
-    .replace('{relayPointMinimalId}', this.testData.relayPointMinimalId);
+  // Résoudre les variables dynamiques dans l'endpoint
+  const resolvedEndpoint = this.resolveDynamicVariables(endpoint);
 
   console.log(`🌐 Making GET request to: ${resolvedEndpoint}`);
   
