@@ -6,7 +6,7 @@ Feature: GET /relay-points/:id - Récupérer un point relais par ID
 
   Scenario: Récupération réussie d'un point relais avec tous les champs
     Given I am authenticated as a "seller1"
-    When I send a GET request to "/relay-points/{relayPointFullId}"
+    When I send a GET request to "/relay-points/{{relayPointFullId}}"
     Then the response status should be 200
     And the response should contain the following "relay point data" properties:
       | field                | value                     | match_type | data_type |
@@ -28,7 +28,7 @@ Feature: GET /relay-points/:id - Récupérer un point relais par ID
 
   Scenario: Récupération réussie d'un point relais avec champs minimaux
     Given I am authenticated as a "seller1"
-    When I send a GET request to "/relay-points/{relayPointMinimalId}"
+    When I send a GET request to "/relay-points/{{relayPointMinimalId}}"
     Then the response status should be 200
     And the response should contain the following "minimal relay point data" properties:
       | field                | value                     | match_type | data_type |
