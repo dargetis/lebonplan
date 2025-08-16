@@ -1,0 +1,167 @@
+# Progression
+
+## ✅ Phase 1 - Fondations et Premier Endpoint
+
+### Endpoint 1: GET /relay-points/active (`@relay-point-active`)
+**Statut: TERMINÉ ✅**
+
+- **Architecture complète mise en place** : Structure modulaire avec contrôleur → dossier → endpoint → feature
+- **Feature créée** : `active-relay-points.feature` avec 3 scénarios nominaux validés
+- **Steps implémentés** : Patterns d'authentification, parsing paramètres avec unités, assertions robustes
+- **Hooks modulaires** : `active-relay-points.hooks.ts` auto-suffisant avec DB connection et seed ciblé
+- **Configuration** : Tags simplifiés `@relay-point-active`, cucumber.config.js adapté pour `hooks/**/*.hooks.ts`
+- **Tests validés** : 100% passent - authentification, filtrage par statut, compatibilité dimensionnelle
+
+### Données de test mises en place
+- **5 points relais seedés** avec capacités variées (5kg→30kg) pour validation filtrage
+- **Utilisateurs de test** : seller1 (sans filtre), buyer1 (avec filtrage) 
+- **Statuts testés** : 'active', 'maintenance', 'full' pour validation filtrage métier
+
+### Architecture technique validée
+- **Cucumber config** : Lecture automatique de tous les `**/*.hooks.ts`
+- **Structure finale** : `features/`, `step-definitions/`, `hooks/` au même niveau
+- **Tag unique par feature** : Un tag `@feature-name` par feature, cucumber gère l'héritage
+- **Common steps** : Uniquement authentification et validations réutilisables
+
+**Prêt pour l'endpoint suivant** - Architecture scalable et patterns validés.
+
+## ✅ Phase 2 - Deuxième Endpoint avec Harmonisation
+
+### Endpoint 2: GET /relay-points/search (`@relay-point-search`)
+**Statut: TERMINÉ ✅**
+
+- **Feature complète créée** : `search-relay-points.feature` avec 6 scénarios complets validés
+- **Scénarios couverts** :
+  - Recherche par ville (Paris) - validation filtrage géographique
+  - Recherche par adresse (République) - validation recherche textuelle
+  - Recherche géolocalisée (lat/lng + rayon) - validation spatiale avec rayon 5km
+  - Recherche avec filtrage compatibilité package - validation dimensions (2kg, 25cm, 20cm)
+  - Gestion d'erreurs - aucun critère fourni (400)
+  - Gestion d'erreurs - coordonnées incomplètes (400)
+
+- **Architecture modulaire respectée** :
+  - `search-relay-points.hooks.ts` : Seeds 6 points géographiquement diversifiés (Paris/Lyon)
+  - `search-relay-points.steps.ts` : Steps spécifiques au format de réponse search
+  - Tag unique `@relay-point-search` pour isolation des tests
+
+- **Standardisation des paramètres** :
+  - **BREAKING CHANGE** : Noms de paramètres unifiés avec unités
+  - `packageWeight` → `packageWeightGrams`
+  - `packageHeight` → `packageHeightCm` 
+  - `packageWidth` → `packageWidthCm`
+  - Mise à jour complète : DTOs, contrôleurs, services pour cohérence API
+
+- **Résolution des conflits techniques** :
+  - **Step definitions communes** : Consolidation dans `common.steps.ts`
+  - **Support multi-format** : Gestion array direct (active) ET objet {relayPoints} (search)
+  - **Authentification robuste** : Intégration Custom World pour tokens via cache
+  - **Validation boolean fixée** : `!!` pour conversion critères de recherche
+
+- **Tests validés** : 100% passent - recherche géographique, textuelle, spatiale, compatibilité, erreurs
+
+### Données de test étendues
+- **6 points relais géo-diversifiés** : 5 Paris (République, Saint-Germain, Châtelet, Opéra) + 1 Lyon
+- **Capacités variées** : 5kg→25kg pour tests compatibilité granulaires
+- **Statuts mixtes** : 'active' + 'maintenance' pour validation filtrage
+- **Coordonnées réalistes** : Latitude/longitude Paris centre pour tests géospatiaux
+
+### Architecture consolidée
+- **Step definitions partagées** : `common.steps.ts` gère les 2 formats de réponse
+- **Authentification unifiée** : Custom World + cache tokens pour tous endpoints
+- **Paramètres standardisés** : Convention unités dans toute l'API relay-points
+- **Hooks autonomes** : Chaque feature est self-contained avec ses propres seeds
+
+**2 endpoints validés** - Patterns robustes pour suite du développement E2E.
+
+## ✅ Phase 4 - Quatrième Endpoint avec Patterns Avancés
+
+### Endpoint 4: GET /relay-points/by-representant/:representantId (`@relay-point-by-representant`)
+**Statut: TERMINÉ ✅**
+
+- **Feature complète créée** : `get-relay-points-by-representant.feature` avec 4 scénarios validés
+- **Scénarios couverts** :
+  - Représentant avec 3 points relais multiples - validation isolation par representantId
+  - Représentant avec 1 point relais unique - validation retour single item
+  - Représentant sans points relais - validation array vide
+  - Représentant inexistant - validation comportement robuste (array vide)
+
+- **Architecture modulaire respectée** :
+  - `relay-point-by-representant.hooks.ts` : Seeds 4 points pour 2 représentants différents
+  - `get-relay-points-by-representant.steps.ts` : Steps spécifiques pour validation representantId
+  - Tag unique `@relay-point-by-representant` pour isolation
+
+- **Patterns de validation révolutionnés** :
+  - **BREAKING INNOVATION** : Introduction des patterns DataTable avancés
+  - **Pattern 1** : Validation présence champs (`each "relay point" should have the following fields`)
+  - **Pattern 2** : Validation avancée 4-colonnes (`the response should contain the following "context" properties`)
+  - **Résolution intelligente** : Variables dynamiques `{{variableName}}` automatiques
+
+- **Tests validés** : 100% passent - représentants multiples, unique, vides, inexistants
+
+### Données de test sophistiquées
+- **4 points relais** : 3 pour `repr-multiple-id`, 1 pour `repr-single-id`, 0 pour `repr-empty-id`
+- **Isolation parfaite** : Validation que chaque représentant ne voit que ses points
+- **Statuts mixtes** : 'active' + 'maintenance' pour robustesse validation
+- **Données camerounaises** : Douala + Yaoundé pour contexte réaliste
+
+### Architecture révolutionnée
+- **DataTable 4-colonnes** : `field | value | match_type | data_type` avec variable contextuelle
+- **Résolution dynamique** : `{{relayPointFullId}}` → UUID résolu automatiquement via regex
+- **Steps universels** : Patterns réutilisables pour tous futurs endpoints (packages, deliveries)
+- **Logs expressifs** : `✅ Error details property 'message' includes 'non trouvé'`
+
+**4/6 endpoints relay-point validés** - Patterns révolutionnaires pour E2E scalable et maintenable.
+
+## 🚧 Endpoints relay-point restants à implémenter
+
+### Endpoint 5: POST /relay-points (`@relay-point-create`)
+**Statut: EN ATTENTE**
+- Créer un nouveau point relais
+- Validation données obligatoires (nom, adresse, capacités)
+- Tests représentant autorisé, données invalides
+
+### Endpoint 6: PUT /relay-points/:id (`@relay-point-update`)  
+**Statut: EN ATTENTE**
+- Modifier un point relais existant
+- Validation permissions représentant
+- Tests mise à jour partielle, point relais inexistant
+
+## ✅ Phase 3 - Troisième Endpoint avec Validation Robuste
+
+### Endpoint 3: GET /relay-points/:id (`@relay-point-by-id`)
+**Statut: TERMINÉ ✅**
+
+- **Feature créée** : `get-relay-point-by-id.feature` avec 4 scénarios (2 succès + 2 erreurs)
+- **UUID validation ajoutée** : Service retourne 400 BadRequestException pour IDs invalides (fix bug 500)
+- **Tests complets** : Point relais complet/minimal, 400 ID invalide, 404 UUID inexistant
+- **Hooks autonomes** : Seeds 2 points (full/minimal) avec génération UUID dynamique
+- **Steps dédiés** : Validation champs obligatoires/optionnels, gestion erreurs appropriées
+- **Bug fix intégré** : Validation préventive évite les erreurs 500 PostgreSQL
+
+**4 endpoints relay-point validés** - Architecture modulaire et patterns de validation avancés établis.
+
+---
+
+## 🚀 Phase PACKAGES - Tests API Packages
+
+### **POST /packages (create) - ✅ TERMINÉ**
+- **Bug fix critique** : Corrected payment.completed event to include relayPointId from order
+- **Race condition résolu** : Steps créés directement dans service, pas de getStepsInOrder séparé  
+- **Business logic corrigée** : Buyer-driven creation (buyer1 au lieu de seller1)
+- **Generic steps** : POST step réutilisable avec CustomWorld variable resolution
+- **Validation patterns** : Support null, exists, includes_in_array pour erreurs NestJS
+- **Tests 100% passent** : Création package + delivery + steps automatiques validés
+
+### **POST /packages/:id/initiate-delivery - ✅ TERMINÉ**
+- **Feature complète** : `initiate-delivery.feature` avec 5 scénarios (1 succès + 4 erreurs)
+- **Authentification robuste** : Validation seller propriétaire (403 si buyer tente)
+- **Business logic validation** : Package inexistant (404), relay point inexistant (404), double initiation (400)
+- **Bug fix standardisation** : Correction format erreurs NestJS `status` → `statusCode` pour cohérence
+- **Variable resolution harmonisée** : Fix `{variableName}` → `{{variableName}}` dans relay-point-by-id
+- **Hooks autonomes** : Seeds 2 packages (normal + déjà initié) + 3 relay points + deliveries + steps
+- **Tests 100% passent** : Initiation delivery, permissions, validations métier, formats erreur
+
+### Prochains endpoints packages (3 restants) :
+- GET /packages/:trackingCode/tracking ❌
+- GET /packages/:trackingCode/qrcode ❌  
+- POST /packages/:trackingCode/scan ❌
