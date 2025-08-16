@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { deliverySteps, deliveries, NewDeliveryStep, DeliveryStep } from '../database/schema';
+import { deliverySteps, deliveries, packages, NewDeliveryStep, DeliveryStep } from '../database/schema';
 import { eq, and, isNull, sql } from 'drizzle-orm';
 import { LoggerService } from '@lebonplan/shared-logging';
 
@@ -304,23 +304,18 @@ export class StepManagementService {
 
   /**
    * Trouver l'étape courante d'une delivery
+   * Utilise l'architecture LinkedList pure : cherche le step avec status = 'active'
    */
   async findCurrentStep(deliveryId: string): Promise<DeliveryStep | null> {
-    // Récupérer currentStepId depuis delivery
-    const [delivery] = await this.db
-      .select()
-      .from(deliveries)
-      .where(eq(deliveries.id, deliveryId))
-      .limit(1);
-
-    if (!delivery || !delivery.currentStepId) {
-      return null;
-    }
-
     const result = await this.db
       .select()
       .from(deliverySteps)
-      .where(eq(deliverySteps.id, delivery.currentStepId))
+      .where(
+        and(
+          eq(deliverySteps.deliveryId, deliveryId),
+          eq(deliverySteps.status, 'active')
+        )
+      )
       .limit(1);
 
     const currentStep = result[0];
@@ -350,11 +345,6 @@ export class StepManagementService {
         const firstStep = firstStepResult[0] as DeliveryStep;
         if (firstStep) {
           await tx
-            .update(deliveries)
-            .set({ currentStepId: firstStep.id })
-            .where(eq(deliveries.id, deliveryId));
-
-          await tx
             .update(deliverySteps)
             .set({ status: 'active' })
             .where(eq(deliverySteps.id, firstStep.id));
@@ -375,11 +365,6 @@ export class StepManagementService {
 
       // Passer à l'étape suivante
       if (currentStep.nextStepId) {
-        await tx
-          .update(deliveries)
-          .set({ currentStepId: currentStep.nextStepId })
-          .where(eq(deliveries.id, deliveryId));
-
         await tx
           .update(deliverySteps)
           .set({ 
@@ -403,17 +388,55 @@ export class StepManagementService {
 
         return nextStep;
       } else {
-        // Pas d'étape suivante - delivery terminée
-        await tx
-          .update(deliveries)
-          .set({ 
-            currentStepId: null,
-            status: 'completed',
-            completedAt: new Date()
-          })
-          .where(eq(deliveries.id, deliveryId));
+        // Pas d'étape suivante - vérifier si package vraiment livré
+        if (currentStep.recipientType === 'BUYER') {
+          // Package livré : acheteur final a scanné
+          await tx
+            .update(deliveries)
+            .set({ 
+              status: 'completed',
+              completedAt: new Date()
+            })
+            .where(eq(deliveries.id, deliveryId));
 
-        this.logger.info('Delivery completed', { deliveryId });
+          // Mettre à jour le statut du package à DELIVERED
+          const delivery = await tx
+            .select()
+            .from(deliveries)
+            .where(eq(deliveries.id, deliveryId))
+            .limit(1);
+          
+          if (delivery[0]) {
+            await tx
+              .update(packages)
+              .set({ 
+                status: 'DELIVERED',
+                updatedAt: new Date()
+              })
+              .where(eq(packages.id, delivery[0].packageId));
+          }
+
+          this.logger.info('Package delivered - buyer final scan completed', { deliveryId, packageId: delivery[0]?.packageId });
+        } else {
+          // Étape finale mais pas par acheteur - workflow incomplet
+          await tx
+            .update(deliveries)
+            .set({ 
+              status: 'completed',
+              completedAt: new Date()
+            })
+            .where(eq(deliveries.id, deliveryId));
+          
+          this.logger.warn('Delivery completed but package not delivered - final step not scanned by buyer', { 
+            deliveryId, 
+            finalStepRecipientType: currentStep.recipientType 
+          });
+        }
+        
+        this.logger.info('No next step - returning null', { 
+          deliveryId, 
+          currentStepRecipientType: currentStep.recipientType 
+        });
         return null;
       }
     });

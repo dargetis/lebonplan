@@ -34,10 +34,118 @@ Given('a package {string} has a QR code path but file is deleted', async functio
   this.packageForRegenTest = packageId;
 });
 
+Given('a package {string} is ready for transporter pickup', async function (packageIdVar: string) {
+  const packageId = this.resolveDynamicVariables(packageIdVar);
+  console.log(`🚛 Package ${packageId} should be ready for transporter pickup`);
+  
+  // Cette step s'assure que le package est dans l'état correct pour être scanné par le transporteur
+  // La logique métier est gérée par les hooks qui créent les bonnes données de test
+  this.currentPackageId = packageId;
+});
+
+Given('a package is ready for buyer pickup', async function () {
+  // Pour ce test, on va utiliser le packageForSeller1 mais avancer manuellement à l'étape buyer
+  const packageId = this.testData.packageForSeller1;
+  const trackingCode = this.testData.packageTrackingCode;
+  const buyerStepId = this.testData.buyerPickupStep1Id;
+  
+  console.log(`🛍️ Package ${packageId} should be ready for buyer pickup`);
+  
+  // Avancer manuellement l'étape courante vers l'étape buyer (simulation d'un relay point scan précédent)
+  const originalToken = this.token;
+  const originalUserId = this.userId;
+  
+  try {
+    const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
+    
+    // D'abord, simuler le scan du relay point pour avancer vers l'étape buyer
+    // On va utiliser l'authentification relay_point_representative1
+    await this.getTokenByKey('relay_point_representative1');
+    const relayToken = this.token;
+    
+    const relayQRResponse = await app
+      .get(`/packages/${trackingCode}/qrcode`)
+      .set('Authorization', `Bearer ${relayToken}`)
+      .responseType('buffer');
+    
+    if (relayQRResponse.status === 200) {
+      // Décoder le QR code et le scanner pour avancer l'étape
+      const tempDir = path.join(process.cwd(), 'test', 'temp');
+      await fs.mkdir(tempDir, { recursive: true });
+      
+      const filename = `qr-relay-${Date.now()}.png`;
+      const tempFile = path.join(tempDir, filename);
+      await fs.writeFile(tempFile, relayQRResponse.body);
+      
+      const qrCodeData = await decodeQRCodeFromFile(tempFile);
+      
+      // Scanner en tant que relay point pour avancer vers l'étape buyer
+      await app
+        .post('/packages/scan')
+        .set('Authorization', `Bearer ${relayToken}`)
+        .send({
+          qrCode: qrCodeData,
+          location: 'Simulation relay point scan for buyer test'
+        });
+      
+      console.log(`✅ Advanced package to buyer pickup step`);
+      
+      // Nettoyer le fichier temporaire
+      await fs.unlink(tempFile);
+    }
+    
+    // Restaurer le token original (buyer)
+    this.token = originalToken;
+    this.userId = originalUserId;
+    
+  } catch (error) {
+    console.warn(`⚠️ Could not advance to buyer step: ${error.message}`);
+    // Restaurer le token même en cas d'erreur
+    this.token = originalToken;
+    this.userId = originalUserId;
+  }
+  
+  // Stocker les infos pour les steps suivantes
+  this.currentPackageId = packageId;
+  this.currentTrackingCode = trackingCode;
+});
+
+When('I download the QR code for the package ready for pickup', async function () {
+  const trackingCode = this.currentTrackingCode;
+  
+  console.log(`📥 Downloading QR code for buyer pickup: ${trackingCode}`);
+  
+  try {
+    const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
+    this.qrResponse = await app
+      .get(`/packages/${trackingCode}/qrcode`)
+      .set('Authorization', `Bearer ${this.token}`)
+      .responseType('buffer');
+
+    // Synchroniser avec this.response pour les steps de validation communes
+    this.response = this.qrResponse;
+    
+    if (this.qrResponse.status === 200) {
+      // Sauvegarder temporairement pour scan
+      const tempDir = path.join(process.cwd(), 'test', 'temp');
+      await fs.mkdir(tempDir, { recursive: true });
+      
+      const filename = `qr-buyer-${Date.now()}.png`;
+      this.tempQRPath = path.join(tempDir, filename);
+      
+      await fs.writeFile(this.tempQRPath, this.qrResponse.body);
+      console.log(`💾 QR code saved temporarily: ${this.tempQRPath}`);
+    }
+  } catch (error) {
+    console.error('❌ Failed to download QR code:', error.message);
+    this.qrResponse = { status: 500, body: null };
+  }
+});
+
 When('I download the QR code for package {string}', async function (trackingCodeVar: string) {
   const trackingCode = this.resolveDynamicVariables(trackingCodeVar);
   
-  console.log(`📥 Downloading QR code for package: ${trackingCode}`);
+  console.log(`📥 Downloading QR code for package: ${trackingCode}, using userId: ${this.userId}`);
   
   try {
     const app = request(process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005');
@@ -80,7 +188,7 @@ When('I scan the downloaded QR code with location {string}', async function (loc
   expect(this.tempQRPath).to.exist;
   expect(this.qrResponse.status).to.equal(200);
   
-  console.log(`📱 Scanning downloaded QR code with location: ${location}`);
+  console.log(`📱 Scanning downloaded QR code with location: ${location}, using userId: ${this.userId}`);
   
   try {
     // Décoder le QR code réel téléchargé

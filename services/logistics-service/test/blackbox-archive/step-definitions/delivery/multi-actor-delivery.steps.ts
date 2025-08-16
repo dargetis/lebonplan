@@ -50,7 +50,7 @@ Given('a delivery exists for the package owned by another user', async function 
   
   const deliveryData = {
     packageId: this.testPackageId,
-    transporterId: otherUserId, // Different user as transporter
+    // transporterId: otherUserId, // DEPRECATED: Removed with step-based transport system
     estimatedPickupDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     estimatedDeliveryDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
   };

@@ -94,12 +94,6 @@ export class DeliveryInfoDto {
   })
   status: string;
 
-  @ApiPropertyOptional({
-    description: 'ID du transporteur principal assigné',
-    example: 'transporter-uuid-v4-string',
-    nullable: true
-  })
-  transporterId?: string;
 
   @ApiProperty({
     description: 'Steps de delivery ordonnés selon la LinkedList',
