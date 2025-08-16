@@ -16,11 +16,14 @@ let pool: Pool;
 let testPackageId1: string; // packageForSeller1 - étape seller deposit
 let testPackageId2: string; // packageAtRelayPoint - étape relay point reception
 let testPackageId3: string; // packageForRegeneration - test régénération
+let testPackageId4: string; // packageForTransporter - étape transporter pickup
 let testRelayPointId1: string;
 let testRelayPointId2: string;
+let testRelayPointId3: string; // Pour le transporteur
 let testDeliveryId1: string;
 let testDeliveryId2: string;
 let testDeliveryId3: string;
+let testDeliveryId4: string;
 
 async function cleanupScanQRCodeData() {
   try {
@@ -29,6 +32,7 @@ async function cleanupScanQRCodeData() {
     await db.delete(schema.deliveries);
     await db.delete(schema.packages);
     await db.delete(schema.relayPoints);
+    await db.delete(schema.transporters);
     console.log('✅ Scan QR code data cleaned successfully');
   } catch (error) {
     console.error('❌ Failed to clean up scan QR code data:', error);
@@ -42,11 +46,14 @@ async function seedScanQRCodeData() {
   testPackageId1 = uuidv4();
   testPackageId2 = uuidv4();
   testPackageId3 = uuidv4();
+  testPackageId4 = uuidv4();
   testRelayPointId1 = uuidv4();
   testRelayPointId2 = uuidv4();
+  testRelayPointId3 = uuidv4();
   testDeliveryId1 = uuidv4();
   testDeliveryId2 = uuidv4();
   testDeliveryId3 = uuidv4();
+  testDeliveryId4 = uuidv4();
 
   // Clean d'abord
   await cleanupScanQRCodeData();
@@ -72,11 +79,64 @@ async function seedScanQRCodeData() {
       capacityWeightGrams: 20000,
       capacityHeightCm: 70,
       capacityWidthCm: 60
+    },
+    {
+      id: testRelayPointId3,
+      representantId: '8', // userId relay_point_representative1 from userCache.json
+      name: 'Point Relais Transporteur',
+      address: '789 Boulevard du Transport, Douala',
+      status: 'active' as const,
+      capacityWeightGrams: 25000,
+      capacityHeightCm: 80,
+      capacityWidthCm: 70
     }
   ];
 
   for (const relayPointData of relayPointsData) {
     await db.insert(schema.relayPoints).values(relayPointData);
+  }
+
+  // 1.5. Créer les transporteurs nécessaires
+  const transporter1Id = uuidv4();
+  const transportersData = [
+    {
+      id: transporter1Id,
+      representantId: '6', // userId transporter1 from userCache.json
+      name: 'Transporteur Express Douala',
+      type: 'MOTO' as const,
+      capacityWeight: 10000, // 10kg en grammes
+      capacityHeight: '50cm',
+      capacityWidth: '40cm',
+      zones: 'Douala, Yaoundé',
+      phoneNumber: '+237650123456',
+      email: 'transporter1@lebonplan.cm',
+      licenseNumber: 'TRP-2024-001',
+      vehicleInfo: 'Moto Yamaha 125cc, Plaque: LT-001-CM',
+      status: 'LIBRE' as const,
+      currentLocation: 'Hub Central Douala',
+      isAvailable: true
+    },
+    {
+      id: uuidv4(),
+      representantId: '7', // userId transporter2 from userCache.json
+      name: 'Transporteur Rapide Yaoundé',
+      type: 'TAXI' as const,
+      capacityWeight: 25000, // 25kg en grammes
+      capacityHeight: '80cm',
+      capacityWidth: '60cm',
+      zones: 'Yaoundé, Douala',
+      phoneNumber: '+237651234567',
+      email: 'transporter2@lebonplan.cm',
+      licenseNumber: 'TRP-2024-002',
+      vehicleInfo: 'Toyota Corolla, Plaque: YA-002-CM',
+      status: 'LIBRE' as const,
+      currentLocation: 'Hub Central Yaoundé',
+      isAvailable: true
+    }
+  ];
+
+  for (const transporterData of transportersData) {
+    await db.insert(schema.transporters).values(transporterData);
   }
 
   // 2. Créer les packages de test avec différents états
@@ -138,27 +198,49 @@ async function seedScanQRCodeData() {
 
   await db.insert(schema.packages).values(packageForRegeneration);
 
+  // Package 4: Pour test de transporteur (étape de collecte par transporteur)
+  const packageForTransporter = {
+    id: testPackageId4,
+    code: 'LBP-20250816-TRANS001',
+    orderId: 'order-trans-001',
+    sellerId: '3', // userId seller1 from userCache.json
+    buyerId: '2', // userId buyer1 from userCache.json
+    finalRelayPointId: testRelayPointId1, // Point relais final pour l'acheteur
+    initialRelayPointId: testRelayPointId3, // Point relais initial pour dépôt vendeur
+    weightGrams: 3500,
+    heightCm: 30,
+    widthCm: 35,
+    description: 'Package for transporter pickup test',
+    qrCodePath: null, // Laisser null pour génération automatique
+    status: 'DEPOSITED' as const // Package déjà déposé au point relais, prêt pour collecte transporteur
+  };
+
+  await db.insert(schema.packages).values(packageForTransporter);
+
   // 3. Créer les deliveries associées
   const deliveries = [
     {
       id: testDeliveryId1,
       packageId: packageForSeller1.id,
       status: 'in_progress' as const, // Livraison en cours - étape seller deposit
-      transporterId: null,
       estimatedEnd: null
     },
     {
       id: testDeliveryId2,
       packageId: packageAtRelayPoint.id,
       status: 'in_progress' as const, // Livraison en cours - étape relay reception
-      transporterId: null,
       estimatedEnd: null
     },
     {
       id: testDeliveryId3,
       packageId: packageForRegeneration.id,
       status: 'in_progress' as const,
-      transporterId: null,
+      estimatedEnd: null
+    },
+    {
+      id: testDeliveryId4,
+      packageId: packageForTransporter.id,
+      status: 'in_progress' as const, // Livraison en cours - étape transporter pickup
       estimatedEnd: null
     }
   ];
@@ -171,13 +253,15 @@ async function seedScanQRCodeData() {
   const sellerDepositStepId = uuidv4();
   const relayReceptionStepId = uuidv4();
   const regenStepId = uuidv4();
+  const transporterPickupStepId = uuidv4();
   
   // Étape 1: Package1 - Relay point reception step (active, prêt pour scan par relay representative)
+  const buyerPickupStep1Id = uuidv4();
   const relayReceptionStep1 = {
     id: sellerDepositStepId,
     deliveryId: testDeliveryId1,
     previousStepId: null,
-    nextStepId: null, // Sera rempli après création de la step suivante
+    nextStepId: buyerPickupStep1Id, // Étape suivante = récupération acheteur
     handlerType: 'SELLER' as const,
     handlerId: '3', // userId seller1 from userCache.json
     recipientType: 'RELAY_POINT' as const,
@@ -185,17 +269,37 @@ async function seedScanQRCodeData() {
     isMandatory: true,
     description: 'Réception du package au point relais après dépôt vendeur',
     relayPointId: testRelayPointId1,
+    customLocation: null, // Explicit null for default
     status: 'active' as const // Étape courante - prête pour scan
   };
 
-  await db.insert(schema.deliverySteps).values(relayReceptionStep1);
+  // Étape 1b: Package1 - Buyer pickup (final step)
+  const buyerPickupStep1 = {
+    id: buyerPickupStep1Id,
+    deliveryId: testDeliveryId1,
+    previousStepId: sellerDepositStepId,
+    nextStepId: null, // Dernière étape
+    handlerType: 'RELAY_POINT' as const, // Le point relais donne à l'acheteur
+    handlerId: '8', // userId relay_point_representative1 from userCache.json
+    recipientType: 'BUYER' as const, // L'acheteur reçoit (étape finale)
+    recipientId: '2', // userId buyer1 from userCache.json
+    isMandatory: true,
+    description: 'Récupération du package par l\'acheteur au point relais',
+    relayPointId: testRelayPointId1,
+    customLocation: null,
+    status: 'pending' as const
+  };
+
+  // Insert both steps at once to avoid foreign key constraint violations
+  await db.insert(schema.deliverySteps).values([relayReceptionStep1, buyerPickupStep1]);
 
   // Étape 2: Package2 - Relay point reception step (active, prêt pour scan par relay representative)
+  const buyerPickupStep2Id = uuidv4();
   const relayReceptionStep = {
     id: relayReceptionStepId,
     deliveryId: testDeliveryId2,
     previousStepId: null, // Précédente étape (seller deposit) déjà complétée
-    nextStepId: null,
+    nextStepId: buyerPickupStep2Id, // Étape suivante = récupération acheteur
     handlerType: 'RELAY_POINT' as const,
     handlerId: '8', // userId relay_point_representative1 from userCache.json
     recipientType: 'RELAY_POINT' as const,
@@ -203,17 +307,37 @@ async function seedScanQRCodeData() {
     isMandatory: true,
     description: 'Réception du package au point relais',
     relayPointId: testRelayPointId2,
+    customLocation: null,
     status: 'active' as const // Étape courante - prête pour scan
   };
 
-  await db.insert(schema.deliverySteps).values(relayReceptionStep);
+  // Étape 2b: Package2 - Buyer pickup (final step)
+  const buyerPickupStep2 = {
+    id: buyerPickupStep2Id,
+    deliveryId: testDeliveryId2,
+    previousStepId: relayReceptionStepId,
+    nextStepId: null, // Dernière étape
+    handlerType: 'RELAY_POINT' as const, // Le point relais donne à l'acheteur
+    handlerId: '8', // userId relay_point_representative1 from userCache.json
+    recipientType: 'BUYER' as const, // L'acheteur reçoit (étape finale)
+    recipientId: '2', // userId buyer1 from userCache.json
+    isMandatory: true,
+    description: 'Récupération du package par l\'acheteur au point relais',
+    relayPointId: testRelayPointId2,
+    customLocation: null,
+    status: 'pending' as const
+  };
+
+  // Insert both steps at once to avoid foreign key constraint violations
+  await db.insert(schema.deliverySteps).values([relayReceptionStep, buyerPickupStep2]);
 
   // Étape 3: Package3 - Pour régénération
+  const buyerPickupStep3Id = uuidv4();
   const regenStep = {
     id: regenStepId,
     deliveryId: testDeliveryId3,
     previousStepId: null,
-    nextStepId: null,
+    nextStepId: buyerPickupStep3Id, // Étape suivante = récupération acheteur
     handlerType: 'SELLER' as const,
     handlerId: '3', // userId seller1 from userCache.json
     recipientType: 'RELAY_POINT' as const,
@@ -221,23 +345,111 @@ async function seedScanQRCodeData() {
     isMandatory: true,
     description: 'Étape pour test de régénération QR',
     relayPointId: testRelayPointId1,
+    customLocation: null,
     status: 'active' as const
   };
 
-  await db.insert(schema.deliverySteps).values(regenStep);
+  // Étape 3b: Package3 - Buyer pickup (final step)
+  const buyerPickupStep3 = {
+    id: buyerPickupStep3Id,
+    deliveryId: testDeliveryId3,
+    previousStepId: regenStepId,
+    nextStepId: null, // Dernière étape
+    handlerType: 'RELAY_POINT' as const, // Le point relais donne à l'acheteur
+    handlerId: '8', // userId relay_point_representative1 from userCache.json
+    recipientType: 'BUYER' as const, // L'acheteur reçoit (étape finale)
+    recipientId: '2', // userId buyer1 from userCache.json
+    isMandatory: true,
+    description: 'Récupération du package par l\'acheteur au point relais',
+    relayPointId: testRelayPointId1,
+    customLocation: null,
+    status: 'pending' as const
+  };
 
-  // 5. IMPORTANT: Mettre à jour les deliveries avec les currentStepId
-  await db.update(schema.deliveries)
-    .set({ currentStepId: sellerDepositStepId })
-    .where(eq(schema.deliveries.id, testDeliveryId1));
+  // Insert both steps at once to avoid foreign key constraint violations
+  await db.insert(schema.deliverySteps).values([regenStep, buyerPickupStep3]);
 
-  await db.update(schema.deliveries)
-    .set({ currentStepId: relayReceptionStepId })
-    .where(eq(schema.deliveries.id, testDeliveryId2));
+  // Define all IDs for the transporter workflow (Package4)
+  const relayReceptionStepForTransporterId = uuidv4();
+  const transporterDeliveryStepId = uuidv4();
+  const buyerPickupStep4Id = uuidv4();
 
-  await db.update(schema.deliveries)
-    .set({ currentStepId: regenStepId })
-    .where(eq(schema.deliveries.id, testDeliveryId3));
+  // Étape 4a: Package4 - Relay point reception step (completed, vendeur déjà déposé)
+  const relayReceptionStepForTransporter = {
+    id: relayReceptionStepForTransporterId,
+    deliveryId: testDeliveryId4,
+    previousStepId: null,
+    nextStepId: transporterPickupStepId, // Étape suivante = collecte transporteur
+    handlerType: 'SELLER' as const,
+    handlerId: '3', // userId seller1 from userCache.json
+    recipientType: 'RELAY_POINT' as const,
+    recipientId: testRelayPointId3, // UUID du relay point
+    isMandatory: true,
+    description: 'Dépôt du package au point relais par le vendeur',
+    relayPointId: testRelayPointId3,
+    customLocation: null,
+    status: 'completed' as const // Déjà complétée
+  };
+
+  // Étape 4b: Package4 - Transporter pickup step (active, prêt pour scan par transporteur)
+  const transporterPickupStep = {
+    id: transporterPickupStepId,
+    deliveryId: testDeliveryId4,
+    previousStepId: relayReceptionStepForTransporterId, // Précédente étape (relay reception) complétée
+    nextStepId: transporterDeliveryStepId, // Étape suivante = livraison au point relais final
+    handlerType: 'RELAY_POINT' as const, // Le point relais donne au transporteur
+    handlerId: '8', // userId relay_point_representative1 from userCache.json
+    recipientType: 'TRANSPORTER' as const, // Le transporteur reçoit
+    recipientId: transporter1Id, // ID de l'entité transporteur
+    isMandatory: true,
+    description: 'Collecte du package par le transporteur au point relais initial',
+    relayPointId: testRelayPointId3, // Point relais initial
+    customLocation: null,
+    status: 'active' as const // Étape courante - prête pour scan
+  };
+
+  // Étape 4c: Package4 - Transporter delivery to final relay point (pending)
+  const transporterDeliveryStep = {
+    id: transporterDeliveryStepId,
+    deliveryId: testDeliveryId4,
+    previousStepId: transporterPickupStepId,
+    nextStepId: buyerPickupStep4Id, // Étape suivante = récupération acheteur
+    handlerType: 'TRANSPORTER' as const, // Le transporteur livre
+    handlerId: '6', // userId transporter1 from userCache.json (représentant)
+    recipientType: 'RELAY_POINT' as const, // Le point relais final reçoit
+    recipientId: testRelayPointId1, // Point relais final de l'acheteur (différent de l'initial)
+    isMandatory: true,
+    description: 'Livraison du package au point relais final pour récupération acheteur',
+    relayPointId: testRelayPointId1, // Point relais final
+    customLocation: null,
+    status: 'pending' as const // Étape suivante, pas encore active
+  };
+
+  // Étape 4d: Package4 - Buyer pickup (final step for package delivery)
+  const buyerPickupStep4 = {
+    id: buyerPickupStep4Id,
+    deliveryId: testDeliveryId4,
+    previousStepId: transporterDeliveryStepId,
+    nextStepId: null, // Dernière étape
+    handlerType: 'RELAY_POINT' as const, // Le point relais donne à l'acheteur
+    handlerId: '8', // userId relay_point_representative1 from userCache.json
+    recipientType: 'BUYER' as const, // L'acheteur reçoit (étape finale)
+    recipientId: '2', // userId buyer1 from userCache.json
+    isMandatory: true,
+    description: 'Récupération du package par l\'acheteur au point relais final',
+    relayPointId: testRelayPointId1, // Point relais final
+    customLocation: null,
+    status: 'pending' as const
+  };
+
+  // Insert all 4 steps at once to avoid foreign key constraint violations
+  await db.insert(schema.deliverySteps).values([
+    relayReceptionStepForTransporter, 
+    transporterPickupStep, 
+    transporterDeliveryStep, 
+    buyerPickupStep4
+  ]);
+
 
   console.log('✅ Scan QR code test data seeded successfully');
   
@@ -249,15 +461,20 @@ async function seedScanQRCodeData() {
     packageAtRelayPointCode: packageAtRelayPoint.code,
     packageForRegeneration: testPackageId3,
     packageRegenerationCode: packageForRegeneration.code,
+    packageForTransporter: testPackageId4,
+    packageTransporterCode: packageForTransporter.code,
+    buyerPickupStep1Id: buyerPickupStep1Id, // Pour simuler l'étape finale buyer
     relayPointId1: testRelayPointId1,
     relayPointId2: testRelayPointId2,
+    relayPointId3: testRelayPointId3,
     
     // QR codes pour tests d'erreur - maintenant en valeur directe dans la feature
     
     // Données pour validation
     sellerUserId: '3',
     buyerUserId: '2',
-    relayRepresentativeUserId: '8'
+    relayRepresentativeUserId: '8',
+    transporterUserId: '6'
   };
 }
 

@@ -173,13 +173,19 @@ export class BusinessCapabilitiesService {
     const delivery = await this.deliveryRepo.findById(deliveryId);
     const packageData = delivery ? await this.packageRepo.findById(delivery.packageId) : null;
     const userRelayPoints = await this.relayPointRepo.findByRepresentantId(userId);
+    
+    // Check if user has TRANSPORTER role via delivery steps
+    const userSteps = delivery ? await this.deliveryRepo.findStepsByActorUserId(deliveryId, userId) : [];
+    const isTransporter = userSteps.some(step => 
+      step.handlerType === 'TRANSPORTER' || step.recipientType === 'TRANSPORTER'
+    );
 
     return {
       capabilities,
       details: {
         isSeller: packageData?.sellerId === userId,
         isBuyer: packageData?.buyerId === userId,
-        isTransporter: delivery?.transporterId === userId,
+        isTransporter,
         isRelayPointRep: userRelayPoints.length > 0,
         managedRelayPointsCount: userRelayPoints.length
       }

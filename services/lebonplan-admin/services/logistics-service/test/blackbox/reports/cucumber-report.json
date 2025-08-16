@@ -14,7 +14,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 31481700
+              "duration": 23284900
             }
           },
           {
@@ -27,7 +27,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 2338200
+              "duration": 1360200
             }
           },
           {
@@ -40,7 +40,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1917699
+              "duration": 1280099
             }
           },
           {
@@ -108,11 +108,11 @@
             "line": 12,
             "name": "I send a POST request to \"/packages\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 266870800
+              "duration": 182768700
             }
           },
           {
@@ -125,7 +125,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1288599
+              "duration": 668100
             }
           },
           {
@@ -219,11 +219,11 @@
             "line": 23,
             "name": "the response should contain the following \"package data\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 14064900
+              "duration": 8267200
             }
           },
           {
@@ -285,11 +285,11 @@
             "line": 34,
             "name": "the response should contain the following \"created package\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 3778300
+              "duration": 3652000
             }
           },
           {
@@ -302,7 +302,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1099900
+              "duration": 1225000
             }
           },
           {
@@ -315,7 +315,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1857200
+              "duration": 2588400
             }
           },
           {
@@ -328,7 +328,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 7188200
+              "duration": 2099200
             }
           }
         ],
@@ -352,7 +352,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 158632000
+              "duration": 27836800
             }
           },
           {
@@ -365,7 +365,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 939500
+              "duration": 641999
             }
           },
           {
@@ -378,7 +378,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 897899
+              "duration": 814899
             }
           },
           {
@@ -440,11 +440,11 @@
             "line": 47,
             "name": "I send a POST request to \"/packages\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 398323899
+              "duration": 160633400
             }
           },
           {
@@ -457,7 +457,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 223600
+              "duration": 149300
             }
           },
           {
@@ -511,11 +511,11 @@
             "line": 57,
             "name": "the response should contain the following \"package data\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2745699
+              "duration": 3037199
             }
           },
           {
@@ -528,7 +528,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 2093399
+              "duration": 1703500
             }
           }
         ],
@@ -552,7 +552,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 62874700
+              "duration": 24587400
             }
           },
           {
@@ -565,7 +565,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 896699
+              "duration": 598099
             }
           },
           {
@@ -578,7 +578,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1367700
+              "duration": 554000
             }
           },
           {
@@ -634,11 +634,11 @@
             "line": 67,
             "name": "I send a POST request to \"/packages\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 66168900
+              "duration": 9884599
             }
           },
           {
@@ -651,7 +651,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 244299
+              "duration": 215800
             }
           },
           {
@@ -681,11 +681,11 @@
             "line": 76,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2597900
+              "duration": 1677999
             }
           }
         ],
@@ -709,7 +709,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 27022499
+              "duration": 14291300
             }
           },
           {
@@ -722,7 +722,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 647899
+              "duration": 749099
             }
           },
           {
@@ -735,7 +735,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1593399
+              "duration": 569799
             }
           },
           {
@@ -785,11 +785,11 @@
             "line": 82,
             "name": "I send a POST request to \"/packages\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 17382699
+              "duration": 7918999
             }
           },
           {
@@ -802,7 +802,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 222900
+              "duration": 127699
             }
           },
           {
@@ -832,11 +832,11 @@
             "line": 90,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2827999
+              "duration": 2653400
             }
           }
         ],
@@ -876,7 +876,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 147148300
+              "duration": 84731499
             }
           },
           {
@@ -889,7 +889,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 877199
+              "duration": 648500
             }
           },
           {
@@ -902,7 +902,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 826900
+              "duration": 498400
             }
           },
           {
@@ -915,7 +915,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 760999
+              "duration": 449899
             }
           },
           {
@@ -959,11 +959,11 @@
             "line": 13,
             "name": "I send a POST request to \"/packages/{{packageIdForSeller1}}/initiate-delivery\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 165471499
+              "duration": 64060600
             }
           },
           {
@@ -976,7 +976,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 259299
+              "duration": 122300
             }
           },
           {
@@ -1046,11 +1046,11 @@
             "line": 20,
             "name": "the response should contain the following \"initiation result\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 6522100
+              "duration": 4958699
             }
           },
           {
@@ -1063,7 +1063,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 396400
+              "duration": 371200
             }
           },
           {
@@ -1071,7 +1071,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 46963800
+              "duration": 23354999
             }
           }
         ],
@@ -1095,7 +1095,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 141572199
+              "duration": 54299500
             }
           },
           {
@@ -1108,7 +1108,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 623499
+              "duration": 612599
             }
           },
           {
@@ -1121,7 +1121,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 543100
+              "duration": 573599
             }
           },
           {
@@ -1134,7 +1134,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 656399
+              "duration": 572000
             }
           },
           {
@@ -1178,11 +1178,11 @@
             "line": 32,
             "name": "I send a POST request to \"/packages/{{packageIdForSeller1}}/initiate-delivery\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 48141800
+              "duration": 14669400
             }
           },
           {
@@ -1195,7 +1195,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 209900
+              "duration": 182400
             }
           },
           {
@@ -1233,11 +1233,11 @@
             "line": 39,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2833899
+              "duration": 1635700
             }
           },
           {
@@ -1245,7 +1245,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 77052799
+              "duration": 21385200
             }
           }
         ],
@@ -1269,7 +1269,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 153497699
+              "duration": 52842000
             }
           },
           {
@@ -1282,7 +1282,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 680800
+              "duration": 599399
             }
           },
           {
@@ -1295,7 +1295,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 771899
+              "duration": 650700
             }
           },
           {
@@ -1308,7 +1308,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 863499
+              "duration": 539599
             }
           },
           {
@@ -1352,11 +1352,11 @@
             "line": 46,
             "name": "I send a POST request to \"/packages/{{nonExistentPackageId}}/initiate-delivery\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 94616400
+              "duration": 13543999
             }
           },
           {
@@ -1369,7 +1369,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 215400
+              "duration": 203199
             }
           },
           {
@@ -1407,11 +1407,11 @@
             "line": 53,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2050200
+              "duration": 1589500
             }
           },
           {
@@ -1419,7 +1419,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 74132300
+              "duration": 20328100
             }
           }
         ],
@@ -1443,7 +1443,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 267973399
+              "duration": 56709100
             }
           },
           {
@@ -1456,7 +1456,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 685900
+              "duration": 546500
             }
           },
           {
@@ -1469,7 +1469,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 585399
+              "duration": 510299
             }
           },
           {
@@ -1482,7 +1482,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 648500
+              "duration": 512300
             }
           },
           {
@@ -1526,11 +1526,11 @@
             "line": 60,
             "name": "I send a POST request to \"/packages/{{packageIdForSeller1}}/initiate-delivery\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 66238600
+              "duration": 18168100
             }
           },
           {
@@ -1543,7 +1543,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 387500
+              "duration": 215500
             }
           },
           {
@@ -1589,11 +1589,11 @@
             "line": 67,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2629800
+              "duration": 2523400
             }
           },
           {
@@ -1601,7 +1601,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 101732700
+              "duration": 22251500
             }
           }
         ],
@@ -1625,7 +1625,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 141369700
+              "duration": 58261800
             }
           },
           {
@@ -1638,7 +1638,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 552100
+              "duration": 441000
             }
           },
           {
@@ -1651,7 +1651,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 521500
+              "duration": 381600
             }
           },
           {
@@ -1664,7 +1664,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 636899
+              "duration": 448000
             }
           },
           {
@@ -1677,7 +1677,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1373800
+              "duration": 1202199
             }
           },
           {
@@ -1721,11 +1721,11 @@
             "line": 76,
             "name": "I send a POST request to \"/packages/{{packageIdAlreadyInitiated}}/initiate-delivery\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 43235799
+              "duration": 16893799
             }
           },
           {
@@ -1738,7 +1738,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 197000
+              "duration": 199699
             }
           },
           {
@@ -1776,11 +1776,11 @@
             "line": 83,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2128300
+              "duration": 2190399
             }
           },
           {
@@ -1788,7 +1788,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 50404399
+              "duration": 22104199
             }
           }
         ],
@@ -1820,7 +1820,7 @@
         "description": "",
         "id": "scanner-un-qr-code-de-package---post-/packages/scan;scan-réussi-par-le-représentant-du-point-relais-(réception-après-dépôt-vendeur)",
         "keyword": "Scenario",
-        "line": 12,
+        "line": 13,
         "name": "Scan réussi par le représentant du point relais (réception après dépôt vendeur)",
         "steps": [
           {
@@ -1828,7 +1828,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 206019599
+              "duration": 98941500
             }
           },
           {
@@ -1841,7 +1841,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 484000
+              "duration": 332099
             }
           },
           {
@@ -1854,7 +1854,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 712200
+              "duration": 331400
             }
           },
           {
@@ -1867,72 +1867,85 @@
             },
             "result": {
               "status": "passed",
-              "duration": 663700
+              "duration": 323200
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 13,
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 302600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 14,
             "name": "I am authenticated as a \"relay_point_representative1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 619900
+              "duration": 480199
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 14,
+            "line": 15,
             "name": "a package \"{{packageForSeller1}}\" is ready for relay point reception",
             "match": {
               "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:12"
             },
             "result": {
               "status": "passed",
-              "duration": 1251199
+              "duration": 727100
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 15,
+            "line": 16,
             "name": "I download the QR code for package \"{{packageTrackingCode}}\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:37"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:145"
             },
             "result": {
               "status": "passed",
-              "duration": 312538399
+              "duration": 234842199
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 16,
+            "line": 17,
             "name": "I scan the downloaded QR code with location \"Point Relais Central - 123 Rue du Commerce\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:79"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:187"
             },
             "result": {
               "status": "passed",
-              "duration": 540996100
+              "duration": 416067600
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 17,
+            "line": 18,
             "name": "the response status should be 201",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 193299
+              "duration": 201900
             }
           },
           {
@@ -1974,7 +1987,15 @@
                   {
                     "cells": [
                       "message",
-                      "Package livré",
+                      "Étape",
+                      "includes",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "complétée",
                       "includes",
                       "string"
                     ]
@@ -1983,40 +2004,40 @@
               }
             ],
             "keyword": "And ",
-            "line": 18,
+            "line": 19,
             "name": "the response should contain the following \"scan result\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 10202199
+              "duration": 3975599
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 24,
+            "line": 26,
             "name": "the response should have field \"currentStep\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
             },
             "result": {
               "status": "passed",
-              "duration": 215700
+              "duration": 204800
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 25,
+            "line": 27,
             "name": "the response should have field \"nextStep\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
             },
             "result": {
               "status": "passed",
-              "duration": 280000
+              "duration": 172500
             }
           },
           {
@@ -2024,7 +2045,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 64103499
+              "duration": 291822399
             }
           }
         ],
@@ -2040,7 +2061,7 @@
         "description": "",
         "id": "scanner-un-qr-code-de-package---post-/packages/scan;scan-par-représentant-point-relais-à-l'étape-de-réception",
         "keyword": "Scenario",
-        "line": 27,
+        "line": 29,
         "name": "Scan par représentant point relais à l'étape de réception",
         "steps": [
           {
@@ -2048,7 +2069,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 202460299
+              "duration": 704597900
             }
           },
           {
@@ -2061,7 +2082,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 890999
+              "duration": 502899
             }
           },
           {
@@ -2074,7 +2095,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 558600
+              "duration": 535499
             }
           },
           {
@@ -2087,72 +2108,85 @@
             },
             "result": {
               "status": "passed",
-              "duration": 702400
+              "duration": 464500
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 28,
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 482099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 30,
             "name": "I am authenticated as a \"relay_point_representative1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 602900
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "And ",
-            "line": 29,
-            "name": "a package \"{{packageAtRelayPoint}}\" is at relay point reception step",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:21"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 895100
-            }
-          },
-          {
-            "arguments": [],
-            "keyword": "When ",
-            "line": 30,
-            "name": "I download the QR code for package \"{{packageAtRelayPointCode}}\"",
-            "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:37"
-            },
-            "result": {
-              "status": "passed",
-              "duration": 329501799
+              "duration": 503899
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
             "line": 31,
-            "name": "I scan the downloaded QR code with location \"Réception Point Relais Douala\"",
+            "name": "a package \"{{packageAtRelayPoint}}\" is at relay point reception step",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:79"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:21"
             },
             "result": {
               "status": "passed",
-              "duration": 502318000
+              "duration": 932899
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 32,
+            "name": "I download the QR code for package \"{{packageAtRelayPointCode}}\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:145"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 128682000
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 33,
+            "name": "I scan the downloaded QR code with location \"Réception Point Relais Douala\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:187"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 163178499
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 32,
+            "line": 34,
             "name": "the response status should be 201",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 195300
+              "duration": 193300
             }
           },
           {
@@ -2194,7 +2228,15 @@
                   {
                     "cells": [
                       "message",
-                      "Package livré",
+                      "Étape",
+                      "includes",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "complétée",
                       "includes",
                       "string"
                     ]
@@ -2203,14 +2245,14 @@
               }
             ],
             "keyword": "And ",
-            "line": 33,
+            "line": 35,
             "name": "the response should contain the following \"scan result\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 3177600
+              "duration": 3103500
             }
           },
           {
@@ -2218,7 +2260,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 130576999
+              "duration": 803403599
             }
           }
         ],
@@ -2232,17 +2274,17 @@
       },
       {
         "description": "",
-        "id": "scanner-un-qr-code-de-package---post-/packages/scan;erreur-403---utilisateur-non-autorisé-pour-l'étape-courante",
+        "id": "scanner-un-qr-code-de-package---post-/packages/scan;scan-réussi-par-le-transporteur-lors-de-la-collecte-au-point-relais",
         "keyword": "Scenario",
-        "line": 40,
-        "name": "Erreur 403 - Utilisateur non autorisé pour l'étape courante",
+        "line": 43,
+        "name": "Scan réussi par le transporteur lors de la collecte au point relais",
         "steps": [
           {
             "keyword": "Before",
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 194789600
+              "duration": 610451600
             }
           },
           {
@@ -2255,7 +2297,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 635200
+              "duration": 532699
             }
           },
           {
@@ -2268,7 +2310,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 599400
+              "duration": 492500
             }
           },
           {
@@ -2281,72 +2323,326 @@
             },
             "result": {
               "status": "passed",
-              "duration": 647899
+              "duration": 434099
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 41,
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 364600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 44,
+            "name": "I am authenticated as a \"transporter1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 450399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 45,
+            "name": "a package \"{{packageForTransporter}}\" is ready for transporter pickup",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:37"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 918399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 46,
+            "name": "I download the QR code for package \"{{packageTransporterCode}}\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:145"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 120353999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 47,
+            "name": "I scan the downloaded QR code with location \"Collecte Transporteur - Point Relais Initial\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:187"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 175674100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 48,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 179899
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "success",
+                      "true",
+                      "exact",
+                      "boolean"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "packageId",
+                      "{{packageForTransporter}}",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "trackingCode",
+                      "{{packageTransporterCode}}",
+                      "exact",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "Étape",
+                      "includes",
+                      "string"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "complétée",
+                      "includes",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 49,
+            "name": "the response should contain the following \"scan result\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 3156299
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 56,
+            "name": "the response should have field \"currentStep\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 113199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 57,
+            "name": "the response should have field \"nextStep\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 69599
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 259421099
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@package-scan-qrcode",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "scanner-un-qr-code-de-package---post-/packages/scan;erreur-403---vendeur-ne-peut-pas-scanner-(doit-utiliser-initiate-delivery)",
+        "keyword": "Scenario",
+        "line": 59,
+        "name": "Erreur 403 - Vendeur ne peut pas scanner (doit utiliser initiate-delivery)",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 767286600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 719199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 675599
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 10,
+            "name": "I ensure a \"relay_point_representative1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 593099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 602699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 60,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 756000
+              "duration": 615099
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 42,
+            "line": 61,
             "name": "a package \"{{packageForSeller1}}\" is ready for relay point reception",
             "match": {
               "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:12"
             },
             "result": {
               "status": "passed",
-              "duration": 964400
+              "duration": 934400
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 43,
+            "line": 62,
             "name": "I download the QR code for package \"{{packageTrackingCode}}\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:37"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:145"
             },
             "result": {
               "status": "passed",
-              "duration": 410861199
+              "duration": 163493200
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 44,
+            "line": 63,
             "name": "I scan the downloaded QR code with location \"Tentative non autorisée\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:79"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:187"
             },
             "result": {
               "status": "passed",
-              "duration": 403002100
+              "duration": 155560499
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 45,
+            "line": 64,
             "name": "the response status should be 403",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 188799
+              "duration": 100899
             }
           },
           {
@@ -2381,14 +2677,14 @@
               }
             ],
             "keyword": "And ",
-            "line": 46,
+            "line": 65,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 1614900
+              "duration": 1468399
             }
           },
           {
@@ -2396,7 +2692,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 68559900
+              "duration": 300436900
             }
           }
         ],
@@ -2412,7 +2708,7 @@
         "description": "",
         "id": "scanner-un-qr-code-de-package---post-/packages/scan;erreur-400---qr-code-invalide-(données-corrompues)",
         "keyword": "Scenario",
-        "line": 51,
+        "line": 70,
         "name": "Erreur 400 - QR code invalide (données corrompues)",
         "steps": [
           {
@@ -2420,7 +2716,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 340937999
+              "duration": 398004899
             }
           },
           {
@@ -2433,7 +2729,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 661700
+              "duration": 581200
             }
           },
           {
@@ -2446,7 +2742,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 583600
+              "duration": 531899
             }
           },
           {
@@ -2459,20 +2755,33 @@
             },
             "result": {
               "status": "passed",
-              "duration": 644499
+              "duration": 500000
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 52,
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 654099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 71,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 623100
+              "duration": 545100
             }
           },
           {
@@ -2501,27 +2810,27 @@
               }
             ],
             "keyword": "When ",
-            "line": 53,
+            "line": 72,
             "name": "I send a POST request to \"/packages/scan\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 25140999
+              "duration": 11371699
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 57,
+            "line": 76,
             "name": "the response status should be 400",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 246699
+              "duration": 97999
             }
           },
           {
@@ -2564,14 +2873,14 @@
               }
             ],
             "keyword": "And ",
-            "line": 58,
+            "line": 77,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2088299
+              "duration": 2515599
             }
           },
           {
@@ -2579,7 +2888,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 65085699
+              "duration": 92277999
             }
           }
         ],
@@ -2595,7 +2904,7 @@
         "description": "",
         "id": "scanner-un-qr-code-de-package---post-/packages/scan;erreur-400---package-inexistant-dans-le-qr-code-(changé-de-404-à-400-selon-implémentation)",
         "keyword": "Scenario",
-        "line": 64,
+        "line": 83,
         "name": "Erreur 400 - Package inexistant dans le QR code (changé de 404 à 400 selon implémentation)",
         "steps": [
           {
@@ -2603,7 +2912,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 217077600
+              "duration": 354272000
             }
           },
           {
@@ -2616,7 +2925,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 596300
+              "duration": 546699
             }
           },
           {
@@ -2629,7 +2938,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 670699
+              "duration": 970600
             }
           },
           {
@@ -2642,20 +2951,33 @@
             },
             "result": {
               "status": "passed",
-              "duration": 552800
+              "duration": 753799
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 65,
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 545500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 84,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 565600
+              "duration": 568999
             }
           },
           {
@@ -2684,27 +3006,27 @@
               }
             ],
             "keyword": "When ",
-            "line": 66,
+            "line": 85,
             "name": "I send a POST request to \"/packages/scan\" with data:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:100"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:104"
             },
             "result": {
               "status": "passed",
-              "duration": 38352300
+              "duration": 13666799
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 70,
+            "line": 89,
             "name": "the response status should be 400",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 166300
+              "duration": 157299
             }
           },
           {
@@ -2747,14 +3069,14 @@
               }
             ],
             "keyword": "And ",
-            "line": 71,
+            "line": 90,
             "name": "the response should contain the following \"error details\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 2903399
+              "duration": 1982499
             }
           },
           {
@@ -2762,7 +3084,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 90419099
+              "duration": 85744300
             }
           }
         ],
@@ -2778,7 +3100,7 @@
         "description": "",
         "id": "scanner-un-qr-code-de-package---post-/packages/scan;téléchargement-simple-d'un-qr-code-existant",
         "keyword": "Scenario",
-        "line": 77,
+        "line": 96,
         "name": "Téléchargement simple d'un QR code existant",
         "steps": [
           {
@@ -2786,7 +3108,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 247895900
+              "duration": 467236800
             }
           },
           {
@@ -2799,7 +3121,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 618800
+              "duration": 493399
             }
           },
           {
@@ -2812,7 +3134,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 539600
+              "duration": 421599
             }
           },
           {
@@ -2825,46 +3147,59 @@
             },
             "result": {
               "status": "passed",
-              "duration": 554500
+              "duration": 399099
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 78,
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 447999
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 97,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 587199
+              "duration": 468100
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 79,
+            "line": 98,
             "name": "I send a GET request to \"/packages/{{packageTrackingCode}}/qrcode\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\relay-point\\get-relay-point-by-id.steps.ts:5"
             },
             "result": {
               "status": "passed",
-              "duration": 534042300
+              "duration": 204406699
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 80,
+            "line": 99,
             "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 1980200
+              "duration": 667799
             }
           },
           {
@@ -2872,7 +3207,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 119248700
+              "duration": 103879100
             }
           }
         ],
@@ -2888,7 +3223,7 @@
         "description": "",
         "id": "scanner-un-qr-code-de-package---post-/packages/scan;test-de-régénération-automatique---qr-code-téléchargé-après-suppression-physique",
         "keyword": "Scenario",
-        "line": 82,
+        "line": 101,
         "name": "Test de régénération automatique - QR code téléchargé après suppression physique",
         "steps": [
           {
@@ -2896,7 +3231,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 194331500
+              "duration": 308201199
             }
           },
           {
@@ -2909,7 +3244,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 528599
+              "duration": 479400
             }
           },
           {
@@ -2922,7 +3257,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 488499
+              "duration": 515399
             }
           },
           {
@@ -2935,98 +3270,111 @@
             },
             "result": {
               "status": "passed",
-              "duration": 492300
+              "duration": 481999
             }
           },
           {
             "arguments": [],
             "keyword": "Given ",
-            "line": 83,
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 496500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 102,
             "name": "I am authenticated as a \"seller1\"",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
             },
             "result": {
               "status": "passed",
-              "duration": 580399
+              "duration": 532799
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 84,
+            "line": 103,
             "name": "a package \"{{packageForRegeneration}}\" has a QR code path but file is deleted",
             "match": {
               "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:29"
             },
             "result": {
               "status": "passed",
-              "duration": 924700
+              "duration": 927500
             }
           },
           {
             "arguments": [],
             "keyword": "When ",
-            "line": 85,
+            "line": 104,
             "name": "I download the QR code for package \"{{packageRegenerationCode}}\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:37"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:145"
             },
             "result": {
               "status": "passed",
-              "duration": 304673399
+              "duration": 125061599
             }
           },
           {
             "arguments": [],
             "keyword": "Then ",
-            "line": 86,
+            "line": 105,
             "name": "the response status should be 200",
             "match": {
               "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
             },
             "result": {
               "status": "passed",
-              "duration": 547800
+              "duration": 286899
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 87,
+            "line": 106,
             "name": "the response should be a valid PNG image",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:129"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:237"
             },
             "result": {
               "status": "passed",
-              "duration": 783699
+              "duration": 578399
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 88,
+            "line": 107,
             "name": "I can decode the regenerated QR code successfully",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:138"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:246"
             },
             "result": {
               "status": "passed",
-              "duration": 41796399
+              "duration": 23770300
             }
           },
           {
             "arguments": [],
             "keyword": "And ",
-            "line": 89,
+            "line": 108,
             "name": "the decoded QR code contains valid package data",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:160"
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:268"
             },
             "result": {
               "status": "passed",
-              "duration": 1944900
+              "duration": 1332800
             }
           },
           {
@@ -3034,7 +3382,224 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 39660299
+              "duration": 94598100
+            }
+          }
+        ],
+        "tags": [
+          {
+            "name": "@package-scan-qrcode",
+            "line": 1
+          }
+        ],
+        "type": "scenario"
+      },
+      {
+        "description": "",
+        "id": "scanner-un-qr-code-de-package---post-/packages/scan;scan-final-par-l'acheteur---package-marqué-comme-livré",
+        "keyword": "Scenario",
+        "line": 110,
+        "name": "Scan final par l'acheteur - Package marqué comme livré",
+        "steps": [
+          {
+            "keyword": "Before",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 306797099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 8,
+            "name": "I ensure a \"seller1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 550699
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 9,
+            "name": "I ensure a \"buyer1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 494199
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 10,
+            "name": "I ensure a \"relay_point_representative1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 590500
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 11,
+            "name": "I ensure a \"transporter1\" is authenticated for testing",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:20"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 486300
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Given ",
+            "line": 111,
+            "name": "I am authenticated as a \"buyer1\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:13"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 576700
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 112,
+            "name": "a package is ready for buyer pickup",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:46"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 268815099
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "When ",
+            "line": 113,
+            "name": "I download the QR code for the package ready for pickup",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:113"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 12777799
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 114,
+            "name": "I scan the downloaded QR code with location \"Récupération Acheteur - Point Relais Final\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\package\\scan-qrcode.steps.ts:187"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 237517100
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "Then ",
+            "line": 115,
+            "name": "the response status should be 201",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:30"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 237300
+            }
+          },
+          {
+            "arguments": [
+              {
+                "rows": [
+                  {
+                    "cells": [
+                      "field",
+                      "value",
+                      "match_type",
+                      "data_type"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "success",
+                      "true",
+                      "exact",
+                      "boolean"
+                    ]
+                  },
+                  {
+                    "cells": [
+                      "message",
+                      "Package livré",
+                      "includes",
+                      "string"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "keyword": "And ",
+            "line": 116,
+            "name": "the response should contain the following \"scan result\" properties:",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 1755399
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 120,
+            "name": "the response should have field \"currentStep\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:40"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 239600
+            }
+          },
+          {
+            "arguments": [],
+            "keyword": "And ",
+            "line": 121,
+            "name": "the response should not have field \"nextStep\"",
+            "match": {
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+            },
+            "result": {
+              "status": "passed",
+              "duration": 288100
+            }
+          },
+          {
+            "keyword": "After",
+            "hidden": true,
+            "result": {
+              "status": "passed",
+              "duration": 192948800
             }
           }
         ],
@@ -3074,7 +3639,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 42130900
+              "duration": 34520599
             }
           },
           {
@@ -3087,7 +3652,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 513899
+              "duration": 500199
             }
           },
           {
@@ -3100,7 +3665,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 635000
+              "duration": 597099
             }
           },
           {
@@ -3113,7 +3678,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 625000
+              "duration": 388500
             }
           },
           {
@@ -3126,7 +3691,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 42831700
+              "duration": 11890499
             }
           },
           {
@@ -3139,7 +3704,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 248599
+              "duration": 177899
             }
           },
           {
@@ -3152,7 +3717,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 311099
+              "duration": 270700
             }
           },
           {
@@ -3165,7 +3730,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 675400
+              "duration": 817300
             }
           },
           {
@@ -3174,11 +3739,11 @@
             "line": 18,
             "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:48"
             },
             "result": {
               "status": "passed",
-              "duration": 917099
+              "duration": 1358500
             }
           },
           {
@@ -3232,11 +3797,11 @@
             "line": 19,
             "name": "each \"relay point\" should have the following fields:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:200"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
             },
             "result": {
               "status": "passed",
-              "duration": 8855999
+              "duration": 7219000
             }
           }
         ],
@@ -3264,7 +3829,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 29174500
+              "duration": 40435100
             }
           },
           {
@@ -3277,7 +3842,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 501100
+              "duration": 545699
             }
           },
           {
@@ -3290,7 +3855,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 526300
+              "duration": 409400
             }
           },
           {
@@ -3303,7 +3868,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 560299
+              "duration": 434799
             }
           },
           {
@@ -3335,11 +3900,11 @@
             "line": 32,
             "name": "I call GET \"/relay-points/active\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 27792799
+              "duration": 15311700
             }
           },
           {
@@ -3352,7 +3917,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 169999
+              "duration": 158900
             }
           },
           {
@@ -3365,7 +3930,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 178300
+              "duration": 135500
             }
           },
           {
@@ -3374,11 +3939,11 @@
             "line": 38,
             "name": "all returned relay points should be compatible with package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:142"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:146"
             },
             "result": {
               "status": "passed",
-              "duration": 3233299
+              "duration": 2259699
             }
           },
           {
@@ -3387,11 +3952,11 @@
             "line": 39,
             "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:48"
             },
             "result": {
               "status": "passed",
-              "duration": 923899
+              "duration": 775900
             }
           }
         ],
@@ -3423,7 +3988,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 30075799
+              "duration": 36589299
             }
           },
           {
@@ -3436,7 +4001,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 645999
+              "duration": 507600
             }
           },
           {
@@ -3449,7 +4014,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 625299
+              "duration": 483299
             }
           },
           {
@@ -3462,7 +4027,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 608599
+              "duration": 446300
             }
           },
           {
@@ -3494,11 +4059,11 @@
             "line": 44,
             "name": "I call GET \"/relay-points/active\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 37311200
+              "duration": 12977199
             }
           },
           {
@@ -3511,7 +4076,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 173000
+              "duration": 122899
             }
           },
           {
@@ -3524,7 +4089,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 189599
+              "duration": 111099
             }
           },
           {
@@ -3533,11 +4098,11 @@
             "line": 50,
             "name": "all returned relay points should be compatible with package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:142"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:146"
             },
             "result": {
               "status": "passed",
-              "duration": 856299
+              "duration": 526100
             }
           },
           {
@@ -3546,11 +4111,11 @@
             "line": 51,
             "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:48"
             },
             "result": {
               "status": "passed",
-              "duration": 588900
+              "duration": 437700
             }
           },
           {
@@ -3563,7 +4128,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 792400
+              "duration": 389100
             }
           }
         ],
@@ -3611,7 +4176,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 41256400
+              "duration": 63880100
             }
           },
           {
@@ -3624,7 +4189,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1284400
+              "duration": 380600
             }
           },
           {
@@ -3637,7 +4202,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 656100
+              "duration": 408800
             }
           },
           {
@@ -3650,7 +4215,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 30900799
+              "duration": 11510900
             }
           },
           {
@@ -3663,7 +4228,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 164999
+              "duration": 128099
             }
           },
           {
@@ -3805,11 +4370,11 @@
             "line": 11,
             "name": "the response should contain the following \"relay point data\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 9409400
+              "duration": 6936999
             }
           }
         ],
@@ -3833,7 +4398,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 46986699
+              "duration": 36486199
             }
           },
           {
@@ -3846,7 +4411,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 558000
+              "duration": 337100
             }
           },
           {
@@ -3859,7 +4424,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 545199
+              "duration": 407099
             }
           },
           {
@@ -3872,7 +4437,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 98236300
+              "duration": 14118900
             }
           },
           {
@@ -3885,7 +4450,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 155399
+              "duration": 94799
             }
           },
           {
@@ -3971,11 +4536,11 @@
             "line": 33,
             "name": "the response should contain the following \"minimal relay point data\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 4122399
+              "duration": 4238600
             }
           }
         ],
@@ -3999,7 +4564,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 122866399
+              "duration": 36873599
             }
           },
           {
@@ -4012,7 +4577,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 479599
+              "duration": 465900
             }
           },
           {
@@ -4025,7 +4590,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 542499
+              "duration": 427299
             }
           },
           {
@@ -4038,7 +4603,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 35540300
+              "duration": 8414000
             }
           },
           {
@@ -4051,7 +4616,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 213700
+              "duration": 130000
             }
           },
           {
@@ -4089,11 +4654,11 @@
             "line": 48,
             "name": "the response should contain the following \"validation error\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 1744600
+              "duration": 1643000
             }
           }
         ],
@@ -4117,7 +4682,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 35363499
+              "duration": 61845199
             }
           },
           {
@@ -4130,7 +4695,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 557499
+              "duration": 595000
             }
           },
           {
@@ -4143,7 +4708,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 550399
+              "duration": 550400
             }
           },
           {
@@ -4156,7 +4721,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 31346499
+              "duration": 10632999
             }
           },
           {
@@ -4169,7 +4734,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 156799
+              "duration": 154500
             }
           },
           {
@@ -4199,11 +4764,11 @@
             "line": 57,
             "name": "the response should contain the following \"not found error\" properties:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:246"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:250"
             },
             "result": {
               "status": "passed",
-              "duration": 1347999
+              "duration": 1314800
             }
           }
         ],
@@ -4243,7 +4808,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 40665399
+              "duration": 16307900
             }
           },
           {
@@ -4256,7 +4821,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 721000
+              "duration": 592700
             }
           },
           {
@@ -4269,7 +4834,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 24002700
+              "duration": 14324599
             }
           },
           {
@@ -4282,7 +4847,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 201199
+              "duration": 122100
             }
           },
           {
@@ -4295,7 +4860,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 713899
+              "duration": 519299
             }
           },
           {
@@ -4349,11 +4914,11 @@
             "line": 14,
             "name": "each \"relay point\" should have the following fields:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:200"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
             },
             "result": {
               "status": "passed",
-              "duration": 6437699
+              "duration": 5228299
             }
           },
           {
@@ -4366,7 +4931,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1174399
+              "duration": 686699
             }
           },
           {
@@ -4374,7 +4939,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 28130099
+              "duration": 13470499
             }
           }
         ],
@@ -4398,7 +4963,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 14408800
+              "duration": 22248400
             }
           },
           {
@@ -4411,7 +4976,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1253499
+              "duration": 406600
             }
           },
           {
@@ -4424,7 +4989,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 27847999
+              "duration": 10430700
             }
           },
           {
@@ -4437,7 +5002,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 182499
+              "duration": 226399
             }
           },
           {
@@ -4450,7 +5015,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 596099
+              "duration": 698000
             }
           },
           {
@@ -4504,11 +5069,11 @@
             "line": 29,
             "name": "each \"relay point\" should have the following fields:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:200"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:204"
             },
             "result": {
               "status": "passed",
-              "duration": 3849499
+              "duration": 1814700
             }
           },
           {
@@ -4521,7 +5086,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 549399
+              "duration": 526900
             }
           },
           {
@@ -4529,7 +5094,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 12619599
+              "duration": 9427400
             }
           }
         ],
@@ -4553,7 +5118,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 11773600
+              "duration": 23864600
             }
           },
           {
@@ -4566,7 +5131,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 626100
+              "duration": 1976999
             }
           },
           {
@@ -4579,7 +5144,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 23499299
+              "duration": 73444999
             }
           },
           {
@@ -4592,7 +5157,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 137999
+              "duration": 169200
             }
           },
           {
@@ -4605,7 +5170,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 475099
+              "duration": 511399
             }
           },
           {
@@ -4618,7 +5183,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 536700
+              "duration": 558499
             }
           },
           {
@@ -4626,7 +5191,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 22299399
+              "duration": 19308999
             }
           }
         ],
@@ -4650,7 +5215,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 39712700
+              "duration": 35161899
             }
           },
           {
@@ -4663,7 +5228,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 8411100
+              "duration": 812300
             }
           },
           {
@@ -4676,7 +5241,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 151008900
+              "duration": 13359100
             }
           },
           {
@@ -4689,7 +5254,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 155600
+              "duration": 133799
             }
           },
           {
@@ -4702,7 +5267,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 526699
+              "duration": 512399
             }
           },
           {
@@ -4715,7 +5280,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 540500
+              "duration": 420400
             }
           },
           {
@@ -4723,7 +5288,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 20696800
+              "duration": 19153500
             }
           }
         ],
@@ -4763,7 +5328,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 43196299
+              "duration": 47988199
             }
           },
           {
@@ -4776,7 +5341,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 691699
+              "duration": 431599
             }
           },
           {
@@ -4789,7 +5354,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 513999
+              "duration": 417199
             }
           },
           {
@@ -4802,7 +5367,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 914300
+              "duration": 353199
             }
           },
           {
@@ -4822,11 +5387,11 @@
             "line": 14,
             "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 129551999
+              "duration": 21971199
             }
           },
           {
@@ -4839,7 +5404,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 176800
+              "duration": 187700
             }
           },
           {
@@ -4852,7 +5417,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 180599
+              "duration": 290199
             }
           },
           {
@@ -4865,7 +5430,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 135299
+              "duration": 217300
             }
           },
           {
@@ -4878,7 +5443,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 162500
+              "duration": 158599
             }
           },
           {
@@ -4891,7 +5456,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1120999
+              "duration": 956000
             }
           },
           {
@@ -4904,7 +5469,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1881400
+              "duration": 2053899
             }
           },
           {
@@ -4913,11 +5478,11 @@
             "line": 22,
             "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:48"
             },
             "result": {
               "status": "passed",
-              "duration": 669200
+              "duration": 535299
             }
           }
         ],
@@ -4945,7 +5510,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 138666900
+              "duration": 40473900
             }
           },
           {
@@ -4958,7 +5523,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1282899
+              "duration": 489499
             }
           },
           {
@@ -4971,7 +5536,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 640999
+              "duration": 383999
             }
           },
           {
@@ -4984,7 +5549,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 620600
+              "duration": 406900
             }
           },
           {
@@ -5004,11 +5569,11 @@
             "line": 27,
             "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 55377499
+              "duration": 15737000
             }
           },
           {
@@ -5021,7 +5586,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 171999
+              "duration": 125700
             }
           },
           {
@@ -5034,7 +5599,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 171200
+              "duration": 219700
             }
           },
           {
@@ -5047,7 +5612,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1095300
+              "duration": 1309000
             }
           },
           {
@@ -5056,11 +5621,11 @@
             "line": 32,
             "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:48"
             },
             "result": {
               "status": "passed",
-              "duration": 614499
+              "duration": 355700
             }
           }
         ],
@@ -5088,7 +5653,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 52162499
+              "duration": 37941300
             }
           },
           {
@@ -5101,7 +5666,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 526599
+              "duration": 701799
             }
           },
           {
@@ -5114,7 +5679,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 524900
+              "duration": 582299
             }
           },
           {
@@ -5127,7 +5692,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 605599
+              "duration": 575899
             }
           },
           {
@@ -5159,11 +5724,11 @@
             "line": 37,
             "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 51405099
+              "duration": 15673200
             }
           },
           {
@@ -5176,7 +5741,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 191199
+              "duration": 176199
             }
           },
           {
@@ -5189,7 +5754,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 192299
+              "duration": 149400
             }
           },
           {
@@ -5202,7 +5767,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 2037400
+              "duration": 1721500
             }
           },
           {
@@ -5211,11 +5776,11 @@
             "line": 44,
             "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:48"
             },
             "result": {
               "status": "passed",
-              "duration": 789899
+              "duration": 649900
             }
           }
         ],
@@ -5247,7 +5812,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 40802299
+              "duration": 89700400
             }
           },
           {
@@ -5260,7 +5825,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 530200
+              "duration": 671099
             }
           },
           {
@@ -5273,7 +5838,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 488000
+              "duration": 659999
             }
           },
           {
@@ -5286,7 +5851,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 525000
+              "duration": 500000
             }
           },
           {
@@ -5324,11 +5889,11 @@
             "line": 49,
             "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 49102699
+              "duration": 15756300
             }
           },
           {
@@ -5341,7 +5906,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 194800
+              "duration": 156299
             }
           },
           {
@@ -5350,11 +5915,11 @@
             "line": 55,
             "name": "all returned relay points should be compatible with package dimensions",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:142"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:146"
             },
             "result": {
               "status": "passed",
-              "duration": 2719099
+              "duration": 1654699
             }
           },
           {
@@ -5363,11 +5928,11 @@
             "line": 56,
             "name": "all relay points should have status \"active\"",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:44"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:48"
             },
             "result": {
               "status": "passed",
-              "duration": 617899
+              "duration": 378400
             }
           }
         ],
@@ -5399,7 +5964,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 29093099
+              "duration": 37406800
             }
           },
           {
@@ -5412,7 +5977,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 631399
+              "duration": 732700
             }
           },
           {
@@ -5425,7 +5990,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 1188600
+              "duration": 552100
             }
           },
           {
@@ -5438,7 +6003,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 733700
+              "duration": 609699
             }
           },
           {
@@ -5451,7 +6016,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 58258600
+              "duration": 19921399
             }
           },
           {
@@ -5464,7 +6029,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 161899
+              "duration": 144800
             }
           },
           {
@@ -5477,7 +6042,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 980599
+              "duration": 721399
             }
           }
         ],
@@ -5505,7 +6070,7 @@
             "hidden": true,
             "result": {
               "status": "passed",
-              "duration": 41235599
+              "duration": 35962299
             }
           },
           {
@@ -5518,7 +6083,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 501700
+              "duration": 447000
             }
           },
           {
@@ -5531,7 +6096,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 512800
+              "duration": 403199
             }
           },
           {
@@ -5544,7 +6109,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 652199
+              "duration": 477500
             }
           },
           {
@@ -5564,11 +6129,11 @@
             "line": 68,
             "name": "I call GET \"/relay-points/search\" with query parameters:",
             "match": {
-              "location": "test\\blackbox\\step-definitions\\common.steps.ts:58"
+              "location": "test\\blackbox\\step-definitions\\common.steps.ts:62"
             },
             "result": {
               "status": "passed",
-              "duration": 54777599
+              "duration": 12332200
             }
           },
           {
@@ -5581,7 +6146,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 137599
+              "duration": 155300
             }
           },
           {
@@ -5594,7 +6159,7 @@
             },
             "result": {
               "status": "passed",
-              "duration": 466899
+              "duration": 630499
             }
           }
         ],
