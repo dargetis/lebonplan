@@ -161,7 +161,21 @@
 - **Hooks autonomes** : Seeds 2 packages (normal + déjà initié) + 3 relay points + deliveries + steps
 - **Tests 100% passent** : Initiation delivery, permissions, validations métier, formats erreur
 
-### Prochains endpoints packages (3 restants) :
+### **POST /packages/:trackingCode/scan - ✅ TERMINÉ**
+- **Analyse complète flow métier** : Synchronisation intention métier, implémentation et tests
+- **Bug fix permissions critique** : recipientType scanne pour confirmer réception (pas handlerType)
+- **Données de test corrigées** : recipientId = relay_point.id (UUID), pas user.id
+- **QR Code génération/validation** : getOrRegenerateQRCodePath avec régénération automatique
+- **Feature complète** : `scan-qrcode.feature` avec 6 scénarios (téléchargement + scan + erreurs)
+- **Real QR testing** : decodeQRCodeFromFile avec téléchargement/décodage QR codes réels
+- **Flow métier respecté** : Représentants points relais scannent pour confirmer réception
+- **Tests 100% passent** : Scan success (201), autorisation (403), QR invalides (400), régénération
+
+### **GET /packages/:trackingCode/qrcode - ✅ IMPLICITEMENT TERMINÉ**
+- **Implémenté et testé** durant le développement de l'endpoint scan
+- **Fonctionnalités validées** : Téléchargement QR, régénération automatique, gestion erreurs
+- **Tests intégrés** : Step `I download the QR code for package` dans scan-qrcode.feature
+- **Pas de feature dédiée nécessaire** : Fonctionnement validé via tests scan
+
+### Prochain endpoint packages (1 restant) :
 - GET /packages/:trackingCode/tracking ❌
-- GET /packages/:trackingCode/qrcode ❌  
-- POST /packages/:trackingCode/scan ❌
