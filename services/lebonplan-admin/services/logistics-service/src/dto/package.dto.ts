@@ -202,7 +202,136 @@ export class CreatePackageDto {
   description?: string;
 }
 
-// UpdatePackageStatusDto supprimé - utiliser ScanQRCodeDto pour le workflow QR code
+// DTO pour le scan de QR code
+export class ScanQRCodeDto {
+  @ApiProperty({
+    description: 'Contenu du QR code scanné (chiffré)',
+    example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJwYWNrYWdlSWQiOiI3ODlhOWY5Ny1mMzQ2LTQyYzItYjhjZi1iMjY5MTkyOTAwOGEiLCJleHAiOjE3MzQ0NDE2MDB9.abc123def456'
+  })
+  @IsString()
+  @IsNotEmpty()
+  qrCode: string;
+
+  @ApiPropertyOptional({
+    description: 'Localisation où le scan a eu lieu',
+    example: 'Point Relais République - Yaoundé'
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+}
+
+// DTO de réponse pour le scan de QR code
+export class ScanQRCodeResponseDto {
+  @ApiProperty({
+    description: 'Succès de l\'opération',
+    example: true
+  })
+  success: boolean;
+
+  @ApiProperty({
+    description: 'ID du package scanné',
+    example: '789a9f97-f346-42c2-b8cf-b2691929008a'
+  })
+  packageId: string;
+
+  @ApiProperty({
+    description: 'Code de tracking du package',
+    example: 'LBP-20250816-PAK001'
+  })
+  trackingCode: string;
+
+  @ApiProperty({
+    description: 'Étape courante qui vient d\'être complétée',
+    example: {
+      id: 'step-456b7890-d234-4567-a890-123456789012',
+      description: 'Dépôt vendeur → Point relais République',
+      status: 'completed'
+    }
+  })
+  currentStep: {
+    id: string;
+    description: string;
+    status: string;
+  };
+
+  @ApiPropertyOptional({
+    description: 'Prochaine étape dans le workflow (absent si livraison terminée)',
+    example: {
+      id: 'step-789c0123-e456-4567-b901-234567890123',
+      description: 'Transport Point relais République → Point relais Yaoundé',
+      handlerType: 'TRANSPORTER',
+      recipientType: 'RELAY_POINT'
+    },
+    nullable: true
+  })
+  nextStep?: {
+    id: string;
+    description: string;
+    handlerType: string;
+    recipientType: string;
+  };
+
+  @ApiProperty({
+    description: 'Message informatif sur l\'état de la livraison',
+    example: 'Étape "Dépôt vendeur → Point relais République" complétée. Prochaine étape: "Transport Point relais République → Point relais Yaoundé"'
+  })
+  message: string;
+}
+
+// DTO de réponse pour l'initiation de livraison
+export class InitiateDeliveryResponseDto {
+  @ApiProperty({
+    description: 'Succès de l\'opération',
+    example: true
+  })
+  success: boolean;
+
+  @ApiProperty({
+    description: 'ID du package',
+    example: '789a9f97-f346-42c2-b8cf-b2691929008a'
+  })
+  packageId: string;
+
+  @ApiProperty({
+    description: 'ID de la delivery créée',
+    example: 'delivery-123e4567-e89b-12d3-a456-426614174000'
+  })
+  deliveryId: string;
+
+  @ApiProperty({
+    description: 'Code de tracking du package',
+    example: 'LBP-20250816-PAK001'
+  })
+  trackingCode: string;
+
+  @ApiProperty({
+    description: 'Étape initiale créée',
+    example: {
+      id: 'step-456b7890-d234-4567-a890-123456789012',
+      description: 'Dépôt vendeur → Point relais République',
+      status: 'active'
+    }
+  })
+  initialStep: {
+    id: string;
+    description: string;
+    status: string;
+  };
+
+  @ApiProperty({
+    description: 'URL pour télécharger le QR code',
+    example: '/api/packages/LBP-20250816-PAK001/qrcode'
+  })
+  qrCodeUrl: string;
+
+  @ApiProperty({
+    description: 'Message informatif',
+    example: 'Livraison initiée avec succès. Téléchargez le QR code et déposez le colis au point relais République.'
+  })
+  message: string;
+}
 
 // DTO de réponse pour les packages
 export class PackageResponseDto {

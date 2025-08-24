@@ -22,6 +22,8 @@ import {
   ApiBearerAuth
 } from '@nestjs/swagger';
 import { StepManagementService } from '../services/step-management.service';
+import { StepValidationService } from '../services/step-validation.service';
+import { DeliveryActorResolutionService } from '../services/delivery-actor-resolution.service';
 import { BusinessCapabilitiesService, BusinessCapability } from '../services/business-capabilities.service';
 import { OwnershipValidationService } from '../services/ownership-validation.service';
 import { DeliveryService } from '../services/delivery.service';
@@ -47,28 +49,28 @@ import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 export class DeliveryController {
   constructor(
     private readonly stepManagementService: StepManagementService,
+    private readonly stepValidationService: StepValidationService,
+    private readonly deliveryActorResolutionService: DeliveryActorResolutionService,
     private readonly businessCapabilitiesService: BusinessCapabilitiesService,
-    private readonly ownershipValidationService: OwnershipValidationService,
     private readonly deliveryService: DeliveryService,
     private readonly packageService: PackageService,
-    private readonly relayPointService: RelayPointService,
     private readonly trackingService: TrackingService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   @Post(':id/steps')
   @ApiOperation({
     summary: 'Ajouter une étape à une livraison (delivery step)',
     description: '**Ajouter dynamiquement une étape intermédiaire dans le workflow de livraison**\n\n' +
-                 '🚚 **Delivery (Livraison) :** Processus logistique complet d\'un colis du vendeur à l\'acheteur\n\n' +
-                 '📋 **Delivery Step (Étape de livraison) :** Unité atomique du workflow avec :\n' +
-                 '- Handler (acteur qui initie) : SELLER, BUYER, TRANSPORTER, RELAY_POINT\n' +
-                 '- Recipient (acteur qui reçoit) : SELLER, BUYER, TRANSPORTER, RELAY_POINT\n' +
-                 '- Statut : pending → active → completed\n' +
-                 '- Liens LinkedList (previousStepId, nextStepId)\n\n' +
-                 '🔗 **Architecture Pure LinkedList :** Permet insertion/suppression flexible d\'étapes\n\n' +
-                 '🔐 **Permissions :** Validation ownership selon les business capabilities de l\'utilisateur'
+      '🚚 **Delivery (Livraison) :** Processus logistique complet d\'un colis du vendeur à l\'acheteur\n\n' +
+      '📋 **Delivery Step (Étape de livraison) :** Unité atomique du workflow avec :\n' +
+      '- Handler (acteur qui initie) : SELLER, BUYER, TRANSPORTER, RELAY_POINT\n' +
+      '- Recipient (acteur qui reçoit) : SELLER, BUYER, TRANSPORTER, RELAY_POINT\n' +
+      '- Statut : pending → active → completed\n' +
+      '- Liens LinkedList (previousStepId, nextStepId)\n\n' +
+      '🔗 **Architecture Pure LinkedList :** Permet insertion/suppression flexible d\'étapes\n\n' +
+      '🔐 **Permissions :** Validation ownership selon les business capabilities de l\'utilisateur'
   })
   @ApiParam({
     name: 'id',
@@ -93,6 +95,7 @@ export class DeliveryController {
     status: 400,
     description: 'Données invalides ou contraintes violées'
   })
+  // NOUVELLE MÉTHODE addStep REFACTORISÉE
   async addStep(
     @Param('id') deliveryId: string,
     @Body() stepData: AddStepDto,
@@ -102,43 +105,87 @@ export class DeliveryController {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    logger.info('Adding step to delivery', { 
-      deliveryId, 
+    logger.info('Adding step to delivery', {
+      deliveryId,
       userId,
       stepType: stepData.type,
       hasRelayPoint: !!stepData.relayPointId,
-      hasCustomLocation: !!stepData.customLocation
+      hasCustomLocation: !!stepData.customLocation,
     });
 
     try {
-      // 1. Vérifier que la delivery existe
-      const delivery = await this.deliveryService.findById(deliveryId);
-      if (!delivery) {
-        throw new NotFoundException(`Delivery ${deliveryId} not found`);
-      }
+      // ===============================
+      // PHASE 1: VALIDATION DES DONNÉES D'ENTRÉE
+      // ===============================
 
-      // 2. Déterminer les capabilities business de l'utilisateur
-      const capabilities = await this.businessCapabilitiesService.determineBusinessCapabilities(userId, deliveryId);
-      
-      // 3. Vérifier que l'utilisateur a des permissions ou est admin
-      const isAdmin = user.roles.includes('admin');
-      if (!isAdmin && capabilities.length === 0) {
-        throw new ForbiddenException('Vous n\'avez aucune autorisation sur cette delivery');
-      }
-
-      // 4. Valider les permissions pour l'ajout d'étape selon les capabilities
-      await this.validatePermissionsForStepCreation(capabilities, stepData, isAdmin, userId, deliveryId);
-
-      // 5. Validation des données métier
+      // Validation structurelle de base
       if (!stepData.relayPointId && !stepData.customLocation) {
-        throw new BadRequestException('Une étape doit avoir soit un relayPointId soit une customLocation');
+        throw new BadRequestException(['Une étape doit avoir soit un relayPointId soit une customLocation']);
       }
 
-      if (stepData.type !== StepType.INTERMEDIATE) {
-        throw new BadRequestException('Seules les étapes INTERMEDIATE peuvent être ajoutées dynamiquement');
+      // Validation selon le rôle utilisateur
+      const isAdmin = user.roles.includes('admin');
+      if (isAdmin) {
+        // Admin DOIT fournir toutes les données explicitement
+        if (!stepData.handlerType || !stepData.handlerId) {
+          throw new BadRequestException(['Admin doit spécifier handlerType et handlerId explicitement']);
+        }
+        if (!stepData.recipientType || !stepData.recipientId) {
+          throw new BadRequestException(['Admin doit spécifier recipientType et recipientId explicitement']);
+        }
+      } else {
+        // User normal - recipient toujours obligatoire
+        if (!stepData.recipientType || !stepData.recipientId) {
+          throw new BadRequestException(['recipientType et recipientId sont obligatoires']);
+        }
       }
 
-      // 6. Déterminer la position d'insertion
+      // ===============================
+      // PHASE 2: POINT UNIQUE D'AUTORISATION
+      // ===============================
+
+      const authResult = await this.stepValidationService.validateUserCanCreateStep(
+        userId,
+        deliveryId,
+        stepData,
+        user.roles
+      );
+
+      if (!authResult.authorized) {
+        throw new ForbiddenException([authResult.reason]);
+      }
+
+      // ===============================  
+      // PHASE 3: RÉSOLUTION + VALIDATIONS MÉTIER ENCAPSULÉES
+      // ===============================
+
+      // Résolution stupide des entités (données garanties valides par Phase 1)
+      const resolved = await this.deliveryActorResolutionService.resolveStepActors(
+        userId,
+        stepData,
+        authResult.capabilities
+      );
+
+      // Validation des règles métier
+      const relayPointContraintCheckResult = this.stepValidationService.validateRelayPointToRelayPointConstraint(
+        resolved.handlerType,
+        resolved.recipientType,
+        { deliveryId }
+      );
+      if (!relayPointContraintCheckResult.valid) {
+        throw new BadRequestException(relayPointContraintCheckResult.errors);
+      }
+
+      // Validation de l'immutabilité
+      const immutabilityResult = await this.stepValidationService.validateStepImmutability(
+        deliveryId,
+        stepData.insertAfterStepId
+      );
+      if (!immutabilityResult.valid) {
+        throw new BadRequestException(immutabilityResult.errors);
+      }
+
+      // Déterminer la position d'insertion
       let insertAfterStepId = stepData.insertAfterStepId;
       if (!insertAfterStepId) {
         // Par défaut, insérer avant la dernière étape (récupération par l'acheteur)
@@ -149,15 +196,15 @@ export class DeliveryController {
         }
       }
 
-      // 7. Créer l'étape via StepManagementService
+      // Création de l'étape
       const newStep = await this.stepManagementService.insertStepBetween(
         insertAfterStepId || null,
         null, // Le service déterminera automatiquement le nextStepId
         {
-          handlerType: this.determineHandlerTypeFromCapabilities(capabilities, isAdmin),
-          handlerId: userId,
-          recipientType: stepData.relayPointId ? 'RELAY_POINT' : 'TRANSPORTER',
-          recipientId: stepData.relayPointId || userId,
+          handlerType: resolved.handlerType,
+          handlerId: resolved.handlerId,
+          recipientType: resolved.recipientType,
+          recipientId: resolved.recipientId,
           description: stepData.description || 'Étape intermédiaire ajoutée',
           relayPointId: stepData.relayPointId,
           customLocation: stepData.customLocation,
@@ -166,40 +213,48 @@ export class DeliveryController {
         deliveryId
       );
 
-      // 8. Publier événement Kafka
+      // Publier événement Kafka
       try {
         await this.kafkaProducer.emit(KAFKA_EVENTS.DELIVERY_STEP_ADDED, {
           deliveryId,
           stepId: newStep.id,
-          addedBy: userId,
-          capabilities,
-          stepType: stepData.type,
-          relayPointId: stepData.relayPointId,
-          customLocation: stepData.customLocation,
-          timestamp: new Date()
+          handlerType: resolved.handlerType,
+          recipientType: resolved.recipientType,
+          userId
         });
+        logger.info('Kafka event sent for step creation', { stepId: newStep.id });
       } catch (kafkaError) {
-        logger.error('Failed to publish step added event', 
-          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)), 
-          { deliveryId, stepId: newStep.id }
-        );
-        // Ne pas faire échouer l'opération principale
+        logger.warn('Failed to send Kafka event for step creation', kafkaError, { stepId: newStep.id });
+        // Ne pas faire échouer la requête pour un problème Kafka
       }
 
       logger.info('Step added successfully', {
-        deliveryId,
         stepId: newStep.id,
-        userId,
-        capabilities
+        deliveryId,
+        handlerType: resolved.handlerType,
+        recipientType: resolved.recipientType
       });
 
-      return this.mapToStepResponseDto(newStep, 0); // Position sera recalculée lors de GET
+      return {
+        id: newStep.id,
+        deliveryId: newStep.deliveryId,
+        handlerType: newStep.handlerType as HandlerType,
+        handlerId: newStep.handlerId,
+        recipientType: newStep.recipientType as HandlerType,
+        recipientId: newStep.recipientId,
+        description: newStep.description,
+        status: newStep.status,
+        isMandatory: newStep.isMandatory,
+        relayPointId: newStep.relayPointId,
+        customLocation: newStep.customLocation,
+        startedAt: newStep.startedAt,
+        completedAt: newStep.completedAt,
+        estimatedArrival: undefined, // Pas de propriété dans le schéma DB
+        position: 0 // Calculé dynamiquement, pas stocké en DB
+      };
 
     } catch (error) {
-      logger.error('Failed to add step to delivery', 
-        error instanceof Error ? error : new Error(String(error)), 
-        { deliveryId, userId, stepData }
-      );
+      logger.error('Failed to add step', error, { deliveryId, userId });
       throw error;
     }
   }
@@ -208,16 +263,16 @@ export class DeliveryController {
   @ApiOperation({
     summary: 'Modifier une étape de livraison (delivery step)',
     description: '**Modifier les détails d\'une étape existante dans le workflow de livraison**\n\n' +
-                 '✏️ **Modification d\'étape :** Permet d\'ajuster les paramètres avant exécution\n\n' +
-                 '🔒 **Contraintes de modification :**\n' +
-                 '- Seulement les étapes en statut PENDING peuvent être modifiées\n' +
-                 '- Les étapes obligatoires (isMandatory=true) ne peuvent pas être modifiées\n' +
-                 '- Validation ownership selon les business capabilities\n\n' +
-                 '📝 **Propriétés modifiables :**\n' +
-                 '- Description personnalisée de l\'étape\n' +
-                 '- Localisation custom (customLocation)\n' +
-                 '- Point relais de destination (relayPointId)\n\n' +
-                 '🔗 **Impact :** Les modifications affectent le workflow mais pas la structure LinkedList'
+      '✏️ **Modification d\'étape :** Permet d\'ajuster les paramètres avant exécution\n\n' +
+      '🔒 **Contraintes de modification :**\n' +
+      '- Seulement les étapes en statut PENDING peuvent être modifiées\n' +
+      '- Les étapes obligatoires (isMandatory=true) ne peuvent pas être modifiées\n' +
+      '- Validation ownership selon les business capabilities\n\n' +
+      '📝 **Propriétés modifiables :**\n' +
+      '- Description personnalisée de l\'étape\n' +
+      '- Localisation custom (customLocation)\n' +
+      '- Point relais de destination (relayPointId)\n\n' +
+      '🔗 **Impact :** Les modifications affectent le workflow mais pas la structure LinkedList'
   })
   @ApiParam({
     name: 'id',
@@ -257,8 +312,8 @@ export class DeliveryController {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    logger.info('Updating delivery step', { 
-      deliveryId, 
+    logger.info('Updating delivery step', {
+      deliveryId,
       stepId,
       userId,
       updateData
@@ -281,9 +336,9 @@ export class DeliveryController {
       }
 
       // 3. Déterminer capabilities et valider permissions
-      const capabilities = await this.businessCapabilitiesService.determineBusinessCapabilities(userId, deliveryId);
       const isAdmin = user.roles.includes('admin');
-      
+      const capabilities = await this.businessCapabilitiesService.determineBusinessCapabilities(userId, deliveryId, isAdmin);
+
       if (!isAdmin && capabilities.length === 0) {
         throw new ForbiddenException('Vous n\'avez aucune autorisation sur cette delivery');
       }
@@ -314,8 +369,8 @@ export class DeliveryController {
           timestamp: new Date()
         });
       } catch (kafkaError) {
-        logger.error('Failed to publish step updated event', 
-          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)), 
+        logger.error('Failed to publish step updated event',
+          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)),
           { deliveryId, stepId }
         );
       }
@@ -330,8 +385,8 @@ export class DeliveryController {
       return this.mapToStepResponseDto(updatedStep, 0);
 
     } catch (error) {
-      logger.error('Failed to update delivery step', 
-        error instanceof Error ? error : new Error(String(error)), 
+      logger.error('Failed to update delivery step',
+        error instanceof Error ? error : new Error(String(error)),
         { deliveryId, stepId, userId, updateData }
       );
       throw error;
@@ -387,8 +442,8 @@ export class DeliveryController {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    logger.info('Removing delivery step', { 
-      deliveryId, 
+    logger.info('Removing delivery step', {
+      deliveryId,
       stepId,
       userId
     });
@@ -401,9 +456,9 @@ export class DeliveryController {
       }
 
       // 2. Déterminer capabilities et valider permissions
-      const capabilities = await this.businessCapabilitiesService.determineBusinessCapabilities(userId, deliveryId);
       const isAdmin = user.roles.includes('admin');
-      
+      const capabilities = await this.businessCapabilitiesService.determineBusinessCapabilities(userId, deliveryId, isAdmin);
+
       if (!isAdmin && capabilities.length === 0) {
         throw new ForbiddenException('Vous n\'avez aucune autorisation sur cette delivery');
       }
@@ -424,8 +479,8 @@ export class DeliveryController {
           timestamp: new Date()
         });
       } catch (kafkaError) {
-        logger.error('Failed to publish step removed event', 
-          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)), 
+        logger.error('Failed to publish step removed event',
+          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)),
           { deliveryId, stepId }
         );
       }
@@ -445,8 +500,8 @@ export class DeliveryController {
       };
 
     } catch (error) {
-      logger.error('Failed to remove delivery step', 
-        error instanceof Error ? error : new Error(String(error)), 
+      logger.error('Failed to remove delivery step',
+        error instanceof Error ? error : new Error(String(error)),
         { deliveryId, stepId, userId }
       );
       throw error;
@@ -496,22 +551,22 @@ export class DeliveryController {
       }
 
       // 3. Déterminer capabilities pour filtrage
-      const capabilities = await this.businessCapabilitiesService.determineBusinessCapabilities(userId, deliveryId);
       const isAdmin = user.roles.includes('admin');
+      const capabilities = await this.businessCapabilitiesService.determineBusinessCapabilities(userId, deliveryId, isAdmin);
 
       // 4. Récupérer la route via CTE récursive
       const steps = await this.stepManagementService.getStepsInOrder(deliveryId);
-      
+
       // 5. Calculer progression
       const totalSteps = steps.length;
       const completedSteps = steps.filter(step => step.status === 'completed').length;
       const progressPercentage = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
-      
+
       // 6. Identifier étapes courante/suivante
       const currentStep = steps.find(step => step.status === 'active');
       const currentStepIndex = steps.findIndex(step => step.status === 'active');
-      const nextStep = currentStepIndex >= 0 && currentStepIndex < steps.length - 1 
-        ? steps[currentStepIndex + 1] 
+      const nextStep = currentStepIndex >= 0 && currentStepIndex < steps.length - 1
+        ? steps[currentStepIndex + 1]
         : null;
 
       // 7. Calculer estimation de livraison
@@ -546,50 +601,19 @@ export class DeliveryController {
       return response;
 
     } catch (error) {
-      logger.error('Failed to get delivery route', 
-        error instanceof Error ? error : new Error(String(error)), 
+      logger.error('Failed to get delivery route',
+        error instanceof Error ? error : new Error(String(error)),
         { deliveryId, userId }
       );
       throw error;
     }
   }
 
+
   /**
    * Méthodes privées de validation et mapping
    */
 
-  private async validatePermissionsForStepCreation(
-    capabilities: BusinessCapability[],
-    stepData: AddStepDto,
-    isAdmin: boolean,
-    userId: string,
-    deliveryId: string
-  ): Promise<void> {
-    if (isAdmin) {
-      return; // Admin peut tout faire
-    }
-
-    // Transporteurs et représentants de points relais peuvent ajouter des étapes intermédiaires
-    const canAddSteps = capabilities.includes('TRANSPORTER') || 
-                       capabilities.includes('RELAY_POINT_REPRESENTATIVE');
-
-    if (!canAddSteps) {
-      throw new ForbiddenException('Seuls les transporteurs et représentants de points relais peuvent ajouter des étapes');
-    }
-
-    // Validation spécifique selon le type d'acteur
-    if (capabilities.includes('RELAY_POINT_REPRESENTATIVE') && stepData.relayPointId) {
-      // Vérifier que le représentant gère bien ce point relais via le service de validation
-      const isRelayPointOwner = await this.ownershipValidationService.validateSpecificRelayPointOwnership(
-        userId, // userId du token @CurrentUser
-        stepData.relayPointId
-      );
-      
-      if (!isRelayPointOwner) {
-        throw new ForbiddenException('Vous ne pouvez ajouter des étapes que pour vos propres points relais');
-      }
-    }
-  }
 
   private async validatePermissionsForStepModification(
     capabilities: BusinessCapability[],
@@ -602,9 +626,9 @@ export class DeliveryController {
     }
 
     // Seul le créateur de l'étape ou un transporteur peut la modifier
-    const canModify = step.handlerId === userId || 
-                     capabilities.includes('TRANSPORTER') ||
-                     capabilities.includes('RELAY_POINT_REPRESENTATIVE');
+    const canModify = step.handlerId === userId ||
+      capabilities.includes('TRANSPORTER') ||
+      capabilities.includes('RELAY_POINT_REPRESENTATIVE');
 
     if (!canModify) {
       throw new ForbiddenException('Vous ne pouvez modifier que vos propres étapes');
@@ -625,29 +649,6 @@ export class DeliveryController {
     await this.validatePermissionsForStepModification(capabilities, step, isAdmin, userId);
   }
 
-  private determineHandlerTypeFromCapabilities(capabilities: BusinessCapability[], isAdmin: boolean): HandlerType {
-    if (isAdmin) {
-      return HandlerType.TRANSPORTER; // Par défaut pour admin
-    }
-
-    if (capabilities.includes('TRANSPORTER')) {
-      return HandlerType.TRANSPORTER;
-    }
-    
-    if (capabilities.includes('RELAY_POINT_REPRESENTATIVE')) {
-      return HandlerType.RELAY_POINT;
-    }
-    
-    if (capabilities.includes('SELLER')) {
-      return HandlerType.SELLER;
-    }
-    
-    if (capabilities.includes('BUYER')) {
-      return HandlerType.BUYER;
-    }
-
-    return HandlerType.TRANSPORTER; // Fallback
-  }
 
   private filterStepsForUser(steps: any[], capabilities: BusinessCapability[], isAdmin: boolean): any[] {
     if (isAdmin) {

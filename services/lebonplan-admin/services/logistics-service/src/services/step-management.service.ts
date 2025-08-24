@@ -21,7 +21,7 @@ export class StepManagementService {
   constructor(
     @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<any>,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   /**
    * Créer une nouvelle étape à la fin de la chaîne
@@ -69,9 +69,9 @@ export class StepManagementService {
           .where(eq(deliverySteps.id, lastStep[0].id));
       }
 
-      this.logger.info('Step created successfully', { 
-        stepId: newStep.id, 
-        deliveryId 
+      this.logger.info('Step created successfully', {
+        stepId: newStep.id,
+        deliveryId
       });
 
       return newStep;
@@ -124,8 +124,8 @@ export class StepManagementService {
           .where(eq(deliverySteps.id, currentFirstStep.id));
       }
 
-      this.logger.info('Initial step created successfully', { 
-        deliveryId, 
+      this.logger.info('Initial step created successfully', {
+        deliveryId,
         stepId: newStep.id,
         previousFirstStepId: currentFirstStep?.id
       });
@@ -138,16 +138,19 @@ export class StepManagementService {
    * Insérer une étape entre deux étapes existantes
    */
   async insertStepBetween(
-    previousStepId: string | null, 
-    nextStepId: string | null, 
+    previousStepId: string | null,
+    nextStepId: string | null,
     stepData: CreateStepData,
     deliveryId: string
   ): Promise<DeliveryStep> {
-    this.logger.info('Inserting step between', { 
-      previousStepId, 
-      nextStepId, 
-      deliveryId 
+    this.logger.info('Inserting step between', {
+      previousStepId,
+      nextStepId,
+      deliveryId
     });
+
+    // Validation d'immutabilité AVANT transaction
+    await this.validateInsertionPoint(deliveryId, previousStepId);
 
     return await this.db.transaction(async (tx) => {
       // Valider que les étapes existent et sont adjacentes
@@ -199,9 +202,9 @@ export class StepManagementService {
           .where(eq(deliverySteps.id, nextStepId));
       }
 
-      this.logger.info('Step inserted successfully', { 
-        stepId: newStep.id, 
-        deliveryId 
+      this.logger.info('Step inserted successfully', {
+        stepId: newStep.id,
+        deliveryId
       });
 
       return newStep;
@@ -230,8 +233,9 @@ export class StepManagementService {
         throw new BadRequestException('Impossible de supprimer une étape obligatoire');
       }
 
-      if (stepToDelete.status !== 'pending') {
-        throw new BadRequestException('Impossible de supprimer une étape déjà commencée');
+      // Appliquer les règles de modification pour suppression
+      if (!this.canModifyStep(stepToDelete as DeliveryStep)) {
+        throw new BadRequestException("Impossible de supprimer une étape terminée (COMPLETED/FAILED/SKIPPED)");
       }
 
       // Reconnecter la chaîne
@@ -275,6 +279,40 @@ export class StepManagementService {
   async getStepsInOrder(deliveryId: string): Promise<DeliveryStep[]> {
     this.logger.info('Getting steps in order', { deliveryId });
 
+    // Debug: vérifier quelles deliveries existent dans la base
+    const allStepsInDb = await this.db.select({ deliveryId: deliverySteps.deliveryId }).from(deliverySteps);
+    const uniqueDeliveryIds = [...new Set(allStepsInDb.map(s => s.deliveryId))];
+    this.logger.info('DEBUG: All delivery IDs in database:', {
+      requestedDeliveryId: deliveryId,
+      existingDeliveryIds: uniqueDeliveryIds,
+      totalStepsInDb: allStepsInDb.length
+    });
+
+    // Debug: vérifier d'abord si des étapes existent pour cette delivery
+    const directSteps = await this.db.select().from(deliverySteps).where(eq(deliverySteps.deliveryId, deliveryId));
+    this.logger.info('DEBUG: Direct steps query result:', {
+      deliveryId,
+      stepsFound: directSteps.map(s => ({
+        id: s.id,
+        previousStepId: s.previousStepId,
+        nextStepId: s.nextStepId,
+        status: s.status
+      })),
+      totalFound: directSteps.length
+    });
+
+    // Debug: Test la première partie de la CTE séparément
+    const firstStepOnly = await this.db.execute(sql`
+      SELECT *, 1 as position 
+      FROM delivery_steps 
+      WHERE delivery_id = ${deliveryId} AND previous_step_id IS NULL
+    `);
+    /* this.logger.info('DEBUG: First step of CTE:', {
+      deliveryId,
+      firstStepFound: firstStepOnly,
+      count: Array.isArray(firstStepOnly) ? firstStepOnly.length : 0
+    }); */
+
     const result = await this.db.execute(sql`
       WITH RECURSIVE step_chain AS (
         -- Première étape (pas de previous)
@@ -292,11 +330,11 @@ export class StepManagementService {
       SELECT * FROM step_chain ORDER BY position
     `);
 
-    const steps = Array.isArray(result) ? result : [];
-    
-    this.logger.info('Steps retrieved in order', { 
-      deliveryId, 
-      count: steps.length 
+    const steps = Array.isArray(result) ? result : (result?.rows || []);
+
+    this.logger.info('Steps retrieved in order', {
+      deliveryId,
+      count: steps.length
     });
 
     return steps as DeliveryStep[];
@@ -330,7 +368,7 @@ export class StepManagementService {
 
     return await this.db.transaction(async (tx) => {
       const currentStep = await this.findCurrentStep(deliveryId);
-      
+
       if (!currentStep) {
         // Pas d'étape courante - prendre la première
         const firstStepResult = await tx
@@ -357,7 +395,7 @@ export class StepManagementService {
       // Compléter l'étape courante
       await tx
         .update(deliverySteps)
-        .set({ 
+        .set({
           status: 'completed',
           completedAt: new Date()
         })
@@ -367,7 +405,7 @@ export class StepManagementService {
       if (currentStep.nextStepId) {
         await tx
           .update(deliverySteps)
-          .set({ 
+          .set({
             status: 'active',
             startedAt: new Date()
           })
@@ -381,9 +419,9 @@ export class StepManagementService {
 
         const nextStep = nextStepResult[0] as DeliveryStep;
 
-        this.logger.info('Advanced to next step', { 
-          deliveryId, 
-          nextStepId: nextStep.id 
+        this.logger.info('Advanced to next step', {
+          deliveryId,
+          nextStepId: nextStep.id
         });
 
         return nextStep;
@@ -393,7 +431,7 @@ export class StepManagementService {
           // Package livré : acheteur final a scanné
           await tx
             .update(deliveries)
-            .set({ 
+            .set({
               status: 'completed',
               completedAt: new Date()
             })
@@ -405,11 +443,11 @@ export class StepManagementService {
             .from(deliveries)
             .where(eq(deliveries.id, deliveryId))
             .limit(1);
-          
+
           if (delivery[0]) {
             await tx
               .update(packages)
-              .set({ 
+              .set({
                 status: 'DELIVERED',
                 updatedAt: new Date()
               })
@@ -421,21 +459,21 @@ export class StepManagementService {
           // Étape finale mais pas par acheteur - workflow incomplet
           await tx
             .update(deliveries)
-            .set({ 
+            .set({
               status: 'completed',
               completedAt: new Date()
             })
             .where(eq(deliveries.id, deliveryId));
-          
-          this.logger.warn('Delivery completed but package not delivered - final step not scanned by buyer', { 
-            deliveryId, 
-            finalStepRecipientType: currentStep.recipientType 
+
+          this.logger.warn('Delivery completed but package not delivered - final step not scanned by buyer', {
+            deliveryId,
+            finalStepRecipientType: currentStep.recipientType
           });
         }
-        
-        this.logger.info('No next step - returning null', { 
-          deliveryId, 
-          currentStepRecipientType: currentStep.recipientType 
+
+        this.logger.info('No next step - returning null', {
+          deliveryId,
+          currentStepRecipientType: currentStep.recipientType
         });
         return null;
       }
@@ -447,10 +485,10 @@ export class StepManagementService {
    */
   async validateChainIntegrity(deliveryId: string): Promise<{ isValid: boolean; errors: string[] }> {
     const errors: string[] = [];
-    
+
     try {
       const steps = await this.getStepsInOrder(deliveryId);
-      
+
       // Vérifier liens bidirectionnels
       for (let i = 0; i < steps.length; i++) {
         const current = steps[i];
@@ -498,6 +536,17 @@ export class StepManagementService {
    * Mettre à jour une étape
    */
   async updateStep(id: string, updateData: Partial<DeliveryStep>): Promise<DeliveryStep | null> {
+    // Récupérer l'étape existante pour validation
+    const existingStep = await this.findStepById(id);
+    if (!existingStep) {
+      throw new NotFoundException('Étape non trouvée');
+    }
+
+    // Appliquer les règles de modification
+    if (!this.canModifyStep(existingStep)) {
+      throw new BadRequestException("Impossible de modifier une étape terminée (COMPLETED/FAILED/SKIPPED)");
+    }
+
     const [updatedStep] = await this.db
       .update(deliverySteps)
       .set(updateData)
@@ -509,5 +558,111 @@ export class StepManagementService {
     }
 
     return (updatedStep as DeliveryStep) || null;
+  }
+
+  /**
+   * Validation d'immutabilité pour insertion dans LinkedList
+   * Empêche l'insertion dans des zones "figées" du workflow
+   */
+  async validateInsertionPoint(deliveryId: string, insertAfterStepId: string | null): Promise<void> {
+    this.logger.info('Validating insertion point immutability', {
+      deliveryId,
+      insertAfterStepId
+    });
+
+    // Vérifier d'abord si la livraison est terminée
+    if (await this.isDeliveryCompleted(deliveryId)) {
+      throw new BadRequestException(["Aucune modification possible : livraison terminée (colis remis à l'acheteur)"]);
+    }
+
+    if (!insertAfterStepId) {
+      // Insertion au début ou à la fin - toujours autorisée si livraison pas terminée
+      return;
+    }
+
+    const steps = await this.getStepsInOrder(deliveryId);
+
+    // Debug logging pour comprendre pourquoi l'étape n'est pas trouvée
+    this.logger.info('DEBUG: Steps retrieved for insertion validation', {
+      deliveryId,
+      insertAfterStepId,
+      stepsFound: steps.map(s => ({ id: s.id, status: s.status })),
+      totalSteps: steps.length
+    });
+
+    const insertIndex = steps.findIndex(s => s.id === insertAfterStepId);
+
+    if (insertIndex === -1) {
+      this.logger.error(`Step not found in delivery steps. DeliveryId: ${deliveryId}, InsertAfterStepId: ${insertAfterStepId}, AvailableStepIds: [${steps.map(s => s.id).join(', ')}]`);
+      throw new BadRequestException([`Étape de référence ${insertAfterStepId} non trouvée`]);
+    }
+
+    const previousStep = steps[insertIndex];
+    const nextStep = steps[insertIndex + 1];
+
+    // Appliquer les nouvelles règles d'insertion
+    if (nextStep && !this.canInsertBeforeStep(nextStep)) {
+      throw new BadRequestException(["Impossible d'insérer avant une étape terminée (COMPLETED/FAILED/SKIPPED)"]);
+    }
+
+    if (!this.canInsertAfterStep(previousStep, steps, insertIndex)) {
+      throw new BadRequestException(["Impossible d'insérer car la chaîne contient des étapes terminées après ce point"]);
+    }
+
+    this.logger.info('Insertion point validated - zone modifiable', {
+      deliveryId,
+      insertAfterStepId
+    });
+  }
+
+  /**
+   * Détermine si on peut insérer AVANT une étape selon les nouvelles règles métier
+   * Nouvelles règles d'insertion :
+   * 1. ❌ Insertion AVANT états finaux (FAILED/SKIPPED/COMPLETED)
+   * 2. ✅ Insertion APRÈS états finaux SI pas d'états finaux après dans la chaîne
+   */
+  private canInsertBeforeStep(step: DeliveryStep): boolean {
+    // Interdit d'insérer avant les états finaux
+    return !['failed', 'skipped', 'completed'].includes(step.status);
+  }
+
+  /**
+   * Détermine si on peut insérer APRÈS une étape selon les nouvelles règles métier
+   */
+  private canInsertAfterStep(step: DeliveryStep, allSteps: DeliveryStep[], index: number): boolean {
+    // Si l'étape n'est pas dans un état final, insertion toujours autorisée
+    if (!['failed', 'skipped', 'completed'].includes(step.status)) {
+      return true;
+    }
+
+    // Si l'étape est dans un état final, vérifier qu'il n'y a pas d'états finaux après
+    for (let i = index + 1; i < allSteps.length; i++) {
+      if (['failed', 'skipped', 'completed'].includes(allSteps[i].status)) {
+        return false; // États finaux trouvés après, insertion interdite
+      }
+    }
+
+    return true; // Pas d'états finaux après, insertion autorisée
+  }
+
+
+  /**
+   * Vérifier si la livraison est terminée (acheteur a reçu le colis)
+   */
+  private async isDeliveryCompleted(deliveryId: string): Promise<boolean> {
+    const steps = await this.getStepsInOrder(deliveryId);
+
+    // Chercher une étape où l'acheteur (BUYER) a reçu le colis (COMPLETED)
+    return steps.some(step =>
+      step.recipientType === 'BUYER' && step.status === 'completed'
+    );
+  }
+
+  /**
+   * Vérifier si une étape peut être modifiée
+   */
+  canModifyStep(step: DeliveryStep): boolean {
+    // Seules les étapes PENDING et ACTIVE peuvent être modifiées
+    return step.status === 'pending' || step.status === 'active';
   }
 }
