@@ -81,7 +81,7 @@ async function seedRelayPointsForPackageCreateTests() {
     // Seed: Point relais final pour les tests de création de package
     await db.insert(schema.relayPoints).values({
       id: finalRelayPointId,
-      representantId: 'seller1',
+      representantId: '8', // relay_point_representative1
       name: 'Point Relais Final Test',
       address: '123 Rue Test Package, Douala',
       latitude: '4.0511000',

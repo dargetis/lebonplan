@@ -4,7 +4,7 @@ import { relayPoints } from './relay-points.schema';
 
 export const stepStatusEnum = pgEnum('step_status', [
   'pending',
-  'active', 
+  'active',
   'completed',
   'failed',
   'skipped'
@@ -12,7 +12,7 @@ export const stepStatusEnum = pgEnum('step_status', [
 
 export const handlerTypeEnum = pgEnum('handler_type', [
   'SELLER',
-  'BUYER', 
+  'BUYER',
   'TRANSPORTER',
   'RELAY_POINT'
 ]);
@@ -20,33 +20,33 @@ export const handlerTypeEnum = pgEnum('handler_type', [
 export const deliverySteps = pgTable('delivery_steps', {
   id: uuid('id').primaryKey().defaultRandom(),
   deliveryId: uuid('delivery_id').notNull().references(() => deliveries.id, { onDelete: 'cascade' }),
-  
+
   // Pure LinkedList navigation
   previousStepId: uuid('previous_step_id').references(() => deliverySteps.id),
   nextStepId: uuid('next_step_id').references(() => deliverySteps.id),
-  
+
   // Acteurs de la transition
   handlerType: handlerTypeEnum('handler_type').notNull(),
   handlerId: varchar('handler_id', { length: 255 }).notNull(), // SELLER/BUYER: User ID, TRANSPORTER: transporter.id, RELAY_POINT: relay_point.id
   recipientType: handlerTypeEnum('recipient_type').notNull(),
   recipientId: varchar('recipient_id', { length: 255 }).notNull(), // SELLER/BUYER: User ID, TRANSPORTER: transporter.id, RELAY_POINT: relay_point.id
-  
+
   // Métadonnées étape
   isMandatory: boolean('is_mandatory').notNull().default(false),
   description: text('description'),
   relayPointId: uuid('relay_point_id').references(() => relayPoints.id),
   customLocation: text('custom_location'),
-  
+
   // État de l'étape
   status: stepStatusEnum('status').notNull().default('pending'),
-  
+
   // Données de suivi
   location: text('location'),
   coordinates: varchar('coordinates', { length: 100 }),
   notes: text('notes'),
   imageUrl: text('image_url'),
   signature: text('signature'),
-  
+
   // Timestamps
   createdAt: timestamp('created_at').defaultNow().notNull(),
   startedAt: timestamp('started_at'),

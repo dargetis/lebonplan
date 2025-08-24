@@ -94,3 +94,4 @@ node_modules/
 **/uploads/qrcodes/**
 .aispecs/
 services/users-service/signer-db/*.mdb
+.turbo/

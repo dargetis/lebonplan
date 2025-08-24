@@ -115,7 +115,9 @@ When('I send a POST request to {string} with data:', async function (endpoint: s
     value = this.resolveDynamicVariables(value);
     
     // Auto-detect and convert numeric fields - generic pattern (including negative numbers)
-    if (typeof value === 'string' && /^-?\d+$/.test(value)) {
+    // BUT skip conversion for ID fields that should remain strings
+    const stringIdFields = ['recipientId', 'handlerId', 'relayPointId', 'insertAfterStepId'];
+    if (typeof value === 'string' && /^-?\d+$/.test(value) && !stringIdFields.includes(row.field)) {
       value = parseInt(value, 10);
     }
     
