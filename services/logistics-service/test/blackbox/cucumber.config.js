@@ -33,16 +33,16 @@ export default {
     links: {
       issue: {
         pattern: [/@issue:(.*)/],
-        urlTemplate: "https://issues.example.com/%s",
+        urlTemplate: "https://issues.lebonplan.com/%s",
         nameTemplate: "ISSUE %s",
       },
       tms: {
         pattern: [/@tms:(.*)/],
-        urlTemplate: "https://tms.example.com/%s",
+        urlTemplate: "https://tms.lebonplan.com/%s",
       },
       jira: {
         pattern: [/@jira:(.*)/],
-        urlTemplate: (v) => `https://jira.example.com/browse/${v}`,
+        urlTemplate: (v) => `https://jira.lebonplan.com/browse/${v}`,
       },
     },
     categories: [

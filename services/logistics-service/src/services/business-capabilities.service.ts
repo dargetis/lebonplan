@@ -27,15 +27,24 @@ export class BusinessCapabilitiesService {
    * basé UNIQUEMENT sur ownership dynamique via lookup DB
    * @param userId ID de l'utilisateur (du token @CurrentUser)
    * @param deliveryId ID de la delivery
+   * @param isAdmin Si l'utilisateur est admin (bypass complet)
    * @returns Array des business capabilities accordées
    */
   async determineBusinessCapabilities(
     userId: string, 
-    deliveryId: string
+    deliveryId: string,
+    isAdmin: boolean = false
   ): Promise<BusinessCapability[]> {
-    this.logger.info('Determining business capabilities', { userId, deliveryId });
+    this.logger.info('Determining business capabilities', { userId, deliveryId, isAdmin });
 
     const capabilities: BusinessCapability[] = [];
+
+    // Admin bypass : peut tout faire
+    if (isAdmin) {
+      capabilities.push('ADMIN');
+      this.logger.info('Admin bypass - full capabilities granted', { userId, deliveryId });
+      return capabilities;
+    }
 
     try {
       // 1. Récupérer la delivery et le package associé
@@ -78,14 +87,18 @@ export class BusinessCapabilitiesService {
         });
       }
       
-      // 4b. Ou vérifier si l'utilisateur est acteur (handler ou recipient) dans les delivery steps
+      // 4b. Ou vérifier si l'utilisateur est acteur dans des steps avec handlerType/recipientType = 'TRANSPORTER'
       const userSteps = await this.deliveryRepo.findStepsByActorUserId(deliveryId, userId);
-      if (userSteps.length > 0 && !capabilities.includes('TRANSPORTER')) {
+      const transporterSteps = userSteps.filter(step => 
+        step.handlerType === 'TRANSPORTER' || step.recipientType === 'TRANSPORTER'
+      );
+      if (transporterSteps.length > 0 && !capabilities.includes('TRANSPORTER')) {
         capabilities.push('TRANSPORTER');
-        this.logger.debug('User has TRANSPORTER capability (actor in steps)', { 
+        this.logger.debug('User has TRANSPORTER capability (actor in TRANSPORTER steps)', { 
           userId, 
           deliveryId, 
-          stepsCount: userSteps.length 
+          transporterStepsCount: transporterSteps.length,
+          totalStepsCount: userSteps.length
         });
       }
 

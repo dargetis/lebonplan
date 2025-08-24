@@ -9,6 +9,8 @@ import { RelayPointService } from './relay-point.service';
 import { StepManagementService } from './step-management.service';
 import { BusinessCapabilitiesService } from './business-capabilities.service';
 import { OwnershipValidationService } from './ownership-validation.service';
+import { DeliveryActorResolutionService } from './delivery-actor-resolution.service';
+import { StepValidationService } from './step-validation.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -21,6 +23,8 @@ import { OwnershipValidationService } from './ownership-validation.service';
     StepManagementService,
     BusinessCapabilitiesService,
     OwnershipValidationService,
+    DeliveryActorResolutionService,
+    StepValidationService,
   ],
   exports: [
     PackageService,
@@ -31,6 +35,8 @@ import { OwnershipValidationService } from './ownership-validation.service';
     StepManagementService,
     BusinessCapabilitiesService,
     OwnershipValidationService,
+    DeliveryActorResolutionService,
+    StepValidationService,
   ],
 })
 export class ServicesModule {}

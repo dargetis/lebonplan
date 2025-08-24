@@ -187,3 +187,59 @@
 
 ### Prochain endpoint packages (1 restant) :
 - **GET /packages/:trackingCode/tracking** ❌ - Tracking complet avec historique des étapes LinkedList
+
+---
+
+## 🚀 Phase DELIVERIES - Tests API Deliveries
+
+### **POST /deliveries/:id/steps (add step) - ✅ TERMINÉ + RÉVOLUTIONNÉ**
+- **Feature complète** : `add-step.feature` avec 14 scénarios (8 succès + 6 erreurs)
+- **NOUVELLES CORRECTIONS CRITIQUES APPLIQUÉES** :
+
+  **🔥 Phase 1 : Logique handler/recipient révolutionnée**
+  - **DTO AddStepDto étendu** : handler optionnel (TRANSPORTER/RELAY_POINT), recipient OBLIGATOIRE
+  - **Auto-assignment intelligent** : Handler omis → userId devient transporterId/relayPointId via EntityResolutionService
+  - **Admin logic corrigée** : Admin doit fournir handler+recipient explicitement (pas acteur physique)
+  - **Service EntityResolutionService** : Résout IDs entités (transporteur/relay vs userId) avec validation ownership
+
+  **🔐 Phase 2 : Protection LinkedList immutabilité**
+  - **validateInsertionPoint()** : Bloque insertion dans zones figées (completed ou failed+followed by completed)
+  - **Messages métier explicites** : "Zone workflow figée" au lieu de "étape immuable"
+  - **Protection granulaire** : Validation avant chaque transaction d'insertion
+
+  **🚫 Phase 3 : Règles métier strictes**
+  - **RELAY_POINT → RELAY_POINT interdit** : "Les relay points ne peuvent pas transporter"
+  - **Business rules validation** : validateBusinessRules() avec messages métier
+
+  **🧪 Phase 4 : Tests étendus (14 scénarios)**
+  - Auto-assignment handler transporteur (handler omis)
+  - Admin fournit handler+recipient explicitement
+  - Refus admin sans handler explicite
+  - Refus RELAY_POINT vers RELAY_POINT (transport impossible)
+  - Refus recipient obligatoire manquant
+  - Refus insertion après étape completed (protection LinkedList)
+
+- **Architecture technique révolutionnée** :
+  - **EntityResolutionService** : Résolution intelligente userId ↔ entityId
+  - **StepManagementService** : Protection immutabilité avec messages métier
+  - **Hooks étendus** : 2 deliveries (normale + immutabilité) avec étapes completed/pending
+  - **Variables test étendues** : deliveryIdWithCompletedSteps, completedStepId, resolvedTransporterId
+
+- **FAILLE CRITIQUE PRÉCÉDEMMENT CORRIGÉE** :
+  - **Problème** : business-capabilities.service donnait TRANSPORTER à tous acteurs
+  - **Solution** : Filtrage correct par handlerType/recipientType = 'TRANSPORTER'
+
+- **Business rules validées** :
+  - Handler/recipient viennent de la requête (pas userId automatique)
+  - Auto-assignment pour TRANSPORTER/RELAY_POINT quand handler omis
+  - Admin observateur (bypasse capabilities sans être acteur physique)
+  - LinkedList immutabilité : zones completed/failed+followed protégées
+  - RELAY_POINT ne peut pas transporter vers RELAY_POINT
+
+- **Tests 100% passent** : 14 scénarios validés + régression complète OK
+
+### Prochains endpoints deliveries à implémenter :
+- **GET /deliveries/:id/steps** ❌ - Liste des étapes d'une delivery avec ordre LinkedList
+- **PUT /deliveries/:id/steps/:stepId** ❌ - Modification d'une étape existante
+- **DELETE /deliveries/:id/steps/:stepId** ❌ - Suppression d'une étape (avec maintien intégrité LinkedList)
+- **POST /deliveries/:id/steps/:stepId/complete** ❌ - Marquer une étape comme terminée

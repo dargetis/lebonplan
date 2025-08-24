@@ -71,6 +71,42 @@ export class AddStepDto {
   @IsOptional()
   @IsUUID('4')
   insertAfterStepId?: string;
+
+  // Handler (optionnel pour TRANSPORTER/RELAY_POINT, obligatoire pour admin)
+  @ApiPropertyOptional({
+    description: 'Type d\'acteur responsable (optionnel pour TRANSPORTER/RELAY_POINT, obligatoire pour admin)',
+    enum: HandlerType,
+    example: HandlerType.TRANSPORTER
+  })
+  @IsOptional()
+  @IsEnum(HandlerType)
+  handlerType?: HandlerType;
+
+  @ApiPropertyOptional({
+    description: 'ID de l\'acteur responsable (optionnel pour TRANSPORTER/RELAY_POINT, obligatoire pour admin)',
+    example: 'transporter-uuid-v4'
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  handlerId?: string;
+
+  // Recipient (toujours obligatoire - impossible à déduire)
+  @ApiProperty({
+    description: 'Type d\'acteur destinataire (OBLIGATOIRE - ne peut pas être déduit)',
+    enum: HandlerType,
+    example: HandlerType.RELAY_POINT
+  })
+  @IsEnum(HandlerType)
+  recipientType: HandlerType;
+
+  @ApiProperty({
+    description: 'ID de l\'acteur destinataire (OBLIGATOIRE)',
+    example: 'relay-point-uuid-v4'
+  })
+  @IsString()
+  @IsNotEmpty()
+  recipientId: string;
 }
 
 // DTO pour modifier une étape existante
@@ -152,7 +188,7 @@ export class DeliveryStepResponseDto {
     description: 'Description de l\'étape',
     example: 'Transbordement pour acheminement vers Yaoundé'
   })
-  description?: string;
+  description?: string | null;
 
   @ApiProperty({
     description: 'Statut actuel de l\'étape',
@@ -171,25 +207,25 @@ export class DeliveryStepResponseDto {
     description: 'ID du point relais associé',
     example: 'relay-point-uuid-v4'
   })
-  relayPointId?: string;
+  relayPointId?: string | null;
 
   @ApiPropertyOptional({
     description: 'Localisation personnalisée',
     example: 'Entrepôt logistique Douala Nord'
   })
-  customLocation?: string;
+  customLocation?: string | null;
 
   @ApiPropertyOptional({
     description: 'Date de début de l\'étape',
     example: '2025-08-15T14:30:00Z'
   })
-  startedAt?: Date;
+  startedAt?: Date | null;
 
   @ApiPropertyOptional({
     description: 'Date de fin de l\'étape',
     example: '2025-08-15T15:45:00Z'
   })
-  completedAt?: Date;
+  completedAt?: Date | null;
 
   @ApiPropertyOptional({
     description: 'Date d\'arrivée estimée',

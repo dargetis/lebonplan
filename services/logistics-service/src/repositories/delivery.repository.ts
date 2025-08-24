@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, or, and } from 'drizzle-orm';
+import { eq, desc, or, and, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { deliveries, NewDelivery, Delivery, deliveryStatusEnum, deliverySteps } from '../database/schema';
@@ -165,12 +165,12 @@ export class DeliveryRepositoryService {
         or(
           and(
             eq(deliverySteps.handlerType, 'TRANSPORTER'),
-            eq(deliverySteps.handlerId, transporters.id),
+            eq(sql`${deliverySteps.handlerId}::uuid`, transporters.id),
             eq(transporters.representantId, userId)
           ),
           and(
             eq(deliverySteps.recipientType, 'TRANSPORTER'),
-            eq(deliverySteps.recipientId, transporters.id),
+            eq(sql`${deliverySteps.recipientId}::uuid`, transporters.id),
             eq(transporters.representantId, userId)
           )
         )
@@ -194,12 +194,12 @@ export class DeliveryRepositoryService {
         or(
           and(
             eq(deliverySteps.handlerType, 'RELAY_POINT'),
-            eq(deliverySteps.handlerId, relayPoints.id),
+            eq(sql`${deliverySteps.handlerId}::uuid`, relayPoints.id),
             eq(relayPoints.representantId, userId)
           ),
           and(
             eq(deliverySteps.recipientType, 'RELAY_POINT'),
-            eq(deliverySteps.recipientId, relayPoints.id),
+            eq(sql`${deliverySteps.recipientId}::uuid`, relayPoints.id),
             eq(relayPoints.representantId, userId)
           )
         )

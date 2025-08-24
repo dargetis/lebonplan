@@ -37,7 +37,10 @@ import {
   TrackingResponseDto,
   PackageStatus,
   DeliveryInfoDto,
-  InitiateDeliveryDto
+  InitiateDeliveryDto,
+  ScanQRCodeDto,
+  ScanQRCodeResponseDto,
+  InitiateDeliveryResponseDto
 } from '../dto/package.dto';
 import { 
   IsString, 
@@ -51,26 +54,6 @@ import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 
-// DTO pour scan QR code
-class ScanQRCodeDto {
-  @ApiProperty({
-    description: 'Code QR chiffré du package',
-    example: 'encrypted_qr_data_base64'
-  })
-  @IsString()
-  @IsNotEmpty()
-  qrCode: string;
-
-  @ApiProperty({
-    description: 'Localisation du scan (optionnel)',
-    example: 'Point Relais Douala Akwa - 123 Rue de la Liberté',
-    required: false
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  location?: string;
-}
 
 @ApiTags('Packages')
 @ApiBearerAuth('access-token')
@@ -344,33 +327,7 @@ export class PackageController {
   @ApiResponse({
     status: 200,
     description: 'Scan traité avec succès',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        packageId: { type: 'string', example: 'package-uuid-v4' },
-        trackingCode: { type: 'string', example: 'LBP-20250811-ABC123' },
-        currentStep: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            description: { type: 'string' },
-            status: { type: 'string' }
-          }
-        },
-        nextStep: {
-          type: 'object',
-          nullable: true,
-          properties: {
-            id: { type: 'string' },
-            description: { type: 'string' },
-            handlerType: { type: 'string' },
-            recipientType: { type: 'string' }
-          }
-        },
-        message: { type: 'string' }
-      }
-    }
+    type: ScanQRCodeResponseDto
   })
   @ApiResponse({
     status: 400,
@@ -388,7 +345,7 @@ export class PackageController {
     @Body() scanDto: ScanQRCodeDto,
     @CurrentUser() user: AuthPayload,
     @Req() req: any
-  ): Promise<any> {
+  ): Promise<ScanQRCodeResponseDto> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
@@ -626,25 +583,7 @@ export class PackageController {
   @ApiResponse({
     status: 201,
     description: 'Livraison initiée avec succès',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        packageId: { type: 'string', example: 'package-uuid-v4' },
-        deliveryId: { type: 'string', example: 'delivery-uuid-v4' },
-        initialStep: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            description: { type: 'string', example: 'Dépôt initial par le vendeur' },
-            status: { type: 'string', example: 'pending' }
-          }
-        },
-        qrCodeUrl: { type: 'string', example: '/packages/LBP-20250815-ABC123/qrcode', description: 'URL pour télécharger le QR code à imprimer' },
-        trackingCode: { type: 'string', example: 'LBP-20250815-ABC123', description: 'Code de tracking du package' },
-        message: { type: 'string', example: 'Livraison initiée. Déposez le package au point relais.' }
-      }
-    }
+    type: InitiateDeliveryResponseDto
   })
   @ApiResponse({
     status: 403,
