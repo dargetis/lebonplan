@@ -261,7 +261,7 @@ Feature: Ajout d'étape intermédiaire dans une delivery
     Then the response status should be 400
     And the response should contain the following "error details" properties:
       | field      | value                                              | match_type | data_type |
-      | message    | chaîne contient des étapes terminées              | includes_in_array | array |
+      | message    | Impossible d'insérer avant une étape terminée      | includes_in_array | array |
       | statusCode | 400                                                | exact      | number    |
 
   Scenario: Refus insertion si livraison terminée (buyer COMPLETED)
