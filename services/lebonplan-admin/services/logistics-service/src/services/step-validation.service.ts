@@ -170,9 +170,12 @@ export class StepValidationService {
    */
   private async isDeliveryCompleted(deliveryId: string): Promise<boolean> {
     const steps = await this.stepManagementService.getStepsInOrder(deliveryId);
-    return steps.some(step =>
-      step.recipientType === 'BUYER' && step.status === 'completed'
+    
+    const isCompleted = steps.some((step: any) =>
+      step.recipient_type === 'BUYER' && step.status === 'completed'
     );
+    
+    return isCompleted;
   }
 
   /**
