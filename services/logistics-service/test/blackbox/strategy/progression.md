@@ -192,51 +192,48 @@
 
 ## 🚀 Phase DELIVERIES - Tests API Deliveries
 
-### **POST /deliveries/:id/steps (add step) - ✅ TERMINÉ + RÉVOLUTIONNÉ**
-- **Feature complète** : `add-step.feature` avec 14 scénarios (8 succès + 6 erreurs)
-- **NOUVELLES CORRECTIONS CRITIQUES APPLIQUÉES** :
+### **POST /deliveries/:id/steps (add step) - ✅ TERMINÉ + RÉVOLUTIONNÉ + IMMUTABILITÉ CORRIGÉE**
+- **Feature complète** : `add-step.feature` avec 17 scénarios (11 succès + 6 erreurs)
+- **CORRECTIONS FINALES IMMUTABILITÉ APPLIQUÉES** :
 
-  **🔥 Phase 1 : Logique handler/recipient révolutionnée**
+  **🛡️ Phase 5 : Validation immutabilité perfectionné**
+  - **Bug critique résolu** : `step.recipient_type` vs `step.recipientType` dans `isDeliveryCompleted()`
+  - **Problème** : `getStepsInOrder()` retourne SQL snake_case mais validation utilisait camelCase
+  - **Solution** : Utilisation correcte de `step.recipient_type === 'BUYER'` pour SQL raw results
+  - **Validation "livraison terminée"** : Détection correcte des étapes `BUYER + completed`
+
+  **🧪 Phase 6 : Tests immutabilité finalisés (3 nouveaux scénarios)**
+  - **Refus insertion dans zone figée** : Steps `completed` consécutifs bloquent insertion
+  - **Refus insertion si livraison terminée** : `BUYER + completed` bloque toute modification  
+  - **Messages métier cohérents** : Adaptation messages attendus vs messages réels du service
+
+  **🔧 Phase 7 : Corrections techniques seeders**
+  - **Seeds étendus** : 3 deliveries (normale + immutabilité + terminée) avec configurations spécifiques
+  - **Zone figée testable** : `Step3(completed) → Step4(completed)` sans `BUYER completed`
+  - **Livraison terminée testable** : `Step5` avec `recipientType=BUYER + status=completed`
+  - **Variables de test complètes** : `deliveryIdWithBuyerCompleted`, `completedStepId`
+
+  **🏗️ Corrections précédentes maintenues** :
   - **DTO AddStepDto étendu** : handler optionnel (TRANSPORTER/RELAY_POINT), recipient OBLIGATOIRE
   - **Auto-assignment intelligent** : Handler omis → userId devient transporterId/relayPointId via EntityResolutionService
   - **Admin logic corrigée** : Admin doit fournir handler+recipient explicitement (pas acteur physique)
-  - **Service EntityResolutionService** : Résout IDs entités (transporteur/relay vs userId) avec validation ownership
-
-  **🔐 Phase 2 : Protection LinkedList immutabilité**
-  - **validateInsertionPoint()** : Bloque insertion dans zones figées (completed ou failed+followed by completed)
-  - **Messages métier explicites** : "Zone workflow figée" au lieu de "étape immuable"
-  - **Protection granulaire** : Validation avant chaque transaction d'insertion
-
-  **🚫 Phase 3 : Règles métier strictes**
+  - **Service EntityResolutionService** : Résolution intelligente userId ↔ entityId
   - **RELAY_POINT → RELAY_POINT interdit** : "Les relay points ne peuvent pas transporter"
-  - **Business rules validation** : validateBusinessRules() avec messages métier
 
-  **🧪 Phase 4 : Tests étendus (14 scénarios)**
-  - Auto-assignment handler transporteur (handler omis)
-  - Admin fournit handler+recipient explicitement
-  - Refus admin sans handler explicite
-  - Refus RELAY_POINT vers RELAY_POINT (transport impossible)
-  - Refus recipient obligatoire manquant
-  - Refus insertion après étape completed (protection LinkedList)
+- **Architecture technique finalisée** :
+  - **StepValidationService** : Validation immutabilité avec détection SQL correcte
+  - **StepManagementService** : Protection LinkedList avec règles métier strictes
+  - **Hooks robustes** : 3 deliveries avec states différents pour tous scénarios de test
+  - **Variables complètes** : Tous IDs nécessaires pour tests positifs ET négatifs
 
-- **Architecture technique révolutionnée** :
-  - **EntityResolutionService** : Résolution intelligente userId ↔ entityId
-  - **StepManagementService** : Protection immutabilité avec messages métier
-  - **Hooks étendus** : 2 deliveries (normale + immutabilité) avec étapes completed/pending
-  - **Variables test étendues** : deliveryIdWithCompletedSteps, completedStepId, resolvedTransporterId
+- **Business rules complètes validées** :
+  - ✅ Handler/recipient résolution intelligente (auto-assignment + explicit)
+  - ✅ Protection zones figées LinkedList (completed/failed consécutifs)
+  - ✅ Blocage livraisons terminées (BUYER completed interdit modifications)
+  - ✅ Validation contraintes métier (RELAY_POINT transport interdit)
+  - ✅ Messages d'erreur explicites selon type violation
 
-- **FAILLE CRITIQUE PRÉCÉDEMMENT CORRIGÉE** :
-  - **Problème** : business-capabilities.service donnait TRANSPORTER à tous acteurs
-  - **Solution** : Filtrage correct par handlerType/recipientType = 'TRANSPORTER'
-
-- **Business rules validées** :
-  - Handler/recipient viennent de la requête (pas userId automatique)
-  - Auto-assignment pour TRANSPORTER/RELAY_POINT quand handler omis
-  - Admin observateur (bypasse capabilities sans être acteur physique)
-  - LinkedList immutabilité : zones completed/failed+followed protégées
-  - RELAY_POINT ne peut pas transporter vers RELAY_POINT
-
-- **Tests 100% passent** : 14 scénarios validés + régression complète OK
+- **Tests 100% passent** : 17 scénarios validés (tous add-step + régression complète)
 
 ### Prochains endpoints deliveries à implémenter :
 - **GET /deliveries/:id/steps** ❌ - Liste des étapes d'une delivery avec ordre LinkedList

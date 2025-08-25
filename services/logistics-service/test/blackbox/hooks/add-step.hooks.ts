@@ -266,18 +266,19 @@ async function seedAddStepData() {
       completedAt: new Date()
     },
     {
-      id: testStepId4, // Étape pending après completed
+      id: testStepId4, // Étape completed après completed = ZONE FIGÉE
       deliveryId: testDeliveryId2,
       previousStepId: testStepId3,
       nextStepId: null,
-      handlerType: 'RELAY_POINT' as const,
-      handlerId: testRelayPointId1,
-      recipientType: 'BUYER' as const,
-      recipientId: '2', // userId buyer1
+      handlerType: 'TRANSPORTER' as const, // TRANSPORTER au lieu de RELAY_POINT
+      handlerId: testTransporterId1, // transporterId au lieu de relayPointId
+      recipientType: 'RELAY_POINT' as const, // RELAY_POINT au lieu de BUYER
+      recipientId: testRelayPointId2, // relayPointId2 au lieu de buyerId
       isMandatory: true,
-      description: 'Récupération acheteur (PENDING)',
-      relayPointId: testRelayPointId1,
-      status: 'pending' as const
+      description: 'Transport vers point relais final (COMPLETED - Zone figée)',
+      relayPointId: testRelayPointId2,
+      status: 'completed' as const,
+      completedAt: new Date()
     }
   ];
 
@@ -320,6 +321,7 @@ async function seedAddStepData() {
     eq(schema.deliverySteps.deliveryId, testDeliveryId2)
   );
   console.log('📋 Immutability steps inserted for delivery', testDeliveryId2, ':', insertedImmutabilitySteps.map(s => ({ id: s.id, status: s.status })));
+
 
   console.log('✅ Add step test data seeded successfully');
   console.log('🎯 Test data IDs generated:', {
