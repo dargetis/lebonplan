@@ -1,5 +1,6 @@
 # Dependencies
 node_modules
+**/node_modules
 .pnpm-store
 .npm
 
@@ -8,6 +9,10 @@ dist
 build
 coverage
 .turbo
+
+**/dist
+**/build
+**/coverage
 
 # Environment files
 .env
@@ -65,6 +70,6 @@ docker-compose*
 **/generated/
 
 # Service-specific ignores
-services/*/node_modules/
-services/*/dist/
-services/*/.turbo/
+services/**/node_modules/
+services/**/dist/
+services/**/.turbo/

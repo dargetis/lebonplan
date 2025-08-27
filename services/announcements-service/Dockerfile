@@ -2,7 +2,7 @@
 FROM node:20-alpine AS base
 RUN apk add --no-cache openssl libc6-compat \
   && corepack enable \
-  && corepack prepare pnpm@10.7.1 --activate
+  && corepack prepare pnpm@10.15.0 --activate
 
 # --- PHASE 2 : BUILDER (prune + out/json + out/full) ---
 FROM base AS builder
@@ -31,12 +31,12 @@ COPY --from=builder /app/out/full/ ./
 
 # 6) Builder le service ciblé
 RUN cd services/announcements-service && npx prisma generate \
- && cd ../../ && pnpm turbo run build --filter=announcements-service
+  && cd ../../ && pnpm turbo run build --filter=announcements-service
 
 # 7) Créer un user non-root
 RUN addgroup --system --gid 1001 nodejs \
- && adduser --system --uid 1001 nestjs \
- && chown -R nestjs:nodejs /app
+  && adduser --system --uid 1001 nestjs \
+  && chown -R nestjs:nodejs /app
 
 USER nestjs
 
