@@ -26,7 +26,7 @@ When('I start a new conversation with payload:', async function (docString: stri
     throw new Error(`Invalid JSON payload: ${errorMessage}`);
   }
 
-  const endpoint = '/v1/conversations';
+  const endpoint = '/conversations';
   console.log('🚀 Starting conversation with payload:', JSON.stringify(data, null, 2));
   console.log('🔗 Endpoint:', endpoint);
   console.log('🔐 Auth token:', this.token ? 'Present' : 'Missing');

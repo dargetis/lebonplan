@@ -12,7 +12,7 @@ When('I archive the current conversation', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/conversations/${this.conversationId}/archive`;
+  const endpoint = `/conversations/${this.conversationId}/archive`;
 
   console.log('🗃️ Archiving conversation:', this.conversationId);
   console.log('🚀 Sending PUT request to:', endpoint);
@@ -40,7 +40,7 @@ When('I archive non-existent conversation with ID {string}', async function (con
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/conversations/${conversationId}/archive`;
+  const endpoint = `/conversations/${conversationId}/archive`;
 
   console.log('🗃️ Archiving non-existent conversation:', conversationId);
   console.log('🚀 Sending PUT request to:', endpoint);
@@ -66,7 +66,7 @@ When('I archive conversation without authentication with ID {string}', async fun
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/conversations/${conversationId}/archive`;
+  const endpoint = `/conversations/${conversationId}/archive`;
 
   console.log('🗃️ Archiving conversation without auth:', conversationId);
   console.log('🚀 Sending PUT request to:', endpoint);
@@ -91,7 +91,7 @@ When('I get details of current conversation', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/conversations/${this.conversationId}`;
+  const endpoint = `/conversations/${this.conversationId}`;
 
   console.log('📋 Getting conversation details:', this.conversationId);
   console.log('🚀 Sending GET request to:', endpoint);

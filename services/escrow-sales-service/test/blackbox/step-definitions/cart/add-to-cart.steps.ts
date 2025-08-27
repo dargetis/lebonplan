@@ -8,7 +8,7 @@ When('I add an item to cart with payload:', async function (payloadStr: string) 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/carts/items';
+  const endpoint = '/carts/items';
   let payload;
 
   try {
@@ -18,6 +18,15 @@ When('I add an item to cart with payload:', async function (payloadStr: string) 
     // Replace @currentCouponId with actual coupon ID from context
     if (this.couponId) {
       processedPayload = processedPayload.replace('"@currentCouponId"', `"${this.couponId}"`);
+    }
+    
+    // Replace @firstCoupon and other stored coupon variables
+    if (this.storedCoupons) {
+      Object.keys(this.storedCoupons).forEach(variableName => {
+        const pattern = `"@${variableName}"`;
+        const replacement = `"${this.storedCoupons[variableName]}"`;
+        processedPayload = processedPayload.replace(pattern, replacement);
+      });
     }
     
     payload = JSON.parse(processedPayload);

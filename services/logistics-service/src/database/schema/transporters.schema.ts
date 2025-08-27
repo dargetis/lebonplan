@@ -1,0 +1,35 @@
+import { pgTable, uuid, varchar, text, integer, pgEnum, boolean, timestamp } from 'drizzle-orm/pg-core';
+
+export const transporterTypeEnum = pgEnum('transporter_type', [
+  'MOTO',
+  'TAXI', 
+  'AGENCEDEVOYAGES'
+]);
+
+export const transporterStatusEnum = pgEnum('transporter_status', [
+  'ENCOURSE',
+  'LIBRE'
+]);
+
+export const transporters = pgTable('transporters', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  representantId: varchar('representant_id', { length: 255 }).notNull(), // User ID from users-service  
+  name: varchar('name', { length: 255 }).notNull(),
+  type: transporterTypeEnum('type').notNull(),
+  capacityWeight: integer('capacity_weight').notNull(),
+  capacityHeight: varchar('capacity_height', { length: 50 }).notNull(),
+  capacityWidth: varchar('capacity_width', { length: 50 }).notNull(),
+  zones: text('zones').notNull(),
+  phoneNumber: varchar('phone_number', { length: 20 }),
+  email: varchar('email', { length: 255 }),
+  licenseNumber: varchar('license_number', { length: 100 }),
+  vehicleInfo: text('vehicle_info'),
+  status: transporterStatusEnum('status').notNull().default('LIBRE'),
+  currentLocation: text('current_location'),
+  isAvailable: boolean('is_available').notNull().default(true),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export type Transporter = typeof transporters.$inferSelect;
+export type NewTransporter = typeof transporters.$inferInsert;

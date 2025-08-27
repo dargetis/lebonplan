@@ -1,5 +1,8 @@
-import { Before, After, BeforeAll, AfterAll } from '@cucumber/cucumber';
+import { Before, After, BeforeAll, AfterAll, setDefaultTimeout } from '@cucumber/cucumber';
 import { PrismaClient } from '../../../generated/prisma';
+
+// Set default timeout for all steps
+setDefaultTimeout(30000);
 
 let prisma: PrismaClient;
 
@@ -98,6 +101,46 @@ Before({ tags: '@get-conversations' }, async function () {
 Before({ tags: '@cart and @critical' }, async function () {
   console.log('🧹 Cleaning up cart data before critical cart test...');
   await cleanupCartData();
+});
+
+// Clean up before edge case tests that use negotiations and coupons
+Before({ tags: '@edge-case' }, async function () {
+  console.log('🧹 Cleaning up for edge case test...');
+  
+  try {
+    // Clean up negotiations and related data
+    await prisma.negotiationCoupon.deleteMany({});
+    await prisma.messageNegotiation.deleteMany({});
+    await prisma.messageCoupon.deleteMany({});
+    await prisma.negotiation.deleteMany({});
+
+    // Clean up cart data
+    await prisma.cartItem.deleteMany({});
+    await prisma.cart.deleteMany({});
+
+    console.log('✅ Edge case test cleanup completed');
+  } catch (error) {
+    console.error('❌ Failed to perform edge case cleanup:', error);
+  }
+});
+
+// Clean up before order tests
+Before({ tags: '@order' }, async function () {
+  console.log('🧹 Cleaning up for order test...');
+  
+  try {
+    // Clean up order data
+    await prisma.orderItem.deleteMany({});
+    await prisma.order.deleteMany({});
+
+    // Clean up cart data for fresh setup
+    await prisma.cartItem.deleteMany({});
+    await prisma.cart.deleteMany({});
+
+    console.log('✅ Order test cleanup completed');
+  } catch (error) {
+    console.error('❌ Failed to perform order cleanup:', error);
+  }
 });
 
 // Clean up before integration tests that may have complex interdependencies

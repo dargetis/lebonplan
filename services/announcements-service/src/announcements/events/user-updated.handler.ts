@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@generated/prisma';
 
 // Typage fort de l'événement
 export interface UserUpdatedEvent {
@@ -16,7 +16,7 @@ export interface UserUpdatedEvent {
 export class UserUpdatedHandler {
   private readonly logger = new Logger(UserUpdatedHandler.name);
 
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly prisma: PrismaClient) { }
 
   async handle(payload: unknown): Promise<void> {
     // Vérifie que le payload est bien du bon type

@@ -1,0 +1,6 @@
+npm run extract-errors  
+npm run test:blackbox -- --tags "@relay-point-search"
+npm run test:blackbox -- --tags "@relay-point-active"
+npm run test:blackbox -- --tags "@relay-point-by-id"
+npm run test:blackbox -- --tags "@relay-point-by-representant" 
+npm run test:blackbox -- --tags "@package-scan-qrcod

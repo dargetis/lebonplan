@@ -8,7 +8,7 @@ When('I start a negotiation with payload:', async function (payloadStr: string) 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/negotiations';
+  const endpoint = '/negotiations';
   let payload;
 
   try {
@@ -54,13 +54,53 @@ Given('I have started a negotiation for announce {string} with price {int}', asy
 
   try {
     const response = await api
-      .post('/v1/negotiations')
+      .post('/negotiations')
       .set('Authorization', `Bearer ${this.token}`)
       .send({
         announceId: announceId,
         proposedPrice: proposedPrice
       })
       .timeout(10000);
+
+    if (response.status === 409 && response.body?.message?.includes('Active negotiation already exists')) {
+      // Get existing negotiation for this announce
+      try {
+        const getResponse = await api
+          .get('/negotiations/my')
+          .set('Authorization', `Bearer ${this.token}`)
+          .timeout(10000);
+
+        if (getResponse.status === 200 && getResponse.body?.negotiations) {
+          const existingNegotiation = getResponse.body.negotiations.find((neg: any) => neg.announceId === announceId);
+          if (existingNegotiation) {
+            this.negotiationId = existingNegotiation.negotiationId || existingNegotiation.id;
+            this.conversationId = existingNegotiation.conversationId;
+            console.log('✅ Using existing negotiation:', this.negotiationId);
+            return;
+          }
+        }
+
+        // If we can't find the negotiation, try to get it via conversations
+        const convResponse = await api
+          .get('/conversations/my')
+          .set('Authorization', `Bearer ${this.token}`)
+          .timeout(10000);
+
+        if (convResponse.status === 200 && convResponse.body?.conversations) {
+          const conversation = convResponse.body.conversations.find((conv: any) =>
+            conv.announceId === announceId || conv.announce?.id === announceId
+          );
+          if (conversation) {
+            this.conversationId = conversation.conversationId || conversation.id;
+            // For edge cases, we might not need negotiationId if just using existing conversation
+            console.log('✅ Using existing conversation:', this.conversationId);
+            return;
+          }
+        }
+      } catch (error) {
+        console.log('⚠️ Could not retrieve existing negotiation, continuing anyway');
+      }
+    }
 
     if (response.status !== 201) {
       throw new Error(`Failed to start negotiation for setup: ${response.body?.message || 'Unknown error'}`);

@@ -6,7 +6,7 @@ import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
 import { Readable } from 'stream';
 import { createMock } from '@golevelup/ts-jest';
-import { Announcement, PromotionType } from '@prisma/client';
+import { Announcement, PromotionType } from '@generated/prisma';
 import { PromotionsService } from '../promotions/promotions.service';
 
 describe('AnnouncementsController', () => {

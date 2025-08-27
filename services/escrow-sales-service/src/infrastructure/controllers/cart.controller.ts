@@ -38,11 +38,17 @@ import {
     GetCartResponse
 } from '../dto/responses/cart.response';
 import { RemoveCartItemResponse } from '../dto/responses/remove-cart-item.response';
-import { ApiErrorResponse } from '../dto/responses/common.response';
+import { 
+    ApiErrorResponse, 
+    ApiStandardErrors, 
+    ApiError, 
+    ApiValidationErrors,
+    ApiErrorWithDetails
+} from '../dto/responses/common.response';
 
 @ApiTags('Carts')
 @ApiBearerAuth('access-token')
-@Controller('v1/carts')
+@Controller('carts')
 export class CartController {
     constructor(
         private readonly addToCartUseCase: AddToCartUseCase,
@@ -63,21 +69,13 @@ export class CartController {
         description: 'Item successfully added to cart',
         type: AddToCartResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Announce not found or not available',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Business rule violation (e.g., cart limit exceeded)',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'announceId should not be empty',
+        'quantity must be a positive number'
+    ])
+    @ApiError(404, 'Announce not found or not available')
+    @ApiError(409, 'Cart limit exceeded', 'Business rule violation')
     async addToCart(
         @Body() request: AddToCartRequest,
         @CurrentUser() user: AuthPayload,
@@ -158,6 +156,8 @@ export class CartController {
         description: 'Cart retrieved successfully',
         type: GetCartResponse
     })
+    @ApiStandardErrors()
+    @ApiError(400, 'Failed to retrieve cart')
     async getMyCart(
         @CurrentUser() user: AuthPayload,
         @Req() req: any
@@ -230,16 +230,9 @@ export class CartController {
         description: 'Item removed successfully',
         type: RemoveCartItemResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Cart or item not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiError(400, 'Announce ID is required', 'Invalid parameters')
+    @ApiError(404, 'Cart or item not found')
     async removeCartItem(
         @Param('announceId') announceId: string,
         @CurrentUser() user: AuthPayload,
@@ -325,6 +318,8 @@ export class CartController {
             }
         }
     })
+    @ApiStandardErrors()
+    @ApiError(400, 'Failed to clear cart')
     async clearMyCart(
         @CurrentUser() user: AuthPayload,
         @Req() req: any

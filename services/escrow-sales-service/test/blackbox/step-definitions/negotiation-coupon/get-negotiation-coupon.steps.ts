@@ -12,7 +12,7 @@ When('I get negotiation coupon for current negotiation', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${this.negotiationId}/coupons`;
+  const endpoint = `/negotiations/${this.negotiationId}/coupons`;
 
   console.log('🎫 Getting negotiation coupon for:', this.negotiationId);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -39,7 +39,7 @@ When('I get negotiation coupon for negotiation {string}', async function (negoti
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/negotiations/${negotiationId}/coupons`;
+  const endpoint = `/negotiations/${negotiationId}/coupons`;
 
   console.log('🎫 Getting negotiation coupon for specific ID:', negotiationId);
   console.log('🚀 Sending GET request to:', endpoint);
