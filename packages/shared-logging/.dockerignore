@@ -1,0 +1,62 @@
+# Dependencies
+node_modules
+.pnpm-store
+.npm
+
+# Build outputs
+dist
+build
+coverage
+.turbo
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Development files
+.git
+.gitignore
+README.md
+*.md
+docs/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Temporary files
+tmp/
+temp/
+
+# Test files
+test/
+tests/
+*.spec.ts
+*.test.ts
+jest.config.*
+coverage/
+
+# Database files
+*.db
+*.sqlite
+data.mdb
+lock.mdb
+
+# Docker files (avoid copying Dockerfiles into themselves)
+Dockerfile*
+docker-compose*
+.dockerignore
