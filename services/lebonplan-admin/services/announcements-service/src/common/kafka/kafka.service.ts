@@ -17,7 +17,7 @@ export class KafkaService implements OnModuleInit {
   async onModuleInit() {
     const kafka = new Kafka({
       clientId: 'announcement-service',
-      brokers: [process.env.KAFKA_BROKER || 'localhost:9092'],
+      brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
     });
 
     this.producer = kafka.producer();

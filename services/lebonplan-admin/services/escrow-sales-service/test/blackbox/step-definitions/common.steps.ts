@@ -37,7 +37,7 @@ Given(
 
     try {
       const response = await api
-        .post('/v1/conversations')
+        .post('/conversations')
         .set('Authorization', `Bearer ${this.token}`)
         .send(payload)
         .timeout(10000);
@@ -166,4 +166,19 @@ Then('the response field {string} should be {int}', function (fieldName: string,
   expect(this.response.body).to.have.property(fieldName);
   expect(this.response.body[fieldName]).to.equal(expectedValue);
 });
+
+// Order-specific assertions for uniqueSellers and sellerItemsCount
+Then('the unique sellers should contain {string}', function (sellerId: string) {
+  expect(this.response.body).to.have.property('uniqueSellers');
+  expect(Array.isArray(this.response.body.uniqueSellers)).to.be.true;
+  expect(this.response.body.uniqueSellers).to.include(sellerId);
+});
+
+Then('the seller items count should have {string} with value {int}', function (sellerId: string, expectedCount: number) {
+  expect(this.response.body).to.have.property('sellerItemsCount');
+  expect(this.response.body.sellerItemsCount).to.have.property(sellerId);
+  expect(this.response.body.sellerItemsCount[sellerId]).to.equal(expectedCount);
+});
+
+
 

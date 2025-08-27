@@ -26,7 +26,7 @@ export class UsersService {
     private jwtService: JwtService,
     @Inject('NOTIFICATION_SERVICE')
     private readonly notificationClient: ClientProxy,
-  ) {}
+  ) { }
 
   /**
    * Récupérer tous les utilisateurs

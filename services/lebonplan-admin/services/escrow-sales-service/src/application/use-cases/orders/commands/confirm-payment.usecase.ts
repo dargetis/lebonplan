@@ -261,6 +261,7 @@ export class ConfirmPaymentUseCase {
             const payload = {
                 orderId: order.id,
                 buyerId: order.buyerId,
+                relayPointId: order.relayPointId, // BUG FIX: Inclure le relayPointId de la commande
                 paymentId,
                 amount: order.totalAmount,
                 status: order.status,
