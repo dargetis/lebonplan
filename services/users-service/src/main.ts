@@ -74,6 +74,7 @@ async function bootstrap() {
     const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
 
+    logger.log(`✅ Server port: ${port}`);
     logger.log(`✅ Server running at ${serverUrl}`);
     logger.log(`📚 Swagger available at ${serverUrl}/docs`);
   } catch (error: unknown) {
