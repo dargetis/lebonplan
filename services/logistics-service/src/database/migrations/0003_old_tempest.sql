@@ -1,0 +1,2 @@
+ALTER TABLE "packages" ADD COLUMN "initial_relay_point_id" uuid;--> statement-breakpoint
+ALTER TABLE "packages" ADD CONSTRAINT "packages_initial_relay_point_id_relay_points_id_fk" FOREIGN KEY ("initial_relay_point_id") REFERENCES "public"."relay_points"("id") ON DELETE no action ON UPDATE no action;

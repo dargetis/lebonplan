@@ -26,21 +26,43 @@ Les tests blackbox capturent **l'intention métier** d'une fonctionnalité, pas 
 
 ```
 test/blackbox/
-├── features/           # Scénarios Gherkin (.feature)
-│   ├── archive-conversation.feature
-│   ├── get-conversation.feature  
-│   ├── get-conversation-messages.feature
-│   ├── get-my-conversations.feature
-│   ├── send-message.feature
-│   └── start-conversation.feature
-├── step-definitions/   # Implémentation des steps (.ts)
-│   ├── archive-conversation.steps.ts
-│   ├── common.steps.ts              # Steps vraiment communs
-│   ├── get-conversation.steps.ts
-│   ├── get-conversation-messages.steps.ts
-│   ├── get-my-conversations.steps.ts
-│   ├── send-message.steps.ts
-│   └── start-conversation.steps.ts
+├── features/           # Scénarios Gherkin (.feature) - UNE feature par endpoint
+│   ├── conversation/
+│   │   ├── archive-conversation.feature     # PUT /conversations/:id/archive
+│   │   ├── get-conversation.feature         # GET /conversations/:id
+│   │   ├── get-conversation-messages.feature # GET /messages/conversation/:id
+│   │   ├── get-my-conversations.feature     # GET /conversations
+│   │   ├── send-message.feature             # POST /messages
+│   │   └── start-conversation.feature       # POST /conversations
+│   ├── cart/
+│   │   ├── add-to-cart.feature        # POST /carts/items
+│   │   ├── get-my-cart.feature        # GET /carts/my
+│   │   ├── clear-cart.feature         # POST /carts/clear
+│   │   └── remove-cart-item.feature   # DELETE /carts/items
+│   └── order/
+│       ├── create-order-from-cart.feature  # POST /orders/from-cart
+│       ├── get-my-orders.feature           # GET /orders
+│       ├── get-order.feature               # GET /orders/:id
+│       └── start-payment.feature           # POST /orders/:id/start-payment
+├── step-definitions/   # Implémentation des steps (.ts) - une par feature
+│   ├── conversation/
+│   │   ├── archive-conversation.steps.ts
+│   │   ├── get-conversation.steps.ts
+│   │   ├── get-conversation-messages.steps.ts
+│   │   ├── get-my-conversations.steps.ts
+│   │   ├── send-message.steps.ts
+│   │   └── start-conversation.steps.ts
+│   ├── cart/
+│   │   ├── add-to-cart.steps.ts
+│   │   ├── get-my-cart.steps.ts
+│   │   ├── clear-cart.steps.ts
+│   │   └── remove-cart-item.steps.ts
+│   ├── order/
+│   │   ├── create-order-from-cart.steps.ts
+│   │   ├── get-my-orders.steps.ts
+│   │   ├── get-order.steps.ts
+│   │   └── start-payment.steps.ts
+│   └── common.steps.ts              # Steps vraiment communs
 ├── support/           # Helpers et configuration
 │   ├── CustomUserWorld.js      # Auth universelle + cache
 │   ├── hooks.ts                # Database setup/cleanup avec Prisma
@@ -97,9 +119,9 @@ Les step definitions utilisent des **noms sémantiques** plutôt que des pattern
 
 #### ❌ Avant (générique)
 ```gherkin
-When I POST to "/v1/conversations" with payload:
-When I GET to "/v1/conversations"
-When I PUT to "/v1/conversations/{id}/archive"
+When I POST to "/conversations" with payload:
+When I GET to "/conversations"
+When I PUT to "/conversations/{id}/archive"
 ```
 
 #### ✅ Après (sémantique)
@@ -171,7 +193,7 @@ Le cache utilisateur supporte un système de clés intelligentes :
 ## Exemples de Bugs Détectés
 
 ### Bug #1: API Inconsistency (Migration incomplète)
-**Symptôme** : POST `/v1/messages` accepte `negotiationId` au lieu de `conversationId`
+**Symptôme** : POST `/messages` accepte `negotiationId` au lieu de `conversationId`
 **Cause** : Migration de negotiation vers conversation non terminée dans l'API messages
 **Fix** : 
 - Corriger `SendMessageRequest.ts` : `negotiationId` → `conversationId`
@@ -196,14 +218,60 @@ Le cache utilisateur supporte un système de clés intelligentes :
 ## Commands Utiles
 
 ```bash
-# Tous les tests blackbox
-pnpm test:blackbox
+# Tests par tag de la feature en cours (RECOMMANDÉ)
+npx cucumber-js --config test/blackbox/cucumber.config.js --tags @sales > /dev/null 2>&1; node test/blackbox/extract-errors.js
 
-# Une feature spécifique
-pnpm test:blackbox:feature "nom-de-la-feature"
+# Une feature spécifique avec extraction d'erreurs
+npx cucumber-js "test/blackbox/features/order/get-my-sales.feature" --config test/blackbox/cucumber.config.js > /dev/null 2>&1; node test/blackbox/extract-errors.js
 
-# Un scénario spécifique (debug)
-pnpm test:blackbox:scenario "nom du scénario"
+# ❌ JAMAIS lancer tous les tests (surcharge le contexte)
+npx cucumber-js --config test/blackbox/cucumber.config.js  # INTERDIT
+
+# ❌ JAMAIS lancer sans extraction d'erreurs (surcharge le contexte)
+npx cucumber-js --tags @sales --config test/blackbox/cucumber.config.js  # INTERDIT
+```
+
+### Principe : Tester Uniquement la Feature en Cours
+Quand on travaille sur une feature, on teste **UNIQUEMENT** les tags de cette feature :
+- `@sales` pour la feature get-my-sales
+- `@cart` pour les features cart  
+- `@negotiation` pour les features negotiation
+- etc.
+
+Cela évite la surcharge du contexte et focus sur la feature développée.
+
+## Gestion du Serveur de Développement
+
+### Principe de Redémarrage
+Quand des modifications sont apportées au dossier `src/`, le serveur de développement redémarre automatiquement. Les tests ne doivent JAMAIS être lancés pendant ou immédiatement après une modification.
+
+### Workflow de Test Post-Modification
+```bash
+# 1. Modifier le code dans src/
+# 2. Vérifier que le serveur est prêt
+curl http://localhost:3004/ # Doit retourner 404, pas timeout
+# 3. Lancer les tests avec extraction d'erreurs
+npx cucumber-js --tags @sales > /dev/null 2>&1; node test/blackbox/extract-errors.js
+```
+
+### Alternatives Recommandées
+1. **Vérification automatique** : Tester l'endpoint `/` qui doit retourner 404
+2. **Demande explicite** : Demander à l'utilisateur si le serveur a redémarré
+3. **Délégation** : Laisser l'utilisateur lancer les tests et retourner le résultat
+
+### Règles de Redémarrage
+```typescript
+// Modifications nécessitant un redémarrage :
+- Use cases (src/application/)
+- Entités (src/domain/) 
+- Services (src/infrastructure/)
+- Controllers (src/infrastructure/controllers/)
+- Repositories (src/infrastructure/repositories/)
+
+// Modifications NE nécessitant PAS de redémarrage :
+- Tests (test/blackbox/)
+- Documentation (docs/)
+- Configuration (package.json, tsconfig.json)
 ```
 
 ## Hooks et Cleanup
@@ -246,12 +314,12 @@ test/blackbox/support/userCache.json
 **Total** : 37 scénarios, tous optimisés avec steps sémantiques
 
 ### Endpoints Couverts
-- `POST /v1/conversations` - Création conversation
-- `POST /v1/messages` - Envoi message  
-- `GET /v1/conversations` - Liste conversations
-- `GET /v1/conversations/{id}` - Détails conversation
-- `GET /v1/messages/conversation/{id}` - Messages conversation
-- `PUT /v1/conversations/{id}/archive` - Archivage conversation
+- `POST /conversations` - Création conversation
+- `POST /messages` - Envoi message  
+- `GET /conversations` - Liste conversations
+- `GET /conversations/{id}` - Détails conversation
+- `GET /messages/conversation/{id}` - Messages conversation
+- `PUT /conversations/{id}/archive` - Archivage conversation
 
 ### Cas de Test
 - ✅ Cas nominaux (happy path)
@@ -263,13 +331,64 @@ test/blackbox/support/userCache.json
 
 ## Best Practices
 
-1. **Une feature à la fois** - éviter la confusion
-2. **Analyser les logs** - comprendre les divergences
-3. **Documenter les décisions** - intention vs implémentation  
-4. **Tester les cas limites** - validation, erreurs, edge cases
-5. **Maintenir le cache d'auth** - utilisateurs test cohérents
-6. **Steps sémantiques** - noms explicites plutôt que patterns HTTP génériques
-7. **Common steps** - partager uniquement les steps vraiment réutilisés
+1. **Une feature par endpoint** - Règle stricte : chaque feature file correspond à UN seul endpoint de controller
+2. **Edge cases dans la même feature** - Ajouter les cas complexes (@edge-case) dans la feature de l'endpoint concerné
+3. **Une feature à la fois** - éviter la confusion
+4. **Analyser les logs** - comprendre les divergences
+5. **Documenter les décisions** - intention vs implémentation  
+6. **Tester les cas limites** - validation, erreurs, edge cases
+7. **Maintenir le cache d'auth** - utilisateurs test cohérents
+8. **Steps sémantiques** - noms explicites plutôt que patterns HTTP génériques
+9. **Common steps** - partager uniquement les steps vraiment réutilisés
+10. **E2E avec endpoints existants** - Utiliser les vraies features comme prérequis, pas Prisma directement
+
+## Principe E2E : Composer avec les Features Existantes
+
+### ❌ Anti-pattern : Création directe en base
+```typescript
+// INCORRECT - Bypasse la logique métier
+await this.prisma.order.create({
+    data: { /* ordre créé directement */ }
+});
+```
+
+### ✅ Pattern correct : Utiliser les endpoints existants
+```gherkin
+# CORRECT - Utilise le workflow métier réel
+Given I am authenticated as a "buyer1"
+And I have added item "announce_123" to my cart with quantity 2
+And I have created an order from my cart
+And the order payment has been confirmed
+When I get my sales list as "seller1"
+```
+
+### Avantages de l'approche E2E
+1. **Cohérence métier** : Respecte les règles de validation et workflow réels
+2. **Détection de régressions** : Les changements d'API cassent les tests automatiquement  
+3. **Documentation vivante** : Les scénarios reflètent l'usage réel de l'application
+4. **Fiabilité** : Teste le comportement complet, pas juste la couche d'accès aux données
+
+### Construction de Steps E2E
+```gherkin
+# Setup utilisant des features existantes
+Given I have started a conversation with seller "seller1" with message "Hello"
+Given I have added item "announce_123" to my cart
+Given I have created an order from my cart with payment confirmed
+
+# Au lieu de créations directes
+Given I have a paid order in database  # ❌ Anti-pattern
+```
+
+### Règle Fondamentale : Une Feature = Un Endpoint
+
+**❌ Incorrect** : Créer `order-edge-cases.feature` séparée
+**✅ Correct** : Ajouter les edge cases dans `create-order-from-cart.feature` avec tag `@edge-case`
+
+**Justification** :
+- Maintient la cohérence organisationnelle
+- Évite la duplication des steps
+- Facilite la localisation des tests par endpoint
+- Simplifie la maintenance
 
 ---
 

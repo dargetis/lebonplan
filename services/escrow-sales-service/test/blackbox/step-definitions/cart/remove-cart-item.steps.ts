@@ -8,7 +8,7 @@ When('I remove item from cart with announceId {string}', async function (announc
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/carts/items/${announceId}`;
+  const endpoint = `/carts/items/${announceId}`;
 
   console.log('🗑️ Removing item from cart');
   console.log('🚀 Sending DELETE request to:', endpoint);
@@ -36,7 +36,7 @@ When('I remove item from cart with announceId {string} and couponId {string}', a
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/carts/items/${announceId}?couponId=${couponId}`;
+  const endpoint = `/carts/items/${announceId}?couponId=${couponId}`;
 
   console.log('🗑️ Removing item from cart with coupon');
   console.log('🚀 Sending DELETE request to:', endpoint);

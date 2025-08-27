@@ -1,0 +1,75 @@
+{
+  "ttl": 3600,
+  "users": {
+    "buyer": [
+      {
+        "email": "buyer1@lebonplan.cm",
+        "password": "password123",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjoyLCJ1c2VybmFtZSI6InVzZXJfcWFuZGsxZHI1eSIsImVtYWlsIjoiYnV5ZXIxQGxlYm9ucGxhbi5jbSIsInJvbGVzIjpbInVzZXIiXSwicHVycG9zZSI6ImF1dGgifSwia2V5SWQiOiJmZWNhYTNjOC1lZGNiLTRjOWYtOWFlYS1kZGY5Y2YxY2JmNWMiLCJpYXQiOjE3NTYxMjYxMjQsImV4cCI6MTc1NjEyOTcyNH0.Z-P7HO0ksK1F7evab6Rs6inLL1oVOgDfnvFYF5cDVHjIEdwemsriOeC02aV8PQit18SPhyNOMWh9MlezP7prjA",
+        "userId": "2",
+        "savedAt": 1756126124727
+      },
+      {
+        "email": "buyer2@lebonplan.cm",
+        "password": "password123",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjo1LCJ1c2VybmFtZSI6InVzZXJfOWxkNWtzd3NmaSIsImVtYWlsIjoiYnV5ZXIyQGxlYm9ucGxhbi5jbSIsInJvbGVzIjpbInVzZXIiXSwicHVycG9zZSI6ImF1dGgifSwia2V5SWQiOiJkMDAxZGE5MC0zOWVkLTQ3YmYtYjljMi1lMTcyZTZjZTdiYzgiLCJpYXQiOjE3NTUyNTUzMjksImV4cCI6MTc1NTI1ODkyOX0.GC1u0in2upPcUkBvbC5tvAt-Z9RnIBlaoIEVZzMsJuSBHp6dsb2Q9y3fwGK6neuEHQ27uV7FkAFJwL6HEOloOQ",
+        "userId": "5",
+        "savedAt": 1755255329766
+      }
+    ],
+    "seller": [
+      {
+        "email": "seller1@lebonplan.cm",
+        "password": "password123",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjozLCJ1c2VybmFtZSI6InVzZXJfY3Jtbmw5aHUybCIsImVtYWlsIjoic2VsbGVyMUBsZWJvbnBsYW4uY20iLCJyb2xlcyI6WyJ1c2VyIl0sInB1cnBvc2UiOiJhdXRoIn0sImtleUlkIjoiNmZmZjJjZjMtYWU5Yy00NTg3LWIzYzItM2MwN2NhNmUwOGEzIiwiaWF0IjoxNzU2MTI2MTI0LCJleHAiOjE3NTYxMjk3MjR9.3lP2a1Bq0NLXArXqZZEkDusYZlFbgFEaPH950chlBJn-I7YV4t8JRliloRvzguBRgn_H2Cydf56g9m_X2FhwNA",
+        "userId": "3",
+        "savedAt": 1756126124586
+      },
+      {
+        "email": "seller2@lebonplan.cm",
+        "password": "password123",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjo0LCJ1c2VybmFtZSI6InVzZXJfMGppanlia21waSIsImVtYWlsIjoic2VsbGVyMkBsZWJvbnBsYW4uY20iLCJyb2xlcyI6WyJ1c2VyIl0sInB1cnBvc2UiOiJhdXRoIn0sImtleUlkIjoiMjJlZDY2OTUtMzcxMC00NmYwLWIwZjQtYjQyM2Q4YTFhODgyIiwiaWF0IjoxNzUzMTAyNDE4LCJleHAiOjE3NTMxMDYwMTh9.38KPNFoURxYUPfk4cJcPqW2Dye2iTU3swp33i90ocz5FAKvdIP6AsUyLQncTpuLmGlr5igUAkNzkRPg5rqIidg",
+        "userId": "4",
+        "savedAt": 1753102418246
+      }
+    ],
+    "transporter": [
+      {
+        "email": "transporter1@lebonplan.cm",
+        "password": "password123",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjo2LCJ1c2VybmFtZSI6InVzZXJfaTE3dTN5YWloZSIsImVtYWlsIjoidHJhbnNwb3J0ZXIxQGxlYm9ucGxhbi5jbSIsInJvbGVzIjpbInVzZXIiXSwicHVycG9zZSI6ImF1dGgifSwia2V5SWQiOiI5ZWVlODI1MS1iNDNmLTQ5NTUtOTQ4Yy1iOGQ5MTk2ZmRjYjgiLCJpYXQiOjE3NTYxMjYxMjMsImV4cCI6MTc1NjEyOTcyM30.nuS8QEzR0OcZV8M-MQi63sD7H2C4Ktx0ulZK62kp57H-Vd0tczUN4tXuwP2EgVmjOBu5ur-Q53ofnzHFWmzqsQ",
+        "userId": "6",
+        "savedAt": 1756126124099
+      },
+      {
+        "email": "transporter2@lebonplan.cm",
+        "password": "password123",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjo3LCJ1c2VybmFtZSI6InVzZXJfMnVxczdid240MCIsImVtYWlsIjoidHJhbnNwb3J0ZXIyQGxlYm9ucGxhbi5jbSIsInJvbGVzIjpbInVzZXIiXSwicHVycG9zZSI6ImF1dGgifSwia2V5SWQiOiI4NmE0YTY5NC03NmNmLTQ3ZWYtYmMxNC1iZGIzMDQwYmJjMDUiLCJpYXQiOjE3NTUyNTUzMDUsImV4cCI6MTc1NTI1ODkwNX0.3m925OpO3qgdhMxvd8C9lN4Vc9A3QcRrN-C9N_-70VJvwEAztWlvS1SGzxyHNnmyL5sIhPB1v_dCf0GMLv6qgg",
+        "userId": "7",
+        "savedAt": 1755255305224
+      }
+    ],
+    "relay_point_representative": [
+      {
+        "email": "relay_point_representative1@lebonplan.cm",
+        "password": "password123",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjo4LCJ1c2VybmFtZSI6InVzZXJfemtneWVkYXpxeCIsImVtYWlsIjoicmVsYXlfcG9pbnRfcmVwcmVzZW50YXRpdmUxQGxlYm9ucGxhbi5jbSIsInJvbGVzIjpbInVzZXIiXSwicHVycG9zZSI6ImF1dGgifSwia2V5SWQiOiIyMzE0ZjVlMC1jMzEwLTQ3ZmYtOWNkYS1jM2NlMTg0MDhlNWIiLCJpYXQiOjE3NTYxMjYxMjQsImV4cCI6MTc1NjEyOTcyNH0.PztUk7BxWURhX4A5xEkvO32Y55p4LvGdjhQn8fRAkqbaCNNaLhR5INC_JUT64TvKf4LxPlkKbLM6ARkqXXAPLQ",
+        "userId": "8",
+        "savedAt": 1756126124255
+      },
+      {
+        "email": "relay_point_representative2@lebonplan.cm",
+        "password": "password123"
+      }
+    ],
+    "admin": [
+      {
+        "email": "admin@lebonplan.cm",
+        "password": "password",
+        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJkYXRhIjp7ImlkIjoxLCJ1c2VybmFtZSI6InVzZXJfb2JkNTU0dDdsbCIsImVtYWlsIjoiYWRtaW5AbGVib25wbGFuLmNtIiwicm9sZXMiOlsidXNlciIsImFkbWluIl0sInB1cnBvc2UiOiJhdXRoIn0sImtleUlkIjoiNWIyZjQzMmItNzI5Mi00OWM0LTk5NjYtNmU4Y2E2NDA0MWNmIiwiaWF0IjoxNzU2MTI2MTI0LCJleHAiOjE3NTYxMjk3MjR9.ONLnUcGvj9w41g4e5vuL8Fgnk6t1t-S54hUEMgSw2V6eBvx7bdcfOHX_SZhEfcdot8-nyuWAn-Z2Xnl2i5Vyjw",
+        "userId": "1",
+        "savedAt": 1756126124417
+      }
+    ]
+  }
+}

@@ -38,7 +38,7 @@ export class HttpPaymentService implements PaymentService {
 
         try {
             // Appel HTTP vers Payment Service
-            const response = await fetch(`${this.baseUrl}/v1/payments/create`, {
+            const response = await fetch(`${this.baseUrl}/payments/create`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

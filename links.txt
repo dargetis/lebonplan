@@ -5,3 +5,23 @@ https://turborepo.com/docs/guides/tools/docker
 https://medium.com/@joudwawad/dockerizing-turborepo-remix-application-fca679002c23
 
 https://github.com/WasiqB/multiple-cucumber-html-reporter
+
+https://www.prisma.io/docs/orm/prisma-schema/overview/generators?utm_source=chatgpt.com#prisma-client-preview\
+https://openobserve.ai/pricing/
+
+https://github.com/fdarian/prisma-generator-drizzle
+
+https://medium.com/@vimulatus/repository-pattern-in-nest-js-with-drizzle-orm-e848aa75ecae
+
+https://typeorm.io/docs/getting-started
+
+https://github.com/refinedev/refine/blob/main/packages/nestjsx-crud/src/utils/axios.ts
+
+https://jsonapi.org/implementations/#server-libraries-go
+
+https://dev.to/anooop102910/how-to-integrate-drizzle-orm-with-nest-js-gdc
+https://orm.drizzle.team/docs/get-started-postgresql#node-postgres
+
+https://github.com/cucumber/cucumber-js/blob/main/docs/snippets.md
+
+https://github.com/chrvadala/kafka-test-helper/blob/main/examples/ProducerExample.js

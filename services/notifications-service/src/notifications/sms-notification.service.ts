@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { NotificationStatus } from '@prisma/client';
+import { NotificationStatus } from '@generated/prisma';
 
 @Injectable()
 export class SMSNotificationService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async createSMSNotification(
     userId: number,

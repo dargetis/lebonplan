@@ -12,7 +12,7 @@ When('I get messages from current conversation', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/messages/conversation/${this.conversationId}`;
+  const endpoint = `/messages/conversation/${this.conversationId}`;
 
   console.log('📬 Getting messages from conversation:', this.conversationId);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -43,7 +43,7 @@ When('I get messages from current conversation with parameters {string}', async 
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/messages/conversation/${this.conversationId}?${queryParams}`;
+  const endpoint = `/messages/conversation/${this.conversationId}?${queryParams}`;
 
   console.log('📬 Getting messages with params:', queryParams);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -70,7 +70,7 @@ When('I get messages from conversation with ID {string}', async function (conver
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = `/v1/messages/conversation/${conversationId}`;
+  const endpoint = `/messages/conversation/${conversationId}`;
 
   console.log('📬 Getting messages from specific conversation:', conversationId);
   console.log('🚀 Sending GET request to:', endpoint);
@@ -97,7 +97,7 @@ When('I get messages from empty conversation endpoint', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/messages/conversation/';
+  const endpoint = '/messages/conversation/';
 
   console.log('📬 Getting messages from empty endpoint');
   console.log('🚀 Sending GET request to:', endpoint);

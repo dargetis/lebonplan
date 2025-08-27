@@ -8,7 +8,7 @@ When('I get my negotiations', async function () {
   const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3004';
   const api = request(apiBaseUrl);
 
-  const endpoint = '/v1/negotiations/my/all';
+  const endpoint = '/negotiations/my/all';
 
   console.log('📋 Getting my negotiations');
   console.log('🚀 Sending GET request to:', endpoint);
