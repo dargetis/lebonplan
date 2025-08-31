@@ -5,6 +5,7 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import request from 'supertest';
 import { expect } from 'chai';
+import { createHmac } from 'crypto';
 
 // =============================================================================
 // AUTHENTICATION STEPS
@@ -104,17 +105,39 @@ When('I send a POST request to {string} with data:', async function (endpoint: s
   const resolvedEndpoint = this.resolveDynamicVariables(endpoint);
   console.log(`🌐 Making POST request to: ${resolvedEndpoint}`);
 
-  // Parse data table into object - completely generic approach
+  // Parse data table into object with webhook signature handling
   const requestData: any = {};
+  const headers: any = {};
+  
   dataTable.hashes().forEach((row: any) => {
     let value = row.value;
     
     // Use existing CustomWorld helper for variable resolution
     value = this.resolveDynamicVariables(value);
     
-    // Auto-detect and convert numeric fields - generic pattern (including negative numbers)
-    // BUT skip conversion for ID fields that should remain strings
-    const stringIdFields = ['userId', 'paymentId', 'transactionId', 'externalPaymentId'];
+    // Handle special webhook signature generation
+    if (row.field === 'signature' && value === 'VALID') {
+      // Store payload for signature generation
+      this.webhookPayload = requestData;
+      const secret = process.env.YNOTE_MTN_CUSTOMER_SECRET || process.env.YNOTE_ORANGE_CUSTOMER_SECRET || 'test-secret';
+      value = createHmac('sha256', secret).update(JSON.stringify(requestData)).digest('hex');
+      headers['x-signature'] = value;
+      console.log('🔐 Generated valid HMAC signature');
+    } else if (row.field === 'signature' && value === 'INVALID') {
+      value = 'invalid-signature-12345';
+      headers['x-signature'] = value;
+      console.log('🔓 Using invalid signature');
+    }
+    
+    // Handle header fields
+    if (row.field.startsWith('header_')) {
+      const headerName = row.field.replace('header_', '').replace('_', '-');
+      headers[headerName] = value;
+      return;
+    }
+    
+    // Auto-detect and convert numeric fields
+    const stringIdFields = ['userId', 'paymentId', 'transactionId', 'externalPaymentId', 'payment_id'];
     if (typeof value === 'string' && /^-?\d+$/.test(value) && !stringIdFields.includes(row.field)) {
       value = parseInt(value, 10);
     }
@@ -122,14 +145,25 @@ When('I send a POST request to {string} with data:', async function (endpoint: s
     requestData[row.field] = value;
   });
 
-  console.log('📦 Request data to send:', JSON.stringify(requestData, null, 2));
+  console.log('📦 Request data:', JSON.stringify(requestData, null, 2));
+  console.log('📋 Headers:', JSON.stringify(headers, null, 2));
 
   try {
     const app = request(process.env.PAYMENTS_SERVICE_BASE_URL || 'http://localhost:3006');
-    this.response = await app
-      .post(resolvedEndpoint)
-      .set('Authorization', `Bearer ${this.token}`)
-      .send(requestData);
+    let requestBuilder = app
+      .post(resolvedEndpoint);
+    
+    // Add headers
+    Object.keys(headers).forEach(key => {
+      requestBuilder = requestBuilder.set(key, headers[key]);
+    });
+    
+    // Add auth if token exists
+    if (this.token) {
+      requestBuilder = requestBuilder.set('Authorization', `Bearer ${this.token}`);
+    }
+    
+    this.response = await requestBuilder.send(requestData);
 
     console.log(`🌐 POST ${resolvedEndpoint} response status: ${this.response.status}`);
     if (this.response.status >= 400) {

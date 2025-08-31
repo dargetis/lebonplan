@@ -1,33 +1,38 @@
-import { Controller, Post, Get, Body, Headers, Logger, HttpCode, HttpStatus, Param } from '@nestjs/common';
+import { Controller, Post, Get, Body, Headers, HttpCode, HttpStatus, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
+import { LoggerService } from '@lebonplan/shared-logging';
 import { WebhookCaptureService } from '../application/services/webhook-capture.service';
 import { WebhookRepositoryService } from '../repositories/webhook.repository';
 
 @ApiTags('Webhooks')
 @Controller('webhooks')
 export class WebhooksController {
-  private readonly logger = new Logger(WebhooksController.name);
-
   constructor(
     private readonly webhookCaptureService: WebhookCaptureService,
     private readonly webhookRepository: WebhookRepositoryService,
+    private readonly logger: LoggerService,
   ) {}
 
-  @Post('ynote/mtn')
+
+  @Post('ynote/mtn/payment')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Capture Y-Note MTN Mobile Money webhooks' })
+  @ApiOperation({ summary: 'Capture MTN Mobile Money payment webhooks' })
   @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'Y-Note MTN webhook payload' })
-  async captureYNoteMtnWebhook(
+  @ApiBody({ description: 'MTN Mobile Money payment webhook payload' })
+  async captureMtnPaymentWebhook(
     @Body() payload: any,
     @Headers() headers: Record<string, string>,
   ) {
-    this.logger.log('Received Y-Note MTN webhook');
+    this.logger.info('Received MTN Mobile Money payment webhook', {
+      provider: 'mtn_payment',
+      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
+      eventType: payload.event_type || payload.eventType || 'payment_update'
+    });
 
     const signature = headers['x-signature'] || headers['signature'];
     
     return await this.webhookCaptureService.captureWebhook({
-      provider: 'ynote-mtn',
+      provider: 'mtn_payment',
       eventType: payload.event_type || payload.eventType || 'payment_update',
       paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
       payload,
@@ -38,19 +43,23 @@ export class WebhooksController {
 
   @Post('ynote/orange/cashout')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Capture Y-Note Orange Money Cashout webhooks' })
+  @ApiOperation({ summary: 'Capture Orange Money cashout webhooks' })
   @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'Y-Note Orange cashout webhook payload' })
-  async captureYNoteOrangeCashoutWebhook(
+  @ApiBody({ description: 'Orange Money cashout webhook payload' })
+  async captureOrangeCashoutWebhook(
     @Body() payload: any,
     @Headers() headers: Record<string, string>,
   ) {
-    this.logger.log('Received Y-Note Orange Cashout webhook');
+    this.logger.info('Received Orange Money cashout webhook', {
+      provider: 'orange_cashout',
+      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
+      eventType: payload.event_type || payload.eventType || 'cashout_update'
+    });
 
     const signature = headers['x-signature'] || headers['signature'];
     
     return await this.webhookCaptureService.captureWebhook({
-      provider: 'ynote-orange-cashout',
+      provider: 'orange_cashout',
       eventType: payload.event_type || payload.eventType || 'cashout_update',
       paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
       payload,
@@ -59,22 +68,53 @@ export class WebhooksController {
     });
   }
 
-  @Post('ynote/orange/local')
+  @Post('ynote/orange/payment')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Capture Y-Note Orange Money Local webhooks' })
+  @ApiOperation({ summary: 'Capture Orange Money payment webhooks' })
   @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'Y-Note Orange local webhook payload' })
-  async captureYNoteOrangeLocalWebhook(
+  @ApiBody({ description: 'Orange Money payment webhook payload' })
+  async captureOrangePaymentWebhook(
     @Body() payload: any,
     @Headers() headers: Record<string, string>,
   ) {
-    this.logger.log('Received Y-Note Orange Local webhook');
+    this.logger.info('Received Orange Money payment webhook', {
+      provider: 'orange_payment',
+      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
+      eventType: payload.event_type || payload.eventType || 'payment_update'
+    });
 
     const signature = headers['x-signature'] || headers['signature'];
     
     return await this.webhookCaptureService.captureWebhook({
-      provider: 'ynote-orange-local',
+      provider: 'orange_payment',
       eventType: payload.event_type || payload.eventType || 'payment_update',
+      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
+      payload,
+      signature,
+      headers,
+    });
+  }
+
+  @Post('ynote/mtn/cashout')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Capture MTN Mobile Money cashout webhooks' })
+  @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
+  @ApiBody({ description: 'MTN Mobile Money cashout webhook payload' })
+  async captureMtnCashoutWebhook(
+    @Body() payload: any,
+    @Headers() headers: Record<string, string>,
+  ) {
+    this.logger.info('Received MTN Mobile Money cashout webhook', {
+      provider: 'mtn_cashout',
+      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
+      eventType: payload.event_type || payload.eventType || 'cashout_update'
+    });
+
+    const signature = headers['x-signature'] || headers['signature'];
+    
+    return await this.webhookCaptureService.captureWebhook({
+      provider: 'mtn_cashout',
+      eventType: payload.event_type || payload.eventType || 'cashout_update',
       paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
       payload,
       signature,
@@ -92,7 +132,11 @@ export class WebhooksController {
     @Body() payload: any,
     @Headers() headers: Record<string, string>,
   ) {
-    this.logger.log(`Received webhook from provider: ${provider}`);
+    this.logger.info('Received generic webhook', {
+      provider,
+      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
+      eventType: payload.event_type || payload.eventType || 'unknown'
+    });
 
     const signature = headers['x-signature'] || headers['signature'];
     

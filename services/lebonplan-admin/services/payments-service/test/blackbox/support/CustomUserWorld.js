@@ -9,6 +9,7 @@ class CustomUserWorld {
     this.userInfo = null;
     this.authBaseUrl = process.env.AUTH_BASE_URL || 'http://localhost:3001';
     this.authApi = request(this.authBaseUrl);
+    this.request = request(process.env.PAYMENTS_SERVICE_BASE_URL || 'http://localhost:3006');
     this.testData = {}; // Store dynamic test data
   }
 

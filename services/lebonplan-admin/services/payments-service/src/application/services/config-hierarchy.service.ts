@@ -150,6 +150,35 @@ export class ConfigHierarchyService {
         category: 'payments',
         description: 'Default payment session timeout',
         priority: 0
+      },
+      // Service status providers configuration
+      {
+        key: 'orange_payment_enabled',
+        value: 'true',
+        category: 'service_status',
+        description: 'Enable Orange Money payment processing',
+        priority: 0
+      },
+      {
+        key: 'orange_cashout_enabled',
+        value: 'true',
+        category: 'service_status',
+        description: 'Enable Orange Money cashout processing',
+        priority: 0
+      },
+      {
+        key: 'mtn_payment_enabled',
+        value: 'false',
+        category: 'service_status',
+        description: 'Enable MTN Mobile Money payment processing',
+        priority: 0
+      },
+      {
+        key: 'mtn_cashout_enabled',
+        value: 'false',
+        category: 'service_status',
+        description: 'Enable MTN Mobile Money cashout processing',
+        priority: 0
       }
     ];
 
