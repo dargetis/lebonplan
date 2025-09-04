@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { LoggerService } from '@lebonplan/shared-logging';
 import { WebhookRepositoryService } from '../../repositories/webhook.repository';
 import { createHmac } from 'crypto';
 
@@ -14,15 +15,18 @@ export interface WebhookCaptureRequest {
 
 @Injectable()
 export class WebhookCaptureService {
-  private readonly logger = new Logger(WebhookCaptureService.name);
-
   constructor(
     private readonly webhookRepository: WebhookRepositoryService,
     private readonly configService: ConfigService,
+    private readonly logger: LoggerService
   ) {}
 
   async captureWebhook(request: WebhookCaptureRequest) {
-    this.logger.log(`Capturing webhook from provider: ${request.provider}, event: ${request.eventType}`);
+    this.logger.info(`Capturing webhook from provider: ${request.provider}, event: ${request.eventType}`, {
+      provider: request.provider,
+      eventType: request.eventType,
+      paymentId: request.paymentId
+    });
 
     try {
       // Validate signature if provided
@@ -41,7 +45,11 @@ export class WebhookCaptureService {
         processed: false,
       });
 
-      this.logger.log(`Webhook captured with ID: ${webhook.id}`);
+      this.logger.info(`Webhook captured with ID: ${webhook.id}`, {
+        webhookId: webhook.id,
+        provider: request.provider,
+        eventType: request.eventType
+      });
       
       return {
         webhookId: webhook.id,
@@ -60,14 +68,13 @@ export class WebhookCaptureService {
       let secret: string;
       
       switch (provider.toLowerCase()) {
-        case 'ynote-mtn':
+        case 'mtn_payment':
+        case 'mtn_cashout':
           secret = this.configService.get<string>('YNOTE_MTN_CUSTOMER_SECRET') || '';
           break;
-        case 'ynote-orange-cashout':
-          secret = this.configService.get<string>('YNOTE_ORANGE_CASHOUT_CUSTOMER_SECRET') || '';
-          break;
-        case 'ynote-orange-local':
-          secret = this.configService.get<string>('YNOTE_ORANGE_LOCAL_PASSWORD') || '';
+        case 'orange_payment':
+        case 'orange_cashout':
+          secret = this.configService.get<string>('YNOTE_ORANGE_CUSTOMER_SECRET') || '';
           break;
         default:
           this.logger.warn(`Unknown provider for signature validation: ${provider}`);

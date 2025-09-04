@@ -18,8 +18,9 @@ export const payments = pgTable(
   'payments', 
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    orderId: uuid('order_id').notNull(), // Reference to orders-service (no FK - external microservice)
-    userId: uuid('user_id').notNull(), // Reference to users-service (no FK - external microservice)
+    reference: varchar('reference', { length: 16 }).notNull().unique(), // 6-16 chars alphanumeric payment reference for external APIs
+    orderId: varchar('order_id', { length: 255 }).notNull(), // Reference to orders-service (no FK - external microservice)
+    userId: varchar('user_id', { length: 255 }).notNull(), // Reference to users-service (no FK - external microservice)
     amount: integer('amount').notNull(), // Amount in centimes/cents to avoid decimal precision issues
     currency: varchar('currency', { length: 3 }).notNull().default('XAF'),
     paymentMethod: paymentMethodEnum('payment_method').notNull(),
@@ -31,6 +32,7 @@ export const payments = pgTable(
   },
   (table) => [
     check('positive_amount', sql`${table.amount} > 0`),
+    index('idx_payments_reference').on(table.reference), // Fast lookup by payment reference
     index('idx_payments_order_id').on(table.orderId),
     index('idx_payments_user_status').on(table.userId, table.status),
     index('idx_payments_external_id').on(table.externalPaymentId),

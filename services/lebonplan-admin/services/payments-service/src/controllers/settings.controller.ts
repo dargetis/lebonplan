@@ -1,14 +1,16 @@
-import { Controller, Get, Post, Body, Param, Logger, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { Public } from '@lebonplan/shared-auth';
+import { LoggerService } from '@lebonplan/shared-logging';
 import { ConfigHierarchyService } from '../application/services/config-hierarchy.service';
 
 @ApiTags('Settings')
 @Controller('settings')
+@Public()
 export class SettingsController {
-  private readonly logger = new Logger(SettingsController.name);
-
   constructor(
     private readonly configService: ConfigHierarchyService,
+    private readonly logger: LoggerService
   ) {}
 
   @Get()
@@ -18,11 +20,13 @@ export class SettingsController {
     const payments = await this.configService.getByCategory('payments');
     const webhooks = await this.configService.getByCategory('webhooks');
     const general = await this.configService.getByCategory('general');
+    const service_status = await this.configService.getByCategory('service_status');
 
     return {
       payments,
       webhooks,
       general,
+      service_status,
       timestamp: new Date(),
     };
   }
@@ -40,6 +44,39 @@ export class SettingsController {
   async getSetting(@Param('key') key: string) {
     const value = await this.configService.get(key);
     return { key, value };
+  }
+
+  @Post('initialize-defaults')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Initialize default settings' })
+  @ApiQuery({ 
+    name: 'erase', 
+    required: false, 
+    type: Boolean, 
+    description: 'Force erase existing settings and reinitialize',
+    example: false
+  })
+  @ApiResponse({ status: 200, description: 'Default settings initialized' })
+  @ApiResponse({ status: 400, description: 'Settings already exist - use ?erase=true to force reinitialize' })
+  async initializeDefaults(@Query('erase') erase?: boolean) {
+    try {
+      await this.configService.initializeDefaults(erase === true);
+      
+      return { 
+        message: erase ? 'Settings erased and reinitialized successfully' : 'Default settings initialized successfully',
+        timestamp: new Date()
+      };
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('Settings already exist')) {
+        throw new BadRequestException({
+          message: error.message,
+          statusCode: 400,
+          error: 'Bad Request'
+        });
+      }
+      // Re-throw other errors as-is
+      throw error;
+    }
   }
 
   @Post(':key')
@@ -61,6 +98,10 @@ export class SettingsController {
     @Param('key') key: string,
     @Body() body: { value: string; category?: string; description?: string }
   ) {
+    if (!body || !body.value) {
+      throw new Error('Request body and value are required');
+    }
+
     await this.configService.set(
       key, 
       body.value, 
@@ -68,25 +109,12 @@ export class SettingsController {
       body.description
     );
 
-    this.logger.log(`Setting updated: ${key} = ${body.value}`);
+    this.logger.info(`Setting updated: ${key} = ${body.value}`, { key, value: body.value });
     
     return { 
       message: 'Setting updated successfully',
       key,
       value: body.value
-    };
-  }
-
-  @Post('initialize-defaults')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Initialize default settings' })
-  @ApiResponse({ status: 200, description: 'Default settings initialized' })
-  async initializeDefaults() {
-    await this.configService.initializeDefaults();
-    
-    return { 
-      message: 'Default settings initialized successfully',
-      timestamp: new Date()
     };
   }
 }

@@ -29,7 +29,12 @@ export class LoggerService {
         if (config.enableConsole) {
             transports.push(
                 new winston.transports.Console({
-                    format: winston.format.combine(...formats, winston.format.colorize()),
+                    format: winston.format.combine(
+                        winston.format.timestamp(),
+                        winston.format.errors({ stack: true }),
+                        winston.format.colorize(),
+                        winston.format.json()
+                    ),
                     level: config.level
                 })
             );

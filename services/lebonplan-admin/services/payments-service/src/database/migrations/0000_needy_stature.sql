@@ -2,8 +2,9 @@ CREATE TYPE "public"."payment_method" AS ENUM('orange_money', 'mtn_momo');--> st
 CREATE TYPE "public"."payment_status" AS ENUM('pending', 'processing', 'completed', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TABLE "payments" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"order_id" uuid NOT NULL,
-	"user_id" uuid NOT NULL,
+	"reference" varchar(16) NOT NULL,
+	"order_id" varchar(255) NOT NULL,
+	"user_id" varchar(255) NOT NULL,
 	"amount" integer NOT NULL,
 	"currency" varchar(3) DEFAULT 'XAF' NOT NULL,
 	"payment_method" "payment_method" NOT NULL,
@@ -12,6 +13,7 @@ CREATE TABLE "payments" (
 	"description" text,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "payments_reference_unique" UNIQUE("reference"),
 	CONSTRAINT "positive_amount" CHECK ("payments"."amount" > 0)
 );
 --> statement-breakpoint
@@ -44,6 +46,7 @@ CREATE TABLE "settings" (
 );
 --> statement-breakpoint
 ALTER TABLE "webhooks" ADD CONSTRAINT "webhooks_payment_id_payments_id_fk" FOREIGN KEY ("payment_id") REFERENCES "public"."payments"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_payments_reference" ON "payments" USING btree ("reference");--> statement-breakpoint
 CREATE INDEX "idx_payments_order_id" ON "payments" USING btree ("order_id");--> statement-breakpoint
 CREATE INDEX "idx_payments_user_status" ON "payments" USING btree ("user_id","status");--> statement-breakpoint
 CREATE INDEX "idx_payments_external_id" ON "payments" USING btree ("external_payment_id");--> statement-breakpoint

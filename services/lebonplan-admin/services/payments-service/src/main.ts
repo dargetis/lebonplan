@@ -61,21 +61,21 @@ async function bootstrap() {
     .setTitle('LeBonPlan - Payments Service API')
     .setDescription(
       'Micro-service de gestion des paiements pour LeBonPlan.\n\n' +
-        '**🔐 Authentification :**\n' +
-        'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
-        'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
-        '**📥 Download OpenAPI Specification:**\n' +
-        '- [📄 JSON Format](/docs-json)\n' +
-        '- [📄 YAML Format](/docs-yaml)\n\n' +
-        '**Fonctionnalités :**\n' +
-        '- Capture et traitement des webhooks\n' +
-        '- Configuration hiérarchique des settings\n' +
-        '- Intégration Y-Note (Orange Money, MTN)\n' +
-        '- Événements Kafka pour notifications\n\n' +
-        '**Architecture :**\n' +
-        '- Clean Architecture + DDD\n' +
-        '- Repository pattern\n' +
-        '- Event-driven avec Kafka',
+      '**🔐 Authentification :**\n' +
+      'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
+      'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
+      '**📥 Download OpenAPI Specification:**\n' +
+      '- [📄 JSON Format](/docs-json)\n' +
+      '- [📄 YAML Format](/docs-yaml)\n\n' +
+      '**Fonctionnalités :**\n' +
+      '- Capture et traitement des webhooks\n' +
+      '- Configuration hiérarchique des settings\n' +
+      '- Intégration Y-Note (Orange Money, MTN)\n' +
+      '- Événements Kafka pour notifications\n\n' +
+      '**Architecture :**\n' +
+      '- Clean Architecture + DDD\n' +
+      '- Repository pattern\n' +
+      '- Event-driven avec Kafka',
     )
     .setVersion('1.0.0')
     .setContact(
@@ -86,6 +86,7 @@ async function bootstrap() {
     .addServer('http://localhost:3006', 'Development Server')
     .addServer('https://api.lebonplan.cm/v1/payments-service', 'Production Server')
     .addTag('Health', 'Health check et monitoring du système')
+    .addTag('Payment Requests', 'Création de demandes de paiement mobile')
     .addTag('Settings', 'Configuration du service')
     .addTag('Webhooks', 'Capture des webhooks')
     .addBearerAuth(

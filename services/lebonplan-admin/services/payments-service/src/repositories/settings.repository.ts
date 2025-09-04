@@ -90,4 +90,8 @@ export class SettingsRepositoryService {
       isActive: true,
     });
   }
+
+  async deleteAll(): Promise<void> {
+    await this.db.delete(settings);
+  }
 }
