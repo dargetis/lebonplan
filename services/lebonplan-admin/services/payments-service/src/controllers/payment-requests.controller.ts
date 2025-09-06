@@ -82,7 +82,8 @@ export class PaymentRequestsController {
       userId: createPaymentRequestDto.userId,
       orderId: createPaymentRequestDto.orderId,
       amount: createPaymentRequestDto.amount,
-      phoneNumber: createPaymentRequestDto.phoneNumber
+      phoneNumber: createPaymentRequestDto.phoneNumber,
+      paymentMethod: createPaymentRequestDto.paymentMethod
     }, this.logger);
 
     this.logger.info('Payment request created successfully', {

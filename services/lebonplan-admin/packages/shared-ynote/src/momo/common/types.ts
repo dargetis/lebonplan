@@ -4,11 +4,11 @@
 
 export interface MoMoConfig {
   apiUrl: string; // https://omapi.ynote.africa
-  customerKey: string;
-  customerSecret: string;
-  tokenUrl?: string; // https://omapi-token.ynote.africa/oauth2/token (optionnel, default auto)
-  clientId?: string;
-  clientSecret?: string;
+  tokenUrl: string; // https://omapi-token.ynote.africa/oauth2/token
+  customerKey: string; // Pour les requêtes de paiement
+  customerSecret: string; // Pour les requêtes de paiement
+  clientId: string; // Pour l'authentification du token
+  clientSecret: string; // Pour l'authentification du token
 }
 
 export interface MoMoPaymentRequest {

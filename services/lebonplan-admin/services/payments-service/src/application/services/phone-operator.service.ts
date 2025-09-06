@@ -71,7 +71,7 @@ export class PhoneOperatorService {
   /**
    * Normalise un numéro de téléphone en supprimant tous les caractères non numériques
    */
-  private normalizePhoneNumber(phoneNumber: string): string {
+  public normalizePhoneNumber(phoneNumber: string): string {
     // Supprimer tous les caractères non numériques
     let normalized = phoneNumber.replace(/\D/g, '');
     

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { WebhookRepositoryService } from '../../repositories/webhook.repository';
+import { PaymentRepository } from '../../repositories/payment.repository';
 import { createHmac } from 'crypto';
 
 export interface WebhookCaptureRequest {
@@ -17,6 +18,7 @@ export interface WebhookCaptureRequest {
 export class WebhookCaptureService {
   constructor(
     private readonly webhookRepository: WebhookRepositoryService,
+    private readonly paymentRepository: PaymentRepository,
     private readonly configService: ConfigService,
     private readonly logger: LoggerService
   ) {}
@@ -34,11 +36,31 @@ export class WebhookCaptureService {
         ? this.validateSignature(request.provider, JSON.stringify(request.payload), request.signature)
         : false;
 
+      // Validate paymentId as UUID and check if payment exists
+      let validPaymentId: string | null = null;
+      
+      if (request.paymentId && this.isValidUUID(request.paymentId)) {
+        const existingPayment = await this.paymentRepository.findById(request.paymentId);
+        if (existingPayment) {
+          validPaymentId = request.paymentId;
+        } else {
+          this.logger.warn('PaymentId not found in database, storing as null', {
+            paymentId: request.paymentId,
+            provider: request.provider
+          });
+        }
+      } else if (request.paymentId) {
+        this.logger.warn('Invalid UUID format for paymentId, storing as null', {
+          paymentId: request.paymentId,
+          provider: request.provider
+        });
+      }
+
       // Store webhook in database
       const webhook = await this.webhookRepository.create({
         provider: request.provider,
         eventType: request.eventType,
-        paymentId: request.paymentId || null,
+        paymentId: validPaymentId,
         rawPayload: JSON.stringify(request.payload),
         signature: request.signature || null,
         isValid,
@@ -110,5 +132,10 @@ export class WebhookCaptureService {
 
   async markWebhookAsProcessed(webhookId: string, processingError?: string) {
     return await this.webhookRepository.markAsProcessed(webhookId, processingError);
+  }
+
+  private isValidUUID(uuid: string): boolean {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    return uuidRegex.test(uuid);
   }
 }

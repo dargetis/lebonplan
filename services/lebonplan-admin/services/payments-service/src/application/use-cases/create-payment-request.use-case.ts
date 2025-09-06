@@ -14,6 +14,7 @@ export interface CreatePaymentRequestInput {
   orderId: string;
   amount: number;
   phoneNumber: string;
+  paymentMethod?: PaymentMethod;
 }
 
 @Injectable()
@@ -46,8 +47,16 @@ export class CreatePaymentRequestUseCase {
       // 1. Validation des montants selon les règles business (US-008)
       this.validateAmount(input.amount);
 
-      // 2. Détection de l'opérateur (US-001)
-      const operatorDetection = this.phoneOperatorService.detectOperator(input.phoneNumber);
+      // 2. Détermination de l'opérateur (US-001)
+      const operatorDetection = input.paymentMethod 
+        ? { 
+            operator: input.paymentMethod, 
+            confidence: 1.0, 
+            isSupported: true, 
+            isValid: true,
+            normalizedPhone: this.phoneOperatorService.normalizePhoneNumber(input.phoneNumber)
+          }
+        : this.phoneOperatorService.detectOperator(input.phoneNumber);
       
       if (!operatorDetection.isValid) {
         throw new HttpException(
@@ -176,7 +185,10 @@ export class CreatePaymentRequestUseCase {
     switch (operator) {
       case PaymentMethod.ORANGE_MONEY:
         await this.ensureOMClientInitialized();
-        const omResponse = await this.omClient!.createPayment(request);
+        const omResponse = await this.omClient!.createPayment({
+          ...request,
+          description: `LeBonPlan - Commande ${request.orderId}`
+        });
         return {
           paymentToken: omResponse.paymentToken,
           paymentUrl: omResponse.paymentUrl,
@@ -185,7 +197,10 @@ export class CreatePaymentRequestUseCase {
         
       case PaymentMethod.MTN_MOMO:
         await this.ensureMoMoClientInitialized();
-        const momoResponse = await this.momoClient!.createPayment(request);
+        const momoResponse = await this.momoClient!.createPayment({
+          ...request,
+          description: `LeBonPlan - Commande ${request.orderId}`
+        });
         return {
           paymentToken: momoResponse.paymentToken,
           paymentUrl: momoResponse.paymentUrl,
@@ -258,6 +273,7 @@ export class CreatePaymentRequestUseCase {
       
       this.momoClient = new MoMoPaymentClient({
         apiUrl: config.apiUrl,
+        tokenUrl: config.tokenUrl,
         customerKey: config.customerKey,
         customerSecret: config.customerSecret,
         clientId: config.clientId,
@@ -313,22 +329,37 @@ export class CreatePaymentRequestUseCase {
 
   private async getMoMoConfig(): Promise<{
     apiUrl: string; 
+    tokenUrl: string;
     customerKey: string; 
     customerSecret: string;
-    clientId?: string;
-    clientSecret?: string;
+    clientId: string;
+    clientSecret: string;
   }> {
     const apiUrl = await this.configHierarchy.get<string>('YNOTE_MTN_API_URL');
+    const tokenUrl = await this.configHierarchy.get<string>('YNOTE_MTN_TOKEN_URL');
     const customerKey = await this.configHierarchy.get<string>('YNOTE_MTN_CUSTOMER_KEY');
     const customerSecret = await this.configHierarchy.get<string>('YNOTE_MTN_CUSTOMER_SECRET');
     const clientId = await this.configHierarchy.get<string>('YNOTE_MTN_CLIENT_ID');
     const clientSecret = await this.configHierarchy.get<string>('YNOTE_MTN_CLIENT_SECRET');
 
-    if (!apiUrl || !customerKey || !customerSecret) {
-      throw new Error('MTN MoMo configuration incomplete');
+    if (!apiUrl || !tokenUrl || !customerKey || !customerSecret || !clientId || !clientSecret) {
+      throw new Error('MTN MoMo configuration incomplete: all fields are required (apiUrl, tokenUrl, customerKey, customerSecret, clientId, clientSecret)');
     }
 
-    return { apiUrl, customerKey, customerSecret, clientId, clientSecret };
+    console.log('(DEBUG) MTN MoMo config loaded from env:', {
+      apiUrl,
+      tokenUrl,
+      hasCustomerKey: !!customerKey,
+      customerKeyLength: customerKey ? customerKey.length : 0,
+      hasCustomerSecret: !!customerSecret,
+      customerSecretLength: customerSecret ? customerSecret.length : 0,
+      hasClientId: !!clientId,
+      clientIdLength: clientId ? clientId.length : 0,
+      hasClientSecret: !!clientSecret,
+      clientSecretLength: clientSecret ? clientSecret.length : 0
+    });
+
+    return { apiUrl, tokenUrl, customerKey, customerSecret, clientId, clientSecret };
   }
 
   /**

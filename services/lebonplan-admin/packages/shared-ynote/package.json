@@ -18,17 +18,16 @@
     "sdk"
   ],
   "dependencies": {
-    "request": "^2.88.2",
-    "request-promise-native": "^1.0.9",
     "@types/request": "^2.48.12",
-    "@types/request-promise-native": "^1.0.21"
+    "@types/request-promise-native": "^1.0.21",
+    "axios": "^1.11.0",
+    "request": "^2.88.2"
   },
   "devDependencies": {
-    "typescript": "^5.3.3",
     "@types/node": "^20.10.4",
-    "rimraf": "^5.0.5"
+    "rimraf": "^5.0.5",
+    "typescript": "^5.3.3"
   },
-  "peerDependencies": {},
   "exports": {
     ".": "./dist/index.js",
     "./om": "./dist/om/index.js",

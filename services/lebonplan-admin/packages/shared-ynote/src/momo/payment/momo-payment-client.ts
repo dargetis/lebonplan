@@ -15,20 +15,27 @@ export class MoMoPaymentClient extends HttpClient {
   private readonly momoConfig: MoMoConfig;
 
   constructor(config: MoMoConfig, options?: YNoteClientOptions) {
-    // Utiliser l'URL de config ou la default PayNote MTN
+    // Générer correlation ID d'abord
+    const correlationId = Math.random().toString(36).substring(2, 8).toUpperCase();
+    
     super({
       apiUrl: config.apiUrl || 'https://omapi.ynote.africa',
       customerKey: config.customerKey,
       customerSecret: config.customerSecret,
-    } as YNoteConfig, options);
+    } as YNoteConfig, {
+      ...options,
+      enableLogging: options?.enableLogging ?? true,
+      correlationId: `MTN-SDK-${correlationId}`
+    });
     
     this.momoConfig = config;
   }
 
+
   async createPayment(request: PaymentRequest): Promise<PaymentResponse> {
     // 1. Générer le token d'accès
     await this.ensureValidToken();
-
+    
     // 2. Créer la demande de paiement avec la vraie structure PayNote
     const momoRequest: MoMoWebPaymentRequest = {
       API_MUT: {
@@ -47,17 +54,26 @@ export class MoMoPaymentClient extends HttpClient {
       'Authorization': `Bearer ${this.accessToken}`,
       'Content-Type': 'application/json'
     };
-    
-    const response = await this.post<MoMoWebPaymentResponse>('/prod/webpayment', momoRequest, headers);
 
-    return {
-      paymentToken: response.paymentToken || '',
-      paymentUrl: response.paymentUrl || '',
-      externalPaymentId: response.paymentId,
-      transactionId: response.transactionId,
-      status: this.mapMoMoStatus(response.status),
-      message: response.message || response.description
-    };
+    try {
+      const response = await this.post<MoMoWebPaymentResponse>(
+        '/prod/webpayment', 
+        momoRequest, 
+        headers,
+        this.momoConfig.apiUrl
+      );
+      
+      return {
+        paymentToken: response.paymentToken || '',
+        paymentUrl: response.paymentUrl || '',
+        externalPaymentId: response.paymentId,
+        transactionId: response.transactionId,
+        status: this.mapMoMoStatus(response.status),
+        message: response.message || response.description
+      };
+    } catch (error) {
+      throw error;
+    }
   }
 
   async getPaymentStatus(paymentId: string): Promise<PaymentResponse> {
@@ -74,7 +90,12 @@ export class MoMoPaymentClient extends HttpClient {
       'Content-Type': 'application/json'
     };
     
-    const response = await this.post<MoMoStatusResponse>('/prod/webpaymentmtn/status', statusRequest, headers);
+    const response = await this.post<MoMoStatusResponse>(
+      '/prod/webpaymentmtn/status', 
+      statusRequest, 
+      headers,
+      this.momoConfig.apiUrl
+    );
 
     return {
       paymentToken: response.paymentToken || '',
@@ -94,24 +115,35 @@ export class MoMoPaymentClient extends HttpClient {
       return;
     }
 
-    // Générer un nouveau token avec l'URL PayNote MTN
-    const credentials = `${this.momoConfig.customerKey}:${this.momoConfig.customerSecret}`;
+    // Générer un nouveau token avec ClientId:ClientSecret selon la doc Y-Note
+    if (!this.momoConfig.clientId || !this.momoConfig.clientSecret) {
+      throw new Error('MTN MoMo clientId and clientSecret are required for token authentication');
+    }
+    
+    const credentials = `${this.momoConfig.clientId}:${this.momoConfig.clientSecret}`;
     const encodedCredentials = Buffer.from(credentials).toString('base64');
-
+    
     const headers = {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Authorization': `Basic ${encodedCredentials}`
     };
 
-    // URL token depuis config ou default PayNote MTN
-    const tokenUrl = this.momoConfig.tokenUrl || 'https://omapi-token.ynote.africa/oauth2/token';
-    const tokenResponse = await this.post<MoMoTokenResponse>(tokenUrl, 
-      'grant_type=client_credentials', 
-      headers
-    );
-
-    this.accessToken = tokenResponse.access_token;
-    this.tokenExpiry = now + (tokenResponse.expires_in * 1000);
+    const tokenUrl = this.momoConfig.tokenUrl;
+    
+    try {
+      const tokenResponse = await this.post<MoMoTokenResponse>(
+        '/oauth2/token',
+        'grant_type=client_credentials', 
+        headers,
+        'https://omapi-token.ynote.africa'
+      );
+      
+      
+      this.accessToken = tokenResponse.access_token;
+      this.tokenExpiry = now + (tokenResponse.expires_in * 1000);
+    } catch (error) {
+      throw error;
+    }
   }
 
   private mapMoMoStatus(momoStatus: string): 'pending' | 'processing' | 'success' | 'failed' {

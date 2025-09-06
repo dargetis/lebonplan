@@ -1,5 +1,6 @@
 import { Controller, Post, Get, Body, Headers, HttpCode, HttpStatus, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
+import { Public } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { WebhookCaptureService } from '../application/services/webhook-capture.service';
 import { WebhookRepositoryService } from '../repositories/webhook.repository';
@@ -14,6 +15,7 @@ export class WebhooksController {
   ) {}
 
 
+  @Public()
   @Post('ynote/mtn/payment')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Capture MTN Mobile Money payment webhooks' })
@@ -41,6 +43,7 @@ export class WebhooksController {
     });
   }
 
+  @Public()
   @Post('ynote/orange/cashout')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Capture Orange Money cashout webhooks' })
@@ -68,6 +71,7 @@ export class WebhooksController {
     });
   }
 
+  @Public()
   @Post('ynote/orange/payment')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Capture Orange Money payment webhooks' })
@@ -95,6 +99,7 @@ export class WebhooksController {
     });
   }
 
+  @Public()
   @Post('ynote/mtn/cashout')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Capture MTN Mobile Money cashout webhooks' })
@@ -122,6 +127,7 @@ export class WebhooksController {
     });
   }
 
+  @Public()
   @Post('generic/:provider')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Generic webhook capture endpoint' })

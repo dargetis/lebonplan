@@ -1,5 +1,6 @@
-import { IsNotEmpty, IsString, IsNumber, IsPositive, Min, Max } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsNotEmpty, IsString, IsNumber, IsPositive, Min, Max, IsOptional, IsEnum } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { PaymentMethod } from '../../domain/enums/payment-method.enum';
 
 export class CreatePaymentRequestDto {
   @ApiProperty({ 
@@ -38,6 +39,15 @@ export class CreatePaymentRequestDto {
   @IsNotEmpty()
   @IsString()
   phoneNumber: string;
+
+  @ApiPropertyOptional({ 
+    description: 'Méthode de paiement liée au numéro (optionnel, sinon détection automatique basée sur le préfixe qui peut se tromper)',
+    example: 'orange_money',
+    enum: PaymentMethod
+  })
+  @IsOptional()
+  @IsEnum(PaymentMethod)
+  paymentMethod?: PaymentMethod;
 }
 
 export class PaymentRequestResponseDto {
