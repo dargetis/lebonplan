@@ -18,7 +18,7 @@ const LoginPage = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-    const { mutate: login, isLoading } = useLogin();
+    const { mutate: login, isPending: isLoading } = useLogin();
 
     const validateForm = () => {
         const newErrors: { email?: string; password?: string } = {};

@@ -42,10 +42,17 @@ const PaymentsPage = () => {
     ];
 
     // Requête à l'API pour récupérer les paiements
-    const { data, isLoading, refetch } = useList<Payment>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<Payment>({
         resource: "payments",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
         filters: activeFilter !== 'all' ? [

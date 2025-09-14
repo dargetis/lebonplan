@@ -16,7 +16,6 @@ interface ProvidersProps {
 
 export const Providers: React.FC<ProvidersProps> = ({ children }) => {
     return (
-
         <Suspense>
             <RefineKbarProvider>
                 <DevtoolsProvider>
@@ -65,8 +64,7 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                         options={{
                             syncWithLocation: true,
                             warnWhenUnsavedChanges: true,
-                            useNewQueryKeys: true,
-                            projectId: "YZCloo-1zPaoJ-dVFSv2",
+                            projectId: "YZCloo-1zPaoJ-dVFSv2"
                         }}
                     >
                         {children}

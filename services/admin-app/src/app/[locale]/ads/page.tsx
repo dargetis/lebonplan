@@ -45,10 +45,17 @@ const AdsPage = () => {
     ];
 
     // Requête à l'API pour récupérer les publicités
-    const { data, isLoading, refetch } = useList<Ad>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<Ad>({
         resource: "ads",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
         filters: activeFilter !== 'all' ? [

@@ -45,10 +45,17 @@ const DeliveriesPage = () => {
     ];
 
     // Requête à l'API pour récupérer les livraisons
-    const { data, isLoading, refetch } = useList<Delivery>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<Delivery>({
         resource: "deliveries",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
         filters: activeFilter !== 'all' ? [

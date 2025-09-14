@@ -36,8 +36,7 @@ export default function RootLayout({
                 options={{
                   syncWithLocation: true,
                   warnWhenUnsavedChanges: true,
-                  useNewQueryKeys: true,
-                  projectId: "YZCloo-1zPaoJ-dVFSv2",
+                  projectId: "YZCloo-1zPaoJ-dVFSv2"
                 }}
               >
                 <html lang="fr" data-theme="light">

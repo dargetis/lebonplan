@@ -47,10 +47,17 @@ const TransactionsPage = () => {
     ];
 
     // Requête à l'API pour récupérer les transactions
-    const { data, isLoading, refetch } = useList<Transaction>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<Transaction>({
         resource: "transactions",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
         filters: activeFilter !== 'all' ? [

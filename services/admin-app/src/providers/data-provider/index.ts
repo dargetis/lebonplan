@@ -194,7 +194,7 @@ const mockDataProvider = (): DataProvider => ({
         const total = data.length;
 
         if (pagination) {
-            const current = pagination.current || 1;
+            const current = pagination.currentPage || 1;
             const pageSize = pagination.pageSize || 10;
             const start = (current - 1) * pageSize;
             const end = start + pageSize;
