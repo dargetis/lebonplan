@@ -1,6 +1,6 @@
 // Version à copier
 // src/providers/auth-provider/index.ts
-import { AuthBindings } from "@refinedev/core";
+import { AuthProvider } from "@refinedev/core";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -16,7 +16,7 @@ type User = {
 /**
  * Fournisseur d'authentification personnalisé pour Refine
  */
-export const authProvider: AuthBindings = {
+export const authProvider: AuthProvider = {
     login: async ({ email, password }: { email: string; password: string }) => {
         try {
             // Pour l'environnement de développement, utilisation d'identifiants de test

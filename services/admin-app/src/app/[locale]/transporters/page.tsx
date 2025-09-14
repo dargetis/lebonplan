@@ -42,10 +42,17 @@ const TransportersPage = () => {
     ];
 
     // Requête à l'API pour récupérer les transporteurs
-    const { data, isLoading, refetch } = useList<Transporter>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<Transporter>({
         resource: "transporters",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
         filters: activeFilter !== 'all' ? [

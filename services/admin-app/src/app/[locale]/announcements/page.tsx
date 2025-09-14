@@ -66,10 +66,17 @@ const AnnouncementsPage = () => {
     })
 
     // Récupération des annonces
-    const { data, isLoading, refetch } = useList<Announcement>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<Announcement>({
         resource: "announcements",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
         filters,

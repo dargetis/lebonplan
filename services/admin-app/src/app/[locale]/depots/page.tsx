@@ -31,10 +31,17 @@ const DepotsPage = () => {
     const [selectedDepot, setSelectedDepot] = useState<Depot | null>(null);
 
     // Requête à l'API pour récupérer les dépôts
-    const { data, isLoading, refetch } = useList<Depot>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<Depot>({
         resource: "depots",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
     });

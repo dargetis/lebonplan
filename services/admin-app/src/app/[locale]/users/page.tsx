@@ -41,10 +41,17 @@ const UsersPage = () => {
     ];
 
     // Requête à l'API pour récupérer les utilisateurs
-    const { data, isLoading, refetch } = useList<User>({
+    const {
+        result: data,
+
+        query: {
+            isLoading,
+            refetch
+        }
+    } = useList<User>({
         resource: "users",
         pagination: {
-            current: page,
+            currentPage: page,
             pageSize,
         },
         filters: activeFilter !== 'all' ? [
