@@ -5,4 +5,5 @@ export interface CartRepository {
     save(cart: Cart): Promise<Cart>;
     delete(cartId: string): Promise<void>;
     existsByBuyerId(buyerId: string): Promise<boolean>;
+    clearCartByBuyerId(buyerId: string): Promise<void>;
 }

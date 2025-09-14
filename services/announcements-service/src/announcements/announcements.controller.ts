@@ -38,7 +38,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
 import { PromotionsService } from './promotions/promotions.service';
-import { PromotionType } from '../../generated/prisma';
+import { PromotionType } from '@generated/prisma';
 
 @UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')

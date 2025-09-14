@@ -22,19 +22,34 @@ export class Cart {
     addItem(item: CartItem): Cart {
         this.validateItemCanBeAdded(item);
 
-        // Vérifier si l'article existe déjà (même announce + même coupon)
+        // Vérifier si l'article existe déjà (même announce - business rule: même vendeur)
         const existingItemIndex = this.items.findIndex(
-            existing => existing.announceId === item.announceId &&
-                existing.couponId === item.couponId
+            existing => existing.announceId === item.announceId
         );
 
         let updatedItems: CartItem[];
 
         if (existingItemIndex >= 0) {
-            // Mettre à jour la quantité de l'article existant
+            // Mettre à jour l'article existant
             const existingItem = this.items[existingItemIndex];
-            const updatedItem = existingItem.updateQuantity(
-                existingItem.quantity + item.quantity
+            
+            // Si nouveau coupon fourni, utiliser le nouveau coupon et prix
+            // Sinon garder l'ancien coupon et prix
+            const finalCouponId = item.couponId || existingItem.couponId;
+            const finalPrice = item.couponId ? item.unitPrice : existingItem.unitPrice;
+            
+            // Quantité toujours additive
+            const newQuantity = existingItem.quantity + item.quantity;
+            
+            const updatedItem = new CartItem(
+                existingItem.id,
+                existingItem.cartId,
+                existingItem.announceId,
+                newQuantity,
+                finalPrice,
+                finalCouponId,
+                existingItem.createdAt,
+                new Date()
             );
 
             updatedItems = [...this.items];
@@ -69,9 +84,18 @@ export class Cart {
     }
 
     removeItem(announceId: string, couponId?: string): Cart {
-        const filteredItems = this.items.filter(
-            item => !(item.announceId === announceId && item.couponId === couponId)
-        );
+        let filteredItems: CartItem[];
+        
+        // If couponId is provided, use exact matching
+        if (couponId !== undefined) {
+            filteredItems = this.items.filter(
+                item => !(item.announceId === announceId && 
+                         (item.couponId === couponId || (item.couponId == null && couponId == null)))
+            );
+        } else {
+            // If no couponId provided, remove any item with this announceId
+            filteredItems = this.items.filter(item => item.announceId !== announceId);
+        }
 
         if (filteredItems.length === this.items.length) {
             throw new DomainError('Item not found in cart');
@@ -92,7 +116,8 @@ export class Cart {
         }
 
         const itemIndex = this.items.findIndex(
-            item => item.announceId === announceId && item.couponId === couponId
+            item => item.announceId === announceId && 
+                    (item.couponId === couponId || (item.couponId == null && couponId == null))
         );
 
         if (itemIndex === -1) {
@@ -137,14 +162,21 @@ export class Cart {
     // Vérifications d'état
     hasItem(announceId: string, couponId?: string): boolean {
         return this.items.some(
-            item => item.announceId === announceId && item.couponId === couponId
+            item => item.announceId === announceId && 
+                    (item.couponId === couponId || (item.couponId == null && couponId == null))
         );
     }
 
     getItem(announceId: string, couponId?: string): CartItem | undefined {
-        return this.items.find(
-            item => item.announceId === announceId && item.couponId === couponId
-        );
+        // If couponId is provided, use exact matching
+        if (couponId !== undefined) {
+            return this.items.find(
+                item => item.announceId === announceId && 
+                        (item.couponId === couponId || (item.couponId == null && couponId == null))
+            );
+        }
+        // If no couponId provided, return any item with this announceId
+        return this.items.find(item => item.announceId === announceId);
     }
 
     // Méthodes pour validation avant commande

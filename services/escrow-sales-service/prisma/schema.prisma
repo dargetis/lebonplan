@@ -2,14 +2,22 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client-js"
-  output   = "../generated/prisma"
+  provider = "prisma-client"
+  output   = "./client"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("POSTGRES_DATABASE_URL")
 }
+
+/**
+* Development fallback (SQLite)
+* datasource db {
+*   provider = "sqlite"
+*   url      = env("SQLITE_DATABASE_URL")
+* }
+*/
 
 // ================================
 // ESCROW SALES MODELS

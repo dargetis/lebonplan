@@ -29,20 +29,29 @@ import { GetOrderUseCase } from '../../application/use-cases/orders/queries/get-
 import { GetOrderQuery } from '../../application/use-cases/orders/queries/get-order.query';
 import { GetMyOrdersUseCase } from '../../application/use-cases/orders/queries/get-my-orders.usecase';
 import { GetMyOrdersQuery } from '../../application/use-cases/orders/queries/get-my-orders.query';
+import { GetMySalesUseCase } from '../../application/use-cases/orders/queries/get-my-sales.usecase';
+import { GetMySalesQuery } from '../../application/use-cases/orders/queries/get-my-sales.query';
 
 import { CreateOrderFromCartRequest } from '../dto/requests/create-order-from-cart.request';
 import { CreateOrderFromCartResponse } from '../dto/responses/order.response';
-import { ApiErrorResponse } from '../dto/responses/common.response';
+import { 
+    ApiErrorResponse, 
+    ApiStandardErrors, 
+    ApiError, 
+    ApiValidationErrors, 
+    ApiErrorWithDetails 
+} from '../dto/responses/common.response';
 
 @ApiTags('Orders')
 @ApiBearerAuth('access-token')
-@Controller('v1/orders')
+@Controller('orders')
 export class OrderController {
     constructor(
         private readonly createOrderFromCartUseCase: CreateOrderFromCartUseCase,
         private readonly startPaymentRequestUseCase: StartPaymentRequestUseCase,
         private readonly getOrderUseCase: GetOrderUseCase,
         private readonly getMyOrdersUseCase: GetMyOrdersUseCase,
+        private readonly getMySalesUseCase: GetMySalesUseCase,
         private readonly logger: LoggerService
     ) { }
 
@@ -57,21 +66,14 @@ export class OrderController {
         description: 'Order created successfully',
         type: CreateOrderFromCartResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors or empty cart',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Cart not found',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Business rule violation',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'buyerPhone must be a valid phone number',
+        'relayPointId should not be empty'
+    ])
+    @ApiError(404, 'Cart not found')
+    @ApiError(400, 'Cannot create order from empty cart', 'Empty cart')
+    @ApiError(409, 'Business rule violation', 'Order creation conflict')
     async createOrderFromCart(
         @Body() request: CreateOrderFromCartRequest,
         @CurrentUser() user: AuthPayload,
@@ -160,21 +162,10 @@ export class OrderController {
         status: 200,
         description: 'Payment request initiated successfully'
     })
-    @ApiResponse({
-        status: 403,
-        description: 'Not authorized to pay for this order',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Order not found',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Order status does not allow payment',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiError(403, 'Not authorized to pay for this order')
+    @ApiError(404, 'Order not found')
+    @ApiError(409, 'Cannot start payment for order in current status', 'Order status conflict')
     async startPaymentRequest(
         @Param('orderId') orderId: string,
         @CurrentUser() user: AuthPayload,
@@ -238,6 +229,105 @@ export class OrderController {
         }
     }
 
+    @Get('sales')
+    @ApiOperation({
+        summary: 'Get my sales',
+        description: 'Retrieve all sales for the authenticated seller with pagination'
+    })
+    @ApiQuery({
+        name: 'limit',
+        description: 'Number of sales per page (1-50)',
+        example: 20,
+        required: false
+    })
+    @ApiQuery({
+        name: 'offset',
+        description: 'Number of sales to skip',
+        example: 0,
+        required: false
+    })
+    @ApiQuery({
+        name: 'status',
+        description: 'Filter by order status',
+        example: 'PAYMENT_CONFIRMED',
+        required: false,
+        isArray: true
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Sales retrieved successfully'
+    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'Limit must be between 1 and 50',
+        'Offset must be 0 or positive'
+    ])
+    async getMySales(
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any,
+        @Query('limit') limit?: string,
+        @Query('offset') offset?: string,
+        @Query('status') status?: string | string[]
+    ) {
+        try {
+            const logger = req.logger || this.logger;
+            const sellerId = String(user.id);
+
+            const parsedLimit = limit ? parseInt(limit, 10) : 20;
+            const parsedOffset = offset ? parseInt(offset, 10) : 0;
+
+            if (parsedLimit < 1 || parsedLimit > 50) {
+                throw new HttpException('Limit must be between 1 and 50', HttpStatus.BAD_REQUEST);
+            }
+
+            if (parsedOffset < 0) {
+                throw new HttpException('Offset must be 0 or positive', HttpStatus.BAD_REQUEST);
+            }
+
+            // Handle status filter
+            let statusFilter: string[] | undefined;
+            if (status) {
+                statusFilter = Array.isArray(status) ? status : [status];
+            }
+
+            logger.info('Get my sales request received', {
+                sellerId,
+                limit: parsedLimit,
+                offset: parsedOffset,
+                statusFilter
+            });
+
+            const query = new GetMySalesQuery(sellerId, statusFilter, parsedLimit, parsedOffset);
+            const result = await this.getMySalesUseCase.execute(query);
+
+            if (result.isFailure) {
+                logger.warn('Get my sales failed', {
+                    error: result.error,
+                    sellerId
+                });
+
+                throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
+            }
+
+            return result.value;
+
+        } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in get my sales endpoint', error as Error, {
+                sellerId: String(user.id)
+            });
+
+            throw new HttpException(
+                'An unexpected error occurred while retrieving sales',
+                HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
+    }
+
     @Get(':orderId')
     @ApiOperation({
         summary: 'Get order by ID',
@@ -252,16 +342,9 @@ export class OrderController {
         status: 200,
         description: 'Order retrieved successfully'
     })
-    @ApiResponse({
-        status: 403,
-        description: 'Not authorized to view this order',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Order not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiError(403, 'Not authorized to view this order')
+    @ApiError(404, 'Order not found')
     async getOrder(
         @Param('orderId') orderId: string,
         @CurrentUser() user: AuthPayload,
@@ -336,6 +419,11 @@ export class OrderController {
         status: 200,
         description: 'Orders retrieved successfully'
     })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'Limit must be between 1 and 50',
+        'Offset must be 0 or positive'
+    ])
     async getMyOrders(
         @CurrentUser() user: AuthPayload,
         @Req() req: any,

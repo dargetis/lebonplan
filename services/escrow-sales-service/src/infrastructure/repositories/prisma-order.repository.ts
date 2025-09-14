@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, OrderStatus } from '../../../generated/prisma';
+import { PrismaClient, OrderStatus } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Order } from '../../domain/entities/order.entity';

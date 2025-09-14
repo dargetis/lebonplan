@@ -8,14 +8,14 @@ This guide provides comprehensive database setup instructions for the LeBonPlan 
 
 ### Database Distribution by Service
 
-| Service | Database | Purpose | Environment |
-|---------|----------|---------|-------------|
-| **users-service** | PostgreSQL | User management, authentication, roles | Production |
-| **notifications-service** | PostgreSQL | Notification delivery tracking | Production |
-| **escrow-sales-service** | SQLite/PostgreSQL | Transactions, negotiations, orders | Dev/Prod |
-| **announcements-service** | MongoDB | Product listings, flexible content | Production |
-| **Search Integration** | Elasticsearch | Full-text search, analytics | Production |
-| **Caching** | Redis | Session management, caching | Production |
+| Service                   | Database          | Purpose                                | Environment |
+| ------------------------- | ----------------- | -------------------------------------- | ----------- |
+| **users-service**         | PostgreSQL        | User management, authentication, roles | Production  |
+| **notifications-service** | PostgreSQL        | Notification delivery tracking         | Production  |
+| **escrow-sales-service**  | SQLite/PostgreSQL | Transactions, negotiations, orders     | Dev/Prod    |
+| **announcements-service** | MongoDB           | Product listings, flexible content     | Production  |
+| **Search Integration**    | Elasticsearch     | Full-text search, analytics            | Production  |
+| **Caching**               | Redis             | Session management, caching            | Production  |
 
 ### Technology Rationale
 
@@ -266,11 +266,11 @@ services:
 
 #### Connection Matrix
 
-| Service | Connection Hostname | Reasoning |
-|---------|-------------------|-----------|
-| Local Prisma/NestJS | `mongodb` (with hosts entry) or `127.0.0.1` | Windows hostname resolution |
-| mongo-express (Docker) | `mongodb` | Docker internal network |
-| Production services | Actual hostname/IP | Production environment |
+| Service                | Connection Hostname                         | Reasoning                   |
+| ---------------------- | ------------------------------------------- | --------------------------- |
+| Local Prisma/NestJS    | `mongodb` (with hosts entry) or `127.0.0.1` | Windows hostname resolution |
+| mongo-express (Docker) | `mongodb`                                   | Docker internal network     |
+| Production services    | Actual hostname/IP                          | Production environment      |
 
 ### Common Database Issues
 
@@ -441,7 +441,7 @@ pnpm db:seed
 #### Seed Script Example (Prisma)
 ```typescript
 // prisma/seed.ts
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@generated/prisma';
 
 const prisma = new PrismaClient();
 

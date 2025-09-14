@@ -13,7 +13,7 @@ import { createMock } from '@golevelup/ts-jest';
 import * as bcrypt from 'bcryptjs';
 import { of } from 'rxjs';
 import { RegisterDto } from '../dto/register.dto';
-import { Role } from '@prisma/client';
+import { Role } from '@generated/prisma';
 import {
   createMockUser,
   createMockUserDto,

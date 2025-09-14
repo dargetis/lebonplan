@@ -1,0 +1,5 @@
+curl -X POST http://localhost:3006/payment-requests \                                                                          
+       -H "Content-Type: application/json" \                                                                                      
+       -d '{"userId": "user123", "orderId": "order548", "amount": 10000, "phoneNumber": "+237681383920", "paymentMethod":         
+     "mtn_momo"}' \                                                                                                               
+       -v 

@@ -1,0 +1,37 @@
+{
+  "name": "@lebonplan/shared-ynote",
+  "version": "1.0.0",
+  "description": "Y-Note payment provider SDK for LeBonPlan - Orange Money and MTN MoMo integration",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rimraf dist"
+  },
+  "keywords": [
+    "payment",
+    "orange-money",
+    "mtn-momo",
+    "ynote",
+    "cameroun",
+    "sdk"
+  ],
+  "dependencies": {
+    "@types/request": "^2.48.12",
+    "@types/request-promise-native": "^1.0.21",
+    "axios": "^1.11.0",
+    "request": "^2.88.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.4",
+    "rimraf": "^5.0.5",
+    "typescript": "^5.3.3"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./om": "./dist/om/index.js",
+    "./momo": "./dist/momo/index.js",
+    "./common": "./dist/common/index.js"
+  }
+}

@@ -2,10 +2,10 @@
 services:
   users-service:
     build:
-      context: ../../services/users-service
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/users-service/Dockerfile
       args:
-        - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
+        - POSTGRES_DATABASE_URL=${USERS_DATABASE_URL}
     container_name: users-service
     labels:
       - "traefik.enable=true"
@@ -17,15 +17,18 @@ services:
       - "traefik.http.middlewares.users-strip.stripPrefix.prefixes=/v1/users-service"
     env_file:
       - .env
+      - environnements/.env.users
+    environment:
+      - POSTGRES_DATABASE_URL=${USERS_DATABASE_URL}
     networks:
       - lebonplan
 
   notifications-service:
     build:
-      context: ../../services/notifications-service
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/notifications-service/Dockerfile
       args:
-        - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
+        - POSTGRES_DATABASE_URL=${NOTIFICATION_DATABASE_URL}
     container_name: notifications-service
     labels:
       - "traefik.enable=true"
@@ -37,15 +40,16 @@ services:
       - "traefik.http.middlewares.notifications-strip.stripPrefix.prefixes=/v1/notifications-service"
     env_file:
       - .env
+      - environnements/.env.notification
     environment:
-      DATABASE_URL: ${NOTIFICATION_DATABASE_URL}
+      - POSTGRES_DATABASE_URL=${NOTIFICATION_DATABASE_URL}
     networks:
       - lebonplan
 
   announcements-service:
     build:
-      context: ../../services/announcements-service
-      dockerfile: Dockerfile
+      context: ../../
+      dockerfile: services/announcements-service/Dockerfile
       args:
         - MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
     container_name: announcements-service
@@ -59,6 +63,31 @@ services:
       - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announces-service"
     env_file:
       - .env
+      - environnements/.env.announcements
+    networks:
+      - lebonplan
+
+  escrow-sales-service:
+    build:
+      context: ../../
+      dockerfile: services/escrow-sales-service/Dockerfile
+      args:
+        - POSTGRES_DATABASE_URL=${ESCROW_DATABASE_URL}
+        - PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
+    container_name: escrow-sales-service
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.escrow.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/escrow-sales-service`)"
+      - "traefik.http.routers.escrow.entrypoints=websecure"
+      - "traefik.http.routers.escrow.tls.certresolver=letsencrypt"
+      - "traefik.http.services.escrow.loadbalancer.server.port=3004"
+      - "traefik.http.routers.escrow.middlewares=escrow-strip"
+      - "traefik.http.middlewares.escrow-strip.stripPrefix.prefixes=/v1/escrow-sales-service"
+    env_file:
+      - .env
+      - environnements/.env.escrow
+    environment:
+      - POSTGRES_DATABASE_URL=${ESCROW_DATABASE_URL}
     networks:
       - lebonplan
 

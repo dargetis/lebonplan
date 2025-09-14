@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, MessageType } from '../../../generated/prisma';
+import { PrismaClient, MessageType } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Message } from '../../domain/entities/message.entity';
@@ -235,7 +235,7 @@ export class PrismaMessageRepository implements MessageRepository {
             messageData.id,
             messageData.conversationId,
             messageData.senderId,
-            messageData.message,
+            messageData.content,
             messageData.type,
             messageData.createdAt
         );

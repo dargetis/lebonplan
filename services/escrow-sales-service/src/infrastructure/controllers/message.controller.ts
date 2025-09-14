@@ -31,11 +31,17 @@ import {
     SendMessageResponse,
     GetConversationMessagesResponse
 } from '../dto/responses/message.response';
-import { ApiErrorResponse } from '../dto/responses/common.response';
+import { 
+    ApiErrorResponse, 
+    ApiStandardErrors, 
+    ApiError, 
+    ApiValidationErrors, 
+    ApiErrorWithDetails 
+} from '../dto/responses/common.response';
 
 @ApiTags('Messages')
 @ApiBearerAuth('access-token')
-@Controller('v1/messages')
+@Controller('messages')
 export class MessageController {
     constructor(
         private readonly sendConversationMessageUseCase: SendConversationMessageUseCase,
@@ -45,8 +51,8 @@ export class MessageController {
 
     @Post()
     @ApiOperation({
-        summary: 'Send a message in negotiation',
-        description: 'Send a new message in an active negotiation as authenticated user'
+        summary: 'Send a message in conversation',
+        description: 'Send a new message in an active conversation as authenticated user'
     })
     @ApiBody({ type: SendMessageRequest })
     @ApiResponse({
@@ -54,21 +60,14 @@ export class MessageController {
         description: 'Message sent successfully',
         type: SendMessageResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'Not authorized to send message',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Negotiation not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'conversationId should not be empty',
+        'message should not be empty',
+        'message must be shorter than or equal to 1000 characters'
+    ])
+    @ApiError(403, 'Not authorized to send message in this conversation')
+    @ApiError(404, 'Conversation not found')
     async sendMessage(
         @Body() request: SendMessageRequest,
         @CurrentUser() user: AuthPayload,
@@ -79,17 +78,16 @@ export class MessageController {
             const senderId = String(user.id);
 
             logger.info('Send message request received', {
-                negotiationId: request.negotiationId,
+                conversationId: request.conversationId,
                 senderId,
                 messageLength: request.message.length
             });
 
             // Create command with authenticated user ID
             const command = new SendConversationMessageCommand(
-                '', // conversationId sera résolu depuis negotiationId dans le use case
+                request.conversationId,
                 senderId,
-                request.message,
-                request.negotiationId
+                request.message
             );
 
             // Execute use case
@@ -98,7 +96,7 @@ export class MessageController {
             if (result.isFailure) {
                 logger.warn('Send message failed', {
                     error: typeof result.error === 'string' ? new Error(result.error) : result.error,
-                    negotiationId: request.negotiationId,
+                    conversationId: request.conversationId,
                     senderId
                 });
 
@@ -126,7 +124,7 @@ export class MessageController {
 
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in send message endpoint', error as Error, {
-                negotiationId: request.negotiationId,
+                conversationId: request.conversationId,
                 senderId: String(user.id)
             });
 
@@ -164,21 +162,13 @@ export class MessageController {
         description: 'Messages retrieved successfully',
         type: GetConversationMessagesResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'User not authorized to view messages',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Conversation not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'Conversation ID is required',
+        'Limit must be between 1 and 50'
+    ])
+    @ApiError(403, 'Not authorized to view messages in this conversation')
+    @ApiError(404, 'Conversation not found')
     async getConversationMessages(
         @Param('conversationId') conversationId: string,
         @CurrentUser() user: AuthPayload,

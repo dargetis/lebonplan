@@ -1,4 +1,4 @@
-import { Role, User } from '@prisma/client';
+import { Role, User } from '@generated/prisma';
 import { UserDto } from '../../src/users/dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 

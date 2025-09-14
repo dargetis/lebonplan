@@ -75,17 +75,17 @@ export class GetUserConversationsUseCase {
                     conversationId: conv.id,
                     otherParticipantId,
                     isArchivedByUser,
-                    lastMessage: conv.lastMessage ? {
-                        content: conv.lastMessage.content,
-                        senderId: conv.lastMessage.senderId,
-                        createdAt: conv.lastMessage.createdAt,
-                        type: conv.lastMessage.type
+                    lastMessage: (conv as any).lastMessage ? {
+                        content: (conv as any).lastMessage.content,
+                        senderId: (conv as any).lastMessage.senderId,
+                        createdAt: (conv as any).lastMessage.createdAt,
+                        type: (conv as any).lastMessage.type
                     } : undefined,
-                    unreadCount: conv.unreadCount || 0,
-                    negotiationCount: conv.negotiationCount || 0,
-                    activeCouponsCount: conv.activeCouponsCount || 0,
+                    unreadCount: (conv as any).unreadCount || 0,
+                    negotiationCount: (conv as any).negotiationCount || 0,
+                    activeCouponsCount: (conv as any).activeCouponsCount || 0,
                     createdAt: conv.createdAt,
-                    lastActivityAt: conv.lastActivityAt || conv.createdAt
+                    lastActivityAt: (conv as any).lastActivityAt || conv.updatedAt
                 };
             });
 

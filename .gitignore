@@ -50,8 +50,9 @@ lerna-debug.log*
 
 # temp directory
 .temp
-.tmp
+.tmp9
 *.db
+**/*.mdb
 *.db-journal
 
 # Runtime data
@@ -65,5 +66,32 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Development Data
 CLAUDE.md
-.claude
-.claude/
+services/users-service/signer-db/data.mdb
+out/
+services/users-service/signer-db/data.mdb
+
+dev-debug.log
+# Dependency directories
+node_modules/
+# Environment variables
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# OS specific
+
+*.mcp.json
+.taskmaster/
+
+# Task files
+# tasks.json
+# tasks/
+**/allure-results/
+**/uploads/qrcodes/**
+.aispecs/
+services/users-service/signer-db/*.mdb
+.turbo/

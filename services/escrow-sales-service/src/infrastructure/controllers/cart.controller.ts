@@ -7,6 +7,7 @@ import {
     Param,
     Query,
     HttpStatus,
+    HttpCode,
     HttpException,
     Req
 } from '@nestjs/common';
@@ -25,9 +26,11 @@ import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { AddToCartUseCase } from '../../application/use-cases/cart/commands/add-to-cart.usecase';
 import { GetCartUseCase } from '../../application/use-cases/cart/queries/get-cart.usecase';
 import { RemoveCartItemUseCase } from '../../application/use-cases/cart/commands/remove-cart-item.usecase';
+import { ClearCartUseCase } from '../../application/use-cases/cart/commands/clear-cart.usecase';
 import { AddToCartCommand } from '../../application/use-cases/cart/commands/add-to-cart.command';
 import { GetCartQuery } from '../../application/use-cases/cart/queries/get-cart.query';
 import { RemoveCartItemCommand } from '../../application/use-cases/cart/commands/remove-cart-item.command';
+import { ClearCartCommand } from '../../application/use-cases/cart/commands/clear-cart.command';
 
 import { AddToCartRequest } from '../dto/requests/add-to-cart.request';
 import {
@@ -35,16 +38,23 @@ import {
     GetCartResponse
 } from '../dto/responses/cart.response';
 import { RemoveCartItemResponse } from '../dto/responses/remove-cart-item.response';
-import { ApiErrorResponse } from '../dto/responses/common.response';
+import { 
+    ApiErrorResponse, 
+    ApiStandardErrors, 
+    ApiError, 
+    ApiValidationErrors,
+    ApiErrorWithDetails
+} from '../dto/responses/common.response';
 
 @ApiTags('Carts')
 @ApiBearerAuth('access-token')
-@Controller('v1/carts')
+@Controller('carts')
 export class CartController {
     constructor(
         private readonly addToCartUseCase: AddToCartUseCase,
         private readonly getCartUseCase: GetCartUseCase,
         private readonly removeCartItemUseCase: RemoveCartItemUseCase,
+        private readonly clearCartUseCase: ClearCartUseCase,
         private readonly logger: LoggerService
     ) { }
 
@@ -59,21 +69,13 @@ export class CartController {
         description: 'Item successfully added to cart',
         type: AddToCartResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Announce not found or not available',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Business rule violation (e.g., cart limit exceeded)',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'announceId should not be empty',
+        'quantity must be a positive number'
+    ])
+    @ApiError(404, 'Announce not found or not available')
+    @ApiError(409, 'Cart limit exceeded', 'Business rule violation')
     async addToCart(
         @Body() request: AddToCartRequest,
         @CurrentUser() user: AuthPayload,
@@ -112,7 +114,7 @@ export class CartController {
                 if (result.error.includes('not found')) {
                     throw new HttpException(result.error, HttpStatus.NOT_FOUND);
                 }
-                if (result.error.includes('limit') || result.error.includes('cannot')) {
+                if (result.error.toLowerCase().includes('limit') || result.error.toLowerCase().includes('cannot')) {
                     throw new HttpException(result.error, HttpStatus.CONFLICT);
                 }
                 throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
@@ -154,6 +156,8 @@ export class CartController {
         description: 'Cart retrieved successfully',
         type: GetCartResponse
     })
+    @ApiStandardErrors()
+    @ApiError(400, 'Failed to retrieve cart')
     async getMyCart(
         @CurrentUser() user: AuthPayload,
         @Req() req: any
@@ -226,16 +230,9 @@ export class CartController {
         description: 'Item removed successfully',
         type: RemoveCartItemResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Cart or item not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiError(400, 'Announce ID is required', 'Invalid parameters')
+    @ApiError(404, 'Cart or item not found')
     async removeCartItem(
         @Param('announceId') announceId: string,
         @CurrentUser() user: AuthPayload,
@@ -305,6 +302,7 @@ export class CartController {
     }
 
     @Post('clear')
+    @HttpCode(200)
     @ApiOperation({
         summary: 'Clear my cart',
         description: 'Remove all items from the authenticated buyer\'s cart'
@@ -320,6 +318,8 @@ export class CartController {
             }
         }
     })
+    @ApiStandardErrors()
+    @ApiError(400, 'Failed to clear cart')
     async clearMyCart(
         @CurrentUser() user: AuthPayload,
         @Req() req: any
@@ -330,14 +330,22 @@ export class CartController {
 
             logger.info('Clear cart request received', { buyerId });
 
-            // TODO: Implement ClearCartUseCase
-            // Pour l'instant, placeholder
-            logger.info('Cart cleared (placeholder)', { buyerId });
+            const command = new ClearCartCommand(buyerId);
+            const result = await this.clearCartUseCase.execute(command, logger);
 
-            return {
-                message: 'Cart cleared successfully (placeholder)',
-                cartId: undefined
-            };
+            if (result.isFailure) {
+                logger.warn('Failed to clear cart', { 
+                    buyerId, 
+                    error: result.error 
+                });
+                
+                throw new HttpException(
+                    result.error || 'Failed to clear cart',
+                    HttpStatus.BAD_REQUEST
+                );
+            }
+
+            return result.value;
 
         } catch (error) {
             const logger = req.logger || this.logger;

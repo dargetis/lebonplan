@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '../../../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Cart } from '../../domain/entities/cart.entity';
@@ -156,6 +156,34 @@ export class PrismaCartRepository implements CartRepository {
 
         } catch (error) {
             this.logger.error('Error checking cart existence', error as Error, { buyerId });
+            throw error;
+        }
+    }
+
+    async clearCartByBuyerId(buyerId: string): Promise<void> {
+        try {
+            this.logger.debug('Clearing cart for buyer', { buyerId });
+
+            await this.prisma.$transaction(async (tx) => {
+                // Supprimer tous les items du cart de ce buyer
+                await tx.cartItem.deleteMany({
+                    where: {
+                        cart: {
+                            buyerId: buyerId
+                        }
+                    }
+                });
+
+                // Optionnellement, supprimer le cart lui-même
+                await tx.cart.deleteMany({
+                    where: { buyerId }
+                });
+            });
+
+            this.logger.info('Cart cleared successfully for buyer', { buyerId });
+
+        } catch (error) {
+            this.logger.error('Error clearing cart for buyer', error as Error, { buyerId });
             throw error;
         }
     }

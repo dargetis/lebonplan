@@ -40,11 +40,17 @@ import {
     UserConversationsResponse,
     ArchiveConversationResponse
 } from '../dto/responses/conversation.response';
-import { ApiErrorResponse } from '../dto/responses/common.response';
+import { 
+    ApiErrorResponse, 
+    ApiStandardErrors, 
+    ApiError, 
+    ApiValidationErrors, 
+    ApiErrorWithDetails 
+} from '../dto/responses/common.response';
 
 @ApiTags('Conversations')
 @ApiBearerAuth('access-token')
-@Controller('v1/conversations')
+@Controller('conversations')
 export class ConversationController {
     constructor(
         private readonly startConversationUseCase: StartConversationUseCase,
@@ -65,16 +71,12 @@ export class ConversationController {
         description: 'Conversation started successfully',
         type: StartConversationResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request - validation errors',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 409,
-        description: 'Business rule violation (e.g., self-conversation)',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'sellerId should not be empty',
+        'initialMessage should not be empty'
+    ])
+    @ApiError(409, 'Cannot start conversation with yourself', 'Self-conversation not allowed')
     async startConversation(
         @Body() request: StartConversationRequest,
         @CurrentUser() user: AuthPayload,
@@ -155,21 +157,12 @@ export class ConversationController {
         description: 'Conversation retrieved successfully',
         type: ConversationResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'User not authorized to view this conversation',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Conversation not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'Conversation ID is required'
+    ])
+    @ApiError(403, 'Not authorized to view this conversation')
+    @ApiError(404, 'Conversation not found')
     async getConversation(
         @Param('conversationId') conversationId: string,
         @CurrentUser() user: AuthPayload,
@@ -309,6 +302,7 @@ export class ConversationController {
         description: 'User conversations retrieved successfully',
         type: UserConversationsResponse
     })
+    @ApiStandardErrors()
     async getMyConversations(
         @Query('includeArchived') includeArchived: string = 'false',
         @Query('limit') limit: string = '20',
@@ -319,7 +313,7 @@ export class ConversationController {
         try {
             const logger = req.logger || this.logger;
             const userId = String(user.id);
-            
+
             // Parse query parameters
             const includeArchivedBool = includeArchived === 'true';
             const limitNum = Math.min(Math.max(parseInt(limit) || 20, 1), 100);
@@ -361,7 +355,7 @@ export class ConversationController {
             const dto: UserConversationsResponse = {
                 conversations: result.value.conversations.map(conv => ({
                     conversationId: conv.conversationId,
-                    buyerId: userId === conv.otherParticipantId ? conv.otherParticipantId : userId, 
+                    buyerId: userId === conv.otherParticipantId ? conv.otherParticipantId : userId,
                     sellerId: userId === conv.otherParticipantId ? userId : conv.otherParticipantId,
                     isArchivedByUser: conv.isArchivedByUser,
                     isArchivedByBoth: false, // TODO: Get from conversation data
@@ -412,21 +406,12 @@ export class ConversationController {
         description: 'Conversation archived successfully',
         type: ArchiveConversationResponse
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Invalid parameters',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'User not authorized to archive this conversation',
-        type: ApiErrorResponse
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Conversation not found',
-        type: ApiErrorResponse
-    })
+    @ApiStandardErrors()
+    @ApiValidationErrors([
+        'Conversation ID is required'
+    ])
+    @ApiError(403, 'Not authorized to archive this conversation')
+    @ApiError(404, 'Conversation not found')
     async archiveConversation(
         @Param('conversationId') conversationId: string,
         @CurrentUser() user: AuthPayload,

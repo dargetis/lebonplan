@@ -1,51 +1,53 @@
-# Étape 1 : Build des fichiers de l'app
-FROM node:20-alpine AS builder
+# --- PHASE 1 : BASE (common setup) ---
+FROM node:20-alpine AS base
+RUN apk add --no-cache openssl libc6-compat \
+  && corepack enable \
+  && corepack prepare pnpm@10.15.0 --activate
 
-ARG MONGO_DATABASE_URL
-ENV MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
-
-# Prépare les dépendances système pour Prisma
-RUN apk add --no-cache openssl
-
+# --- PHASE 2 : BUILDER (prune + out/json + out/full) ---
+FROM base AS builder
 WORKDIR /app
 
-# Pré-installation de pnpm
-RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
+# 1) Installer Turbo CLI pour prune
+RUN npm install -g turbo@^2
 
-# Copie des fichiers nécessaires AVANT le reste pour profiter du cache
-COPY package.json pnpm-lock.yaml ./
-
-RUN pnpm install
-
-# Puis on copie tout le reste
+# 2) Copier tout le monorepo
 COPY . .
 
-# Générer le client Prisma
-RUN npx prisma generate
+# 3) Pruner pour n'inclure que announcements-service
+RUN turbo prune announcements-service --docker
 
-# Build de l'app NestJS
-RUN pnpm build
-
-# Étape 2 : Image finale propre et légère
-FROM node:20-alpine
-
+# --- PHASE 3 : FINAL (installer + build + runner fusionnés) ---
+FROM base AS final
 WORKDIR /app
 
-# Pré-installation de pnpm (pour exécuter à runtime si besoin)
-RUN corepack enable && corepack prepare pnpm@10.7.1 --activate
+# 4) Installer les dépendances racines (cache-friendly)
+COPY --from=builder /app/out/json/ ./
+COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --frozen-lockfile
 
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/prisma ./prisma
+# 5) Copier tout le code pruné (shared + service)
+COPY --from=builder /app/out/full/ ./
 
+# 6) Builder le service ciblé
+RUN cd services/announcements-service && npx prisma generate \
+  && cd ../../ && pnpm turbo run build --filter=announcements-service
 
-# Variables d'environnement pour Prisma
+# 7) Créer un user non-root
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nestjs \
+  && chown -R nestjs:nodejs /app
+
+USER nestjs
+
+# 8) Se placer dans le dossier du service ciblé
+WORKDIR /app/services/announcements-service
+
+# 9) Variables d'environnement et port
 ARG MONGO_DATABASE_URL
 ENV MONGO_DATABASE_URL=${MONGO_DATABASE_URL}
-
-# Expose le port par défaut de NestJS
+ENV NODE_ENV=production
 EXPOSE 3000
 
-# Lancement de l'app avec migration à l'exécution
+# 10) Lancer Prisma DB Push puis le service (MongoDB uses db push)
 CMD ["sh", "-c", "npx prisma db push && node dist/src/main"]

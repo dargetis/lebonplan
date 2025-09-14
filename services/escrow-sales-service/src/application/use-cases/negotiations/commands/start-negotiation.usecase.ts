@@ -109,7 +109,7 @@ export class StartNegotiationUseCase {
                     buyerId: command.buyerId,
                     announceId: command.announceId
                 });
-                return Result.failure('You already have an active negotiation for this announce');
+                return Result.failure('Active negotiation already exists for this announce');
             }
 
             // 5. Créer la négociation
