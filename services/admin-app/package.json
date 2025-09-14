@@ -1,0 +1,51 @@
+{
+  "name": "lebonplan-admin",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "dev": "cross-env NODE_OPTIONS=--max_old_space_size=4096 refine dev",
+    "build": "refine build",
+    "start": "refine start",
+    "lint": "next lint",
+    "refine": "refine"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^9.7.0",
+    "@refinedev/cli": "^2.16.21",
+    "@refinedev/core": "^4.47.1",
+    "@refinedev/devtools": "^1.1.32",
+    "@refinedev/kbar": "^1.3.6",
+    "@refinedev/nextjs-router": "^6.0.0",
+    "@refinedev/simple-rest": "^5.0.1",
+    "@tabler/icons-react": "^3.31.0",
+    "axios": "^1.9.0",
+    "js-cookie": "^3.0.5",
+    "lucide-react": "^0.503.0",
+    "next": "^14.1.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "recharts": "^2.15.3",
+    "theme-change": "^2.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.4",
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "^18.16.2",
+    "@types/react": "^18.0.0",
+    "@types/react-dom": "^18.0.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "cross-env": "^7.0.3",
+    "daisyui": "^5.0.28",
+    "eslint": "^8",
+    "eslint-config-next": "^14.1.0",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.4.2"
+  },
+  "refine": {
+    "projectId": "YZCloo-1zPaoJ-dVFSv2"
+  }
+}
