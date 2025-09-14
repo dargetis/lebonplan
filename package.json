@@ -5,6 +5,7 @@
     "dev": "turbo run dev:setup --parallel",
     "dev:escrow": "turbo run dev:setup --filter=escrow-sales-service",
     "dev:users": "turbo run dev:setup --filter=users-service",
+    "dev:admin:app": "turbo run dev --filter=admin-app",
     "dev:payments": "turbo run start:dev --filter=payments-service",
     "dev:logistics": "turbo run start:dev --filter=logistics-service",
     "dev:notifications": "turbo run dev:setup --filter=notifications-service",

@@ -29,6 +29,13 @@
       ],
       "persistent": true
     },
+    "dev:admin:app": {
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ],
+      "persistent": true
+    },
     "dev:users": {
       "cache": false,
       "dependsOn": [
