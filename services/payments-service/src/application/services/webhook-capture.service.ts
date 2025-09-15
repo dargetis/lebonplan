@@ -1,17 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { WebhookRepositoryService } from '../../repositories/webhook.repository';
 import { PaymentRepository } from '../../repositories/payment.repository';
 import { createHmac } from 'crypto';
+import * as crypto from 'crypto';
 
-export interface WebhookCaptureRequest {
-  provider: string;
-  eventType: string;
-  paymentId?: string;
+// REMOVED: WebhookCaptureRequest - old capture logic not used anymore
+
+export interface ProcessPaymentWebhookRequest {
+  reference: string;
+  securityToken: string;
+  paymentMethod: 'orange_money' | 'mtn_momo';
   payload: any;
-  signature?: string;
-  headers?: Record<string, string>;
+  headers: Record<string, string>;
 }
 
 @Injectable()
@@ -20,118 +23,284 @@ export class WebhookCaptureService {
     private readonly webhookRepository: WebhookRepositoryService,
     private readonly paymentRepository: PaymentRepository,
     private readonly configService: ConfigService,
+    private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) {}
 
-  async captureWebhook(request: WebhookCaptureRequest) {
-    this.logger.info(`Capturing webhook from provider: ${request.provider}, event: ${request.eventType}`, {
-      provider: request.provider,
-      eventType: request.eventType,
-      paymentId: request.paymentId
+  // REMOVED: captureWebhook() - old capture logic replaced by processPaymentWebhook()
+  // REMOVED: validateSignature() - not applicable to our security model
+  // REMOVED: getUnprocessedWebhooks() - not needed for secure webhook processing
+  // REMOVED: markWebhookAsProcessed() - webhooks processed immediately
+
+  async processPaymentWebhook(request: ProcessPaymentWebhookRequest) {
+    const correlationId = crypto.randomUUID();
+
+    this.logger.info('Processing payment status webhook', {
+      correlationId,
+      reference: request.reference,
+      paymentMethod: request.paymentMethod,
+      hasToken: !!request.securityToken
     });
 
+    // 0. Stocker webhook AVANT traitement pour debug (gestion idempotence)
+    let webhook;
     try {
-      // Validate signature if provided
-      const isValid = request.signature 
-        ? this.validateSignature(request.provider, JSON.stringify(request.payload), request.signature)
-        : false;
-
-      // Validate paymentId as UUID and check if payment exists
-      let validPaymentId: string | null = null;
-      
-      if (request.paymentId && this.isValidUUID(request.paymentId)) {
-        const existingPayment = await this.paymentRepository.findById(request.paymentId);
-        if (existingPayment) {
-          validPaymentId = request.paymentId;
-        } else {
-          this.logger.warn('PaymentId not found in database, storing as null', {
-            paymentId: request.paymentId,
-            provider: request.provider
-          });
-        }
-      } else if (request.paymentId) {
-        this.logger.warn('Invalid UUID format for paymentId, storing as null', {
-          paymentId: request.paymentId,
-          provider: request.provider
+      webhook = await this.webhookRepository.create({
+        provider: request.paymentMethod === 'orange_money' ? 'orange_payment' : 'mtn_payment',
+        eventType: 'payment_update',
+        paymentReference: request.reference, // Reference du payment
+        rawPayload: JSON.stringify(request.payload),
+        signature: request.securityToken, // Clé cryptée pour validation
+        isValid: false, // Pas encore validé
+        processed: false,
+        processedAt: null
+      });
+    } catch (error) {
+      // Si webhook existe déjà (idempotence), retourner le statut déjà traité
+      if (error.code === '23505') { // Contrainte d'unicité violée
+        this.logger.info('Webhook already processed - idempotency detected', {
+          correlationId,
+          reference: request.reference,
+          paymentMethod: request.paymentMethod
         });
+        return { status: 'already_processed', reference: request.reference };
+      }
+      throw error;
+    }
+
+    try {
+      // 1. Validation sécurité multi-couches
+      const payment = await this.validateWebhookSecurity(
+        request.reference,
+        request.securityToken,
+        request.paymentMethod,
+        request.payload
+      );
+
+      // 2. Détection idempotence
+      if (payment.status !== 'pending' && payment.status !== 'processing') {
+        this.logger.info('Payment already processed - idempotency detected', {
+          correlationId,
+          reference: request.reference,
+          currentStatus: payment.status
+        });
+        return { status: 'already_processed', reference: request.reference };
       }
 
-      // Store webhook in database
-      const webhook = await this.webhookRepository.create({
-        provider: request.provider,
-        eventType: request.eventType,
-        paymentId: validPaymentId,
-        rawPayload: JSON.stringify(request.payload),
-        signature: request.signature || null,
-        isValid,
-        processed: false,
+      // 3. Mapping statut provider vers statut interne
+      const newStatus = this.mapProviderStatus(request.paymentMethod, request.payload);
+
+      // 4. Mise à jour payment en base
+      await this.paymentRepository.updateStatus(payment.id, newStatus as any);
+
+      // 5. Mettre à jour webhook avec succès
+      const successResult = {
+        status: 'processed',
+        reference: request.reference,
+        paymentId: payment.id,
+        newStatus,
+        correlationId
+      };
+
+      await this.webhookRepository.update(webhook.id, {
+        isValid: true,
+        processed: true,
+        processedAt: new Date(),
+        processingResult: JSON.stringify(successResult)
       });
 
-      this.logger.info(`Webhook captured with ID: ${webhook.id}`, {
-        webhookId: webhook.id,
-        provider: request.provider,
-        eventType: request.eventType
+      // 6. Émission événement Kafka (payments-service events)
+      await this.emitPaymentEvent(payment, newStatus, request.payload, correlationId);
+
+      this.logger.info('Payment status processed successfully', {
+        correlationId,
+        paymentId: payment.id,
+        oldStatus: payment.status,
+        newStatus
       });
-      
+
       return {
-        webhookId: webhook.id,
-        isValid,
-        message: 'Webhook captured successfully'
+        status: 'processed',
+        reference: request.reference,
+        paymentId: payment.id,
+        newStatus,
+        correlationId
       };
 
     } catch (error) {
-      this.logger.error(`Failed to capture webhook: ${error.message}`, error.stack);
+      // Marquer webhook comme échec pour debug
+      try {
+        const errorResult = {
+          status: 'failed',
+          reference: request.reference,
+          error: error.message,
+          correlationId
+        };
+
+        await this.webhookRepository.update(webhook.id, {
+          isValid: false,
+          processed: false,
+          processedAt: new Date(),
+          processingResult: JSON.stringify(errorResult)
+        });
+      } catch (updateError) {
+        this.logger.error('Failed to update webhook status on error', updateError as Error, {
+          webhookId: webhook.id,
+          correlationId
+        });
+      }
+
+      this.logger.error('Payment status processing failed', error as Error, {
+        correlationId,
+        reference: request.reference,
+        webhookId: webhook.id
+      });
       throw error;
     }
   }
 
-  private validateSignature(provider: string, payload: string, signature: string): boolean {
-    try {
-      let secret: string;
-      
-      switch (provider.toLowerCase()) {
-        case 'mtn_payment':
-        case 'mtn_cashout':
-          secret = this.configService.get<string>('YNOTE_MTN_CUSTOMER_SECRET') || '';
-          break;
-        case 'orange_payment':
-        case 'orange_cashout':
-          secret = this.configService.get<string>('YNOTE_ORANGE_CUSTOMER_SECRET') || '';
-          break;
-        default:
-          this.logger.warn(`Unknown provider for signature validation: ${provider}`);
-          return false;
-      }
+  private async validateWebhookSecurity(
+    reference: string,
+    securityToken: string,
+    paymentMethod: 'orange_money' | 'mtn_momo',
+    payload: any
+  ) {
+    // Couche 1: Validation token sécurité requis
+    if (!securityToken) {
+      throw new UnauthorizedException('Security token is required');
+    }
 
-      if (!secret) {
-        this.logger.warn(`No secret configured for provider: ${provider}`);
-        return false;
-      }
+    // Couche 2: Récupérer payment par reference
+    const payment = await this.paymentRepository.findByReference(reference);
+    if (!payment) {
+      throw new UnauthorizedException('Payment not found for reference');
+    }
 
-      // Generate HMAC signature
-      const expectedSignature = createHmac('sha256', secret)
-        .update(payload)
-        .digest('hex');
+    // Couche 3: Valider token crypté
+    const webhookSecret = this.configService.get<string>('WEBHOOK_SECRET');
+    if (!webhookSecret) {
+      throw new Error('WEBHOOK_SECRET not configured');
+    }
 
-      const isValid = signature === expectedSignature || signature === `sha256=${expectedSignature}`;
-      
-      if (!isValid) {
-        this.logger.warn(`Signature validation failed for provider: ${provider}`);
-      }
+    const expectedTokenData = `${payment.createdAt.toISOString()}:${payment.reference}:${payment.paymentMethod}`;
+    const expectedToken = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(expectedTokenData)
+      .digest('hex');
 
-      return isValid;
-    } catch (error) {
-      this.logger.error(`Error validating signature: ${error.message}`);
-      return false;
+    if (securityToken !== expectedToken) {
+      this.logger.error('Security token validation failed', new Error('Invalid security token'), {
+        reference,
+        paymentMethod: payment.paymentMethod,
+        receivedTokenLength: securityToken.length,
+        expectedTokenLength: expectedToken.length
+      });
+      throw new UnauthorizedException('Invalid security token');
+    }
+
+    // Couche 4: Validation external_payment_id
+    const externalPaymentId = this.extractExternalPaymentId(paymentMethod, payload);
+    if (payment.externalPaymentId && payment.externalPaymentId !== externalPaymentId) {
+      throw new UnauthorizedException('External payment ID mismatch');
+    }
+
+    return payment;
+  }
+
+  private extractExternalPaymentId(paymentMethod: 'orange_money' | 'mtn_momo', payload: any): string {
+    if (paymentMethod === 'orange_money') {
+      return payload.txnid; // txnId est stocké comme externalPaymentId
+    } else {
+      return payload.MessageId; // MessageId stocké comme externalPaymentId
     }
   }
 
-  async getUnprocessedWebhooks() {
-    return await this.webhookRepository.findUnprocessed();
+
+  private mapProviderStatus(paymentMethod: 'orange_money' | 'mtn_momo', payload: any): string {
+    if (paymentMethod === 'orange_money') {
+      switch (payload.status?.toUpperCase()) {
+        case 'SUCCESSFULL':
+        case 'SUCCESS':
+          return 'completed';
+        case 'CANCELLED':
+        case 'FAILED':
+        case 'EXPIRED':
+          return 'failed';
+        case 'PENDING':
+          return 'processing';
+        default:
+          return 'processing';
+      }
+    } else {
+      // MTN MoMo via Y-Note
+      if (payload.ErrorCode === 200 && payload.Status === 'SUCCESSFUL') {
+        return 'completed';
+      } else if (payload.ErrorCode !== 200) {
+        return 'failed';
+      } else {
+        return 'processing';
+      }
+    }
   }
 
-  async markWebhookAsProcessed(webhookId: string, processingError?: string) {
-    return await this.webhookRepository.markAsProcessed(webhookId, processingError);
+  private async emitPaymentEvent(payment: any, newStatus: string, webhookPayload: any, correlationId: string) {
+    try {
+      if (newStatus === 'completed') {
+        // Payload spécifique payments-service pour payment.completed
+        const eventPayload = {
+          paymentId: payment.id,
+          reference: payment.reference,
+          orderId: payment.orderId,
+          userId: payment.userId,
+          amount: payment.amount,
+          currency: 'XAF',
+          paymentMethod: payment.paymentMethod,
+          phoneNumber: payment.phoneNumber,
+          externalPaymentId: payment.externalPaymentId,
+          externalTransactionId: payment.externalTransactionId,
+          completedAt: new Date().toISOString(),
+          providerResponse: {
+            status: webhookPayload.status,
+            message: webhookPayload.message
+          }
+        };
+
+        // Événement spécifique payments-service avec préfixe
+        await this.kafkaProducer.emit('payments.payment.completed' as any, eventPayload, correlationId);
+        this.logger.info('payments.payment.completed event published', { paymentId: payment.id, correlationId });
+
+      } else if (newStatus === 'failed') {
+        // Payload spécifique payments-service pour payment.failed
+        const eventPayload = {
+          paymentId: payment.id,
+          reference: payment.reference,
+          orderId: payment.orderId,
+          userId: payment.userId,
+          amount: payment.amount,
+          currency: 'XAF',
+          paymentMethod: payment.paymentMethod,
+          phoneNumber: payment.phoneNumber,
+          externalPaymentId: payment.externalPaymentId,
+          failedAt: new Date().toISOString(),
+          failureReason: webhookPayload.message || 'Payment failed',
+          providerResponse: {
+            status: webhookPayload.status,
+            errorCode: webhookPayload.ErrorCode
+          }
+        };
+
+        // Événement spécifique payments-service avec préfixe
+        await this.kafkaProducer.emit('payments.payment.failed' as any, eventPayload, correlationId);
+        this.logger.info('payments.payment.failed event published', { paymentId: payment.id, correlationId });
+      }
+    } catch (kafkaError) {
+      this.logger.error('Failed to publish payment event', kafkaError as Error, {
+        paymentId: payment.id,
+        newStatus,
+        correlationId
+      });
+      // Continue - don't fail webhook for Kafka errors
+    }
   }
 
   private isValidUUID(uuid: string): boolean {

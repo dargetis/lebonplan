@@ -41,10 +41,25 @@ export interface OMPaymentRequest {
 }
 
 export interface OMPaymentResponse {
-  status: string;
   message: string;
-  txnId: string;
-  txnMode: string;
+  data: {
+    id: number;
+    subscriberMsisdn: string;
+    amount: number;
+    payToken: string;
+    txnmode: string;
+    channelUserMsisdn: string;
+    status: string;
+    txnid: string;
+    inittxnmessage: string;
+    inittxnstatus: string;
+    confirmtxnmessage: string | null;
+    confirmtxnstatus: string | null;
+    orderId: string;
+    notifUrl: string;
+    description: string;
+    createtime: string;
+  };
 }
 
 export interface OMStatusResponse {

@@ -64,12 +64,12 @@ export class MoMoPaymentClient extends HttpClient {
       );
       
       return {
-        paymentToken: response.paymentToken || '',
-        paymentUrl: response.paymentUrl || '',
-        externalPaymentId: response.paymentId,
-        transactionId: response.transactionId,
-        status: this.mapMoMoStatus(response.status),
-        message: response.message || response.description
+        paymentToken: '', // MTN n'a pas de paymentToken
+        paymentUrl: '', // MTN n'a pas de paymentUrl
+        externalPaymentId: response.MessageId, // MessageId pour cohérence webhook
+        transactionId: response.MessageId, // Utiliser MessageId comme transactionId
+        status: this.mapMoMoStatus(response.ErrorCode === 200 ? 'SUCCESS' : 'FAILED'),
+        message: response.body || response.ErrorMessage
       };
     } catch (error) {
       throw error;
@@ -80,7 +80,7 @@ export class MoMoPaymentClient extends HttpClient {
     await this.ensureValidToken();
 
     const statusRequest: MoMoStatusRequest = {
-      order_id: paymentId,
+      message_id: paymentId, // MessageId de la réponse payment
       customerkey: this.momoConfig.customerKey,
       customersecret: this.momoConfig.customerSecret
     };
@@ -98,12 +98,12 @@ export class MoMoPaymentClient extends HttpClient {
     );
 
     return {
-      paymentToken: response.paymentToken || '',
-      paymentUrl: response.paymentUrl || '',
-      externalPaymentId: response.paymentId,
-      transactionId: response.transactionId,
+      paymentToken: response.paytoken || '',
+      paymentUrl: '', // MTN n'a pas de paymentUrl
+      externalPaymentId: response.paymentRef, // paymentRef pour cohérence webhook
+      transactionId: response.paymentRef,
       status: this.mapMoMoStatus(response.status),
-      message: response.message || response.description
+      message: response.message
     };
   }
 

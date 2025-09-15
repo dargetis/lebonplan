@@ -64,29 +64,36 @@ export interface MoMoWebPaymentRequest {
 }
 
 export interface MoMoWebPaymentResponse {
-  paymentToken?: string;
-  paymentUrl?: string;
-  paymentId: string;
-  transactionId?: string;
-  status: string;
-  message?: string;
-  description?: string;
+  ErrorCode: number;
+  body: string;
+  ErrorMessage: string;
+  parameters: {
+    operation: string;
+    currency: string;
+    amount: string;
+    subscriberMsisdn: string;
+    order_id: string;
+    notifUrl: string;
+  };
+  CreateAt: string;
+  MessageId: string;
 }
 
 export interface MoMoStatusRequest {
-  order_id: string;
   customerkey: string;
   customersecret: string;
+  message_id: string; // MessageId de la réponse payment
 }
 
 export interface MoMoStatusResponse {
-  paymentToken?: string;
-  paymentUrl?: string;
-  paymentId: string;
-  transactionId?: string;
+  updateDate: string;
+  currency: string;
+  operation: string;
+  notifurl: string;
+  paytoken: string;
   status: string;
-  message?: string;
-  description?: string;
+  paymentRef: string;
+  message: string;
 }
 
 export interface MoMoWebhookPayload {
