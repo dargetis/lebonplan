@@ -1,5 +1,5 @@
 {
-  "id": "2f8ab20a-a1cf-4a41-bd5b-5d32b08368db",
+  "id": "8014023d-f094-40ad-ac03-922521b2c305",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -17,7 +17,7 @@
         },
         "reference": {
           "name": "reference",
-          "type": "varchar(16)",
+          "type": "varchar(20)",
           "primaryKey": false,
           "notNull": true
         },
@@ -214,11 +214,11 @@
           "primaryKey": false,
           "notNull": true
         },
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
+        "payment_reference": {
+          "name": "payment_reference",
+          "type": "varchar(100)",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "raw_payload": {
           "name": "raw_payload",
@@ -287,23 +287,24 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_webhooks_payment_ref": {
+          "name": "idx_webhooks_payment_ref",
+          "columns": [
+            {
+              "expression": "payment_reference",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
-      "foreignKeys": {
-        "webhooks_payment_id_payments_id_fk": {
-          "name": "webhooks_payment_id_payments_id_fk",
-          "tableFrom": "webhooks",
-          "tableTo": "payments",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "webhook_idempotency": {
@@ -312,7 +313,7 @@
           "columns": [
             "provider",
             "signature",
-            "payment_id"
+            "payment_reference"
           ]
         }
       },

@@ -18,7 +18,7 @@ export const payments = pgTable(
   'payments', 
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    reference: varchar('reference', { length: 16 }).notNull().unique(), // 6-16 chars alphanumeric payment reference for external APIs
+    reference: varchar('reference', { length: 20 }).notNull().unique(), // Payment reference for external APIs (format: LBP-DDMMYY-XXXXXXXXX)
     orderId: varchar('order_id', { length: 255 }).notNull(), // Reference to orders-service (no FK - external microservice)
     userId: varchar('user_id', { length: 255 }).notNull(), // Reference to users-service (no FK - external microservice)
     amount: integer('amount').notNull(), // Amount in centimes/cents to avoid decimal precision issues

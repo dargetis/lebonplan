@@ -71,9 +71,9 @@ export class OMPaymentClient extends HttpClient {
     return {
       paymentToken: initResponse.data.payToken,
       paymentUrl: '', // Orange Money n'a pas d'URL de redirection
-      externalPaymentId: response.txnId,
-      transactionId: response.txnId,
-      status: this.mapOMStatus(response.status),
+      externalPaymentId: response.data.txnid,
+      transactionId: response.data.txnid,
+      status: this.mapOMStatus(response.data.status),
       message: response.message
     };
     } catch (error) {

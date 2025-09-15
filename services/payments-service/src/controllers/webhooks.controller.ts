@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Headers, HttpCode, HttpStatus, Param } from '@nestjs/common';
+import { Controller, Post, Get, Body, Headers, HttpCode, HttpStatus, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
 import { Public } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
@@ -15,146 +15,6 @@ export class WebhooksController {
   ) {}
 
 
-  @Public()
-  @Post('ynote/mtn/payment')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Capture MTN Mobile Money payment webhooks' })
-  @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'MTN Mobile Money payment webhook payload' })
-  async captureMtnPaymentWebhook(
-    @Body() payload: any,
-    @Headers() headers: Record<string, string>,
-  ) {
-    this.logger.info('Received MTN Mobile Money payment webhook', {
-      provider: 'mtn_payment',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      eventType: payload.event_type || payload.eventType || 'payment_update'
-    });
-
-    const signature = headers['x-signature'] || headers['signature'];
-    
-    return await this.webhookCaptureService.captureWebhook({
-      provider: 'mtn_payment',
-      eventType: payload.event_type || payload.eventType || 'payment_update',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      payload,
-      signature,
-      headers,
-    });
-  }
-
-  @Public()
-  @Post('ynote/orange/cashout')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Capture Orange Money cashout webhooks' })
-  @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'Orange Money cashout webhook payload' })
-  async captureOrangeCashoutWebhook(
-    @Body() payload: any,
-    @Headers() headers: Record<string, string>,
-  ) {
-    this.logger.info('Received Orange Money cashout webhook', {
-      provider: 'orange_cashout',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      eventType: payload.event_type || payload.eventType || 'cashout_update'
-    });
-
-    const signature = headers['x-signature'] || headers['signature'];
-    
-    return await this.webhookCaptureService.captureWebhook({
-      provider: 'orange_cashout',
-      eventType: payload.event_type || payload.eventType || 'cashout_update',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      payload,
-      signature,
-      headers,
-    });
-  }
-
-  @Public()
-  @Post('ynote/orange/payment')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Capture Orange Money payment webhooks' })
-  @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'Orange Money payment webhook payload' })
-  async captureOrangePaymentWebhook(
-    @Body() payload: any,
-    @Headers() headers: Record<string, string>,
-  ) {
-    this.logger.info('Received Orange Money payment webhook', {
-      provider: 'orange_payment',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      eventType: payload.event_type || payload.eventType || 'payment_update'
-    });
-
-    const signature = headers['x-signature'] || headers['signature'];
-    
-    return await this.webhookCaptureService.captureWebhook({
-      provider: 'orange_payment',
-      eventType: payload.event_type || payload.eventType || 'payment_update',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      payload,
-      signature,
-      headers,
-    });
-  }
-
-  @Public()
-  @Post('ynote/mtn/cashout')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Capture MTN Mobile Money cashout webhooks' })
-  @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'MTN Mobile Money cashout webhook payload' })
-  async captureMtnCashoutWebhook(
-    @Body() payload: any,
-    @Headers() headers: Record<string, string>,
-  ) {
-    this.logger.info('Received MTN Mobile Money cashout webhook', {
-      provider: 'mtn_cashout',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      eventType: payload.event_type || payload.eventType || 'cashout_update'
-    });
-
-    const signature = headers['x-signature'] || headers['signature'];
-    
-    return await this.webhookCaptureService.captureWebhook({
-      provider: 'mtn_cashout',
-      eventType: payload.event_type || payload.eventType || 'cashout_update',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      payload,
-      signature,
-      headers,
-    });
-  }
-
-  @Public()
-  @Post('generic/:provider')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Generic webhook capture endpoint' })
-  @ApiResponse({ status: 200, description: 'Webhook captured successfully' })
-  @ApiBody({ description: 'Generic webhook payload' })
-  async captureGenericWebhook(
-    @Param('provider') provider: string,
-    @Body() payload: any,
-    @Headers() headers: Record<string, string>,
-  ) {
-    this.logger.info('Received generic webhook', {
-      provider,
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      eventType: payload.event_type || payload.eventType || 'unknown'
-    });
-
-    const signature = headers['x-signature'] || headers['signature'];
-    
-    return await this.webhookCaptureService.captureWebhook({
-      provider,
-      eventType: payload.event_type || payload.eventType || 'unknown',
-      paymentId: payload.payment_id || payload.paymentId || payload.transaction_id,
-      payload,
-      signature,
-      headers,
-    });
-  }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get webhook by ID' })
@@ -169,10 +29,49 @@ export class WebhooksController {
     return webhook;
   }
 
-  @Get('unprocessed/list')
-  @ApiOperation({ summary: 'Get all unprocessed webhooks' })
-  @ApiResponse({ status: 200, description: 'List of unprocessed webhooks' })
-  async getUnprocessedWebhooks() {
-    return await this.webhookCaptureService.getUnprocessedWebhooks();
+  // REMOVED: getUnprocessedWebhooks() - not applicable to secure webhook processing
+
+  @Public()
+  @Post('orange/payment/:reference')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Process Orange Money payment status webhooks (secured)' })
+  @ApiResponse({ status: 200, description: 'Payment status processed successfully' })
+  @ApiResponse({ status: 401, description: 'Invalid security token' })
+  @ApiParam({ name: 'reference', description: 'Payment reference' })
+  async processOrangePaymentWebhook(
+    @Param('reference') reference: string,
+    @Query('token') securityToken: string,
+    @Body() payload: any,
+    @Headers() headers: Record<string, string>,
+  ) {
+    return await this.webhookCaptureService.processPaymentWebhook({
+      reference,
+      securityToken,
+      paymentMethod: 'orange_money',
+      payload,
+      headers
+    });
+  }
+
+  @Public()
+  @Post('ynote/mtn/payment/:reference')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Process MTN MoMo payment status webhooks via Y-Note (secured)' })
+  @ApiResponse({ status: 200, description: 'Payment status processed successfully' })
+  @ApiResponse({ status: 401, description: 'Invalid security token' })
+  @ApiParam({ name: 'reference', description: 'Payment reference' })
+  async processMtnPaymentWebhook(
+    @Param('reference') reference: string,
+    @Query('token') securityToken: string,
+    @Body() payload: any,
+    @Headers() headers: Record<string, string>,
+  ) {
+    return await this.webhookCaptureService.processPaymentWebhook({
+      reference,
+      securityToken,
+      paymentMethod: 'mtn_momo',
+      payload,
+      headers
+    });
   }
 }

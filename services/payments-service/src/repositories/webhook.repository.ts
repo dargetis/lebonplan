@@ -29,11 +29,11 @@ export class WebhookRepositoryService {
     return result || null;
   }
 
-  async findByPaymentId(paymentId: string): Promise<Webhook[]> {
+  async findByPaymentReference(paymentReference: string): Promise<Webhook[]> {
     return await this.db
       .select()
       .from(webhooks)
-      .where(eq(webhooks.paymentId, paymentId))
+      .where(eq(webhooks.paymentReference, paymentReference))
       .orderBy(desc(webhooks.receivedAt));
   }
 
@@ -45,14 +45,23 @@ export class WebhookRepositoryService {
       .orderBy(desc(webhooks.receivedAt));
   }
 
-  async markAsProcessed(id: string, processingError?: string): Promise<Webhook | null> {
+  async markAsProcessed(id: string, processingResult?: string): Promise<Webhook | null> {
     const [updated] = await this.db
       .update(webhooks)
-      .set({ 
+      .set({
         processed: true,
         processedAt: new Date(),
-        processingError
+        processingResult
       })
+      .where(eq(webhooks.id, id))
+      .returning();
+    return updated || null;
+  }
+
+  async update(id: string, data: Partial<Webhook>): Promise<Webhook | null> {
+    const [updated] = await this.db
+      .update(webhooks)
+      .set(data)
       .where(eq(webhooks.id, id))
       .returning();
     return updated || null;

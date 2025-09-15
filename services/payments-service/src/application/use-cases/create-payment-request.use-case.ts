@@ -7,7 +7,8 @@ import { ConfigHierarchyService } from '../services/config-hierarchy.service';
 import { CreatePaymentRequestDto, PaymentRequestResponseDto } from '../dto/payment-request.dto';
 import { PaymentMethod } from '../../domain/enums/payment-method.enum';
 import { ConfigService } from '@nestjs/config';
-import { OMPaymentClient, MoMoPaymentClient } from '@lebonplan/shared-ynote';
+import { OMPaymentClient, MoMoPaymentClient, PaymentResponse } from '@lebonplan/shared-ynote';
+import * as crypto from 'crypto';
 
 export interface CreatePaymentRequestInput {
   userId: string;
@@ -93,13 +94,31 @@ export class CreatePaymentRequestUseCase {
       });
 
       // 7. Intégration avec l'API Y-Note selon l'opérateur (US-004, US-005) via SDK - Convertir vers prix normal
-      const callbackUrl = this.buildCallbackUrl(operatorDetection.operator);
+      const callbackUrl = this.buildSecureCallbackUrl(payment, operatorDetection.operator);
+
+      logger.info('AVANT APPEL SDK', {
+        orderId: input.orderId,
+        operator: operatorDetection.operator,
+        amount: Math.round(input.amount / 100),
+        phoneNumber: operatorDetection.normalizedPhone
+      });
+
       const ynoteResponse = await this.createPaymentViaSdk({
         amount: Math.round(input.amount / 100), // Convertir centimes vers XAF avec arrondi
         phoneNumber: operatorDetection.normalizedPhone,
         callbackUrl,
         orderId: reference // Utiliser la référence courte pour les APIs externes
       }, operatorDetection.operator);
+
+      // DEBUG: Log du SDK response pour vérifier external_payment_id
+      logger.info('Y-Note SDK Response', {
+        orderId: input.orderId,
+        paymentToken: ynoteResponse.paymentToken,
+        externalPaymentId: ynoteResponse.externalPaymentId,
+        transactionId: ynoteResponse.transactionId,
+        hasExternalPaymentId: !!ynoteResponse.externalPaymentId,
+        status: ynoteResponse.status
+      });
 
       // 7. Mettre à jour avec l'ID externe Y-Note
       await this.paymentRepository.updateStatus(
@@ -126,8 +145,19 @@ export class CreatePaymentRequestUseCase {
     } catch (error) {
       const duration = Date.now() - startTime;
       logger.logUseCaseEnd('CreatePaymentRequestUseCase', false, duration);
-      
-      logger.error('Payment request creation failed', 
+
+      // Debug logging pour comprendre l'erreur
+      logger.error('DEBUG - Error details', new Error('Debug wrapper'), {
+        errorType: typeof error,
+        errorConstructor: error?.constructor?.name,
+        errorMessage: error?.message,
+        errorString: String(error),
+        errorStack: error?.stack,
+        errorKeys: Object.keys(error || {}),
+        orderId: input.orderId
+      });
+
+      logger.error('Payment request creation failed',
         error instanceof Error ? error : new Error(String(error)),
         {
           orderId: input.orderId,
@@ -179,9 +209,9 @@ export class CreatePaymentRequestUseCase {
   }
 
   private async createPaymentViaSdk(
-    request: { amount: number; phoneNumber: string; callbackUrl: string; orderId: string }, 
+    request: { amount: number; phoneNumber: string; callbackUrl: string; orderId: string },
     operator: PaymentMethod
-  ) {
+  ): Promise<PaymentResponse> {
     switch (operator) {
       case PaymentMethod.ORANGE_MONEY:
         await this.ensureOMClientInitialized();
@@ -189,11 +219,7 @@ export class CreatePaymentRequestUseCase {
           ...request,
           description: `LeBonPlan - Commande ${request.orderId}`
         });
-        return {
-          paymentToken: omResponse.paymentToken,
-          paymentUrl: omResponse.paymentUrl,
-          externalPaymentId: omResponse.externalPaymentId
-        };
+        return omResponse;
         
       case PaymentMethod.MTN_MOMO:
         await this.ensureMoMoClientInitialized();
@@ -201,25 +227,32 @@ export class CreatePaymentRequestUseCase {
           ...request,
           description: `LeBonPlan - Commande ${request.orderId}`
         });
-        return {
-          paymentToken: momoResponse.paymentToken,
-          paymentUrl: momoResponse.paymentUrl,
-          externalPaymentId: momoResponse.externalPaymentId
-        };
+        return momoResponse;
         
       default:
         throw new HttpException('Unsupported payment operator', HttpStatus.BAD_REQUEST);
     }
   }
 
-  private buildCallbackUrl(operator: PaymentMethod): string {
+  private buildSecureCallbackUrl(payment: any, operator: PaymentMethod): string {
     const baseUrl = this.configService.get<string>('API_PUBLIC_URL') || 'http://localhost:3006';
-    
+
+    // Générer token de sécurité crypté
+    const webhookSecret = this.configService.get<string>('WEBHOOK_SECRET');
+    if (!webhookSecret) {
+      throw new HttpException('WEBHOOK_SECRET environment variable is required', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+    const tokenData = `${payment.createdAt.toISOString()}:${payment.reference}:${payment.paymentMethod}`;
+    const securityToken = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(tokenData)
+      .digest('hex');
+
     switch (operator) {
       case PaymentMethod.ORANGE_MONEY:
-        return `${baseUrl}/webhooks/ynote/orange/payment`;
+        return `${baseUrl}/webhooks/orange/payment/${payment.reference}?token=${securityToken}`;
       case PaymentMethod.MTN_MOMO:
-        return `${baseUrl}/webhooks/ynote/mtn/payment`;
+        return `${baseUrl}/webhooks/ynote/mtn/payment/${payment.reference}?token=${securityToken}`;
       default:
         throw new HttpException('Unsupported payment operator for callback', HttpStatus.BAD_REQUEST);
     }
@@ -363,12 +396,16 @@ export class CreatePaymentRequestUseCase {
   }
 
   /**
-   * Génère une référence de paiement unique (6-16 caractères alphanumériques minuscules)
+   * Génère une référence de paiement unique format LBP-DDMMYYYY-CODEUNIQUE
    * Compatible avec les contraintes Orange Money (max 20 chars) et MTN MoMo
    */
   private generatePaymentReference(): string {
-    const timestamp = Date.now().toString(36); // Base36 timestamp
-    const random = Math.random().toString(36).substring(2, 8); // 6 chars random
-    return `${timestamp}${random}`.toLowerCase().substring(0, 12); // 12 chars max
+    const today = new Date();
+    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const year = String(today.getFullYear()).slice(-2); // Prendre les 2 derniers chiffres
+    const uniqueCode = Math.random().toString(36).substring(2, 11).toUpperCase(); // 9 chars
+
+    return `LBP-${day}${month}${year}-${uniqueCode}`; // Ex: LBP-140925-A1B2C3D4E (18 chars)
   }
 }
