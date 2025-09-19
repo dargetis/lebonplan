@@ -6,16 +6,38 @@ import { Logger } from '@nestjs/common';
 
 const logger = new Logger('EmailUtil');
 
-// Configurer le transporteur Nodemailer avec des variables d'environnement
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: Number(process.env.EMAIL_PORT) || 587,
-  secure: Number(process.env.EMAIL_PORT) === 465, // true si le port est 465
+// ---- Transport SMTP ----
+const host = process.env.EMAIL_HOST;
+const port = Number(process.env.EMAIL_PORT) || 587;
+const secure =
+  (process.env.EMAIL_SECURE?.toLowerCase() === 'true') || port === 465; // SSL si 465 ou si EMAIL_SECURE=true
+
+export const transporter = nodemailer.createTransport({
+  host,
+  port,
+  secure,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
 });
+
+// ---- Résolution robuste du dossier de templates (dev + prod) ----
+const templatesDir: string = (() => {
+  const candidates = [
+    path.resolve(__dirname, '..', '..', 'templates'), // prod: dist/templates
+    path.resolve(__dirname, '..', 'templates'), // prod: dist/src/templates (si configuré ainsi)
+    path.resolve(process.cwd(), 'dist', 'templates'), // fallback prod
+    path.resolve(process.cwd(), 'src', 'templates'), // dev: ts-node / nest start
+  ];
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (!found) {
+    throw new Error(
+      `Dossier templates introuvable. Recherchés: ${candidates.join(' | ')}`,
+    );
+  }
+  return found;
+})();
 
 /**
  * Charge et compile un template HTML avec Handlebars.
@@ -28,19 +50,14 @@ const compileTemplate = (
   templateName: string,
   data: Record<string, any>,
 ): string => {
-  const filePath = path.join(
-    __dirname,
-    '..',
-    'templates',
-    `${templateName}.html`,
-  );
+  const filePath = path.join(templatesDir, `${templateName}.html`);
   try {
     const source = fs.readFileSync(filePath, 'utf8');
     const template = handlebars.compile(source);
     return template(data);
   } catch (error: any) {
     throw new Error(
-      `Erreur lors de la compilation du template "${templateName}": ${error.message}`,
+      `Erreur lors de la compilation du template "${templateName}" (chemin: ${filePath}) : ${error.message}`,
     );
   }
 };
@@ -52,7 +69,6 @@ const compileTemplate = (
  * @param subject - Objet de l'e-mail
  * @param templateName - Nom du fichier template (sans extension)
  * @param data - Données dynamiques à injecter dans le template
- * @returns Promise<void> qui se résout une fois l'e-mail envoyé
  */
 export const sendEmailWithTemplate = async (
   to: string,
@@ -65,15 +81,17 @@ export const sendEmailWithTemplate = async (
   const html = compileTemplate(templateName, data);
 
   try {
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from,
       to,
       subject,
       html,
     });
-    console.log(`E-mail envoyé à ${to}`);
+    logger.log(`E-mail envoyé à ${to} (messageId: ${info.messageId})`);
   } catch (error: any) {
-    console.error("Erreur lors de l'envoi de l'e-mail :", error);
+    logger.error(
+      `Erreur lors de l'envoi de l'e-mail : ${error?.message || error}`,
+    );
     throw new Error('E-mail non envoyé');
   }
 };
