@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+/* Enable only your two custom themes */
+@plugin "daisyui";
+
+/* ─── Light Theme ───────────────────────────────────────────── */
+@plugin "daisyui/theme" {
+  name: "lebonplan-light";
+  default: true;      /* make this the default theme */
+  prefersdark: false; /* not a dark-mode theme */
+  color-scheme: light;
+  /* Base layers - Selon la charte graphique */
+  --color-base-100: #FFFFFF;   /* BLANC #FFFFFF */
+  --color-base-200: #F3F4F6; /* Ajouté */
+  --color-base-300: #E5E7EB; /* Ajouté */
+  --color-base-content: #0E0F28; /* BLEU NUIT #0E0F28 pour le texte */
+  
+  /* Primary & Secondary */
+  --color-primary: #2A3EF4;          /* BLEU MARINE #2A3EF4 */
+  --color-primary-content: #FFFFFF;  /* BLANC sur fond bleu marine */
+  --color-secondary: #0E0F28;        /* BLEU NUIT #0E0F28 */
+  --color-secondary-content: #FFFFFF; /* BLANC sur fond bleu nuit */
+  
+  /* Accent, Neutral & Feedback */
+  --color-accent: #72D631;           /* VERT POMME #72D631 */
+  --color-accent-content: #0E0F28;   /* BLEU NUIT sur fond vert */
+  --color-neutral: #F3F4F6;          /* Gris clair pour contraste */
+  --color-neutral-content: #0E0F28;  /* BLEU NUIT sur fond gris */
+  
+  /* Feedback colors */
+  --color-info: #2A3EF4;             /* BLEU MARINE pour info */
+  --color-info-content: #FFFFFF;     /* BLANC sur info */
+  --color-success: #72D631;          /* VERT POMME pour success */
+  --color-success-content: #0E0F28;  /* BLEU NUIT sur fond vert */
+  --color-warning: #FBBF24;          /* Orange/Jaune pour warning */
+  --color-warning-content: #0E0F28;  /* BLEU NUIT sur warning */
+  --color-error: #EF4444;            /* Rouge pour error */
+  --color-error-content: #FFFFFF;    /* BLANC sur error */
+}
+
+/* Treat [data-theme=lebonplan-dark] and its descendants as "dark" */
+@custom-variant dark (&:where([data-theme=lebonplan-dark], [data-theme=lebonplan-dark] *));
+
+/* ─── Dark Theme ───────────────────────────────────────────── */
+@plugin "daisyui/theme" {
+  name: "lebonplan-dark";
+  default: false;
+  prefersdark: false;  /* auto-applies on prefers-color-scheme: dark */
+  color-scheme: dark;
+  /* Base layers - Inversion selon la charte */
+  --color-base-100: #0E0F28;   /* very dark navy */
+  --color-base-200: #1A1B38;   /* a bit lighter for stripes/header */
+  --color-base-300: #13152E;   /* intermediate for active rows */
+  --color-base-content: #FFFFFF; /* BLANC pour le texte */
+  
+  /* Primary & Secondary */
+  --color-primary: #2A3EF4;    /* BLEU MARINE identique au light */
+  --color-primary-content: #FFFFFF;  /* BLANC sur bleu */
+  --color-secondary: #1A1B38;  /* Version plus claire du BLEU NUIT */
+  --color-secondary-content: #FFFFFF; /* BLANC sur secondary */
+  
+  /* Accent, Neutral & Feedback */
+  --color-accent: #72D631;     /* VERT POMME identique au light */
+  --color-accent-content: #0E0F28; /* BLEU NUIT sur vert */
+  --color-neutral: #1F2937;    /* Gris foncé pour thème sombre */
+  --color-neutral-content: #FFFFFF; /* BLANC sur gris foncé */
+  
+  /* Feedback colors */
+  --color-info: #60A5FA;       /* Bleu plus clair pour meilleure visibilité */
+  --color-info-content: #FFFFFF; /* BLANC sur info */
+  --color-success: #72D631;    /* VERT POMME pour success */
+  --color-success-content: #0E0F28; /* BLEU NUIT sur success */
+  --color-warning: #FBBF24;    /* Orange/Jaune pour warning */
+  --color-warning-content: #0E0F28; /* BLEU NUIT sur warning */
+  --color-error: #EF4444;      /* Rouge pour error */
+  --color-error-content: #FFFFFF; /* BLANC sur error */
+}
+
+/*
+  Compatibilité Tailwind CSS v4
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/* Styles personnalisés */
+body {
+  @apply bg-base-200;
+}
+
+/* Modifications pour les cards */
+.card {
+  @apply rounded-lg;
+}
+
+/* Fixes pour les ombres */
+.shadow-xl {
+  @apply shadow-lg;
+}
+
+/* Styles personnalisés pour les tables */
+.table th:first-child {
+  @apply rounded-tl-lg;
+}
+
+.table th:last-child {
+  @apply rounded-tr-lg;
+}
+
+/* Personnalisation des badges */
+.badge {
+  @apply font-medium;
+}
+
+/* Styles pour les dropdown actifs */
+.dropdown .dropdown-content .active {
+  @apply bg-primary text-primary-content;
+}

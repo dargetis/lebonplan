@@ -1,0 +1,71 @@
+/**
+ * Common types and interfaces for Y-Note payment integration
+ */
+
+export interface YNoteConfig {
+  apiUrl: string;
+  customerKey: string;
+  customerSecret: string;
+  clientId?: string;
+  clientSecret?: string;
+  timeout?: number;
+}
+
+export interface PaymentRequest {
+  amount: number; // Montant en centimes XAF
+  phoneNumber: string; // Numéro normalisé (9 chiffres)
+  callbackUrl: string; // URL webhook pour les notifications
+  orderId: string; // ID de la commande pour référence
+  description?: string; // Description optionnelle
+}
+
+export interface PaymentResponse {
+  paymentToken: string; // Token unique Y-Note
+  paymentUrl: string; // URL de redirection utilisateur
+  externalPaymentId?: string; // ID optionnel côté Y-Note
+  transactionId?: string; // ID de transaction
+  status: 'pending' | 'processing' | 'success' | 'failed';
+  message?: string; // Message d'état
+}
+
+export interface PayoutRequest {
+  amount: number; // Montant en centimes XAF
+  phoneNumber: string; // Numéro destinataire
+  orderId: string; // Référence de commande
+  description?: string; // Description du payout
+}
+
+export interface PayoutResponse {
+  payoutId: string; // ID unique du payout
+  transactionId?: string; // ID de transaction
+  status: 'pending' | 'processing' | 'success' | 'failed';
+  message?: string; // Message d'état
+}
+
+export interface YNoteError {
+  code: string;
+  message: string;
+  details?: any;
+  statusCode?: number;
+}
+
+export class YNoteException extends Error {
+  constructor(
+    public readonly error: YNoteError,
+    message?: string
+  ) {
+    super(message || error.message);
+    this.name = 'YNoteException';
+  }
+}
+
+export type Provider = 'orange_money' | 'mtn_momo';
+export type OperationType = 'payment' | 'payout';
+
+export interface YNoteClientOptions {
+  timeout?: number; // Timeout en ms (défaut: 30000)
+  retries?: number; // Nombre de tentatives (défaut: 3)
+  retryDelay?: number; // Délai entre tentatives en ms (défaut: 1000)
+  enableLogging?: boolean; // Activer les logs HTTP détaillés (défaut: false)
+  correlationId?: string; // ID de corrélation pour le suivi des requêtes
+}

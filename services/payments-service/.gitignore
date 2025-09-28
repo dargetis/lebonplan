@@ -54,3 +54,12 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+<<<<<<<< HEAD:services/announcements-service/.gitignore
+# Prisma generated client
+prisma/client/
+========
+/allure-results
+/allure-report
+/docs
+>>>>>>>> payments-service:services/payments-service/.gitignore

@@ -9,6 +9,32 @@ class CustomUserWorld {
     this.userInfo = null;
     this.authBaseUrl = process.env.AUTH_BASE_URL || 'http://localhost:3001';
     this.authApi = request(this.authBaseUrl);
+    this.request = request(process.env.PAYMENTS_SERVICE_BASE_URL || 'http://localhost:3006');
+    this.testData = {}; // Store dynamic test data
+  }
+
+  /**
+   * Resolve dynamic variables in strings using {{variableName}} pattern
+   * @param {string} value - String containing variables like "{{paymentId}}"
+   * @param {object} testData - Object containing variable values
+   * @returns {string} - String with variables resolved
+   */
+  resolveDynamicVariables(value, testData = null) {
+    if (!value || typeof value !== 'string') {
+      return value;
+    }
+    
+    const dataSource = testData || this.testData;
+    
+    return value.replace(/\{\{([^}]+)\}\}/g, (match, variableName) => {
+      const resolvedValue = dataSource[variableName];
+      if (resolvedValue !== undefined) {
+        console.log(`🔄 Resolved variable: ${match} → ${resolvedValue}`);
+        return resolvedValue;
+      }
+      console.warn(`⚠️ Variable not found: ${match} (keeping original)`);
+      return match;
+    });
   }
 
   async getToken(profile, index = 0) {
