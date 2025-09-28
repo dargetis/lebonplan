@@ -9,6 +9,9 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DatabaseModule } from './database/database.module';
 import { SharedModule } from './modules/shared.module';
+import { ControllersModule } from './controllers/controllers.module';
+import { ServicesModule } from './application/services/services.module';
+import { RepositoriesModule } from './repositories/repositories.module';
 
 @Module({
   imports: [
@@ -18,6 +21,9 @@ import { SharedModule } from './modules/shared.module';
     }),
     SharedModule,
     DatabaseModule,
+    RepositoriesModule,
+    ServicesModule,
+    ControllersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

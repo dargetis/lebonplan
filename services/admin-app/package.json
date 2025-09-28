@@ -1,0 +1,52 @@
+{
+  "name": "admin-app",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "dev": "cross-env NODE_OPTIONS=--max_old_space_size=4096 refine dev --port 3007",
+    "build": "refine build",
+    "start": "refine start",
+    "lint": "next lint",
+    "refine": "refine"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^9.9.0",
+    "@refinedev/cli": "^2.16.48",
+    "@refinedev/core": "^5.0.1",
+    "@refinedev/devtools": "^2.0.1",
+    "@refinedev/kbar": "^2.0.0",
+    "@refinedev/nextjs-router": "^7.0.0",
+    "@refinedev/simple-rest": "^6.0.0",
+    "@tabler/icons-react": "^3.34.1",
+    "@tanstack/react-query": "^5.87.4",
+    "axios": "^1.12.1",
+    "js-cookie": "^3.0.5",
+    "lucide-react": "^0.503.0",
+    "next": "^14.2.32",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.15.4",
+    "theme-change": "^2.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.13",
+    "@types/js-cookie": "^3.0.6",
+    "@types/node": "^18.19.124",
+    "@types/react": "^18.3.24",
+    "@types/react-dom": "^18.3.7",
+    "@typescript-eslint/parser": "^6.21.0",
+    "cross-env": "^7.0.3",
+    "daisyui": "^5.1.10",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.32",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.9.2"
+  },
+  "refine": {
+    "projectId": "YZCloo-1zPaoJ-dVFSv2"
+  }
+}
