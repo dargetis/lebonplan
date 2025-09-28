@@ -295,3 +295,27 @@ export function ApiPromotedAnnouncements() {
     ApiOkResponse({ description: 'Liste des annonces promues' }),
   );
 }
+
+export function ApiCalculateCommission() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Calculer la commission d\'une annonce' }),
+    ApiQuery({ name: 'amount', type: 'number', description: 'Montant de l\'annonce', example: 15000 }),
+    ApiQuery({ name: 'categoryId', type: 'string', description: 'ID de la catégorie (optionnel)', required: false }),
+    ApiOkResponse({
+      description: 'Détails du calcul de commission',
+      schema: {
+        example: {
+          amount: 15000,
+          categoryId: '507f1f77bcf86cd799439011',
+          tier: {
+            min: 10001,
+            max: 25000,
+            percentage: 6.5,
+          },
+          commission: 975,
+          commissionPercentage: 6.5,
+        },
+      },
+    }),
+  );
+}
