@@ -132,15 +132,15 @@ import {
         // External Services (choisir l'implémentation)
         {
             provide: ANNOUNCE_SERVICE,
-            useClass: MockAnnounceService // Temporairement le mock
-            // Alternatives: HttpAnnounceService ou MicroserviceAnnounceService
+            useClass: HttpAnnounceService // ✅ Vraie communication HTTP
+            // Alternatives: MockAnnounceService (dev) ou MicroserviceAnnounceService (microservice)
         },
 
         // Payment Service (choisir l'implémentation)
         {
             provide: PAYMENT_SERVICE,
-            useClass: MockPaymentService // 🔧 MOCK pour flexibilité
-            // Alternative: HttpPaymentService pour production
+            useClass: HttpPaymentService // ✅ Vraie communication HTTP
+            // Alternative: MockPaymentService pour développement
         }
     ],
 
