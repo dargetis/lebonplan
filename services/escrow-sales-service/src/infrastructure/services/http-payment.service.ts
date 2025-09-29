@@ -6,8 +6,16 @@ import {
     PaymentRequestData,
     PaymentResponse,
     SendMoneyToSellerRequest,
-    SendMoneyToSellerResponse
+    SendMoneyToSellerResponse,
 } from '../../application/ports/payment.service';
+
+// Interfaces pour typer les réponses HTTP du service payments
+interface PaymentRequestResponse {
+    paymentId: string;
+    paymentUrl: string;
+    operator: string;
+    expiresAt: string;
+}
 
 @Injectable()
 export class HttpPaymentService implements PaymentService {
@@ -15,84 +23,149 @@ export class HttpPaymentService implements PaymentService {
     private readonly apiToken: string;
 
     constructor(private readonly logger: LoggerService) {
-        this.baseUrl = process.env.PAYMENT_SERVICE_URL || 'http://localhost:3002';
+        this.baseUrl = process.env.PAYMENT_SERVICE_URL || 'http://localhost:3006';
         this.apiToken = process.env.PAYMENT_SERVICE_TOKEN || 'dev-token';
     }
-    sendMoneyToSeller(request: SendMoneyToSellerRequest): Promise<SendMoneyToSellerResponse> {
+
+    sendMoneyToSeller(
+        _request: SendMoneyToSellerRequest,
+    ): Promise<SendMoneyToSellerResponse> {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        void _request;
         throw new Error('Method not implemented.');
     }
-    getSellerTransferStatus(transferId: string): Promise<any> {
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    getSellerTransferStatus(_transferId: string): Promise<any> {
         throw new Error('Method not implemented.');
     }
+
     isAvailable(): Promise<boolean> {
         throw new Error('Method not implemented.');
     }
 
-    async createPaymentRequest(data: PaymentRequestData): Promise<PaymentResponse> {
+    async createPaymentRequest(
+        data: PaymentRequestData,
+    ): Promise<PaymentResponse> {
         this.logger.info('Creating payment request via HTTP', {
             orderId: data.orderId,
             amount: data.amount,
             buyerPhone: data.buyerPhone,
-            baseUrl: this.baseUrl
+            baseUrl: this.baseUrl,
         });
 
         try {
-            // Appel HTTP vers Payment Service
-            const response = await fetch(`${this.baseUrl}/payments/create`, {
+            // Appel HTTP vers Payment Service - VRAI ENDPOINT
+            const response = await fetch(`${this.baseUrl}/payment-requests`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.apiToken}`,
-                    'X-Service-Name': 'escrow-sales-service'
+                    Authorization: `Bearer ${this.apiToken}`,
+                    'X-Service-Name': 'escrow-sales-service',
                 },
                 body: JSON.stringify({
+                    // Mapping vers le vrai contrat du service payments
+                    userId: data.buyerId,
                     orderId: data.orderId,
-                    buyerId: data.buyerId,
-                    amount: data.amount,
-                    buyerEmail: data.buyerEmail,
-                    buyerPhone: data.buyerPhone,
-                    description: data.description,
-                    metadata: data.metadata,
-                    callbackUrl: `${process.env.BASE_URL}/webhooks/payment-confirmed`,
-                    returnUrl: `${process.env.FRONTEND_URL}/orders/${data.orderId}/payment-success`
+                    amount: data.amount, // Déjà en centimes
+                    phoneNumber: data.buyerPhone,
+                    paymentMethod: this.detectPaymentMethod(data.buyerPhone),
                 }),
-                signal: AbortSignal.timeout(10000) // 10 secondes timeout
+                signal: AbortSignal.timeout(10000), // 10 secondes timeout
             });
 
             if (!response.ok) {
                 const errorText = await response.text();
-                throw new Error(`Payment Service HTTP error: ${response.status} - ${errorText}`);
+                throw new Error(
+                    `Payment Service HTTP error: ${response.status} - ${errorText}`,
+                );
             }
 
-            const paymentData = await response.json();
+            const paymentData = (await response.json()) as PaymentRequestResponse;
 
             this.logger.info('Payment request created successfully via HTTP', {
-                paymentRequestId: paymentData.paymentRequestId,
-                provider: paymentData.provider,
+                paymentId: paymentData.paymentId,
+                operator: paymentData.operator,
                 hasUrl: !!paymentData.paymentUrl,
-                orderId: data.orderId
-            });
-
-            return {
-                paymentRequestId: paymentData.paymentRequestId,
-                paymentUrl: paymentData.paymentUrl,
-                provider: paymentData.provider,
-                instructions: paymentData.instructions,
-                expiresAt: new Date(paymentData.expiresAt)
-            };
-
-        } catch (error) {
-            this.logger.error('Failed to create payment request via HTTP', error as Error, {
                 orderId: data.orderId,
-                baseUrl: this.baseUrl
             });
+
+            // Conversion vers l'interface locale
+            return {
+                paymentRequestId: paymentData.paymentId,
+                paymentUrl: paymentData.paymentUrl,
+                provider: paymentData.operator,
+                instructions: this.generateInstructions(
+                    paymentData.operator,
+                    paymentData.paymentUrl,
+                ),
+                expiresAt: new Date(paymentData.expiresAt),
+            };
+        } catch (error) {
+            this.logger.error(
+                'Failed to create payment request via HTTP',
+                error as Error,
+                {
+                    orderId: data.orderId,
+                    baseUrl: this.baseUrl,
+                },
+            );
 
             // Re-throw avec message plus clair
             if (error instanceof TypeError && error.message.includes('fetch')) {
-                throw new Error('Payment Service is unreachable. Please try again later.');
+                throw new Error(
+                    'Payment Service is unreachable. Please try again later.',
+                );
             }
 
             throw error;
+        }
+    }
+
+    /**
+     * Détecte la méthode de paiement basée sur le numéro de téléphone
+     */
+    private detectPaymentMethod(phoneNumber: string): string | undefined {
+        // Logique de détection basée sur les préfixes camerounais
+        const cleanPhone = phoneNumber.replace(/\D/g, '');
+
+        if (
+            cleanPhone.startsWith('655') ||
+            cleanPhone.startsWith('656') ||
+            cleanPhone.startsWith('657') ||
+            cleanPhone.startsWith('658') ||
+            cleanPhone.startsWith('659')
+        ) {
+            return 'orange_money';
+        }
+
+        if (
+            cleanPhone.startsWith('670') ||
+            cleanPhone.startsWith('671') ||
+            cleanPhone.startsWith('672') ||
+            cleanPhone.startsWith('673') ||
+            cleanPhone.startsWith('674') ||
+            cleanPhone.startsWith('675') ||
+            cleanPhone.startsWith('676') ||
+            cleanPhone.startsWith('677') ||
+            cleanPhone.startsWith('678') ||
+            cleanPhone.startsWith('679')
+        ) {
+            return 'mtn_momo';
+        }
+
+        // Laisser le service payments détecter automatiquement
+        return undefined;
+    }
+
+    /**
+     * Génère les instructions pour l'utilisateur
+     */
+    private generateInstructions(operator: string, paymentUrl?: string): string {
+        if (paymentUrl) {
+            return `Cliquez sur le lien pour effectuer le paiement via ${operator}`;
+        } else {
+            return `Vérifiez votre téléphone pour recevoir la demande de paiement ${operator}`;
         }
     }
 }
@@ -101,19 +174,30 @@ export class HttpPaymentService implements PaymentService {
 @Injectable()
 export class GrpcPaymentService implements PaymentService {
     constructor(private readonly logger: LoggerService) { }
-    sendMoneyToSeller(request: SendMoneyToSellerRequest): Promise<SendMoneyToSellerResponse> {
+
+    sendMoneyToSeller(
+        _request: SendMoneyToSellerRequest,
+    ): Promise<SendMoneyToSellerResponse> {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        void _request;
         throw new Error('Method not implemented.');
     }
-    getSellerTransferStatus(transferId: string): Promise<any> {
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    getSellerTransferStatus(_transferId: string): Promise<any> {
         throw new Error('Method not implemented.');
     }
+
     isAvailable(): Promise<boolean> {
         throw new Error('Method not implemented.');
     }
 
-    async createPaymentRequest(data: PaymentRequestData): Promise<PaymentResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    createPaymentRequest(_data: PaymentRequestData): Promise<PaymentResponse> {
         // TODO: Implémenter avec gRPC client
-        this.logger.warn('GrpcPaymentService not implemented yet, falling back to HTTP');
+        this.logger.warn(
+            'GrpcPaymentService not implemented yet, falling back to HTTP',
+        );
         throw new Error('GrpcPaymentService not implemented yet');
     }
 }
