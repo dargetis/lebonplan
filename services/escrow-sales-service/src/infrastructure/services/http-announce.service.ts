@@ -1,151 +1,227 @@
-
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { AnnounceService, AnnounceInfo } from '../../application/ports/announce.service';
 
+// Interfaces pour typer les réponses HTTP
+interface AnnouncementSeller {
+  id: number;
+  username: string;
+  email: string;
+  rate: number;
+  rateCount: number;
+  profilePicture?: string;
+}
+
+interface AnnouncementData {
+  id: string;
+  title: string;
+  price: number;
+  stockQuantity: number;
+  categoryId: string;
+  seller: AnnouncementSeller;
+}
+
+interface AnnouncementApiResponse {
+  statusCode: number;
+  message: string;
+  data: AnnouncementData;
+}
+
 @Injectable()
 export class HttpAnnounceService implements AnnounceService {
-    private readonly announceServiceUrl: string;
+  private readonly announceServiceUrl: string;
 
-    constructor(
-        private readonly logger: LoggerService
-    ) {
-        this.announceServiceUrl = process.env.ANNOUNCE_SERVICE_URL || 'http://localhost:3001';
+  constructor(private readonly logger: LoggerService) {
+    this.announceServiceUrl = process.env.ANNOUNCE_SERVICE_URL || 'http://localhost:3003';
+  }
+
+  async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
+    try {
+      this.logger.debug('Fetching announce via HTTP', {
+        announceId,
+        serviceUrl: this.announceServiceUrl,
+      });
+
+      const response = await this.makeHttpRequest(`/announcements/${announceId}`);
+
+      if (!response) {
+        this.logger.debug('Announce not found via HTTP', { announceId });
+        return null;
+      }
+
+      // Le service announcements retourne { statusCode, message, data }
+      const announcementData = response.data;
+
+      const announceInfo: AnnounceInfo = {
+        id: announcementData.id,
+        sellerId: announcementData.seller.id.toString(), // Convert number to string
+        title: announcementData.title,
+        price: Math.round(announcementData.price * 100), // Convert FCFA to cents
+        isAvailable: announcementData.stockQuantity > 0, // Basé sur stockQuantity
+        categoryId: announcementData.categoryId,
+      };
+
+      this.logger.debug('Announce fetched via HTTP', {
+        announceId: announceInfo.id,
+        sellerId: announceInfo.sellerId,
+        isAvailable: announceInfo.isAvailable,
+      });
+
+      return announceInfo;
+    } catch (error) {
+      this.logger.error('HTTP error fetching announce', error as Error, {
+        announceId,
+      });
+      return null;
     }
+  }
 
-    async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
+  async isAnnounceAvailable(announceId: string): Promise<boolean> {
+    try {
+      const response = await this.makeHttpRequest(`/announcements/${announceId}`);
+      if (!response?.data) return false;
+
+      // Vérifier la disponibilité basée sur stockQuantity
+      const announcement = response.data;
+      return announcement.stockQuantity > 0;
+    } catch (error) {
+      this.logger.error('HTTP error checking availability', error as Error, {
+        announceId,
+      });
+      return false;
+    }
+  }
+
+  async getMultipleAnnounces(announceIds: string[]): Promise<AnnounceInfo[]> {
+    try {
+      this.logger.debug('Fetching multiple announces via HTTP', {
+        announceIds,
+        count: announceIds.length,
+      });
+
+      // Faire des requêtes parallèles pour chaque annonce
+      const promises = announceIds.map(async announceId => {
         try {
-            this.logger.debug('Fetching announce via HTTP', {
-                announceId,
-                serviceUrl: this.announceServiceUrl
-            });
+          const response = await this.makeHttpRequest(`/announcements/${announceId}`);
+          if (!response?.data) return null;
 
-            // TODO: Remplacer par vraie implémentation HTTP (axios, fetch)
-            const response = await this.makeHttpRequest(`/announces/${announceId}`);
-
-            if (!response) {
-                this.logger.debug('Announce not found via HTTP', { announceId });
-                return null;
-            }
-
-            const announceInfo: AnnounceInfo = {
-                id: response.id,
-                sellerId: response.sellerId,
-                title: response.title,
-                price: response.price * 100, // Convert FCFA to cents
-                isAvailable: response.status === 'PUBLISHED' && response.isAvailable,
-                categoryId: response.categoryId
-            };
-
-            this.logger.debug('Announce fetched via HTTP', {
-                announceId: announceInfo.id,
-                sellerId: announceInfo.sellerId,
-                isAvailable: announceInfo.isAvailable
-            });
-
-            return announceInfo;
-
+          const announcement = response.data;
+          return {
+            id: announcement.id,
+            sellerId: announcement.seller.id.toString(),
+            title: announcement.title,
+            price: Math.round(announcement.price * 100),
+            isAvailable: announcement.stockQuantity > 0,
+            categoryId: announcement.categoryId,
+          };
         } catch (error) {
-            this.logger.error('HTTP error fetching announce', error as Error, { announceId });
-            return null;
+          this.logger.warn('Failed to fetch individual announcement', {
+            announceId,
+            error,
+          });
+          return null;
         }
+      });
+
+      const results = await Promise.all(promises);
+      const announceInfos = results.filter(
+        (announce): announce is AnnounceInfo => announce !== null,
+      );
+
+      this.logger.debug('HTTP multiple announces fetched', {
+        requestedCount: announceIds.length,
+        foundCount: announceInfos.length,
+      });
+
+      return announceInfos;
+    } catch (error) {
+      this.logger.error('HTTP error fetching multiple announces', error as Error, {
+        announceIds,
+        count: announceIds.length,
+      });
+      return [];
     }
+  }
 
-    async isAnnounceAvailable(announceId: string): Promise<boolean> {
-        try {
-            const response = await this.makeHttpRequest(`/announces/${announceId}/availability`);
-            return response?.isAvailable || false;
-        } catch (error) {
-            this.logger.error('HTTP error checking availability', error as Error, { announceId });
-            return false;
-        }
-    }
+  // Real HTTP implementation using fetch
+  private async makeHttpRequest(
+    endpoint: string,
+    options?: { method?: string; body?: any },
+  ): Promise<AnnouncementApiResponse | null> {
+    const url = `${this.announceServiceUrl}${endpoint}`;
+    const method = options?.method || 'GET';
 
-    async getMultipleAnnounces(announceIds: string[]): Promise<AnnounceInfo[]> {
-        try {
-            this.logger.debug('Fetching multiple announces via HTTP batch', {
-                announceIds,
-                count: announceIds.length
-            });
+    this.logger.debug('HTTP Request', {
+      endpoint,
+      url,
+      method,
+    });
 
-            const response = await this.makeHttpRequest('/announces/batch', {
-                method: 'POST',
-                body: { announceIds }
-            });
+    try {
+      const requestOptions: RequestInit = {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+      };
 
-            if (!response?.announces || !Array.isArray(response.announces)) {
-                this.logger.warn('Invalid HTTP batch response', { announceIds });
-                return [];
-            }
+      if (options?.body) {
+        requestOptions.body = JSON.stringify(options.body);
+      }
 
-            const announceInfos: AnnounceInfo[] = response.announces.map((announce: any) => ({
-                id: announce.id,
-                sellerId: announce.sellerId,
-                title: announce.title,
-                price: announce.price * 100,
-                isAvailable: announce.status === 'PUBLISHED' && announce.isAvailable,
-                categoryId: announce.categoryId
-            }));
+      const response = await fetch(url, requestOptions);
 
-            this.logger.debug('HTTP batch announces fetched', {
-                requestedCount: announceIds.length,
-                foundCount: announceInfos.length
-            });
-
-            return announceInfos;
-
-        } catch (error) {
-            this.logger.error('HTTP error fetching batch announces', error as Error, {
-                announceIds,
-                count: announceIds.length
-            });
-            return [];
-        }
-    }
-
-    // Mock HTTP implementation - à remplacer par axios/fetch
-    private async makeHttpRequest(endpoint: string, options?: any): Promise<any> {
-        this.logger.debug('HTTP Request (MOCK)', {
+      if (!response.ok) {
+        if (response.status === 404) {
+          this.logger.debug('Announce not found', {
             endpoint,
-            url: `${this.announceServiceUrl}${endpoint}`,
-            method: options?.method || 'GET'
-        });
-
-        // SIMULATION pour développement
-        if (endpoint.includes('/announces/')) {
-            const announceId = endpoint.split('/')[2];
-
-            return {
-                id: announceId,
-                sellerId: 'seller-123',
-                title: `Produit HTTP ${announceId}`,
-                price: 150000, // 1500 FCFA
-                status: 'PUBLISHED',
-                isAvailable: true,
-                categoryId: 'electronics'
-            };
+            status: response.status,
+          });
+          return null;
         }
 
-        if (endpoint.includes('/announces/batch')) {
-            const announceIds = options?.body?.announceIds || [];
+        this.logger.error(
+          'HTTP request failed',
+          new Error(`HTTP ${response.status}: ${response.statusText}`),
+          {
+            endpoint,
+            status: response.status,
+            statusText: response.statusText,
+          },
+        );
 
-            return {
-                announces: announceIds.map((id: string) => ({
-                    id,
-                    sellerId: 'seller-batch',
-                    title: `Produit HTTP Batch ${id}`,
-                    price: 120000,
-                    status: 'PUBLISHED',
-                    isAvailable: true,
-                    categoryId: 'general'
-                }))
-            };
-        }
+        throw new HttpException(
+          `HTTP request failed: ${response.status} ${response.statusText}`,
+          response.status,
+        );
+      }
 
-        if (endpoint.includes('/availability')) {
-            return { isAvailable: true };
-        }
+      const data = (await response.json()) as AnnouncementApiResponse;
 
-        throw new HttpException('Endpoint not found', HttpStatus.NOT_FOUND);
+      this.logger.debug('HTTP Response received', {
+        endpoint,
+        status: response.status,
+        dataKeys: Object.keys(data?.data || {}),
+      });
+
+      return data;
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      this.logger.error('HTTP request error', error as Error, {
+        endpoint,
+        url,
+        method,
+      });
+
+      throw new HttpException(
+        `HTTP request failed: ${(error as Error).message}`,
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
+  }
 }

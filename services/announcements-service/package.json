@@ -30,7 +30,9 @@
     "dev:setup": "pnpm run db:setup && pnpm run start:dev",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:categories": "ts-node prisma/seed/categories.seed.ts",
-    "seed:announcements": "ts-node prisma/seed/announces.seed.ts"
+    "seed:announcements": "ts-node prisma/seed/announces.seed.ts",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
+    "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix"
   },
   "dependencies": {
     "@elastic/elasticsearch": "^8.17.1",
@@ -77,6 +79,7 @@
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
     "eslint-plugin-prettier": "^5.2.2",
+    "eslint-plugin-chai-friendly": "^1.1.0",
     "globals": "^15.14.0",
     "jest": "^29.7.0",
     "prettier": "^3.4.2",

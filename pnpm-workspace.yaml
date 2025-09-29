@@ -8,6 +8,7 @@ onlyBuiltDependencies:
   - '@prisma/engines'
   - '@scarf/scarf'
   - '@swc/core'
+  - '@tailwindcss/oxide'
   - cpu-features
   - esbuild
   - lmdb
@@ -16,9 +17,10 @@ onlyBuiltDependencies:
   - protobufjs
   - snappy
   - ssh2
+  - unrs-resolver
 
 overrides:
-  cross-spawn@>=7.0.0 <7.0.5: '>=7.0.5'
-  multer@>=1.4.4-lts.1 <2.0.1: '>=2.0.1'
   brace-expansion@>=1.0.0 <=1.1.11: '>=1.1.12'
   brace-expansion@>=2.0.0 <=2.0.1: '>=2.0.2'
+  cross-spawn@>=7.0.0 <7.0.5: '>=7.0.5'
+  multer@>=1.4.4-lts.1 <2.0.1: '>=2.0.1'
