@@ -32,7 +32,9 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:setup": "pnpm run db:generate && pnpm run db:migrate",
-    "dev:setup": "pnpm run db:setup && pnpm run start:dev"
+    "dev:setup": "pnpm run db:setup && pnpm run start:dev",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
+    "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix"
   },
   "dependencies": {
     "@lebonplan/shared-auth": "workspace:*",

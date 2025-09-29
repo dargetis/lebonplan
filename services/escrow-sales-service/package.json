@@ -37,7 +37,9 @@
     "db:setup": "pnpm run prisma:format && pnpm run prisma:generate && pnpm run prisma:migrate",
     "dev:setup": "pnpm run db:setup && pnpm run start:dev",
     "dev:clean": "rm -rf dist node_modules/.cache && pnpm run db:setup",
-    "dev:reset": "rm -rf escrow-sales.db* && pnpm run db:setup"
+    "dev:reset": "rm -rf escrow-sales.db* && pnpm run db:setup",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
+    "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix"
   },
   "dependencies": {
     "@cucumber/messages": "^28.0.0",

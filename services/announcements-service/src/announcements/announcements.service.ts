@@ -5,12 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  PrismaClient,
-  PromotionStatus,
-  PromotionType,
-  Prisma,
-} from '@generated/prisma';
+import { PrismaClient, PromotionStatus, Prisma } from '@generated/prisma';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';

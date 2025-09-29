@@ -148,6 +148,14 @@
         "^lint"
       ]
     },
+    "lint:fix": {
+      "dependsOn": [
+        "^lint:fix"
+      ]
+    },
+    "format": {
+      "cache": false
+    },
     "test": {
       "cache": false,
       "dependsOn": [
