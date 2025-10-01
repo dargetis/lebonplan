@@ -4,6 +4,7 @@ import { SMSNotificationService } from './sms-notification.service';
 import { PrismaService } from '../prisma.service';
 import { NotificationsService } from './notifications.service';
 import { NotificationsController } from './notifications.controller';
+import { NotificationEventHandler } from './events/notification.event-handler';
 
 @Module({
   providers: [
@@ -12,11 +13,11 @@ import { NotificationsController } from './notifications.controller';
     SMSNotificationService,
     PrismaService,
   ],
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, NotificationEventHandler],
   exports: [
     NotificationsService,
     EmailNotificationService,
     SMSNotificationService,
   ],
 })
-export class NotificationsModule {}
+export class NotificationsModule { }

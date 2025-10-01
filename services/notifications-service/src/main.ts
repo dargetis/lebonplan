@@ -1,9 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
-import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ConsulService } from './consul/consul.service';
+import { KafkaModule } from '@lebonplan/shared-kafka';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -30,26 +30,16 @@ async function bootstrap() {
       }),
     );
 
-    // Configuration Kafka (microservice)
-    const kafkaBroker = process.env.KAFKA_BROKER || '127.0.0.1:9092';
-    const kafkaGroup = process.env.KAFKA_GROUP || 'notifications-consumer';
+    // Configuration Kafka
+    const kafkaConfig = {
+      clientId: process.env.KAFKA_CLIENT_ID || 'notifications-service',
+      brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+      groupId: process.env.KAFKA_GROUP_ID || 'notifications-group',
+    };
 
-    app.connectMicroservice<MicroserviceOptions>({
-      transport: Transport.KAFKA,
-      options: {
-        client: {
-          brokers: [kafkaBroker],
-        },
-        consumer: {
-          groupId: kafkaGroup,
-        },
-      },
-    });
-
+    app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
     await app.startAllMicroservices();
-    logger.log(
-      `✅ Microservice Kafka connecté (broker: ${kafkaBroker}, group: ${kafkaGroup})`,
-    );
+    logger.log(`✅ Microservice Kafka connecté via @lebonplan/shared-kafka`);
 
     // Lancement de l'application HTTP (si applicable)
     const port = Number(process.env.PORT) || 3000;

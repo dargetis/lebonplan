@@ -205,7 +205,6 @@ async function bootstrap() {
   - Development: http://localhost:3006
   - Production: https://api.lebonplan.cm/v1/payments-service
   
-  ⚠️  IMPORTANT: Utilisez le bouton \"Authorize\" dans Swagger UI
   `);
 }
 

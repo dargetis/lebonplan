@@ -11,6 +11,12 @@ import {
     RolesGuard
 } from '@lebonplan/shared-auth';
 
+import { HttpAnnounceService } from '../infrastructure/services/http-announce.service';
+import { AnnounceService } from '../application/ports/announce.service';
+
+// Token d'injection
+export const ANNOUNCE_SERVICE = 'ANNOUNCE_SERVICE';
+
 @Module({
     imports: [
         LoggingModule.forRoot({
@@ -42,12 +48,19 @@ import {
             provide: 'DATA_VERIFIER',
             useClass: DataVerifier,
         },
+
+        // Service Announce
+        {
+            provide: ANNOUNCE_SERVICE,
+            useClass: HttpAnnounceService,
+        },
     ],
 
     exports: [
         LoggingModule,
         KafkaModule,
-        'DATA_VERIFIER'
+        'DATA_VERIFIER',
+        ANNOUNCE_SERVICE
     ]
 })
 export class SharedModule { }

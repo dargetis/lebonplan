@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { KafkaModule } from '@lebonplan/shared-kafka';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -29,6 +30,16 @@ async function bootstrap() {
     });
 
     //app.setGlobalPrefix(prefix);
+
+    // Configuration Kafka
+    const kafkaConfig = {
+      clientId: process.env.KAFKA_CLIENT_ID || 'announcements-service',
+      brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+      groupId: process.env.KAFKA_GROUP_ID || 'announcements-group',
+    };
+
+    app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
+    await app.startAllMicroservices();
 
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
