@@ -10,12 +10,12 @@ import {
 import { UserDto } from './dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 import * as bcrypt from 'bcryptjs';
-import { ClientProxy } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
 import { customAlphabet } from 'nanoid';
 import { PrismaService } from '../prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
 
 @Injectable()
 export class UsersService {
@@ -24,8 +24,7 @@ export class UsersService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-    @Inject('NOTIFICATION_SERVICE')
-    private readonly notificationClient: ClientProxy,
+    private readonly kafkaProducer: KafkaProducerService,
   ) { }
 
   /**
@@ -114,9 +113,15 @@ export class UsersService {
         },
       };
 
-      await firstValueFrom(
-        this.notificationClient.emit('notifications_topic', notificationEvent),
-      );
+      await this.kafkaProducer.emit(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND, {
+        notificationType: notificationEvent.type,
+        action: notificationEvent.action, // ✅ AJOUTÉ : action pour les logs
+        userId: notificationEvent.data.userId,
+        email: notificationEvent.data.email,
+        subject: notificationEvent.data.subject,
+        templateName: notificationEvent.data.templateName,
+        variables: notificationEvent.data.variables
+      });
       this.logger.log(`Email de bienvenue envoyé à ${user.email}`);
 
       return { message: 'Un email de vérification a été envoyé.' };

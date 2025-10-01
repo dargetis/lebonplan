@@ -45,7 +45,7 @@
     "dverify": "^3.0.0",
     "ioredis": "^5.6.0",
     "jsonwebtoken": "^9.0.2",
-    "kafkajs": "^2.2.4",
+    "@lebonplan/shared-kafka": "workspace:*",
     "nanoid": "^3.0.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",

@@ -1,5 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Controller, Logger } from '@nestjs/common';
+import { EventPattern, Payload, Ctx, KafkaContext } from '@nestjs/microservices';
 import { PrismaClient } from '@generated/prisma';
+import { KAFKA_EVENTS, KafkaMessage } from '@lebonplan/shared-kafka';
 
 // Typage fort de l'événement
 export interface UserUpdatedEvent {
@@ -12,21 +14,25 @@ export interface UserUpdatedEvent {
   occurredAt: string;
 }
 
-@Injectable()
+@Controller()
 export class UserUpdatedHandler {
   private readonly logger = new Logger(UserUpdatedHandler.name);
 
   constructor(private readonly prisma: PrismaClient) { }
 
-  async handle(payload: unknown): Promise<void> {
+  @EventPattern(KAFKA_EVENTS['users-service'].USER_UPDATED)
+  async handleUserUpdated(
+    @Payload() message: KafkaMessage,
+    @Ctx() context: KafkaContext
+  ): Promise<void> {
     // Vérifie que le payload est bien du bon type
-    if (!this.isUserUpdatedEvent(payload)) {
+    if (!this.isUserUpdatedEvent(message.payload)) {
       this.logger.warn('❌ Payload USER_UPDATED invalide ou mal formé.');
       return;
     }
 
     const { userId, username, email, profilePicture, rate, rateCount } =
-      payload;
+      message.payload;
 
     this.logger.log(`🔁 Mise à jour des annonces pour user #${userId}`);
 

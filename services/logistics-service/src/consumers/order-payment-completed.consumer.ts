@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { PackageService } from '../services/package.service';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { KAFKA_EVENTS } from '@lebonplan/shared-kafka';
+import { AnnounceService } from '../application/ports/announce.service';
+import { ANNOUNCE_SERVICE } from '../modules/shared.module';
 
-// TODO: Implémenter communication service-à-service avec announces-service 
-// pour récupérer les vraies dimensions des produits depuis les annonces
+// ✅ Communication service-à-service avec announces-service implémentée
 export interface PaymentCompletedEvent {
   orderId: string;
   buyerId: string;
@@ -19,6 +21,7 @@ export interface PaymentCompletedEvent {
     amountInFCFA: number;
   }>;
   uniqueSellers: string[];
+  announceIdsBySeller: Record<string, string[]>; // ✅ AJOUTÉ : announceIds par vendeur
   confirmedAt: Date;
 }
 
@@ -27,12 +30,13 @@ export interface PaymentCompletedEvent {
 export class OrderPaymentCompletedConsumer {
   constructor(
     private readonly packageService: PackageService,
-    private readonly logger: LoggerService
-  ) {}
+    private readonly logger: LoggerService,
+    @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService
+  ) { }
 
-  @MessagePattern('payment.completed')
+  @MessagePattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED)
   async handlePaymentCompleted(@Payload() event: PaymentCompletedEvent) {
-    this.logger.info('Received payment completed event', { 
+    this.logger.info('Received payment completed event', {
       orderId: event.orderId,
       escrowCount: event.escrowsCreated.length,
       uniqueSellers: event.uniqueSellers
@@ -44,25 +48,26 @@ export class OrderPaymentCompletedConsumer {
 
       // Créer 1 package par vendeur selon escrowsCreated[]
       const createdPackages: Array<Awaited<ReturnType<typeof this.packageService.createPackageFromPayment>>> = [];
-      
+
       for (const escrow of event.escrowsCreated) {
-        // TODO: Implémenter communication service-à-service avec announces-service 
-        // pour récupérer les vraies dimensions des produits depuis les annonces
+        // Récupérer les dimensions réelles depuis les annonces
+        const announceIds = event.announceIdsBySeller[escrow.sellerId] || [];
+        const dimensions = await this.calculatePackageDimensions(announceIds);
+
         const packageData = {
           orderId: event.orderId,
           sellerId: escrow.sellerId,
           buyerId: event.buyerId,
           finalRelayPointId,
-          // Valeurs par défaut temporaires - seront corrigées lors de l'initiation
-          weightGrams: 1000,  // 1kg par défaut
-          heightCm: 10,       // 10cm par défaut  
-          widthCm: 15,        // 15cm par défaut
-          description: `Package for order ${event.orderId} - Seller ${escrow.sellerId}`
+          weightGrams: dimensions.weightGrams,
+          heightCm: dimensions.heightCm,
+          widthCm: dimensions.widthCm,
+          description: `Package for order ${event.orderId} - Seller ${escrow.sellerId} (${announceIds.length} items)`
         };
 
         const createdPackage = await this.packageService.createPackageFromPayment(packageData);
         createdPackages.push(createdPackage);
-        
+
         this.logger.info('Package created from payment completion', {
           packageId: createdPackage.id,
           trackingCode: createdPackage.code,
@@ -84,6 +89,68 @@ export class OrderPaymentCompletedConsumer {
         { orderId: event.orderId, escrowCount: event.escrowsCreated.length }
       );
       throw error;
+    }
+  }
+
+  private async calculatePackageDimensions(announceIds: string[]): Promise<{
+    weightGrams: number;
+    heightCm: number;
+    widthCm: number;
+  }> {
+    if (announceIds.length === 0) {
+      // Valeurs par défaut si pas d'annonces
+      return {
+        weightGrams: 1000,
+        heightCm: 10,
+        widthCm: 15
+      };
+    }
+
+    try {
+      // Récupérer toutes les annonces en parallèle
+      const announces = await this.announceService.getMultipleAnnounces(announceIds);
+
+      let totalWeight = 0;
+      let maxHeight = 0;
+      let maxWidth = 0;
+
+      // Calculer les dimensions agrégées
+      for (const announce of announces) {
+        if (announce?.dimensions) {
+          // Convertir kg en grammes pour le calcul
+          totalWeight += (announce.dimensions.weightKg || 0) * 1000;
+          // Utiliser length et thickness comme dimensions principales
+          maxHeight = Math.max(maxHeight, announce.dimensions.lengthCm || 0);
+          maxWidth = Math.max(maxWidth, announce.dimensions.thicknessCm || 0);
+        }
+      }
+
+      // Valeurs par défaut si aucune dimension trouvée
+      if (totalWeight === 0 && maxHeight === 0 && maxWidth === 0) {
+        return {
+          weightGrams: 1000,
+          heightCm: 10,
+          widthCm: 15
+        };
+      }
+
+      return {
+        weightGrams: totalWeight,
+        heightCm: maxHeight,
+        widthCm: maxWidth
+      };
+    } catch (error) {
+      this.logger.warn('Failed to fetch announces for dimensions calculation', {
+        announceIds,
+        error: error instanceof Error ? error : new Error(String(error))
+      });
+
+      // Retourner les valeurs par défaut en cas d'erreur
+      return {
+        weightGrams: 1000,
+        heightCm: 10,
+        widthCm: 15
+      };
     }
   }
 
