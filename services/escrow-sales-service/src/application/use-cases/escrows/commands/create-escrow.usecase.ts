@@ -7,10 +7,9 @@ import { Result } from '../../../common/result';
 import { CreateEscrowCommand } from './create-escrow.command';
 import { EscrowRepository } from '../../../ports/escrow.repository';
 import { OrderRepository } from '../../../ports/order.repository';
-import { LogisticsService } from '../../../ports/logistics.service';
 import { Escrow } from '../../../../domain/entities/escrow.entity';
 
-import { ESCROW_REPOSITORY, ORDER_REPOSITORY, LOGISTICS_SERVICE } from '../../../common/injection-tokens';
+import { ESCROW_REPOSITORY, ORDER_REPOSITORY } from '../../../common/injection-tokens';
 
 export interface CreateEscrowResponse {
     escrowId: string;
@@ -30,7 +29,6 @@ export class CreateEscrowUseCase {
     constructor(
         @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
-        @Inject(LOGISTICS_SERVICE) private readonly logisticsService: LogisticsService,
         private readonly logger: LoggerService
     ) { }
 
@@ -119,50 +117,14 @@ export class CreateEscrowUseCase {
                 return Result.failure('Failed to create escrow');
             }
 
-            // 6. Créer la demande de livraison dans Logistics Service
-            let shippingResponse;
-            try {
-                shippingResponse = await this.logisticsService.createShippingRequest({
-                    escrowId: savedEscrow.id,
-                    orderId: savedEscrow.orderId,
-                    sellerId: savedEscrow.sellerId,
-                    buyerId: savedEscrow.buyerId,
-                    relayPointId: order.relayPointId
-                });
+            // 6. L'escrow est créé sans shippingId initialement
+            // Le shippingId sera assigné via événement PACKAGE_GENERATED du service logistics
 
-                logger.info('Shipping request created successfully', {
-                    escrowId: savedEscrow.id,
-                    shippingId: shippingResponse.shippingId,
-                    orderId: cleanOrderId
-                });
-
-            } catch (error) {
-                logger.error('Failed to create shipping request', error as Error, {
-                    escrowId: savedEscrow.id,
-                    orderId: cleanOrderId,
-                    sellerId: cleanSellerId
-                });
-
-                // Ne pas faire échouer l'escrow si la logistique échoue
-                // On peut assigner le shipping plus tard
-                shippingResponse = null;
-            }
-
-            // 7. Mettre à jour l'escrow avec le shippingId si disponible
-            let finalEscrow = savedEscrow;
-            if (shippingResponse?.shippingId) {
-                try {
-                    const escrowWithShipping = savedEscrow.assignShipping(shippingResponse.shippingId);
-                    finalEscrow = await this.escrowRepository.update(escrowWithShipping);
-                } catch (error) {
-                    logger.warn('Failed to assign shipping to escrow', {
-                        escrowId: savedEscrow.id,
-                        shippingId: shippingResponse.shippingId,
-                        error: error.message
-                    });
-                    // Continuer avec l'escrow sans shipping assigné
-                }
-            }
+            logger.info('Escrow created successfully, waiting for package generated event', {
+                escrowId: savedEscrow.id,
+                orderId: cleanOrderId,
+                sellerId: cleanSellerId
+            });
 
             // 8. Préparer la réponse
             const response: CreateEscrowResponse = {

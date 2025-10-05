@@ -1,13 +1,12 @@
-import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
 import { Logger } from '@nestjs/common';
 import { UserDto } from '../../users/dto/user.dto';
+import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 
 export class NotificationHelper {
   constructor(
-    private client: ClientProxy,
+    private kafkaProducer: KafkaProducerService,
     private logger: Logger,
-  ) {}
+  ) { }
 
   async sendNotification(
     action: string,
@@ -28,7 +27,15 @@ export class NotificationHelper {
       },
     };
 
-    await firstValueFrom(this.client.emit('notifications_topic', event));
+    await this.kafkaProducer.emit(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND, {
+      notificationType: event.type,
+      action: event.action,
+      userId: event.data.userId,
+      email: event.data.email,
+      subject: event.data.subject,
+      templateName: event.data.templateName,
+      variables: event.data.variables
+    });
     this.logger.log(`Notification (${action}) envoyée à ${user.email}`);
   }
 }

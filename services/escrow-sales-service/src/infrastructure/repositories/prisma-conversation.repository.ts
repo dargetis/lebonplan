@@ -3,6 +3,7 @@ import { PrismaClient } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Conversation } from '../../domain/entities/conversation.entity';
+import { Message } from '../../domain/entities/message.entity';
 import { ConversationRepository } from '../../application/ports/conversation.repository';
 
 @Injectable()
@@ -127,9 +128,47 @@ export class PrismaConversationRepository implements ConversationRepository {
                 where: whereClause,
                 orderBy: { updatedAt: 'desc' },
                 take: limit,
-                skip: offset
+                skip: offset,
+                include: {
+                    messages: {
+                        orderBy: { createdAt: 'desc' },
+                        take: 1,
+                        select: {
+                            id: true,
+                            content: true,
+                            senderId: true,
+                            createdAt: true,
+                            type: true
+                        }
+                    },
+                    negotiations: {
+                        where: {
+                            status: { in: ['PENDING', 'ACCEPTED', 'ONGOING'] }
+                        },
+                        include: {
+                            coupon: {
+                                where: {
+                                    status: 'ACTIVE'
+                                }
+                            }
+                        }
+                    },
+                    _count: {
+                        select: {
+                            messages: {
+                                where: {
+                                    senderId: { not: userId }
+                                }
+                            },
+                            negotiations: {
+                                where: {
+                                    status: { in: ['PENDING', 'ACCEPTED', 'ONGOING'] }
+                                }
+                            }
+                        }
+                    }
+                }
             });
-
 
             this.logger.debug('Raw conversations data from database', {
                 userId,
@@ -143,7 +182,34 @@ export class PrismaConversationRepository implements ConversationRepository {
                 }))
             });
 
-            const conversations = conversationsData.map(data => this.mapToDomain(data));
+            const conversations: Conversation[] = conversationsData.map(data => {
+                // Count active coupons from negotiations
+                const activeCouponsCount = data.negotiations.reduce((count, negotiation) => {
+                    return count + (negotiation.coupon ? 1 : 0);
+                }, 0);
+
+                return new Conversation(
+                    data.id,
+                    data.buyerId,
+                    data.sellerId,
+                    data.archivedByBuyer,
+                    data.archivedBySeller,
+                    data.archivedAt,
+                    data.createdAt,
+                    data.updatedAt,
+                    data.messages && data.messages.length > 0 ? new Message(
+                        data.messages[0].id,
+                        data.id,
+                        data.messages[0].senderId,
+                        data.messages[0].content,
+                        data.messages[0].type,
+                        data.messages[0].createdAt
+                    ) : undefined,
+                    data._count?.messages || 0,
+                    data._count?.negotiations || 0,
+                    activeCouponsCount
+                );
+            });
 
             this.logger.debug('Conversations found for user', {
                 userId,
