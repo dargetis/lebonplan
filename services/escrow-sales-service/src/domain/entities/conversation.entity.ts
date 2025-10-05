@@ -1,4 +1,5 @@
 import { DomainError } from '../errors/domain.error';
+import { Message } from './message.entity';
 
 export class Conversation {
     constructor(
@@ -9,7 +10,12 @@ export class Conversation {
         public readonly archivedBySeller: boolean = false,
         public readonly archivedAt: Date | null = null,
         public readonly createdAt: Date = new Date(),
-        public readonly updatedAt: Date = new Date()
+        public readonly updatedAt: Date = new Date(),
+        // Propriétés agrégées pour les listes
+        public readonly lastMessage?: Message,
+        public readonly unreadCount: number = 0,
+        public readonly negotiationCount: number = 0,
+        public readonly activeCouponsCount: number = 0
     ) {
         this.validateConversation();
     }
@@ -39,6 +45,10 @@ export class Conversation {
 
     get isArchived(): boolean {
         return this.archivedByBuyer || this.archivedBySeller;
+    }
+
+    get lastActivityAt(): Date {
+        return this.updatedAt;
     }
 
     isActiveForUser(userId: string): boolean {

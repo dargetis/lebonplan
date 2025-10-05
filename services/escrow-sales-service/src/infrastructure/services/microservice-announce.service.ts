@@ -38,6 +38,7 @@ export class MicroserviceAnnounceService implements AnnounceService {
                 title: response.title,
                 price: response.price * 100, // Convert FCFA to cents
                 isAvailable: response.status === 'PUBLISHED' && response.isAvailable,
+                stockQuantity: response.stockQuantity || 1, // Default to 1 if not provided
                 categoryId: response.categoryId
             };
 

@@ -9,7 +9,7 @@ import { PrismaClient, PromotionStatus, Prisma } from '@generated/prisma';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
-import { KafkaService } from '../common/kafka/kafka.service';
+import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { Types } from 'mongoose';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { MinioService } from '../common/minio/minio.service';
@@ -24,7 +24,7 @@ type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
 export class AnnouncementsService {
   constructor(
     private prisma: PrismaClient,
-    private kafkaService: KafkaService,
+    private kafkaProducer: KafkaProducerService,
     private elasticsearchService: ElasticsearchService,
     private minioService: MinioService,
     private promotionsService: PromotionsService,
@@ -89,10 +89,18 @@ export class AnnouncementsService {
       },
     });
 
-    await this.kafkaService.sendMessage('announcements', {
-      event: 'AnnouncementCreated',
-      payload: { ...newAnnouncement, category },
-    });
+    await this.kafkaProducer.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_PUBLISHED, {
+      announceId: newAnnouncement.id,
+      sellerId: newAnnouncement.seller.id,
+      title: newAnnouncement.title,
+      price: newAnnouncement.price,
+      category: category.name,
+      description: newAnnouncement.description,
+      city: newAnnouncement.city,
+      district: newAnnouncement.district,
+      images: newAnnouncement.images,
+      publishedAt: newAnnouncement.createdAt
+    }, `announcement-${newAnnouncement.id}`);
 
     return apiResponse({
       data: newAnnouncement,
@@ -127,10 +135,15 @@ export class AnnouncementsService {
       include: { category: true },
     });
 
-    await this.kafkaService.sendMessage('announcements', {
-      event: 'AnnouncementUpdated',
-      payload: updatedAnnouncement,
-    });
+    await this.kafkaProducer.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_UPDATED, {
+      announceId: updatedAnnouncement.id,
+      sellerId: updatedAnnouncement.seller.id,
+      title: updatedAnnouncement.title,
+      price: updatedAnnouncement.price,
+      description: updatedAnnouncement.description,
+      images: updatedAnnouncement.images,
+      updatedAt: updatedAnnouncement.updatedAt
+    }, `announcement-${updatedAnnouncement.id}`);
 
     return apiResponse({
       data: updatedAnnouncement,
@@ -166,10 +179,15 @@ export class AnnouncementsService {
       data: dto as Prisma.AnnouncementUpdateInput,
     });
     // Publish an event
-    await this.kafkaService.sendMessage('announcements', {
-      event: 'AnnouncementUpdated',
-      payload: updatedAnnouncement,
-    });
+    await this.kafkaProducer.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_UPDATED, {
+      announceId: updatedAnnouncement.id,
+      sellerId: updatedAnnouncement.seller.id,
+      title: updatedAnnouncement.title,
+      price: updatedAnnouncement.price,
+      description: updatedAnnouncement.description,
+      images: updatedAnnouncement.images,
+      updatedAt: updatedAnnouncement.updatedAt
+    }, `announcement-${updatedAnnouncement.id}`);
 
     return apiResponse({
       data: updatedAnnouncement,
@@ -186,10 +204,10 @@ export class AnnouncementsService {
     }
     await this.prisma.announcement.delete({ where: { id } });
     // Publish an event
-    await this.kafkaService.sendMessage('announcements', {
-      event: 'AnnouncementDeleted',
-      payload: { id },
-    });
+    await this.kafkaProducer.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_DELETED, {
+      announceId: id,
+      deletedAt: new Date().toISOString()
+    }, `announcement-${id}`);
 
     return apiResponse({
       message: 'Annonce supprimée avec succès',
