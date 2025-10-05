@@ -23,10 +23,15 @@ async function bootstrap() {
       : publicUrl;
 
     app.enableCors({
-      origin: publicUrl,
+      origin: [
+        /^http:\/\/localhost:\d+$/, // localhost:any-port
+        /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
+        publicUrl, // Production URL
+      ],
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
       preflightContinue: false,
       optionsSuccessStatus: 204,
+      credentials: true,
     });
 
     // Configuration Kafka

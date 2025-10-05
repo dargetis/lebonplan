@@ -12,7 +12,15 @@ async function bootstrap() {
     const app = await NestFactory.create(AppModule);
 
     // Configuration globale : CORS, validation, filtres d'exception
-    app.enableCors();
+    app.enableCors({
+      origin: [
+        /^http:\/\/localhost:\d+$/, // localhost:any-port
+        /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
+        'https://api.lebonplan.cm', // Production URL
+      ],
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+      credentials: true,
+    });
 
     app.useGlobalFilters(new AllExceptionsFilter());
 
