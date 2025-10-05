@@ -70,6 +70,16 @@ export class StartNegotiationUseCase {
                 return Result.failure('Announce is not available');
             }
 
+            // Vérifier la quantité disponible (négociation implique au moins 1 unité)
+            if (announceInfo.stockQuantity <= 0) {
+                logger.warn('No stock available for negotiation', {
+                    announceId: command.announceId,
+                    buyerId: command.buyerId,
+                    availableStock: announceInfo.stockQuantity
+                });
+                return Result.failure('No stock available for negotiation');
+            }
+
             // 2. Règle métier : Pas d'auto-négociation
             if (announceInfo.sellerId === command.buyerId) {
                 logger.warn('Self-negotiation attempt detected', {
@@ -89,7 +99,7 @@ export class StartNegotiationUseCase {
             if (!conversation) {
                 conversation = Conversation.create(command.buyerId, announceInfo.sellerId, uuidv4());
                 conversation = await this.conversationRepository.save(conversation);
-                
+
                 logger.info('New conversation created for negotiation', {
                     conversationId: conversation.id,
                     buyerId: command.buyerId,
@@ -126,7 +136,7 @@ export class StartNegotiationUseCase {
             // 7. Créer message système de début de négociation
             const systemMessage = Message.createSystemMessage(
                 conversation.id,
-                `🤝 Négociation démarrée pour l'annonce (${command.proposedPrice / 100}€ proposé)`,
+                `🤝 Négociation démarrée pour l'annonce (${command.proposedPrice / 100} FCFA proposé)`,
                 uuidv4()
             );
 

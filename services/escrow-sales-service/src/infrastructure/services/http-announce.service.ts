@@ -33,7 +33,7 @@ export class HttpAnnounceService implements AnnounceService {
   private readonly announceServiceUrl: string;
 
   constructor(private readonly logger: LoggerService) {
-    this.announceServiceUrl = process.env.ANNOUNCE_SERVICE_URL || 'http://localhost:3003';
+    this.announceServiceUrl = process.env.ANNOUNCE_SERVICE_URL || 'http://127.0.0.1:3003';
   }
 
   async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
@@ -59,6 +59,7 @@ export class HttpAnnounceService implements AnnounceService {
         title: announcementData.title,
         price: Math.round(announcementData.price * 100), // Convert FCFA to cents
         isAvailable: announcementData.stockQuantity > 0, // Basé sur stockQuantity
+        stockQuantity: announcementData.stockQuantity,
         categoryId: announcementData.categoryId,
       };
 
@@ -113,6 +114,7 @@ export class HttpAnnounceService implements AnnounceService {
             title: announcement.title,
             price: Math.round(announcement.price * 100),
             isAvailable: announcement.stockQuantity > 0,
+            stockQuantity: announcement.stockQuantity,
             categoryId: announcement.categoryId,
           };
         } catch (error) {

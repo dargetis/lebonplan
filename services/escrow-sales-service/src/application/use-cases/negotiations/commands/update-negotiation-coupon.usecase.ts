@@ -83,7 +83,7 @@ export class UpdateNegotiationCouponUseCase {
 
             // 3. Récupérer la conversation pour vérifier les permissions
             const conversation = await this.conversationRepository.findById(negotiation.conversationId);
-            
+
             if (!conversation) {
                 logger.warn('Conversation not found for negotiation', {
                     couponId: command.couponId,
@@ -119,7 +119,7 @@ export class UpdateNegotiationCouponUseCase {
             // 6.1 Valider que le nouveau prix ne dépasse pas le prix original de l'annonce
             if (command.finalPrice !== undefined) {
                 const announceInfo = await this.announceService.getAnnounceById(negotiation.announceId);
-                
+
                 if (!announceInfo) {
                     logger.warn('Announce not found for price validation', {
                         couponId: command.couponId,
@@ -216,13 +216,13 @@ export class UpdateNegotiationCouponUseCase {
     ): string {
         const newPriceInFCFA = newFinalPrice / 100;
         const oldPriceInFCFA = originalCoupon.finalPriceInFCFA;
-        
+
         let message = `🎫 Coupon mis à jour: ${originalCoupon.code}`;
-        
+
         if (newFinalPrice !== originalCoupon.finalPrice) {
-            message += ` (${oldPriceInFCFA}€ → ${newPriceInFCFA}€)`;
+            message += ` (${oldPriceInFCFA} FCFA → ${newPriceInFCFA} FCFA)`;
         }
-        
+
         if (reason) {
             message += ` - ${reason}`;
         }

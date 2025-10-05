@@ -125,7 +125,8 @@ export class StartPaymentRequestUseCase {
             }
 
             logger.error('Unexpected error in StartPaymentRequestUseCase', error as Error);
-            return Result.failure('An unexpected error occurred while starting payment request');
+            // Transmettre l'erreur concrète du service payments
+            return Result.failure(error.message || 'An unexpected error occurred while starting payment request');
         }
     }
 
