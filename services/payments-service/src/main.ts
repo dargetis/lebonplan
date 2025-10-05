@@ -23,7 +23,11 @@ async function bootstrap() {
   const environment = configService.get<string>('NODE_ENV') || 'development';
 
   app.enableCors({
-    origin: corsOrigin,
+    origin: [
+      /^http:\/\/localhost:\d+$/, // localhost:any-port
+      /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
+      corsOrigin, // Production URL
+    ],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
     credentials: true,
