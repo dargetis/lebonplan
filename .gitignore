@@ -96,5 +96,5 @@ node_modules/
 services/users-service/signer-db/*.mdb
 .turbo/
 
-.cursor/docs/
+.cursor/
 **/docs/
