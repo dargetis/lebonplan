@@ -2,7 +2,6 @@ import {
   Controller,
   Get,
   Post,
-  Put,
   Body,
   Param,
   Res,
@@ -21,18 +20,17 @@ import {
   ApiParam,
   ApiBody,
   ApiBearerAuth,
-  ApiProperty
 } from '@nestjs/swagger';
 import { Response } from 'express';
 import { PackageService } from '../services/package.service';
-import { TrackingService, PackageTracking } from '../services/tracking.service';
+import { TrackingService } from '../services/tracking.service';
 import { QRCodeService } from '../services/qrcode.service';
 import { StepManagementService } from '../services/step-management.service';
 import { DeliveryService } from '../services/delivery.service';
 import { RelayPointService } from '../services/relay-point.service';
 import { TransporterRepositoryService } from '../repositories/transporter.repository';
-import { 
-  CreatePackageDto, 
+import {
+  CreatePackageDto,
   PackageResponseDto,
   TrackingResponseDto,
   PackageStatus,
@@ -42,12 +40,6 @@ import {
   ScanQRCodeResponseDto,
   InitiateDeliveryResponseDto
 } from '../dto/package.dto';
-import { 
-  IsString, 
-  IsNotEmpty, 
-  IsOptional, 
-  MaxLength 
-} from 'class-validator';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
@@ -70,19 +62,19 @@ export class PackageController {
     private readonly transporterRepository: TransporterRepositoryService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   @Post()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Créer un colis (package) manuellement',
     description: '**Créer un nouveau colis physique avec génération automatique de QR code sécurisé**\n\n' +
-                 '🔗 **Relation avec les livraisons :** Un colis créé déclenchera automatiquement la création d\'une livraison (delivery) associée.\n\n' +
-                 '📦 **Package (Colis) :** Entité physique contenant :\n' +
-                 '- Code de tracking unique (format: LBP-YYYYMMDD-XXXXXX)\n' +
-                 '- Dimensions et poids\n' +
-                 '- QR code sécurisé pour le workflow de scan\n' +
-                 '- Références vers vendeur, acheteur et point relais final\n\n' +
-                 '🚚 **Workflow automatique :** Colis → Livraison → Étapes de livraison'
+      '🔗 **Relation avec les livraisons :** Un colis créé déclenchera automatiquement la création d\'une livraison (delivery) associée.\n\n' +
+      '📦 **Package (Colis) :** Entité physique contenant :\n' +
+      '- Code de tracking unique (format: LBP-YYYYMMDD-XXXXXX)\n' +
+      '- Dimensions et poids\n' +
+      '- QR code sécurisé pour le workflow de scan\n' +
+      '- Références vers vendeur, acheteur et point relais final\n\n' +
+      '🚚 **Workflow automatique :** Colis → Livraison → Étapes de livraison'
   })
   @ApiBody({ type: CreatePackageDto })
   @ApiResponse({
@@ -101,9 +93,9 @@ export class PackageController {
   ): Promise<PackageResponseDto> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
+
     try {
-      logger.info('Creating package manually via API', { 
+      logger.info('Creating package manually via API', {
         orderId: createPackageDto.orderId,
         userId: userId,
         requestPayload: JSON.stringify(createPackageDto),
@@ -111,7 +103,7 @@ export class PackageController {
       });
 
       const createdPackageWithSteps = await this.packageService.createPackageFromDto(createPackageDto);
-      
+
       // Extraire le package et les steps créés (évite race condition)
       const { _createdSteps, ...createdPackage } = createdPackageWithSteps as any;
 
@@ -122,7 +114,7 @@ export class PackageController {
       if (delivery) {
         // Utiliser les steps créés directement (pas de race condition)
         const steps = _createdSteps || [];
-        
+
         deliveryInfo = {
           id: delivery.id,
           status: delivery.status,
@@ -183,14 +175,14 @@ export class PackageController {
   @ApiOperation({
     summary: 'Suivi complet d\'un colis (package tracking)',
     description: '**Récupère l\'historique détaillé des événements de suivi via Pure LinkedList**\n\n' +
-                 '🔍 **Tracking (Suivi) :** Suivi en temps réel basé sur les étapes de livraison (delivery steps)\n\n' +
-                 '📊 **Informations retournées :**\n' +
-                 '- Statut actuel du colis (CREATED, DEPOSITED, IN_TRANSIT, DELIVERED, RETURNED)\n' +
-                 '- Localisation courante (point relais, transporteur)\n' +
-                 '- Historique chronologique de toutes les étapes franchies\n' +
-                 '- Estimation de livraison basée sur les étapes restantes\n\n' +
-                 '🔗 **Architecture :** Package → Delivery → Delivery Steps (LinkedList) → Events de tracking\n\n' +
-                 '💡 **Chaque événement correspond à une étape de livraison complétée par scan QR**'
+      '🔍 **Tracking (Suivi) :** Suivi en temps réel basé sur les étapes de livraison (delivery steps)\n\n' +
+      '📊 **Informations retournées :**\n' +
+      '- Statut actuel du colis (CREATED, DEPOSITED, IN_TRANSIT, DELIVERED, RETURNED)\n' +
+      '- Localisation courante (point relais, transporteur)\n' +
+      '- Historique chronologique de toutes les étapes franchies\n' +
+      '- Estimation de livraison basée sur les étapes restantes\n\n' +
+      '🔗 **Architecture :** Package → Delivery → Delivery Steps (LinkedList) → Events de tracking\n\n' +
+      '💡 **Chaque événement correspond à une étape de livraison complétée par scan QR**'
   })
   @ApiParam({
     name: 'trackingCode',
@@ -213,10 +205,10 @@ export class PackageController {
   ): Promise<TrackingResponseDto> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
-    logger.info('Getting package tracking via API', { 
-      trackingCode, 
-      userId 
+
+    logger.info('Getting package tracking via API', {
+      trackingCode,
+      userId
     });
 
     const tracking = await this.trackingService.getPackageTracking(trackingCode);
@@ -277,10 +269,10 @@ export class PackageController {
   ): Promise<void> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
-    logger.info('Getting package QR code via API', { 
-      trackingCode, 
-      userId 
+
+    logger.info('Getting package QR code via API', {
+      trackingCode,
+      userId
     });
 
     // Utiliser la nouvelle méthode qui régénère automatiquement si nécessaire
@@ -290,15 +282,15 @@ export class PackageController {
     }
 
     const fullPath = path.join(process.cwd(), qrCodePath);
-    
+
     // À ce point, le fichier devrait exister car la méthode le régénère si nécessaire
     try {
       await fs.access(fullPath);
-      
+
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Content-Disposition', `attachment; filename="qr-${trackingCode}.png"`);
       res.sendFile(fullPath);
-      
+
       logger.info('QR code served successfully', { trackingCode, path: qrCodePath });
     } catch (error) {
       // Ceci ne devrait normalement jamais arriver avec la nouvelle logique
@@ -313,15 +305,15 @@ export class PackageController {
   @ApiOperation({
     summary: 'Scanner un QR code de colis (package scan)',
     description: '**Valide et traite le scan d\'un QR code sécurisé pour faire avancer la livraison**\n\n' +
-                 '📱 **Workflow de scan :** Point central du processus de livraison LeBonPlan\n\n' +
-                 '🔄 **Processus automatique :**\n' +
-                 '1. Décryptage et validation du QR code sécurisé\n' +
-                 '2. Vérification des permissions de l\'utilisateur pour l\'étape courante\n' +
-                 '3. Progression automatique vers l\'étape suivante (Pure LinkedList)\n' +
-                 '4. Publication d\'événements Kafka (PACKAGE_STEP_COMPLETED, PACKAGE_STEP_STARTED)\n' +
-                 '5. Mise à jour du statut du colis et de la livraison\n\n' +
-                 '🔗 **Relation avec livraisons :** Chaque scan fait progresser une étape de livraison (delivery step)\n\n' +
-                 '👥 **Acteurs autorisés :** Vendeur, Acheteur, Responsable point relais, Transporteur'
+      '📱 **Workflow de scan :** Point central du processus de livraison LeBonPlan\n\n' +
+      '🔄 **Processus automatique :**\n' +
+      '1. Décryptage et validation du QR code sécurisé\n' +
+      '2. Vérification des permissions de l\'utilisateur pour l\'étape courante\n' +
+      '3. Progression automatique vers l\'étape suivante (Pure LinkedList)\n' +
+      '4. Publication d\'événements Kafka (PACKAGE_STEP_COMPLETED, PACKAGE_STEP_STARTED)\n' +
+      '5. Mise à jour du statut du colis et de la livraison\n\n' +
+      '🔗 **Relation avec livraisons :** Chaque scan fait progresser une étape de livraison (delivery step)\n\n' +
+      '👥 **Acteurs autorisés :** Vendeur, Acheteur, Responsable point relais, Transporteur'
   })
   @ApiBody({ type: ScanQRCodeDto })
   @ApiResponse({
@@ -349,7 +341,7 @@ export class PackageController {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    logger.info('Processing QR code scan', { 
+    logger.info('Processing QR code scan', {
       userId,
       hasQrCode: !!scanDto.qrCode,
       location: scanDto.location
@@ -365,7 +357,7 @@ export class PackageController {
       // 2. Récupérer le package et sa delivery
       const packageData = await this.packageService.getPackageById(packageId);
       const delivery = await this.deliveryService.findByPackageId(packageId);
-      
+
       if (!delivery) {
         throw new NotFoundException('Delivery non trouvée pour ce package');
       }
@@ -384,7 +376,7 @@ export class PackageController {
         );
       }
 
-      logger.info('User authorized for step scan', { 
+      logger.info('User authorized for step scan', {
         userId,
         stepId: currentStep.id,
         stepDescription: currentStep.description
@@ -406,10 +398,10 @@ export class PackageController {
       };
 
       try {
-        await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_STEP_COMPLETED, eventPayload);
-        
+        await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_STEP_COMPLETED, eventPayload);
+
         if (nextStep) {
-          await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_STEP_STARTED, {
+          await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_STEP_STARTED, {
             ...eventPayload,
             stepId: nextStep.id,
             stepDescription: nextStep.description
@@ -417,7 +409,7 @@ export class PackageController {
         } else {
           // Package livré seulement si l'acheteur final scanne (dernière étape)
           if (currentStep.recipientType === 'BUYER') {
-            await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_DELIVERED, {
+            await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED, {
               packageId,
               deliveryId: delivery.id,
               completedAt: new Date(),
@@ -426,22 +418,22 @@ export class PackageController {
             });
             logger.info('Package marked as delivered - buyer final scan completed', { packageId, trackingCode: packageData.code });
           } else {
-            logger.warn('Final step completed but not by buyer - package not marked as delivered', { 
-              packageId, 
-              currentStepRecipientType: currentStep.recipientType 
+            logger.warn('Final step completed but not by buyer - package not marked as delivered', {
+              packageId,
+              currentStepRecipientType: currentStep.recipientType
             });
           }
         }
 
       } catch (kafkaError) {
-        logger.error('Failed to publish step transition events', 
-          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)), 
+        logger.error('Failed to publish step transition events',
+          kafkaError instanceof Error ? kafkaError : new Error(String(kafkaError)),
           { packageId, stepId: currentStep.id }
         );
         // Ne pas faire échouer l'opération principale
       }
 
-      logger.info('Building response with nextStep debug', { 
+      logger.info('Building response with nextStep debug', {
         nextStepIsNull: nextStep === null,
         nextStepValue: nextStep?.id || 'NULL'
       });
@@ -455,7 +447,7 @@ export class PackageController {
           description: currentStep.description,
           status: 'completed'
         },
-        message: nextStep 
+        message: nextStep
           ? `Étape "${currentStep.description}" complétée. Prochaine étape: "${nextStep.description}"`
           : `Package livré ! Étape finale "${currentStep.description}" complétée.`
       };
@@ -480,8 +472,8 @@ export class PackageController {
       return response;
 
     } catch (error) {
-      logger.error('QR scan processing failed', 
-        error instanceof Error ? error : new Error(String(error)), 
+      logger.error('QR scan processing failed',
+        error instanceof Error ? error : new Error(String(error)),
         { userId, location: scanDto.location }
       );
       throw error;
@@ -503,7 +495,7 @@ export class PackageController {
         stepRelayPointId: step.relayPointId,
         stepDescription: step.description
       });
-      
+
       // Le recipient scan pour confirmer la réception
       switch (step.recipientType) {
         case 'SELLER':
@@ -511,7 +503,7 @@ export class PackageController {
           this.logger.warn('Seller attempted to scan QR code - should use initiate-delivery instead', { userId, stepId: step.id });
           return false;
 
-        case 'BUYER':
+        case 'BUYER': {
           // L'utilisateur doit être l'acheteur du package
           const buyerDelivery = await this.deliveryService.findById(step.deliveryId);
           if (!buyerDelivery) {
@@ -527,18 +519,20 @@ export class PackageController {
             matches: buyerPkg.buyerId === userId
           });
           return buyerPkg.buyerId === userId;
+        }
 
-        case 'RELAY_POINT':
+        case 'RELAY_POINT': {
           // L'utilisateur doit être le représentant du relay point
           if (!step.relayPointId) return false;
           const relayPoint = await this.relayPointService.findById(step.relayPointId);
           return relayPoint?.representantId === userId;
+        }
 
-        case 'TRANSPORTER':
+        case 'TRANSPORTER': {
           // L'utilisateur doit être le transporteur représentant assigné à cette étape
           // Dans le nouveau système, recipientId contient l'ID du transporteur et userId est le représentant
           if (!step.recipientId) return false;
-          
+
           // Vérifier que l'utilisateur est le représentant du transporteur 
           const transporter = await this.transporterRepository.findById(step.recipientId);
           this.logger.info('Transporter validation debug', {
@@ -548,13 +542,14 @@ export class PackageController {
             matches: transporter?.representantId === userId
           });
           return transporter?.representantId === userId;
+        }
 
         default:
           return false;
       }
     } catch (error) {
-      this.logger.error('Permission validation failed', 
-        error instanceof Error ? error : new Error(String(error)), 
+      this.logger.error('Permission validation failed',
+        error instanceof Error ? error : new Error(String(error)),
         { userId, stepId: step.id }
       );
       return false;
@@ -566,13 +561,13 @@ export class PackageController {
   @ApiOperation({
     summary: 'Initier la livraison d\'un package (vendeur uniquement)',
     description: '**Permet au vendeur de démarrer le processus de livraison**\n\n' +
-                 '🚀 **Workflow d\'initiation :** Création de l\'étape initiale de livraison\n\n' +
-                 '🔄 **Processus automatique :**\n' +
-                 '1. Validation que l\'utilisateur est le vendeur du package\n' +
-                 '2. Mise à jour du package avec le point relais initial choisi\n' +
-                 '3. Création de l\'étape initiale SELLER → RELAY_POINT\n' +
-                 '4. Publication d\'événements Kafka (DELIVERY_INITIATED)\n\n' +
-                 '👤 **Accès :** Vendeur uniquement (propriétaire du package)'
+      '🚀 **Workflow d\'initiation :** Création de l\'étape initiale de livraison\n\n' +
+      '🔄 **Processus automatique :**\n' +
+      '1. Validation que l\'utilisateur est le vendeur du package\n' +
+      '2. Mise à jour du package avec le point relais initial choisi\n' +
+      '3. Création de l\'étape initiale SELLER → RELAY_POINT\n' +
+      '4. Publication d\'événements Kafka (DELIVERY_INITIATED)\n\n' +
+      '👤 **Accès :** Vendeur uniquement (propriétaire du package)'
   })
   @ApiParam({
     name: 'id',
@@ -607,9 +602,9 @@ export class PackageController {
     const logger = this.logger;
 
     try {
-      logger.info('Initiating package delivery', { 
-        packageId, 
-        initialRelayPointId: dto.initialRelayPointId 
+      logger.info('Initiating package delivery', {
+        packageId,
+        initialRelayPointId: dto.initialRelayPointId
       });
 
       // Créer la méthode dans le service

@@ -6,7 +6,7 @@ curl -X POST http://localhost:3006/payment-requests \
 
 curl -X POST http://localhost:3006/payment-requests \
 -H "Content-Type: application/json" \
--d '{"userId": "user123", "orderId": "order-48", "amount": 10000, "phoneNumber": "+237697326904"}' \
+-d '{"userId": "user123", "orderId": "order-658", "amount": 10000, "phoneNumber": "+237697326904"}' \
 -v 
 
  ngrok http --url=vital-hog-together.ngrok-free.app 3006
