@@ -95,3 +95,6 @@ node_modules/
 .aispecs/
 services/users-service/signer-db/*.mdb
 .turbo/
+
+.cursor/docs/
+**/docs/

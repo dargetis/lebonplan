@@ -40,12 +40,12 @@ import {
     UserConversationsResponse,
     ArchiveConversationResponse
 } from '../dto/responses/conversation.response';
-import { 
-    ApiErrorResponse, 
-    ApiStandardErrors, 
-    ApiError, 
-    ApiValidationErrors, 
-    ApiErrorWithDetails 
+import {
+    ApiErrorResponse,
+    ApiStandardErrors,
+    ApiError,
+    ApiValidationErrors,
+    ApiErrorWithDetails
 } from '../dto/responses/common.response';
 
 @ApiTags('Conversations')
@@ -240,7 +240,7 @@ export class ConversationController {
                 negotiations: result.value.negotiations?.map(nego => ({
                     negotiationId: nego.negotiationId,
                     announceId: nego.announceId,
-                    announceTitle: '', // TODO: Load from announce service if needed
+                    announceTitle: nego.announceTitle,
                     status: nego.status,
                     isActive: nego.isActive,
                     proposedPrice: nego.proposedPrice,
@@ -355,10 +355,10 @@ export class ConversationController {
             const dto: UserConversationsResponse = {
                 conversations: result.value.conversations.map(conv => ({
                     conversationId: conv.conversationId,
-                    buyerId: userId === conv.otherParticipantId ? conv.otherParticipantId : userId,
-                    sellerId: userId === conv.otherParticipantId ? userId : conv.otherParticipantId,
+                    buyerId: conv.buyerId, // ✅ Utiliser le vrai buyerId de la conversation
+                    sellerId: conv.sellerId, // ✅ Utiliser le vrai sellerId de la conversation
                     isArchivedByUser: conv.isArchivedByUser,
-                    isArchivedByBoth: false, // TODO: Get from conversation data
+                    isArchivedByBoth: conv.isArchivedByBoth,
                     lastMessage: conv.lastMessage?.content,
                     lastMessageAt: conv.lastMessage?.createdAt,
                     unreadCount: conv.unreadCount,

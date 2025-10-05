@@ -25,7 +25,7 @@ export class ElasticsearchService {
 
   constructor() {
     this.client = new Client({
-      node: process.env.ELASTICSEARCH_URL || 'http://localhost:9200',
+      node: process.env.ELASTICSEARCH_URL || 'http://127.0.0.1:9200',
     });
   }
 
@@ -44,12 +44,12 @@ export class ElasticsearchService {
           createdAt: announcement.createdAt,
           category: announcement.category
             ? {
-                id: announcement.category.id,
-                name: announcement.category.name,
-                parentId: announcement.category.parentId,
-                createdAt: announcement.category.createdAt,
-                updatedAt: announcement.category.updatedAt,
-              }
+              id: announcement.category.id,
+              name: announcement.category.name,
+              parentId: announcement.category.parentId,
+              createdAt: announcement.category.createdAt,
+              updatedAt: announcement.category.updatedAt,
+            }
             : null,
         },
       });
