@@ -1,0 +1,55 @@
+# --- PHASE 1 : BASE (common setup) ---
+FROM node:20-alpine AS base
+RUN apk add --no-cache openssl libc6-compat \
+  && corepack enable \
+  && corepack prepare pnpm@10.15.0 --activate
+
+# --- PHASE 2 : BUILDER (prune + out/json + out/full) ---
+FROM base AS builder
+WORKDIR /app
+
+# 1) Installer Turbo CLI pour prune
+RUN npm install -g turbo@^2
+
+# 2) Copier tout le monorepo
+COPY . .
+
+# 3) Pruner pour n’inclure que escrow-sales-service
+RUN turbo prune escrow-sales-service --docker
+
+# --- PHASE 3 : FINAL (installer + build + runner fusionnés) ---
+FROM base AS final
+WORKDIR /app
+
+# 4) Installer les dépendances racines (cache-friendly)
+COPY --from=builder /app/out/json/ ./
+COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --frozen-lockfile
+
+# 5) Copier tout le code pruné (shared + service)
+COPY --from=builder /app/out/full/ ./
+
+# 6) Builder le service ciblé
+RUN cd services/escrow-sales-service && npx prisma generate \
+  && cd ../../ && pnpm turbo run build --filter=escrow-sales-service
+
+# 7) Créer un user non-root
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nestjs \
+  && chown -R nestjs:nodejs /app
+
+USER nestjs
+
+# 8) Se placer dans le dossier du service ciblé
+WORKDIR /app/services/escrow-sales-service
+
+# 9) Variables d’environnement et port
+ARG POSTGRES_DATABASE_URL
+ARG PRISMA_DATABASE_PROVIDER
+ENV POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
+ENV PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
+ENV NODE_ENV=production
+EXPOSE 3004
+
+# 10) Lancer Prisma Migrate puis le service
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main"]

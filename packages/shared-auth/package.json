@@ -1,0 +1,35 @@
+{
+    "name": "@lebonplan/shared-auth",
+    "version": "1.0.0",
+    "description": "Shared authentication package with DVerify integration",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsc --watch",
+        "clean": "rm -rf dist"
+    },
+    "keywords": [
+        "auth",
+        "nestjs",
+        "dverify"
+    ],
+    "author": "",
+    "license": "UNLICENSED",
+    "dependencies": {
+        "@nestjs/common": "^11.1.6",
+        "@nestjs/core": "^11.1.6",
+        "dverify": "^3.0.0",
+        "express": "^5.1.0",
+        "reflect-metadata": "^0.2.2",
+        "rxjs": "^7.8.2"
+    },
+    "devDependencies": {
+        "@types/express": "^5.0.3",
+        "typescript": "^5.9.2"
+    },
+    "peerDependencies": {
+        "@nestjs/common": "^11.0.1",
+        "@nestjs/core": "^11.0.1"
+    }
+}

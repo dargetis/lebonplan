@@ -1,0 +1,41 @@
+{
+  "name": "lebonplan",
+  "private": true,
+  "scripts": {
+    "dev": "turbo run dev:setup --parallel",
+    "dev:escrow": "turbo run dev:setup --filter=escrow-sales-service",
+    "dev:users": "turbo run dev:setup --filter=users-service",
+    "dev:payments": "turbo run start:dev --filter=payments-service",
+    "dev:logistics": "turbo run start:dev --filter=logistics-service",
+    "dev:notifications": "turbo run dev:setup --filter=notifications-service",
+    "dev:announcements": "turbo run dev:setup --filter=announcements-service",
+    "build": "turbo run build",
+    "build:shared": "turbo run build --filter=\"@lebonplan/shared-*\"",
+    "build:escrow": "turbo run build --filter=escrow-sales-service",
+    "build:users": "turbo run build --filter=users-service",
+    "build:sales": "turbo run build --filter=sales-service",
+    "build:payments": "turbo run build --filter=payments-service",
+    "build:logistics": "turbo run build --filter=logistics-service",
+    "build:notifications": "turbo run build --filter=notifications-service",
+    "build:announcements": "turbo run build --filter=announcements-service",
+    "db:setup": "turbo run db:setup",
+    "db:setup:escrow": "turbo run db:setup --filter=escrow-sales-service",
+    "db:reset": "turbo run dev:reset",
+    "db:reset:escrow": "turbo run dev:reset --filter=escrow-sales-service",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:blackbox:escrow": "turbo run test:blackbox --filter=escrow-sales-service",
+    "test:blackbox:escrow:watch": "turbo run test:blackbox:watch --filter=escrow-sales-service",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+  },
+  "keywords": [],
+  "author": "LeBonPlan Team",
+  "license": "PROPRIETARY",
+  "packageManager": "pnpm@10.15.0+sha512.486ebc259d3e999a4e8691ce03b5cac4a71cbeca39372a9b762cb500cfdf0873e2cb16abe3d951b1ee2cf012503f027b98b6584e4df22524e0c7450d9ec7aa7b",
+  "devDependencies": {
+    "turbo": "^2.5.6"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.44.4"
+  }
+}

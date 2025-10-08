@@ -1,0 +1,65 @@
+// prisma/schema.prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "./client"
+}
+
+model User {
+  id             Int      @id @default(autoincrement())
+  email          String   @unique
+  username       String   @unique
+  passwordHash   String
+  phone          String?
+  profilePicture String?
+  emailVerified  Boolean  @default(false)
+  rate           Float    @default(0)
+  rateCount      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  roles          Role[]   @relation("UserRoles")
+
+  receivedReviews Review[] @relation("Seller")
+  givenReviews    Review[] @relation("Reviewer")
+
+  @@index([email])
+}
+
+model Role {
+  id          Int     @id @default(autoincrement())
+  roleName    String  @unique
+  description String?
+  users       User[]  @relation("UserRoles")
+}
+
+model Review {
+  id Int @id @default(autoincrement())
+
+  reviewer   User @relation("Reviewer", fields: [reviewerId], references: [id])
+  reviewerId Int
+
+  seller   User @relation("Seller", fields: [sellerId], references: [id])
+  sellerId Int
+
+  score     Float
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  @@unique([reviewerId, sellerId])
+}
+
+model OutboxEvent {
+  id        BigInt   @id @default(autoincrement())
+  aggregate String
+  type      String
+  payload   Json
+  emitted   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([emitted, type])
+}
