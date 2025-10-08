@@ -17,17 +17,12 @@ import { PrismaEscrowRepository } from '../infrastructure/repositories/prisma-es
 import { PrismaOrderRepository } from '../infrastructure/repositories/prisma-order.repository';
 
 // Infrastructure Layer - Services
-import { MockLogisticsService } from '../infrastructure/services/mock-logistics.service';
 import { MockPaymentService } from '../infrastructure/services/mock-payment.service';
 
 // Application Ports
-import { EscrowRepository } from '../application/ports/escrow.repository';
-import { OrderRepository } from '../application/ports/order.repository';
-import { LogisticsService } from '../application/ports/logistics.service';
-import { PaymentService } from '../application/ports/payment.service';
 
 // Tokens d'injection
-import { ESCROW_REPOSITORY, ORDER_REPOSITORY, LOGISTICS_SERVICE, PAYMENT_SERVICE } from '../application/common/injection-tokens';
+import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../application/common/injection-tokens';
 
 @Module({
     imports: [
@@ -52,10 +47,6 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, LOGISTICS_SERVICE, PAYMENT_SERVICE
 
         // Services externes
         {
-            provide: LOGISTICS_SERVICE,
-            useClass: MockLogisticsService
-        },
-        {
             provide: PAYMENT_SERVICE,
             useClass: MockPaymentService
         },
@@ -75,7 +66,6 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, LOGISTICS_SERVICE, PAYMENT_SERVICE
         SendMoneyToSellerUseCase,
         ESCROW_REPOSITORY,
         ORDER_REPOSITORY,
-        LOGISTICS_SERVICE,
         PAYMENT_SERVICE,
     ]
 })

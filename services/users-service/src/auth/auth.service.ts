@@ -11,9 +11,9 @@ import * as bcrypt from 'bcryptjs';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
-import { ClientProxy } from '@nestjs/microservices';
 import { UsersService } from '../users/users.service';
 import { firstValueFrom } from 'rxjs';
+import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
 import { DataSigner, DataVerifier, DVerify } from 'dverify';
 import { RedisService } from '../redis/redis.service';
 import { UserDto } from '../users/dto/user.dto';
@@ -41,9 +41,8 @@ export class AuthService {
     @Inject('DATA_VERIFIER')
     private DVerifier: DVerify,
 
-    @Inject('NOTIFICATION_SERVICE')
-    private readonly notificationClient: ClientProxy,
-  ) {}
+    private readonly kafkaProducer: KafkaProducerService,
+  ) { }
 
   // --- INSCRIPTION ---
   async register(dto: RegisterDto) {
@@ -310,9 +309,15 @@ export class AuthService {
       },
     };
 
-    await firstValueFrom(
-      this.notificationClient.emit('notifications_topic', event),
-    );
+    await this.kafkaProducer.emit(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND, {
+      notificationType: event.type,
+      action: event.action, // ✅ AJOUTÉ : action pour les logs
+      userId: event.data.userId,
+      email: event.data.email,
+      subject: event.data.subject,
+      templateName: event.data.templateName,
+      variables: event.data.variables
+    });
     this.logger.log(`Notification (${action}) envoyée à ${user.email}`);
   }
 }

@@ -24,7 +24,7 @@ export class MockAnnounceService implements AnnounceService {
         if (this.announceCache.has(announceId)) {
             const cached = this.announceCache.get(announceId)!;
             console.log(`🔧 MockAnnounceService.getAnnounceById(${announceId}) → CACHED sellerId: ${cached.sellerId}`);
-            return cached;
+            return Promise.resolve(cached);
         }
 
         const result = this.createMockAnnounce(announceId);
@@ -33,15 +33,15 @@ export class MockAnnounceService implements AnnounceService {
             console.log(`🔧 MockAnnounceService.getAnnounceById(${announceId}) → NEW sellerId: ${result.sellerId}`);
             console.log(`🔧 Cache now has ${this.announceCache.size} items`);
         }
-        return result;
+        return Promise.resolve(result);
     }
 
     async isAnnounceAvailable(announceId: string): Promise<boolean> {
         // Pattern-based logic for blackbox testing
         if (announceId.startsWith('NOT_FOUND_') || announceId.startsWith('non_existent')) {
-            return false;
+            return Promise.resolve(false);
         }
-        return true;
+        return Promise.resolve(true);
     }
 
     async getMultipleAnnounces(announceIds: string[]): Promise<AnnounceInfo[]> {
@@ -54,9 +54,9 @@ export class MockAnnounceService implements AnnounceService {
         // Use same pattern logic as getAnnounceById
         const result = announceIds
             .map(id => this.createMockAnnounce(id))
-            .filter(announce => announce !== null) as AnnounceInfo[];
+            .filter((announce): announce is AnnounceInfo => announce !== null);
 
-        return result;
+        return Promise.resolve(result);
     }
 
     private createMockAnnounce(announceId: string): AnnounceInfo | null {
@@ -73,6 +73,7 @@ export class MockAnnounceService implements AnnounceService {
                 title: this.generateRealisticTitle(announceId),
                 price: this.generateRealisticPrice(announceId),
                 isAvailable: this.generateAvailability(announceId),
+                stockQuantity: this.generateRealisticStockQuantity(announceId),
                 categoryId: this.generateRealisticCategory()
             };
         }
@@ -84,6 +85,7 @@ export class MockAnnounceService implements AnnounceService {
                 title: this.generateRealisticTitle(announceId),
                 price: this.generateRealisticPrice(announceId),
                 isAvailable: this.generateAvailability(announceId),
+                stockQuantity: this.generateRealisticStockQuantity(announceId),
                 categoryId: this.generateRealisticCategory()
             };
         }
@@ -98,6 +100,7 @@ export class MockAnnounceService implements AnnounceService {
                 title: this.generateRealisticTitle(announceId),
                 price: this.generateRealisticPrice(announceId),
                 isAvailable: this.generateAvailability(announceId),
+                stockQuantity: this.generateRealisticStockQuantity(announceId),
                 categoryId: this.generateRealisticCategory()
             };
             // console.log(`🔧 MockAnnounceService: Created announce:`, announce);
@@ -111,6 +114,7 @@ export class MockAnnounceService implements AnnounceService {
                 title: this.generateRealisticTitle(announceId),
                 price: this.generateRealisticPrice(announceId),
                 isAvailable: this.generateAvailability(announceId),
+                stockQuantity: this.generateRealisticStockQuantity(announceId),
                 categoryId: this.generateRealisticCategory()
             };
         }
@@ -122,6 +126,7 @@ export class MockAnnounceService implements AnnounceService {
             title: this.generateRealisticTitle(announceId),
             price: this.generateRealisticPrice(announceId),
             isAvailable: this.generateAvailability(announceId),
+            stockQuantity: this.generateRealisticStockQuantity(announceId),
             categoryId: this.generateRealisticCategory()
         };
     }
@@ -207,6 +212,17 @@ export class MockAnnounceService implements AnnounceService {
         ];
 
         return categories[Math.floor(Math.random() * categories.length)];
+    }
+
+    private generateRealisticStockQuantity(announceId?: string): number {
+        // Generate realistic stock quantities based on announce type
+        if (announceId?.includes('real-estate') || announceId?.includes('automotive')) {
+            return 1; // Real estate and cars are typically unique items
+        }
+
+        // For other items, generate quantities between 1 and 50
+        const stockQuantities = [1, 2, 3, 5, 10, 15, 20, 25, 30, 50];
+        return stockQuantities[Math.floor(Math.random() * stockQuantities.length)];
     }
 
     private getTestUserSellerId(sellerKey: string): string {
@@ -295,6 +311,7 @@ export class MockAnnounceService implements AnnounceService {
                     title: this.generateRealisticTitle(id),
                     price: this.generateRealisticPrice(id),
                     isAvailable: this.generateAvailability(id),
+                    stockQuantity: this.generateRealisticStockQuantity(id),
                     categoryId: this.generateRealisticCategory()
                 });
             }

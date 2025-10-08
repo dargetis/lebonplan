@@ -4,6 +4,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaModule } from '@lebonplan/shared-kafka';
+import * as yaml from 'js-yaml';
 
 import { AppModule } from './app.module';
 
@@ -23,7 +24,11 @@ async function bootstrap() {
   const environment = configService.get<string>('NODE_ENV') || 'development';
 
   app.enableCors({
-    origin: corsOrigin,
+    origin: [
+      /^http:\/\/localhost:\d+$/, // localhost:any-port
+      /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
+      corsOrigin, // Production URL
+    ],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
     credentials: true,
@@ -62,8 +67,8 @@ async function bootstrap() {
     .setDescription(
       'Micro-service de gestion de la logistique pour LeBonPlan.\n\n' +
       '**🔐 Authentification :**\n' +
-      'Utilisez le bouton \"Authorize\" ci-dessous pour configurer votre token JWT.\n' +
-      'Entrez SEULEMENT le token JWT (sans \"Bearer \"), Swagger ajoute le préfixe automatiquement.\n\n' +
+      'Utilisez le bouton "Authorize" ci-dessous pour configurer votre token JWT.\n' +
+      'Entrez SEULEMENT le token JWT (sans "Bearer "), Swagger ajoute le préfixe automatiquement.\n\n' +
       '**📥 Download OpenAPI Specification:**\n' +
       '- [📄 JSON Format](/docs-json)\n' +
       '- [📄 YAML Format](/docs-yaml)\n\n' +
@@ -145,17 +150,16 @@ async function bootstrap() {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename=\"logistics-openapi.json\"',
+      'attachment; filename="logistics-openapi.json"',
     );
     res.send(JSON.stringify(document, null, 2));
   });
 
   app.getHttpAdapter().get('/docs-yaml', (req, res) => {
-    const yaml = require('js-yaml');
     res.setHeader('Content-Type', 'application/x-yaml');
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename=\"logistics-openapi.yaml\"',
+      'attachment; filename="logistics-openapi.yaml"',
     );
     res.send(yaml.dump(document));
   });
@@ -171,14 +175,20 @@ async function bootstrap() {
     ]
   });
 
-  process.on('SIGTERM', async () => {
+  process.on('SIGTERM', () => {
     loggerService.info('SIGTERM received, shutting down gracefully');
-    await app.close();
+    app.close().catch((error) => {
+      loggerService.error('Error during SIGTERM shutdown', error);
+      process.exit(1);
+    });
   });
 
-  process.on('SIGINT', async () => {
+  process.on('SIGINT', () => {
     loggerService.info('SIGINT received, shutting down gracefully');
-    await app.close();
+    app.close().catch((error) => {
+      loggerService.error('Error during SIGINT shutdown', error);
+      process.exit(1);
+    });
   });
 
   await app.listen(port);
@@ -210,7 +220,6 @@ async function bootstrap() {
   - Development: http://localhost:3005
   - Production: https://api.lebonplan.cm/v1/logistics-service
   
-  ⚠️  IMPORTANT: Utilisez le bouton \"Authorize\" dans Swagger UI
   `);
 }
 

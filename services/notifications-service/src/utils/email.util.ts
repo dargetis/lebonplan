@@ -6,21 +6,33 @@ import { Logger } from '@nestjs/common';
 
 const logger = new Logger('EmailUtil');
 
-// ---- Transport SMTP ----
-const host = process.env.EMAIL_HOST;
-const port = Number(process.env.EMAIL_PORT) || 587;
-const secure =
-  (process.env.EMAIL_SECURE?.toLowerCase() === 'true') || port === 465; // SSL si 465 ou si EMAIL_SECURE=true
+// Debug: Log des variables d'environnement au chargement du module
+logger.log('=== EMAIL UTIL DEBUG ===');
+logger.log(`EMAIL_HOST: ${process.env.EMAIL_HOST}`);
+logger.log(`EMAIL_PORT: ${process.env.EMAIL_PORT}`);
+logger.log(`EMAIL_USER: ${process.env.EMAIL_USER}`);
+logger.log(`EMAIL_PASS: ${process.env.EMAIL_PASS ? '***' : 'undefined'}`);
+logger.log('========================');
 
-export const transporter = nodemailer.createTransport({
-  host,
-  port,
-  secure,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+// ---- Transport SMTP ----
+const createTransporter = () => {
+  const host = process.env.EMAIL_HOST;
+  const port = Number(process.env.EMAIL_PORT) || 587;
+  const secure =
+    (process.env.EMAIL_SECURE?.toLowerCase() === 'true') || port === 465; // SSL si 465 ou si EMAIL_SECURE=true
+
+  logger.log(`Creating transporter with host: ${host}, port: ${port}, user: ${process.env.EMAIL_USER}`);
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+};
 
 // ---- Résolution robuste du dossier de templates (dev + prod) ----
 const templatesDir: string = (() => {
@@ -81,6 +93,7 @@ export const sendEmailWithTemplate = async (
   const html = compileTemplate(templateName, data);
 
   try {
+    const transporter = createTransporter();
     const info = await transporter.sendMail({
       from,
       to,
@@ -92,6 +105,12 @@ export const sendEmailWithTemplate = async (
     logger.error(
       `Erreur lors de l'envoi de l'e-mail : ${error?.message || error}`,
     );
+    logger.log({
+      from,
+      to,
+      subject,
+      // port, host, secure
+    });
     throw new Error('E-mail non envoyé');
   }
 };

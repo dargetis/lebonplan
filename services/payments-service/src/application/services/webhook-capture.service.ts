@@ -1,10 +1,9 @@
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { KafkaProducerService } from '@lebonplan/shared-kafka';
+import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { WebhookRepositoryService } from '../../repositories/webhook.repository';
 import { PaymentRepository } from '../../repositories/payment.repository';
-import { createHmac } from 'crypto';
 import * as crypto from 'crypto';
 
 // REMOVED: WebhookCaptureRequest - old capture logic not used anymore
@@ -25,7 +24,7 @@ export class WebhookCaptureService {
     private readonly configService: ConfigService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   // REMOVED: captureWebhook() - old capture logic replaced by processPaymentWebhook()
   // REMOVED: validateSignature() - not applicable to our security model
@@ -246,51 +245,50 @@ export class WebhookCaptureService {
   private async emitPaymentEvent(payment: any, newStatus: string, webhookPayload: any, correlationId: string) {
     try {
       if (newStatus === 'completed') {
-        // Payload spécifique payments-service pour payment.completed
-        const eventPayload = {
+        // Événement standardisé payments-service
+        await this.kafkaProducer.emit(KAFKA_EVENTS['payments-service'].PAYMENT_COMPLETED, {
           paymentId: payment.id,
-          reference: payment.reference,
           orderId: payment.orderId,
-          userId: payment.userId,
           amount: payment.amount,
           currency: 'XAF',
           paymentMethod: payment.paymentMethod,
-          phoneNumber: payment.phoneNumber,
-          externalPaymentId: payment.externalPaymentId,
-          externalTransactionId: payment.externalTransactionId,
-          completedAt: new Date().toISOString(),
-          providerResponse: {
-            status: webhookPayload.status,
-            message: webhookPayload.message
+          transactionId: payment.externalPaymentId,
+          provider: payment.paymentMethod,
+          paidAt: new Date().toISOString(),
+          buyerId: payment.userId,
+          metadata: {
+            reference: payment.reference,
+            phoneNumber: payment.phoneNumber,
+            providerResponse: {
+              status: webhookPayload.status,
+              message: webhookPayload.message
+            }
           }
-        };
-
-        // Événement spécifique payments-service avec préfixe
-        await this.kafkaProducer.emit('payments.payment.completed' as any, eventPayload, correlationId);
+        }, correlationId);
         this.logger.info('payments.payment.completed event published', { paymentId: payment.id, correlationId });
 
       } else if (newStatus === 'failed') {
-        // Payload spécifique payments-service pour payment.failed
-        const eventPayload = {
+        // Événement standardisé payments-service
+        await this.kafkaProducer.emit(KAFKA_EVENTS['payments-service'].PAYMENT_FAILED, {
           paymentId: payment.id,
-          reference: payment.reference,
           orderId: payment.orderId,
-          userId: payment.userId,
           amount: payment.amount,
           currency: 'XAF',
           paymentMethod: payment.paymentMethod,
-          phoneNumber: payment.phoneNumber,
-          externalPaymentId: payment.externalPaymentId,
+          transactionId: payment.externalPaymentId,
+          provider: payment.paymentMethod,
           failedAt: new Date().toISOString(),
+          buyerId: payment.userId,
           failureReason: webhookPayload.message || 'Payment failed',
-          providerResponse: {
-            status: webhookPayload.status,
-            errorCode: webhookPayload.ErrorCode
+          metadata: {
+            reference: payment.reference,
+            phoneNumber: payment.phoneNumber,
+            providerResponse: {
+              status: webhookPayload.status,
+              errorCode: webhookPayload.ErrorCode
+            }
           }
-        };
-
-        // Événement spécifique payments-service avec préfixe
-        await this.kafkaProducer.emit('payments.payment.failed' as any, eventPayload, correlationId);
+        }, correlationId);
         this.logger.info('payments.payment.failed event published', { paymentId: payment.id, correlationId });
       }
     } catch (kafkaError) {

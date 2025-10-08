@@ -21,16 +21,17 @@ import {
   ApiBearerAuth
 } from '@nestjs/swagger';
 import { RelayPointService } from '../services/relay-point.service';
-import { 
-  SearchRelayPointsDto, 
+import {
+  SearchRelayPointsDto,
   RelayPointResponseDto,
   SearchRelayPointsResponseDto,
   CreateRelayPointDto,
   UpdateRelayPointDto
 } from '../dto/relay-point.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { CurrentUser, AuthPayload, Public } from '@lebonplan/shared-auth';
 import { RelayPoint } from '../database/schema';
+import { DeliveryStepInfoDto } from 'src/dto/package.dto';
 
 @ApiTags('Relay Points')
 @ApiBearerAuth('access-token')
@@ -40,20 +41,21 @@ export class RelayPointController {
   constructor(
     private readonly relayPointService: RelayPointService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   @Get('search')
+  @Public()
   @ApiOperation({
     summary: 'Rechercher des points relais (relay points)',
     description: '**Recherche géolocalisée de points relais compatibles avec filtrage automatique**\n\n' +
-                 '📍 **Relay Point (Point Relais) :** Point de collecte et distribution intermédiaire dans le workflow de livraison\n\n' +
-                 '🔍 **Critères de recherche supportés :**\n' +
-                 '- Géolocalisation (latitude/longitude) avec rayon en km\n' +
-                 '- Recherche par adresse textuelle\n' +
-                 '- Filtrage par ville\n' +
-                 '- Compatibilité automatique avec dimensions du colis\n\n' +
-                 '🔗 **Relation avec livraisons :** Les points relais deviennent des étapes intermédiaires dans le workflow\n\n' +
-                 '📦 **Filtrage intelligent :** Exclusion automatique des points relais incompatibles (poids/taille)'
+      '📍 **Relay Point (Point Relais) :** Point de collecte et distribution intermédiaire dans le workflow de livraison\n\n' +
+      '🔍 **Critères de recherche supportés :**\n' +
+      '- Géolocalisation (latitude/longitude) avec rayon en km\n' +
+      '- Recherche par adresse textuelle\n' +
+      '- Filtrage par ville\n' +
+      '- Compatibilité automatique avec dimensions du colis\n\n' +
+      '🔗 **Relation avec livraisons :** Les points relais deviennent des étapes intermédiaires dans le workflow\n\n' +
+      '📦 **Filtrage intelligent :** Exclusion automatique des points relais incompatibles (poids/taille)'
   })
   @ApiQuery({
     name: 'address',
@@ -62,7 +64,7 @@ export class RelayPointController {
     example: '123 Rue de la République, Paris'
   })
   @ApiQuery({
-    name: 'city', 
+    name: 'city',
     required: false,
     description: 'Ville ou quartier pour recherche textuelle',
     example: 'Paris 11ème'
@@ -77,7 +79,7 @@ export class RelayPointController {
   @ApiQuery({
     name: 'longitude',
     required: false,
-    type: Number, 
+    type: Number,
     description: 'Longitude pour recherche géolocalisée',
     example: 2.3522
   })
@@ -120,15 +122,12 @@ export class RelayPointController {
   })
   async searchRelayPoints(
     @Query() searchParams: SearchRelayPointsDto,
-    @CurrentUser() user: AuthPayload,
     @Req() req: any
   ): Promise<SearchRelayPointsResponseDto> {
     const logger = req.logger || this.logger;
-    const userId = String(user.id);
-    
-    logger.info('Searching relay points via API', { 
-      searchParams,
-      userId 
+
+    logger.info('Searching relay points via API', {
+      searchParams
     });
 
     try {
@@ -142,7 +141,7 @@ export class RelayPointController {
 
       logger.info('Relay points search completed via API', {
         resultCount: relayPoints.length,
-        userId,
+        // userId,
         searchParams
       });
 
@@ -152,13 +151,14 @@ export class RelayPointController {
         error: error.message,
         stack: error.stack,
         searchParams,
-        userId
+        // userId
       });
       throw error;
     }
   }
 
   @Get('active')
+  @Public()
   @ApiOperation({
     summary: 'Obtenir tous les points relais actifs et compatibles',
     description: 'Récupère la liste de tous les points relais actifs et compatibles avec les dimensions du package si spécifiées'
@@ -190,17 +190,14 @@ export class RelayPointController {
     type: [RelayPointResponseDto]
   })
   async getActiveRelayPoints(
-    @CurrentUser() user: AuthPayload,
     @Req() req: any,
     @Query('packageWeightGrams') packageWeightGrams?: number,
     @Query('packageHeightCm') packageHeightCm?: number,
     @Query('packageWidthCm') packageWidthCm?: number
   ): Promise<RelayPointResponseDto[]> {
     const logger = req.logger || this.logger;
-    const userId = String(user.id);
-    
-    logger.info('Getting active relay points via API', { 
-      userId,
+
+    logger.info('Getting active relay points via API', {
       packageDimensions: { packageWeightGrams, packageHeightCm, packageWidthCm }
     });
 
@@ -212,7 +209,7 @@ export class RelayPointController {
 
     logger.info('Active relay points retrieved via API', {
       count: relayPoints.length,
-      userId
+      // userId
     });
 
     return relayPoints.map(rp => this.mapToResponseDto(rp));
@@ -244,7 +241,7 @@ export class RelayPointController {
   ): Promise<RelayPointResponseDto> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
+
     logger.info('Getting relay point by ID via API', { id, userId });
 
     const relayPoint = await this.relayPointService.getRelayPointById(id);
@@ -284,10 +281,10 @@ export class RelayPointController {
   ): Promise<RelayPointResponseDto[]> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
-    logger.info('Getting relay points by representant via API', { 
-      representantId, 
-      userId 
+
+    logger.info('Getting relay points by representant via API', {
+      representantId,
+      userId
     });
 
     const relayPoints = await this.relayPointService.getRelayPointsByRepresentant(representantId);
@@ -323,10 +320,10 @@ export class RelayPointController {
   ): Promise<RelayPointResponseDto> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
-    logger.info('Creating relay point via API', { 
+
+    logger.info('Creating relay point via API', {
       createRelayPointDto,
-      userId 
+      userId
     });
 
     try {
@@ -382,11 +379,11 @@ export class RelayPointController {
   ): Promise<RelayPointResponseDto> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
-    
-    logger.info('Updating relay point via API', { 
+
+    logger.info('Updating relay point via API', {
       id,
       updateRelayPointDto,
-      userId 
+      userId
     });
 
     try {

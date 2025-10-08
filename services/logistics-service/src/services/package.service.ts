@@ -45,7 +45,7 @@ export class PackageService {
     private readonly relayPointService: RelayPointService,
     private readonly logger: LoggerService,
     private readonly kafkaProducer: KafkaProducerService
-  ) {}
+  ) { }
 
   /**
    * Crée un package depuis un événement payment.confirmed
@@ -54,9 +54,9 @@ export class PackageService {
    * @returns Package créé
    */
   async createPackageFromPayment(dto: CreatePackageFromPaymentDto): Promise<Package> {
-    this.logger.info('Creating package from payment.confirmed event', { 
+    this.logger.info('Creating package from payment.confirmed event', {
       orderId: dto.orderId,
-      finalRelayPointId: dto.finalRelayPointId 
+      finalRelayPointId: dto.finalRelayPointId
     });
 
     // Generate unique tracking code
@@ -76,27 +76,27 @@ export class PackageService {
     };
 
     const newPackage = await this.packageRepo.create(packageData);
-    
+
     // Créer delivery
     const deliveryData: NewDelivery = {
       packageId: newPackage.id,
       status: 'pending'
     };
-    
+
     const delivery = await this.deliveryRepo.create(deliveryData);
-    
+
     // Créer étapes minimales obligatoires LinkedList
     const createdSteps = await this.createMandatorySteps(delivery.id, dto);
-    
+
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
-    
+
     // Récupérer le package mis à jour avec le QR code path
     const updatedPackage = await this.packageRepo.findById(newPackage.id);
-    
-    // Publier événement Kafka package.generated
+
+    // Publier événement Kafka package.generated (pour notifier l'escrow service)
     try {
-      await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_GENERATED, {
+      await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED, {
         packageId: updatedPackage!.id,
         trackingCode: updatedPackage!.code,
         orderId: updatedPackage!.orderId,
@@ -106,22 +106,28 @@ export class PackageService {
         heightCm: updatedPackage!.heightCm,
         widthCm: updatedPackage!.widthCm,
         qrCodePath: updatedPackage!.qrCodePath,
-        deliveryId: delivery.id,
+        deliveryId: delivery.id, // Ajouté pour l'escrow service
         timestamp: new Date()
       });
-      
-      this.logger.info('Package + delivery + steps created successfully', { 
-        packageId: newPackage.id, 
-        deliveryId: delivery.id,
-        trackingCode: newPackage.code 
+
+      this.logger.info('Package generated event published', {
+        packageId: updatedPackage!.id,
+        orderId: updatedPackage!.orderId,
+        sellerId: updatedPackage!.sellerId
       });
     } catch (error) {
-      this.logger.error('Failed to publish package generated event', 
-        error instanceof Error ? error : new Error(String(error)), 
-        { packageId: newPackage.id }
+      this.logger.error('Failed to publish package generated event',
+        error instanceof Error ? error : new Error(String(error)),
+        { packageId: updatedPackage!.id }
       );
       // Ne pas faire échouer l'opération principale
     }
+
+    this.logger.info('Package + delivery + steps created successfully', {
+      packageId: newPackage.id,
+      deliveryId: delivery.id,
+      trackingCode: newPackage.code
+    });
 
     // Retourner le package avec les steps créés pour éviter les race conditions
     return { ...updatedPackage!, _createdSteps: createdSteps } as any
@@ -135,21 +141,21 @@ export class PackageService {
 
     // Selon la nouvelle architecture: créer UNIQUEMENT l'étape finale (RELAY_POINT → BUYER)
     // L'étape initiale (SELLER → RELAY_POINT) ne sera créée que lors de l'initiation de livraison par le vendeur
-    
+
     // Étape finale: RELAY_POINT → BUYER (récupération finale)
     const finalStep = await this.stepManagementService.createStep(deliveryId, {
       handlerType: 'RELAY_POINT',
       handlerId: dto.finalRelayPointId || 'default-relay-point',
-      recipientType: 'BUYER', 
+      recipientType: 'BUYER',
       recipientId: dto.buyerId,
       isMandatory: true,
       description: 'Récupération finale par l\'acheteur',
       relayPointId: dto.finalRelayPointId
     });
 
-    this.logger.info('Final mandatory step created successfully', { 
+    this.logger.info('Final mandatory step created successfully', {
       deliveryId,
-      finalStepId: finalStep.id 
+      finalStepId: finalStep.id
     });
 
     return [finalStep];
@@ -208,10 +214,10 @@ export class PackageService {
   // TODO: Cette méthode simule exactement ce qui se passe lors de payment.completed
   // Une fois les communications service-à-service implémentées, elle pourra être simplifiée
   async createPackageFromDto(dto: CreatePackageDto): Promise<Package> {
-    this.logger.info('Creating package manually via API (simulating payment.completed workflow)', { 
+    this.logger.info('Creating package manually via API (simulating payment.completed workflow)', {
       orderId: dto.orderId,
       sellerId: dto.sellerId,
-      finalRelayPointId: dto.finalRelayPointId 
+      finalRelayPointId: dto.finalRelayPointId
     });
 
     // Utiliser la même logique que payment.completed pour cohérence
@@ -229,9 +235,9 @@ export class PackageService {
 
   // Méthode interne
   private async createPackage(dto: InternalCreatePackageDto): Promise<Package> {
-    this.logger.info('Creating package manually', { 
+    this.logger.info('Creating package manually', {
       orderId: dto.orderId,
-      finalRelayPointId: dto.finalRelayPointId 
+      finalRelayPointId: dto.finalRelayPointId
     });
 
     // Generate unique tracking code
@@ -251,59 +257,33 @@ export class PackageService {
     };
 
     const newPackage = await this.packageRepo.create(packageData);
-    
+
     // Créer automatiquement la delivery associée (règle métier)
     const deliveryData: NewDelivery = {
       packageId: newPackage.id,
       status: 'pending'
     };
     const delivery = await this.deliveryRepo.create(deliveryData);
-    
+
     // Créer étapes minimales obligatoires LinkedList
     const createdSteps = await this.createMandatorySteps(delivery.id, dto);
-    
+
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
-    
+
     // Récupérer le package mis à jour avec le QR code path
     const updatedPackage = await this.packageRepo.findById(newPackage.id);
-    
-    this.logger.info('Package + delivery created successfully', { 
-      packageId: newPackage.id, 
+
+    this.logger.info('Package + delivery created successfully', {
+      packageId: newPackage.id,
       deliveryId: delivery.id,
-      trackingCode: newPackage.code 
+      trackingCode: newPackage.code
     });
-    
-    // Publier événement Kafka package.generated
-    try {
-      await this.kafkaProducer.emit(KAFKA_EVENTS.PACKAGE_GENERATED, {
-        packageId: updatedPackage!.id,
-        trackingCode: updatedPackage!.code,
-        orderId: updatedPackage!.orderId,
-        sellerId: updatedPackage!.sellerId,
-        buyerId: updatedPackage!.buyerId,
-        weightGrams: updatedPackage!.weightGrams,
-        heightCm: updatedPackage!.heightCm,
-        widthCm: updatedPackage!.widthCm,
-        qrCodePath: updatedPackage!.qrCodePath,
-        timestamp: new Date()
-      });
-      
-      this.logger.info('Package generated event published', { 
-        packageId: newPackage.id, 
-        trackingCode: newPackage.code 
-      });
-    } catch (error) {
-      this.logger.error('Failed to publish package generated event', 
-        error instanceof Error ? error : new Error(String(error)), 
-        { packageId: newPackage.id }
-      );
-      // Ne pas faire échouer l'opération principale
-    }
-    
-    this.logger.info('Package created successfully with QR code', { 
-      packageId: newPackage.id, 
-      code: newPackage.code 
+
+
+    this.logger.info('Package created successfully with QR code', {
+      packageId: newPackage.id,
+      code: newPackage.code
     });
 
     // Retourner le package avec les steps créés pour éviter les race conditions
@@ -329,12 +309,12 @@ export class PackageService {
     }
 
     // 2. Vérifier que la livraison n'a pas déjà été initiée
-    this.logger.info('Package data check', { 
-      packageId: packageData.id, 
+    this.logger.info('Package data check', {
+      packageId: packageData.id,
       currentInitialRelayPointId: packageData.initialRelayPointId,
       newInitialRelayPointId: dto.initialRelayPointId
     });
-    
+
     if (packageData.initialRelayPointId) {
       this.logger.error(
         'Delivery already initiated',
@@ -374,14 +354,14 @@ export class PackageService {
 
     // 6.5. Activer l'étape initiale pour qu'elle soit scannable
     await this.stepManagementService.advanceToNextStep(delivery.id);
-    this.logger.info('Initial delivery step activated', { 
-      deliveryId: delivery.id, 
-      initialStepId: initialStep.id 
+    this.logger.info('Initial delivery step activated', {
+      deliveryId: delivery.id,
+      initialStepId: initialStep.id
     });
 
     // 7. Publier événement Kafka
     try {
-      await this.kafkaProducer.emit(KAFKA_EVENTS.DELIVERY_INITIATED, {
+      await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].DELIVERY_INITIATED, {
         packageId,
         deliveryId: delivery.id,
         initialRelayPointId: dto.initialRelayPointId,

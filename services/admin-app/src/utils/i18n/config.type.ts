@@ -24,6 +24,20 @@ export interface Translation {
         emailRequired: string;
         passwordRequired: string;
         submitButton: string;
+        resetPassword: string;
+        forgotPassword: string;
+        sendCode: string;
+        verifyCode: string;
+        newPassword: string;
+        confirmPassword: string;
+        codeRequired: string;
+        newPasswordRequired: string;
+        confirmPasswordRequired: string;
+        passwordsNotMatch: string;
+        codeSent: string;
+        codeVerified: string;
+        passwordReset: string;
+        backToLogin: string;
     };
     header: {
         profile: string;

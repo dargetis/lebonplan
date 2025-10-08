@@ -1,11 +1,14 @@
-import { Injectable, Controller } from '@nestjs/common';
-import { EventPattern, Payload, Ctx, KafkaContext } from '@nestjs/microservices';
+import { Controller, Inject } from '@nestjs/common';
+import { EventPattern, Payload, Ctx, KafkaContext, MessagePattern } from '@nestjs/microservices';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 
 import { ConfirmShippingUseCase } from '../../application/use-cases/escrows/commands/confirm-shipping.usecase';
 import { ConfirmDeliveryUseCase } from '../../application/use-cases/escrows/commands/confirm-delivery.usecase';
 import { ConfirmShippingCommand } from '../../application/use-cases/escrows/commands/confirm-shipping.command';
 import { ConfirmDeliveryCommand } from '../../application/use-cases/escrows/commands/confirm-delivery.command';
+import { EscrowRepository } from '../../application/ports/escrow.repository';
+import { ESCROW_REPOSITORY } from '../../application/common/injection-tokens';
 
 interface PackageShippedEvent {
     shippingId: string;
@@ -31,18 +34,33 @@ interface PackageDeliveredEvent {
     signature?: string;
 }
 
+interface PackageGeneratedEvent {
+    packageId: string;
+    trackingCode: string;
+    orderId: string;
+    sellerId: string;
+    buyerId: string;
+    weightGrams: number;
+    heightCm: number;
+    widthCm: number;
+    qrCodePath: string;
+    deliveryId: string;
+    timestamp: Date;
+}
+
 @Controller()
 export class LogisticsEventHandler {
     constructor(
         private readonly confirmShippingUseCase: ConfirmShippingUseCase,
         private readonly confirmDeliveryUseCase: ConfirmDeliveryUseCase,
+        @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         private readonly logger: LoggerService
     ) { }
 
     @EventPattern('logistics.package.shipped')
     async handlePackageShipped(
         @Payload() event: PackageShippedEvent,
-        @Ctx() context: KafkaContext
+        @Ctx() _context: KafkaContext
     ): Promise<void> {
         // Validation du payload
         if (!event || typeof event !== 'object') {
@@ -110,7 +128,7 @@ export class LogisticsEventHandler {
     @EventPattern('logistics.package.delivered')
     async handlePackageDelivered(
         @Payload() event: PackageDeliveredEvent,
-        @Ctx() context: KafkaContext
+        @Ctx() _context: KafkaContext
     ): Promise<void> {
         // Validation du payload
         if (!event || typeof event !== 'object') {
@@ -177,6 +195,53 @@ export class LogisticsEventHandler {
                 escrowId: event.escrowId,
                 shippingId: event.shippingId,
                 orderId: event.orderId
+            });
+            throw error;
+        }
+    }
+
+    @MessagePattern(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED)
+    async handlePackageGenerated(@Payload() event: PackageGeneratedEvent): Promise<void> {
+        this.logger.info('Package generated event received', {
+            packageId: event.packageId,
+            orderId: event.orderId,
+            sellerId: event.sellerId,
+            deliveryId: event.deliveryId
+        });
+
+        try {
+            // Trouver l'escrow correspondant à cette commande et ce vendeur
+            const escrow = await this.escrowRepository.findByOrderAndSeller(
+                event.orderId,
+                event.sellerId
+            );
+
+            if (!escrow) {
+                this.logger.warn('No escrow found for package generated event', {
+                    packageId: event.packageId,
+                    orderId: event.orderId,
+                    sellerId: event.sellerId
+                });
+                return;
+            }
+
+            // Assigner le deliveryId comme shippingId à l'escrow
+            const escrowWithShipping = escrow.assignShipping(event.deliveryId);
+            await this.escrowRepository.update(escrowWithShipping);
+
+            this.logger.info('Escrow updated with shipping ID from package generation', {
+                escrowId: escrow.id,
+                packageId: event.packageId,
+                deliveryId: event.deliveryId,
+                orderId: event.orderId,
+                sellerId: event.sellerId
+            });
+
+        } catch (error) {
+            this.logger.error('Failed to process package generated event', error as Error, {
+                packageId: event.packageId,
+                orderId: event.orderId,
+                sellerId: event.sellerId
             });
             throw error;
         }

@@ -57,110 +57,119 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
 
     // Convenience methods for your specific domain events
     async sendNotification(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.NOTIFICATION_SEND, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND, payload, correlationId);
     }
 
     async sendNegotiationStarted(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.NEGOTIATION_STARTED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].NEGOTIATION_STARTED, payload, correlationId);
     }
 
     async sendNegotiationMessageSent(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.NEGOTIATION_MESSAGE_SENT, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].NEGOTIATION_MESSAGE_SENT, payload, correlationId);
     }
 
     async sendNegotiationAccepted(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.NEGOTIATION_ACCEPTED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].NEGOTIATION_ACCEPTED, payload, correlationId);
     }
 
     async sendNegotiationRejected(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.NEGOTIATION_REJECTED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].NEGOTIATION_REJECTED, payload, correlationId);
     }
 
     async sendConversationStarted(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.CONVERSATION_STARTED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].CONVERSATION_STARTED, payload, correlationId);
     }
 
     async sendConversationMessageSent(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.CONVERSATION_MESSAGE_SENT, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].CONVERSATION_MESSAGE_SENT, payload, correlationId);
     }
 
     async sendConversationArchived(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.CONVERSATION_ARCHIVED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].CONVERSATION_ARCHIVED, payload, correlationId);
     }
 
     async sendCouponGenerated(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.COUPON_GENERATED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].COUPON_GENERATED, payload, correlationId);
     }
 
     async sendCouponUsed(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.COUPON_USED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].COUPON_USED, payload, correlationId);
     }
 
     async sendCouponUpdated(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.COUPON_UPDATED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].COUPON_UPDATED, payload, correlationId);
     }
 
     async sendCartItemAdded(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.CART_ITEM_ADDED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].CART_ITEM_ADDED, payload, correlationId);
     }
 
     async sendCartItemRemoved(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.CART_ITEM_REMOVED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].CART_ITEM_REMOVED, payload, correlationId);
     }
 
     async sendOrderCreated(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.ORDER_CREATED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ORDER_CREATED, payload, correlationId);
     }
 
     async sendEscrowFundsLocked(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.ESCROW_FUNDS_LOCKED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED, payload, correlationId);
     }
 
     async sendEscrowFundsReleased(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.ESCROW_FUNDS_RELEASED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_RELEASED, payload, correlationId);
     }
 
     async sendPaymentInitiated(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.PAYMENT_INITIATED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['payments-service'].PAYMENT_INITIATED, payload, correlationId);
     }
 
     async sendPaymentCompleted(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.PAYMENT_COMPLETED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['payments-service'].PAYMENT_COMPLETED, payload, correlationId);
     }
 
     async sendPaymentFailed(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.PAYMENT_FAILED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['payments-service'].PAYMENT_FAILED, payload, correlationId);
+    }
+
+    // ✅ AJOUTÉ : Méthodes pour les événements escrow
+    async sendEscrowPaymentCompleted(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED, payload, correlationId);
+    }
+
+    async sendEscrowPaymentFailed(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_FAILED, payload, correlationId);
     }
 
     async sendPackageGenerated(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.PACKAGE_GENERATED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED, payload, correlationId);
     }
 
     async sendPackageDeposited(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.PACKAGE_DEPOSITED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_DEPOSITED, payload, correlationId);
     }
 
     async sendPackageInTransit(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.PACKAGE_IN_TRANSIT, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_IN_TRANSIT, payload, correlationId);
     }
 
     async sendPackageDelivered(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.PACKAGE_DELIVERED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED, payload, correlationId);
     }
 
     async sendUserRegistered(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.USER_REGISTERED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['users-service'].USER_REGISTERED, payload, correlationId);
     }
 
     async sendUserVerified(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.USER_VERIFIED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['users-service'].USER_VERIFIED, payload, correlationId);
     }
 
     async sendAnnouncementPublished(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.ANNOUNCEMENT_PUBLISHED, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_PUBLISHED, payload, correlationId);
     }
 
     async sendAnnouncementSold(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS.ANNOUNCEMENT_SOLD, payload, correlationId);
+        await this.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_SOLD, payload, correlationId);
     }
 }

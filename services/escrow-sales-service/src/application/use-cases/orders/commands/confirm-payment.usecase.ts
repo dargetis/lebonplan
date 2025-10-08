@@ -251,6 +251,25 @@ export class ConfirmPaymentUseCase {
         return escrowsCreated;
     }
 
+    private getAnnounceIdsBySeller(orderItems: any[]): Record<string, string[]> {
+        const announceIdsBySeller: Record<string, string[]> = {};
+        
+        for (const item of orderItems) {
+            const sellerId = item.sellerId;
+            const announceId = item.announceId;
+            
+            if (!announceIdsBySeller[sellerId]) {
+                announceIdsBySeller[sellerId] = [];
+            }
+            
+            if (!announceIdsBySeller[sellerId].includes(announceId)) {
+                announceIdsBySeller[sellerId].push(announceId);
+            }
+        }
+        
+        return announceIdsBySeller;
+    }
+
     private async publishPaymentConfirmedEvent(
         order: any,
         escrowsCreated: EscrowCreatedInfo[],
@@ -258,6 +277,9 @@ export class ConfirmPaymentUseCase {
         logger: LoggerService
     ): Promise<void> {
         try {
+            // Récupérer les announceIds par vendeur depuis les items de la commande
+            const announceIdsBySeller = this.getAnnounceIdsBySeller(order.items);
+
             const payload = {
                 orderId: order.id,
                 buyerId: order.buyerId,
@@ -267,10 +289,11 @@ export class ConfirmPaymentUseCase {
                 status: order.status,
                 escrowsCreated,
                 uniqueSellers: order.uniqueSellers,
+                announceIdsBySeller, // ✅ AJOUTÉ : announceIds par vendeur pour logistics
                 confirmedAt: new Date()
             };
 
-            await this.kafkaProducer.sendPaymentCompleted(payload, logger.getCorrelationId());
+            await this.kafkaProducer.sendEscrowPaymentCompleted(payload, logger.getCorrelationId());
 
             logger.info('Payment confirmed event published to Kafka', {
                 orderId: order.id,

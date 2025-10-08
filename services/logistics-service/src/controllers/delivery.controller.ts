@@ -215,7 +215,7 @@ export class DeliveryController {
 
       // Publier événement Kafka
       try {
-        await this.kafkaProducer.emit(KAFKA_EVENTS.DELIVERY_STEP_ADDED, {
+        await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].DELIVERY_STEP_ADDED, {
           deliveryId,
           stepId: newStep.id,
           handlerType: resolved.handlerType,
@@ -344,7 +344,7 @@ export class DeliveryController {
       }
 
       // 4. Valider permissions spécifiques pour modification
-      await this.validatePermissionsForStepModification(capabilities, step, isAdmin, userId);
+      this.validatePermissionsForStepModification(capabilities, step, isAdmin, userId);
 
       // 5. Appliquer les modifications
       const updatedStep = await this.stepManagementService.updateStep(stepId, {
@@ -360,7 +360,7 @@ export class DeliveryController {
 
       // 6. Publier événement Kafka
       try {
-        await this.kafkaProducer.emit(KAFKA_EVENTS.DELIVERY_STEP_UPDATED, {
+        await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].DELIVERY_STEP_UPDATED, {
           deliveryId,
           stepId,
           updatedBy: userId,
@@ -464,14 +464,14 @@ export class DeliveryController {
       }
 
       // 3. Valider permissions pour suppression
-      await this.validatePermissionsForStepDeletion(capabilities, step, isAdmin, userId);
+      this.validatePermissionsForStepDeletion(capabilities, step, isAdmin, userId);
 
       // 4. Supprimer via StepManagementService (maintient l'intégrité LinkedList)
       await this.stepManagementService.removeStep(stepId);
 
       // 5. Publier événement Kafka
       try {
-        await this.kafkaProducer.emit(KAFKA_EVENTS.DELIVERY_STEP_REMOVED, {
+        await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].DELIVERY_STEP_REMOVED, {
           deliveryId,
           stepId,
           removedBy: userId,
@@ -615,12 +615,12 @@ export class DeliveryController {
    */
 
 
-  private async validatePermissionsForStepModification(
+  private validatePermissionsForStepModification(
     capabilities: BusinessCapability[],
     step: any,
     isAdmin: boolean,
     userId: string
-  ): Promise<void> {
+  ): void {
     if (isAdmin) {
       return; // Admin peut tout modifier
     }
@@ -635,18 +635,18 @@ export class DeliveryController {
     }
   }
 
-  private async validatePermissionsForStepDeletion(
+  private validatePermissionsForStepDeletion(
     capabilities: BusinessCapability[],
     step: any,
     isAdmin: boolean,
     userId: string
-  ): Promise<void> {
+  ): void {
     if (isAdmin) {
       return; // Admin peut tout supprimer
     }
 
     // Mêmes règles que pour la modification
-    await this.validatePermissionsForStepModification(capabilities, step, isAdmin, userId);
+    this.validatePermissionsForStepModification(capabilities, step, isAdmin, userId);
   }
 
 

@@ -100,7 +100,26 @@ export class AddToCartUseCase {
                 });
             }
 
-            // 5. Créer l'article et l'ajouter au panier
+            // 5. Vérifier la quantité disponible (en tenant compte du panier existant)
+            const existingQuantity = cart.items
+                .filter(item => item.announceId === command.announceId)
+                .reduce((total, item) => total + item.quantity, 0);
+
+            const totalQuantity = existingQuantity + command.quantity;
+
+            if (totalQuantity > announceInfo.stockQuantity) {
+                logger.warn('Insufficient stock for add to cart', {
+                    announceId: command.announceId,
+                    buyerId: command.buyerId,
+                    existingQuantity,
+                    requestedQuantity: command.quantity,
+                    totalQuantity,
+                    availableStock: announceInfo.stockQuantity
+                });
+                return Result.failure(`Insufficient stock. Available: ${announceInfo.stockQuantity}, Already in cart: ${existingQuantity}, Requested: ${command.quantity}, Total would be: ${totalQuantity}`);
+            }
+
+            // 6. Créer l'article et l'ajouter au panier
             const cartItem = new CartItem(
                 uuidv4(),
                 cart.id,
@@ -112,13 +131,13 @@ export class AddToCartUseCase {
 
             const updatedCart = cart.addItem(cartItem);
 
-            // 6. Sauvegarder le panier
+            // 7. Sauvegarder le panier
             const savedCart = await this.cartRepository.save(updatedCart);
 
-            // 7. Publier l'événement Kafka
+            // 8. Publier l'événement Kafka
             await this.publishCartItemAddedEvent(savedCart, cartItem, announceInfo, logger);
 
-            // 8. Préparer la réponse
+            // 9. Préparer la réponse
             const response: AddToCartResponse = {
                 cartId: savedCart.id,
                 itemId: cartItem.id,

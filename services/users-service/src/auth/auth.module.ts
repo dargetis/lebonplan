@@ -7,11 +7,11 @@ import { RedisService } from '../redis/redis.service';
 import { DataSigner, DataVerifier } from 'dverify';
 import { DVerify } from 'dverify';
 import { JwtService } from '@nestjs/jwt';
-import { KafkaClientModule } from '../common/kafka-client.module';
+import { KafkaModule } from '@lebonplan/shared-kafka';
 
 @Module({
   imports: [
-    KafkaClientModule.register('NOTIFICATION_SERVICE', 'notifications-group'),
+    KafkaModule,
   ],
   controllers: [AuthController],
   providers: [
@@ -35,4 +35,4 @@ import { KafkaClientModule } from '../common/kafka-client.module';
   ],
   exports: [AuthService],
 })
-export class AuthModule {}
+export class AuthModule { }

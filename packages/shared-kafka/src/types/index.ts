@@ -19,63 +19,105 @@ export interface KafkaMessage {
     metadata?: Record<string, any>;
 }
 
-// Standard event patterns for your domain
+// Standard event patterns organized by actual microservice name
 export const KAFKA_EVENTS = {
-    // Notifications
-    NOTIFICATION_SEND: 'notification.send',
+    // ===== PAYMENTS-SERVICE =====
+    'payments-service': {
+        PAYMENT_INITIATED: 'payments.payment.initiated',
+        PAYMENT_COMPLETED: 'payments.payment.completed',
+        PAYMENT_FAILED: 'payments.payment.failed',
+        PAYMENT_REFUNDED: 'payments.payment.refunded',
+        PAYMENT_CANCELLED: 'payments.payment.cancelled'
+    },
 
-    // Negotiations
-    NEGOTIATION_STARTED: 'negotiation.started',
-    NEGOTIATION_MESSAGE_SENT: 'negotiation.message.sent',
-    NEGOTIATION_ACCEPTED: 'negotiation.accepted',
-    NEGOTIATION_REJECTED: 'negotiation.rejected',
+    // ===== LOGISTICS-SERVICE =====
+    'logistics-service': {
+        PACKAGE_GENERATED: 'logistics.package.generated',
+        PACKAGE_STATUS_UPDATED: 'logistics.package.status.updated',
+        PACKAGE_DEPOSITED: 'logistics.package.deposited',
+        PACKAGE_IN_TRANSIT: 'logistics.package.in_transit',
+        PACKAGE_SHIPPED: 'logistics.package.shipped',
+        PACKAGE_DELIVERED: 'logistics.package.delivered',
+        DELIVERY_INITIATED: 'logistics.delivery.initiated',
+        DELIVERY_STEP_ADDED: 'logistics.delivery.step.added',
+        DELIVERY_STEP_UPDATED: 'logistics.delivery.step.updated',
+        DELIVERY_STEP_REMOVED: 'logistics.delivery.step.removed',
+        PACKAGE_STEP_COMPLETED: 'logistics.package.step.completed',
+        PACKAGE_STEP_STARTED: 'logistics.package.step.started'
+    },
 
-    // Conversations
-    CONVERSATION_STARTED: 'conversation.started',
-    CONVERSATION_MESSAGE_SENT: 'conversation.message.sent',
-    CONVERSATION_ARCHIVED: 'conversation.archived',
+    // ===== ESCROW-SALES-SERVICE =====
+    'escrow-sales-service': {
+        // Escrow events
+        ORDER_CREATED: 'escrow.order.created',
+        PAYMENT_COMPLETED: 'escrow.payment.completed', // ✅ AJOUTÉ : événement émis par escrow vers logistics
+        PAYMENT_FAILED: 'escrow.payment.failed',       // ✅ AJOUTÉ : événement émis par escrow vers logistics
+        ESCROW_FUNDS_LOCKED: 'escrow.funds.locked',
+        ESCROW_FUNDS_RELEASED: 'escrow.funds.released',
+        ESCROW_FUNDS_REFUNDED: 'escrow.funds.refunded',
+        ESCROW_DISPUTE_OPENED: 'escrow.dispute.opened',
+        ESCROW_DISPUTE_RESOLVED: 'escrow.dispute.resolved',
 
-    // Coupons
-    COUPON_GENERATED: 'coupon.generated',
-    COUPON_USED: 'coupon.used',
-    COUPON_UPDATED: 'coupon.updated',
+        // Cart events (managed by escrow-sales-service)
+        CART_ITEM_ADDED: 'escrow.cart.item.added',
+        CART_ITEM_REMOVED: 'escrow.cart.item.removed',
+        CART_CLEARED: 'escrow.cart.cleared',
+        CART_ABANDONED: 'escrow.cart.abandoned',
 
-    // Cart
-    CART_ITEM_ADDED: 'cart.item.added',
-    CART_ITEM_REMOVED: 'cart.item.removed',
+        // Coupons events (managed by escrow-sales-service)
+        COUPON_GENERATED: 'escrow.coupon.generated',
+        COUPON_USED: 'escrow.coupon.used',
+        COUPON_UPDATED: 'escrow.coupon.updated',
+        COUPON_EXPIRED: 'escrow.coupon.expired',
+        COUPON_DELETED: 'escrow.coupon.deleted',
 
-    // Orders
-    ORDER_CREATED: 'order.created',
-    ESCROW_FUNDS_LOCKED: 'escrow.funds.locked',
-    ESCROW_FUNDS_RELEASED: 'escrow.funds.released',
+        // Conversations events (managed by escrow-sales-service)
+        CONVERSATION_STARTED: 'escrow.conversation.started',
+        CONVERSATION_MESSAGE_SENT: 'escrow.conversation.message.sent',
+        CONVERSATION_ARCHIVED: 'escrow.conversation.archived',
+        CONVERSATION_DELETED: 'escrow.conversation.deleted',
 
-    // Payments
-    PAYMENT_INITIATED: 'payment.initiated',
-    PAYMENT_COMPLETED: 'payment.completed',
-    PAYMENT_FAILED: 'payment.failed',
+        // Negotiations events (managed by escrow-sales-service)
+        NEGOTIATION_STARTED: 'escrow.negotiation.started',
+        NEGOTIATION_MESSAGE_SENT: 'escrow.negotiation.message.sent',
+        NEGOTIATION_ACCEPTED: 'escrow.negotiation.accepted',
+        NEGOTIATION_REJECTED: 'escrow.negotiation.rejected',
+        NEGOTIATION_CANCELLED: 'escrow.negotiation.cancelled'
+    },
 
-    // Logistics
-    PACKAGE_GENERATED: 'logistics.package.generated',
-    PACKAGE_STATUS_UPDATED: 'logistics.package.status.updated',
-    PACKAGE_DEPOSITED: 'logistics.package.deposited',
-    PACKAGE_IN_TRANSIT: 'logistics.package.in_transit',
-    PACKAGE_DELIVERED: 'logistics.package.delivered',
-    
-    // Delivery Management
-    DELIVERY_INITIATED: 'logistics.delivery.initiated',
-    DELIVERY_STEP_ADDED: 'logistics.delivery.step.added',
-    DELIVERY_STEP_UPDATED: 'logistics.delivery.step.updated',
-    DELIVERY_STEP_REMOVED: 'logistics.delivery.step.removed',
-    PACKAGE_STEP_COMPLETED: 'logistics.package.step.completed',
-    PACKAGE_STEP_STARTED: 'logistics.package.step.started',
+    // ===== ANNOUNCEMENTS-SERVICE =====
+    'announcements-service': {
+        ANNOUNCEMENT_PUBLISHED: 'announcements.announcement.published',
+        ANNOUNCEMENT_UPDATED: 'announcements.announcement.updated',
+        ANNOUNCEMENT_DELETED: 'announcements.announcement.deleted',
+        ANNOUNCEMENT_SOLD: 'announcements.announcement.sold',
+        ANNOUNCEMENT_VIEWED: 'announcements.announcement.viewed',
+        ANNOUNCEMENT_FAVORITED: 'announcements.announcement.favorited'
+    },
 
-    // Users
-    USER_REGISTERED: 'user.registered',
-    USER_VERIFIED: 'user.verified',
+    // ===== NOTIFICATIONS-SERVICE =====
+    'notifications-service': {
+        NOTIFICATION_SEND: 'notifications.notification.send',
+        NOTIFICATION_SENT: 'notifications.notification.sent',
+        NOTIFICATION_FAILED: 'notifications.notification.failed',
+        NOTIFICATION_DELIVERED: 'notifications.notification.delivered',
+        NOTIFICATION_READ: 'notifications.notification.read'
+    },
 
-    // Announcements
-    ANNOUNCEMENT_PUBLISHED: 'announcement.published',
-    ANNOUNCEMENT_SOLD: 'announcement.sold'
+    // ===== USERS-SERVICE =====
+    'users-service': {
+        USER_REGISTERED: 'users.user.registered',
+        USER_VERIFIED: 'users.user.verified',
+        USER_UPDATED: 'users.user.updated',
+        USER_DELETED: 'users.user.deleted',
+        USER_LOGIN: 'users.user.login',
+        USER_LOGOUT: 'users.user.logout',
+        USER_PASSWORD_CHANGED: 'users.user.password.changed',
+        USER_EMAIL_CHANGED: 'users.user.email.changed'
+    }
 } as const;
 
-export type KafkaEventType = typeof KAFKA_EVENTS[keyof typeof KAFKA_EVENTS];
+// Type qui extrait toutes les valeurs string de tous les services
+export type KafkaEventType = {
+    [K in keyof typeof KAFKA_EVENTS]: typeof KAFKA_EVENTS[K][keyof typeof KAFKA_EVENTS[K]]
+}[keyof typeof KAFKA_EVENTS];

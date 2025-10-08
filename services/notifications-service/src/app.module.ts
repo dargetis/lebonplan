@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { KafkaModule } from './kafka/kafka.module';
+import { KafkaModule } from '@lebonplan/shared-kafka';
 import { PrismaService } from './prisma.service';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AppController } from './app.controller';
@@ -12,10 +12,14 @@ import { AppService } from './app.service';
       isGlobal: true,
       envFilePath: '.env',
     }),
-    NotificationsModule, 
-    KafkaModule
+    KafkaModule.forProducer({
+      clientId: 'notifications-service',
+      brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
+      groupId: process.env.KAFKA_GROUP || 'notifications-consumer'
+    }),
+    NotificationsModule
   ],
   controllers: [AppController],
   providers: [PrismaService, AppService],
 })
-export class AppModule {}
+export class AppModule { }
