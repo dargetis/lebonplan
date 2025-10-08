@@ -1,0 +1,30 @@
+{
+    "name": "@lebonplan/shared-kafka",
+    "version": "2.0.0",
+    "description": "NestJS standard Kafka module for LeBonPlan",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "files": [
+        "dist/**/*"
+    ],
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsc --watch",
+        "clean": "rm -rf dist",
+        "prepublishOnly": "npm run clean && npm run build"
+    },
+    "dependencies": {
+        "@lebonplan/shared-logging": "workspace:*",
+        "@nestjs/common": "^11.1.6",
+        "@nestjs/microservices": "^11.1.6",
+        "uuid": "^9.0.1"
+    },
+    "devDependencies": {
+        "@types/uuid": "^9.0.8",
+        "typescript": "^5.9.2"
+    },
+    "peerDependencies": {
+        "@nestjs/common": "^11.0.0",
+        "@nestjs/microservices": "^11.0.0"
+    }
+}

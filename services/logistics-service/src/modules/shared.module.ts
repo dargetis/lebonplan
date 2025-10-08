@@ -1,0 +1,53 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+
+import { LoggingModule } from '@lebonplan/shared-logging';
+import { KafkaModule } from '@lebonplan/shared-kafka';
+import { DataVerifier } from 'dverify';
+
+import {
+    DverifyAuthGuard,
+    RolesGuard
+} from '@lebonplan/shared-auth';
+
+@Module({
+    imports: [
+        LoggingModule.forRoot({
+            service: 'logistics-service',
+            level: process.env.LOG_LEVEL as any || 'info',
+            enableConsole: process.env.NODE_ENV !== 'production',
+            enableFile: process.env.NODE_ENV === 'production',
+            filePath: process.env.LOG_FILE_PATH || './logs/logistics.log'
+        }),
+
+        KafkaModule.forProducer({
+            clientId: process.env.KAFKA_CLIENT_ID || 'logistics-service',
+            brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+            groupId: process.env.KAFKA_GROUP_ID || 'logistics-group'
+        })
+    ],
+
+    providers: [
+        {
+            provide: APP_GUARD,
+            useClass: DverifyAuthGuard,
+        },
+        {
+            provide: APP_GUARD,
+            useClass: RolesGuard,
+        },
+
+        {
+            provide: 'DATA_VERIFIER',
+            useClass: DataVerifier,
+        },
+    ],
+
+    exports: [
+        LoggingModule,
+        KafkaModule,
+        'DATA_VERIFIER'
+    ]
+})
+export class SharedModule { }

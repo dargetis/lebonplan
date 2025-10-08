@@ -1,0 +1,18 @@
+export class GetNegotiationCouponQuery {
+    constructor(
+        public readonly negotiationId: string,
+        public readonly userId: string // Pour vérifier l'autorisation (buyer ou seller)
+    ) {
+        this.validate();
+    }
+
+    private validate(): void {
+        if (!this.negotiationId || this.negotiationId.trim().length === 0) {
+            throw new Error('Negotiation ID is required');
+        }
+
+        if (!this.userId || this.userId.trim().length === 0) {
+            throw new Error('User ID is required');
+        }
+    }
+}

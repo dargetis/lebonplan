@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./client"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGO_DATABASE_URL")
+}
+
+type EmbeddedSeller {
+  id             Int
+  username       String
+  email          String
+  rate           Float   @default(0)
+  rateCount      Int     @default(0)
+  profilePicture String?
+}
+
+model Announcement {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  title           String
+  description     String
+  fullDescription String   @default("")
+  price           Float
+  discount        Float    @default(0)
+  stockQuantity   Int      @default(1)
+  condition       String
+  conditionRate   Float?
+  tags            String[] @default([])
+  images          String[] @default([])
+
+  rate             Float @default(0)
+  rateCount        Int   @default(0)
+  viewCount        Int   @default(0)
+  interactionCount Int   @default(0)
+  cartCount        Int   @default(0)
+
+  city       String
+  district   String
+  categoryId String   @db.ObjectId
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  brand      String
+  attributes Attribute[]
+
+  promotions Promotion[]
+
+  seller EmbeddedSeller
+
+  weight             Float?
+  length             Float?
+  thickness          Float?
+  freeDelivery       Boolean @default(false)
+  acceptHandDelivery Boolean @default(false)
+  currency           String? @default("XAF")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([seller.id])
+  @@index([categoryId])
+  @@index([price])
+  @@index([createdAt])
+}
+
+model Category {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String?
+  image       String?
+  parentId    String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  announcements Announcement[]
+  parent        Category?      @relation("ParentChild", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subcategories Category[]     @relation("ParentChild")
+}
+
+model Attribute {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  value     String
+  createdAt DateTime @default(now())
+
+  announcementId String       @db.ObjectId
+  announcement   Announcement @relation(fields: [announcementId], references: [id])
+}
+
+model Favorite {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId         Int
+  announcementId String
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, announcementId])
+  @@index([userId])
+  @@index([announcementId])
+}
+
+enum PromotionType {
+  BOOST
+  SPONSOR
+}
+
+enum PromotionStatus {
+  PENDING
+  PAID
+  ACTIVE
+  CANCELED
+  EXPIRED
+}
+
+model Promotion {
+  id             String          @id @default(auto()) @map("_id") @db.ObjectId
+  type           PromotionType
+  status         PromotionStatus @default(PENDING)
+  startDate      DateTime
+  endDate        DateTime
+  paymentId      String?
+  announcementId String          @db.ObjectId
+  announcement   Announcement    @relation(fields: [announcementId], references: [id])
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([announcementId])
+}
