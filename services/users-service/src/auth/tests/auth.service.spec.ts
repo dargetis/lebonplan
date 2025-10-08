@@ -54,7 +54,7 @@ describe('AuthService', () => {
         { provide: JwtService, useValue: createMock<JwtService>() },
         { provide: UsersService, useValue: createMock<UsersService>() },
         { provide: RedisService, useValue: createMock<RedisService>() },
-        { provide: 'NOTIFICATION_SERVICE', useValue: mockKafkaClient },
+        { provide: 'KafkaProducerService', useValue: mockKafkaClient },
         { provide: 'DATA_SIGNER', useValue: mockDataSigner },
       ],
     }).compile();
@@ -98,13 +98,11 @@ describe('AuthService', () => {
       );
 
       expect(emitSpy).toHaveBeenCalledWith(
-        'notifications_topic',
+        'notifications.notification.send',
         expect.objectContaining({
+          notificationType: 'EMAIL',
           action: 'SEND_WELCOME',
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          data: expect.objectContaining({
-            email: registerDto.email,
-          }),
+          email: registerDto.email,
         }),
       );
 

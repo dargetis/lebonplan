@@ -4,6 +4,7 @@ export interface AnnounceInfo {
     title: string;
     price: number; // Price in FCFA cents
     isAvailable: boolean;
+    stockQuantity: number; // Quantité disponible en stock
     categoryId: string;
 }
 

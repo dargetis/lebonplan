@@ -169,6 +169,17 @@ export class CreateOrderFromCartUseCase {
                     continue; // Skip cet item
                 }
 
+                // Vérifier la quantité disponible
+                if (cartItem.quantity > announceInfo.stockQuantity) {
+                    logger.warn('Insufficient stock for cart item', {
+                        cartItemId: cartItem.id,
+                        announceId: cartItem.announceId,
+                        requestedQuantity: cartItem.quantity,
+                        availableStock: announceInfo.stockQuantity
+                    });
+                    continue; // Skip cet item
+                }
+
                 // Enrichir avec les données d'annonce
                 const enrichedItem = {
                     ...cartItem,

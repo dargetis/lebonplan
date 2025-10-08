@@ -23,7 +23,7 @@ export class HttpPaymentService implements PaymentService {
     private readonly apiToken: string;
 
     constructor(private readonly logger: LoggerService) {
-        this.baseUrl = process.env.PAYMENT_SERVICE_URL || 'http://localhost:3006';
+        this.baseUrl = process.env.PAYMENT_SERVICE_URL || 'http://127.0.0.1:3006';
         this.apiToken = process.env.PAYMENT_SERVICE_TOKEN || 'dev-token';
     }
 
@@ -55,6 +55,33 @@ export class HttpPaymentService implements PaymentService {
         });
 
         try {
+            // Détecter la méthode de paiement
+            const detectedPaymentMethod = this.detectPaymentMethod(data.buyerPhone);
+
+            // Préparer le payload de base
+            const paymentPayload: any = {
+                // Mapping vers le vrai contrat du service payments
+                userId: data.buyerId,
+                orderId: data.orderId,
+                amount: data.amount, // Déjà en centimes
+                phoneNumber: data.buyerPhone,
+            };
+
+            // Ajouter la méthode de paiement seulement si elle a été détectée
+            if (detectedPaymentMethod) {
+                paymentPayload.paymentMethod = detectedPaymentMethod;
+                this.logger.info('Payment method detected and included', {
+                    phoneNumber: data.buyerPhone,
+                    paymentMethod: detectedPaymentMethod,
+                    orderId: data.orderId
+                });
+            } else {
+                this.logger.info('No payment method detected, letting payment service auto-detect', {
+                    phoneNumber: data.buyerPhone,
+                    orderId: data.orderId
+                });
+            }
+
             // Appel HTTP vers Payment Service - VRAI ENDPOINT
             const response = await fetch(`${this.baseUrl}/payment-requests`, {
                 method: 'POST',
@@ -63,21 +90,26 @@ export class HttpPaymentService implements PaymentService {
                     Authorization: `Bearer ${this.apiToken}`,
                     'X-Service-Name': 'escrow-sales-service',
                 },
-                body: JSON.stringify({
-                    // Mapping vers le vrai contrat du service payments
-                    userId: data.buyerId,
-                    orderId: data.orderId,
-                    amount: data.amount, // Déjà en centimes
-                    phoneNumber: data.buyerPhone,
-                    paymentMethod: this.detectPaymentMethod(data.buyerPhone),
-                }),
+                body: JSON.stringify(paymentPayload),
                 signal: AbortSignal.timeout(10000), // 10 secondes timeout
             });
 
             if (!response.ok) {
                 const errorText = await response.text();
+                let errorMessage = errorText;
+
+                // Essayer d'extraire le message d'erreur du JSON
+                try {
+                    const errorJson = JSON.parse(errorText);
+                    if (errorJson.message) {
+                        errorMessage = errorJson.message;
+                    }
+                } catch (parseError) {
+                    // Si ce n'est pas du JSON, utiliser le texte tel quel
+                }
+
                 throw new Error(
-                    `Payment Service HTTP error: ${response.status} - ${errorText}`,
+                    `Payment Service HTTP error: ${response.status} - ${errorMessage}`,
                 );
             }
 
@@ -170,34 +202,3 @@ export class HttpPaymentService implements PaymentService {
     }
 }
 
-// Service alternatif pour gRPC (si nécessaire plus tard)
-@Injectable()
-export class GrpcPaymentService implements PaymentService {
-    constructor(private readonly logger: LoggerService) { }
-
-    sendMoneyToSeller(
-        _request: SendMoneyToSellerRequest,
-    ): Promise<SendMoneyToSellerResponse> {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        void _request;
-        throw new Error('Method not implemented.');
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    getSellerTransferStatus(_transferId: string): Promise<any> {
-        throw new Error('Method not implemented.');
-    }
-
-    isAvailable(): Promise<boolean> {
-        throw new Error('Method not implemented.');
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    createPaymentRequest(_data: PaymentRequestData): Promise<PaymentResponse> {
-        // TODO: Implémenter avec gRPC client
-        this.logger.warn(
-            'GrpcPaymentService not implemented yet, falling back to HTTP',
-        );
-        throw new Error('GrpcPaymentService not implemented yet');
-    }
-}

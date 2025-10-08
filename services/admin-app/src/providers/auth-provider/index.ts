@@ -19,31 +19,24 @@ type User = {
 export const authProvider: AuthProvider = {
     login: async ({ email, password }: { email: string; password: string }) => {
         try {
-            // Pour l'environnement de développement, utilisation d'identifiants de test
-            if (/* process.env.NODE_ENV === "development" && */ email === "admin@lebonplan.cm" && password === "password") {
-                const mockUser: User = {
-                    id: 1,
-                    email: "admin@lebonplan.com",
-                    roles: ["admin"],
-                };
-
-                // Sauvegarde des informations dans les cookies
-                Cookies.set(TOKEN_KEY, "mock-token-for-development");
-                Cookies.set(USER_KEY, JSON.stringify(mockUser));
-
-                return {
-                    success: true,
-                    redirectTo: "/fr/dashboard",
-                };
-            }
-
-            // Requête au service d'authentification
-            const response = await axios.post("/api/auth/login", { email, password });
+            // Requête au service d'authentification Users Service
+            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
+            const response = await axios.post(`${usersServiceUrl}/auth/login`, {
+                email,
+                password
+            }, {
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
 
             // En cas de succès, stockage du token et des informations utilisateur
-            if (response.data.token) {
-                Cookies.set(TOKEN_KEY, response.data.token);
-                Cookies.set(USER_KEY, JSON.stringify(response.data.user));
+            if (response.data.data?.token) {
+                const { token, user } = response.data.data;
+
+                Cookies.set(TOKEN_KEY, token);
+                Cookies.set(USER_KEY, JSON.stringify(user));
+
                 return {
                     success: true,
                     redirectTo: "/fr/dashboard",
@@ -57,26 +50,158 @@ export const authProvider: AuthProvider = {
                     message: "Identifiants invalides",
                 },
             };
-        } catch (error) {
+        } catch (error: any) {
+            console.error("Login error:", error);
+
+            // Gestion des erreurs spécifiques
+            let errorMessage = "Une erreur est survenue lors de la connexion";
+
+            if (error.response?.data?.message) {
+                errorMessage = error.response.data.message;
+            } else if (error.response?.status === 404) {
+                errorMessage = "Identifiants invalides";
+            } else if (error.response?.status === 401) {
+                errorMessage = "Email non vérifié";
+            }
+
             return {
                 success: false,
                 error: {
                     name: "LoginError",
-                    message: "Une erreur est survenue lors de la connexion",
+                    message: errorMessage,
                 },
             };
         }
     },
 
     logout: async () => {
-        // Suppression des cookies d'authentification
-        Cookies.remove(TOKEN_KEY);
-        Cookies.remove(USER_KEY);
+        try {
+            // Suppression des cookies d'authentification
+            Cookies.remove(TOKEN_KEY);
+            Cookies.remove(USER_KEY);
 
-        return {
-            success: true,
-            redirectTo: "/fr/login",
-        };
+            // Nettoyage du localStorage si nécessaire
+            if (typeof window !== 'undefined') {
+                localStorage.removeItem(TOKEN_KEY);
+                localStorage.removeItem(USER_KEY);
+            }
+
+            return {
+                success: true,
+                redirectTo: "/fr/login",
+            };
+        } catch (error) {
+            console.error("Erreur lors de la déconnexion:", error);
+
+            // Même en cas d'erreur, on force la suppression des cookies
+            Cookies.remove(TOKEN_KEY);
+            Cookies.remove(USER_KEY);
+
+            return {
+                success: true,
+                redirectTo: "/fr/login",
+            };
+        }
+    },
+
+    forgotPassword: async ({ email }: { email: string }) => {
+        try {
+            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
+            const response = await axios.post(`${usersServiceUrl}/auth/forget-password/email`, {
+                email
+            }, {
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (response.data.statusCode === 200) {
+                return {
+                    success: true,
+                    successNotification: {
+                        message: response.data.message || "Code envoyé par email",
+                        description: "Vérifiez votre boîte email pour le code de réinitialisation"
+                    }
+                };
+            }
+
+            return {
+                success: false,
+                error: {
+                    name: "ForgotPasswordError",
+                    message: response.data.message || "Erreur lors de l'envoi du code"
+                }
+            };
+        } catch (error: any) {
+            console.error("Forgot password error:", error);
+            return {
+                success: false,
+                error: {
+                    name: "ForgotPasswordError",
+                    message: error.response?.data?.message || "Erreur lors de l'envoi du code"
+                }
+            };
+        }
+    },
+
+    updatePassword: async ({ newPassword, token }: { newPassword: string; token?: string }) => {
+        try {
+            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
+            const resetToken = token || localStorage.getItem('resetToken');
+            
+            console.log('UpdatePassword - resetToken:', resetToken);
+            console.log('UpdatePassword - localStorage keys:', Object.keys(localStorage));
+            
+            if (!resetToken) {
+                return {
+                    success: false,
+                    error: {
+                        name: "UpdatePasswordError",
+                        message: "Token de réinitialisation manquant"
+                    }
+                };
+            }
+
+            const response = await axios.post(`${usersServiceUrl}/auth/forget-password/reset`, {
+                newPassword
+            }, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${resetToken}`
+                }
+            });
+
+            if (response.data.statusCode === 200) {
+                // Nettoyer le token de reset
+                localStorage.removeItem('resetToken');
+
+                return {
+                    success: true,
+                    redirectTo: "/fr/login",
+                    successNotification: {
+                        message: response.data.message || "Mot de passe réinitialisé",
+                        description: "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe"
+                    }
+                };
+            }
+
+            return {
+                success: false,
+                error: {
+                    name: "UpdatePasswordError",
+                    message: response.data.message || "Erreur lors de la réinitialisation"
+                }
+            };
+        } catch (error: any) {
+            console.error("Update password error:", error);
+            return {
+                success: false,
+                error: {
+                    name: "UpdatePasswordError",
+                    message: error.response?.data?.message || "Erreur lors de la réinitialisation"
+                }
+            };
+        }
     },
 
     check: async () => {

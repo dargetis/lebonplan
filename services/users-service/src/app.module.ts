@@ -9,11 +9,17 @@ import { RolesService } from './roles/roles.service';
 import { RedisModule } from './redis/redis.module';
 import { ConsulService } from './consul/consul.service';
 import { ReviewsModule } from './reviews/reviews.module';
+import { KafkaModule } from '@lebonplan/shared-kafka';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+    }),
+    KafkaModule.forProducer({
+      clientId: 'users-service',
+      brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
+      groupId: process.env.KAFKA_GROUP || 'users-consumer'
     }),
     AuthModule,
     UsersModule,
@@ -23,4 +29,4 @@ import { ReviewsModule } from './reviews/reviews.module';
   controllers: [AppController],
   providers: [AppService, PrismaService, RolesService, ConsulService],
 })
-export class AppModule {}
+export class AppModule { }

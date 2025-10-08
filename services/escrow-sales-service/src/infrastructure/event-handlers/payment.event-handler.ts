@@ -1,7 +1,7 @@
-import { Injectable, Inject, Controller } from '@nestjs/common';
-import { EventPattern, Payload, Ctx, KafkaContext } from '@nestjs/microservices';
+import { Inject, Controller } from '@nestjs/common';
+import { EventPattern, Payload } from '@nestjs/microservices';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { KafkaProducerService } from '@lebonplan/shared-kafka';
+import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 
 import { ConfirmPaymentUseCase } from '../../application/use-cases/orders/commands/confirm-payment.usecase';
 import { ConfirmPaymentCommand } from '../../application/use-cases/orders/commands/confirm-payment.command';
@@ -10,9 +10,10 @@ import { ORDER_REPOSITORY } from '../../application/common/injection-tokens';
 
 interface PaymentConfirmedEvent {
     paymentId: string;
-    paymentRequestId: string;
     orderId: string;
     amount: number;
+    currency: string;
+    paymentMethod: string;
     transactionId: string;
     provider: string;
     paidAt: string;
@@ -22,21 +23,23 @@ interface PaymentConfirmedEvent {
 
 interface PaymentFailedEvent {
     paymentId: string;
-    paymentRequestId: string;
     orderId: string;
-    buyerId: string;
     amount: number;
+    currency: string;
+    paymentMethod: string;
+    transactionId: string;
     provider: string;
-    failureReason: string;
-    failureCode: string;
     failedAt: string;
-    retryable: boolean;
-    retryCount?: number;
+    buyerId: string;
+    failureReason: string;
     metadata?: any;
 }
 
 @Controller()
 export class PaymentEventHandler {
+    private readonly maxRetries = 3;
+    private readonly retryDelayMs = 2000; // 2 secondes
+
     constructor(
         private readonly confirmPaymentUseCase: ConfirmPaymentUseCase,
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
@@ -44,15 +47,14 @@ export class PaymentEventHandler {
         private readonly logger: LoggerService
     ) { }
 
-    @EventPattern('payment.confirmed')
+    @EventPattern(KAFKA_EVENTS['payments-service'].PAYMENT_COMPLETED)
     async handlePaymentConfirmed(
-        @Payload() event: PaymentConfirmedEvent,
-        @Ctx() context: KafkaContext
+        @Payload() event: PaymentConfirmedEvent
     ): Promise<void> {
-        const message = context.getMessage();
-        const topic = context.getTopic();
-        const partition = context.getPartition();
-        const offset = message.offset;
+        // const message = context.getMessage();
+        // const topic = context.getTopic();
+        // const partition = context.getPartition();
+        // const offset = message.offset;
 
         // Validation du payload d'entrée
         if (!event || typeof event !== 'object') {
@@ -97,7 +99,6 @@ export class PaymentEventHandler {
                 amount: event.amount,
                 provider: event.provider,
                 paidAt: new Date(event.paidAt),
-                paymentRequestId: event.paymentRequestId,
                 metadata: event.metadata
             };
 
@@ -107,18 +108,23 @@ export class PaymentEventHandler {
                 paymentProof
             );
 
-            // Exécuter le use case
-            const result = await this.confirmPaymentUseCase.execute(command, this.logger);
+            // Exécuter le use case avec retry simple
+            const result = await this.executeWithRetry(
+                () => this.confirmPaymentUseCase.execute(command, this.logger),
+                event
+            );
 
             if (result.isFailure) {
-                this.logger.error('Failed to confirm payment via event handler', new Error(result.error), {
+                this.logger.error('Payment confirmation failed after all retries', new Error(result.error), {
                     paymentId: event.paymentId,
                     orderId: event.orderId,
-                    error: new Error(result.error),
-                    transactionId: event.transactionId
+                    transactionId: event.transactionId,
+                    maxRetries: this.maxRetries
                 });
 
-                // TODO: En production, republier vers DLQ ou déclencher alerte
+                // TODO: En production, envoyer vers DLQ pour analyse manuelle
+                // await this.sendToDeadLetterQueue(event, result.error, context);
+
                 throw new Error(`Payment confirmation failed: ${result.error}`);
             }
 
@@ -138,54 +144,46 @@ export class PaymentEventHandler {
         }
     }
 
-    @EventPattern('payment.failed')
+    @EventPattern(KAFKA_EVENTS['payments-service'].PAYMENT_FAILED)
     async handlePaymentFailed(
-        @Payload() event: PaymentFailedEvent,
-        @Ctx() context: KafkaContext
+        @Payload() event: PaymentFailedEvent
     ): Promise<void> {
-        const message = context.getMessage();
-        const topic = context.getTopic();
-        const partition = context.getPartition();
-        const offset = message.offset;
+        // const message = context.getMessage();
+        // const topic = context.getTopic();
+        // const partition = context.getPartition();
+        // const offset = message.offset;
 
         // Validation du payload d'entrée
         if (!event || typeof event !== 'object') {
             this.logger.error('Invalid payment failed event payload', new Error('Event payload is null or not an object'), {
                 event,
-                topic,
-                partition,
-                offset
+                // topic,
+                // partition,
+                // offset
             });
             throw new Error('Invalid event payload');
         }
 
         // Validation des champs requis
-        const requiredFields = ['paymentId', 'orderId', 'buyerId', 'amount', 'failureReason', 'failureCode'];
+        const requiredFields = ['paymentId', 'orderId', 'buyerId', 'amount', 'failureReason'];
         const missingFields = requiredFields.filter(field => !event[field]);
 
         if (missingFields.length > 0) {
             this.logger.error('Missing required fields in payment failed event', new Error(`Missing fields: ${missingFields.join(', ')}`), {
                 event,
                 missingFields,
-                topic,
-                partition,
-                offset
+                // topic,
+                // partition,
+                // offset
             });
             throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
         }
 
         this.logger.info('Payment failed event received from Payment Service', {
             paymentId: event.paymentId,
-            paymentRequestId: event.paymentRequestId,
             orderId: event.orderId,
             failureReason: event.failureReason,
-            failureCode: event.failureCode,
-            retryable: event.retryable,
-            retryCount: event.retryCount || 0,
-            provider: event.provider,
-            topic,
-            partition,
-            offset
+            provider: event.provider
         });
 
         try {
@@ -204,33 +202,17 @@ export class PaymentEventHandler {
             let updatedOrder = order;
             let shouldNotifyUser = true;
 
-            if (event.retryable && (event.retryCount || 0) < 3) {
-                // Échec temporaire: garder en PAYMENT_REQUESTED pour retry
-                this.logger.info('Payment failure is retryable, keeping order in payment requested state', {
-                    orderId: event.orderId,
-                    paymentId: event.paymentId,
-                    reason: event.failureReason,
-                    retryCount: event.retryCount || 0
-                });
+            // Pour l'instant, on considère tous les échecs comme définitifs
+            // TODO: Implémenter la logique de retry basée sur le type d'erreur
+            this.logger.warn('Payment failure received, cancelling order', {
+                orderId: event.orderId,
+                paymentId: event.paymentId,
+                reason: event.failureReason
+            });
 
-                // Pas de changement de statut - l'utilisateur peut re-essayer
-                // Notification légère pour l'informer
-                shouldNotifyUser = false; // Pas de notification immédiate sur retry
-
-            } else {
-                // Échec définitif: annuler la commande
-                this.logger.warn('Payment failure is not retryable or max retries reached, cancelling order', {
-                    orderId: event.orderId,
-                    paymentId: event.paymentId,
-                    reason: event.failureReason,
-                    retryCount: event.retryCount || 0,
-                    maxRetriesReached: (event.retryCount || 0) >= 3
-                });
-
-                updatedOrder = order.cancel();
-                await this.orderRepository.update(updatedOrder);
-                shouldNotifyUser = true; // Notification importante
-            }
+            updatedOrder = order.cancel();
+            await this.orderRepository.update(updatedOrder);
+            shouldNotifyUser = true; // Notification importante
 
             // 3. Publier événement de notification si nécessaire
             if (shouldNotifyUser) {
@@ -241,7 +223,6 @@ export class PaymentEventHandler {
                 orderId: event.orderId,
                 paymentId: event.paymentId,
                 newStatus: updatedOrder.status,
-                retryable: event.retryable,
                 notified: shouldNotifyUser
             });
 
@@ -249,11 +230,8 @@ export class PaymentEventHandler {
             this.logger.error('Unexpected error in payment failed event handler', error as Error, {
                 paymentId: event.paymentId,
                 orderId: event.orderId,
-                errorMessage: error.message,
-                errorStack: error.stack,
-                topic,
-                partition,
-                offset
+                errorMessage: (error as Error).message,
+                errorStack: (error as Error).stack
             });
 
             // En production, implémenter retry logic ou DLQ
@@ -263,26 +241,22 @@ export class PaymentEventHandler {
 
     private async publishPaymentFailedNotification(
         event: PaymentFailedEvent,
-        order: any
+        order: { status: string; buyerEmail?: string; buyerPhone?: string; isPaymentRequested?: boolean }
     ): Promise<void> {
         try {
             const payload = {
                 orderId: event.orderId,
                 buyerId: event.buyerId,
                 paymentId: event.paymentId,
-                paymentRequestId: event.paymentRequestId,
                 orderStatus: order.status,
                 failureReason: event.failureReason,
-                failureCode: event.failureCode,
-                retryable: event.retryable,
-                retryCount: event.retryCount || 0,
                 provider: event.provider,
                 buyerEmail: order.buyerEmail,
                 buyerPhone: order.buyerPhone,
                 amount: event.amount,
                 amountInFCFA: event.amount / 100,
                 failedAt: event.failedAt,
-                canRetry: event.retryable && order.isPaymentRequested
+                canRetry: false // Pour l'instant, pas de retry
             };
 
             // Notifier le service de notification pour envoyer email/SMS à l'acheteur
@@ -291,8 +265,7 @@ export class PaymentEventHandler {
             this.logger.info('Payment failed notification sent', {
                 orderId: event.orderId,
                 paymentId: event.paymentId,
-                retryable: event.retryable,
-                failureCode: event.failureCode
+                failureReason: event.failureReason
             });
 
         } catch (error) {
@@ -302,5 +275,68 @@ export class PaymentEventHandler {
             });
             // Ne pas faire échouer le handler principal
         }
+    }
+
+    /**
+     * Exécute une opération avec retry simple
+     */
+    private async executeWithRetry<T>(
+        operation: () => Promise<T>,
+        event: PaymentConfirmedEvent | PaymentFailedEvent
+    ): Promise<T> {
+        let lastError: Error;
+
+        for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
+            try {
+                this.logger.debug('Executing payment confirmation attempt', {
+                    attempt,
+                    maxRetries: this.maxRetries,
+                    orderId: event.orderId,
+                    paymentId: event.paymentId
+                });
+
+                const result = await operation();
+                return result;
+
+            } catch (error) {
+                lastError = error as Error;
+
+                this.logger.warn('Payment confirmation attempt failed', {
+                    attempt,
+                    maxRetries: this.maxRetries,
+                    orderId: event.orderId,
+                    paymentId: event.paymentId,
+                    errorMessage: lastError.message
+                });
+
+                // Si c'est la dernière tentative, ne pas attendre
+                if (attempt < this.maxRetries) {
+                    const delay = this.retryDelayMs * attempt; // Délai progressif
+                    this.logger.info('Retrying payment confirmation', {
+                        attempt: attempt + 1,
+                        delayMs: delay,
+                        orderId: event.orderId
+                    });
+
+                    await this.delay(delay);
+                }
+            }
+        }
+
+        // Toutes les tentatives ont échoué
+        this.logger.error('All payment confirmation retries failed', lastError!, {
+            maxRetries: this.maxRetries,
+            orderId: event.orderId,
+            paymentId: event.paymentId
+        });
+
+        throw lastError!;
+    }
+
+    /**
+     * Délai asynchrone simple
+     */
+    private delay(ms: number): Promise<void> {
+        return new Promise(resolve => setTimeout(resolve, ms));
     }
 }

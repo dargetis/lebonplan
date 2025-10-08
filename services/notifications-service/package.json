@@ -40,7 +40,7 @@
     "class-validator": "^0.14.1",
     "consul": "^2.0.1",
     "handlebars": "^4.7.8",
-    "kafkajs": "^2.2.4",
+    "@lebonplan/shared-kafka": "workspace:*",
     "nodemailer": "^6.10.0",
     "nodemailer-express-handlebars": "^7.0.0",
     "reflect-metadata": "^0.2.2",

@@ -131,6 +131,15 @@ const LoginPage = () => {
                                 {t.auth.submitButton}
                             </button>
                         </div>
+
+                        <div className="mt-4 text-center">
+                            <a
+                                href={`/${locale}/reset-password`}
+                                className="text-sm text-primary hover:underline"
+                            >
+                                {t.auth.forgotPassword}
+                            </a>
+                        </div>
                     </form>
                 </div>
             </div>

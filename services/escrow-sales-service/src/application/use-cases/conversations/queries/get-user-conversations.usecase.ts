@@ -14,8 +14,11 @@ export interface UserConversationsResponse {
 
 export interface ConversationListItem {
     conversationId: string;
+    buyerId: string; // ✅ AJOUTÉ : vrai buyerId de la conversation
+    sellerId: string; // ✅ AJOUTÉ : vrai sellerId de la conversation
     otherParticipantId: string;
     isArchivedByUser: boolean;
+    isArchivedByBoth: boolean; // ✅ AJOUTÉ : pour le contrôleur
     lastMessage?: {
         content: string;
         senderId: string;
@@ -49,7 +52,7 @@ export class GetUserConversationsUseCase {
         try {
             // 1. Récupérer les conversations de l'utilisateur
             const conversations = await this.conversationRepository.findByUserId(
-                query.userId, 
+                query.userId,
                 query.includeArchived,
                 query.limit,
                 query.offset
@@ -63,29 +66,30 @@ export class GetUserConversationsUseCase {
 
             // 3. Mapper vers le format de réponse
             const conversationItems: ConversationListItem[] = conversations.map(conv => {
-                const isArchivedByUser = query.userId === conv.buyerId 
-                    ? conv.archivedByBuyer 
+                const isArchivedByUser = query.userId === conv.buyerId
+                    ? conv.archivedByBuyer
                     : conv.archivedBySeller;
 
-                const otherParticipantId = query.userId === conv.buyerId 
-                    ? conv.sellerId 
-                    : conv.buyerId;
+                const otherParticipantId = conv.getOtherParticipant(query.userId);
 
                 return {
                     conversationId: conv.id,
-                    otherParticipantId,
+                    buyerId: conv.buyerId, // ✅ AJOUTÉ : vrai buyerId
+                    sellerId: conv.sellerId, // ✅ AJOUTÉ : vrai sellerId
+                    otherParticipantId: otherParticipantId || '',
                     isArchivedByUser,
-                    lastMessage: (conv as any).lastMessage ? {
-                        content: (conv as any).lastMessage.content,
-                        senderId: (conv as any).lastMessage.senderId,
-                        createdAt: (conv as any).lastMessage.createdAt,
-                        type: (conv as any).lastMessage.type
+                    isArchivedByBoth: conv.isArchivedByBoth,
+                    lastMessage: conv.lastMessage ? {
+                        content: conv.lastMessage.content,
+                        senderId: conv.lastMessage.senderId,
+                        createdAt: conv.lastMessage.createdAt,
+                        type: conv.lastMessage.type
                     } : undefined,
-                    unreadCount: (conv as any).unreadCount || 0,
-                    negotiationCount: (conv as any).negotiationCount || 0,
-                    activeCouponsCount: (conv as any).activeCouponsCount || 0,
+                    unreadCount: conv.unreadCount,
+                    negotiationCount: conv.negotiationCount,
+                    activeCouponsCount: conv.activeCouponsCount,
                     createdAt: conv.createdAt,
-                    lastActivityAt: (conv as any).lastActivityAt || conv.updatedAt
+                    lastActivityAt: conv.lastActivityAt
                 };
             });
 
