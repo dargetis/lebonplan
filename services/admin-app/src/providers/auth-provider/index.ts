@@ -104,6 +104,106 @@ export const authProvider: AuthProvider = {
         }
     },
 
+    forgotPassword: async ({ email }: { email: string }) => {
+        try {
+            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
+            const response = await axios.post(`${usersServiceUrl}/auth/forget-password/email`, {
+                email
+            }, {
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (response.data.statusCode === 200) {
+                return {
+                    success: true,
+                    successNotification: {
+                        message: response.data.message || "Code envoyé par email",
+                        description: "Vérifiez votre boîte email pour le code de réinitialisation"
+                    }
+                };
+            }
+
+            return {
+                success: false,
+                error: {
+                    name: "ForgotPasswordError",
+                    message: response.data.message || "Erreur lors de l'envoi du code"
+                }
+            };
+        } catch (error: any) {
+            console.error("Forgot password error:", error);
+            return {
+                success: false,
+                error: {
+                    name: "ForgotPasswordError",
+                    message: error.response?.data?.message || "Erreur lors de l'envoi du code"
+                }
+            };
+        }
+    },
+
+    updatePassword: async ({ newPassword, token }: { newPassword: string; token?: string }) => {
+        try {
+            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
+            const resetToken = token || localStorage.getItem('resetToken');
+            
+            console.log('UpdatePassword - resetToken:', resetToken);
+            console.log('UpdatePassword - localStorage keys:', Object.keys(localStorage));
+            
+            if (!resetToken) {
+                return {
+                    success: false,
+                    error: {
+                        name: "UpdatePasswordError",
+                        message: "Token de réinitialisation manquant"
+                    }
+                };
+            }
+
+            const response = await axios.post(`${usersServiceUrl}/auth/forget-password/reset`, {
+                newPassword
+            }, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${resetToken}`
+                }
+            });
+
+            if (response.data.statusCode === 200) {
+                // Nettoyer le token de reset
+                localStorage.removeItem('resetToken');
+
+                return {
+                    success: true,
+                    redirectTo: "/fr/login",
+                    successNotification: {
+                        message: response.data.message || "Mot de passe réinitialisé",
+                        description: "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe"
+                    }
+                };
+            }
+
+            return {
+                success: false,
+                error: {
+                    name: "UpdatePasswordError",
+                    message: response.data.message || "Erreur lors de la réinitialisation"
+                }
+            };
+        } catch (error: any) {
+            console.error("Update password error:", error);
+            return {
+                success: false,
+                error: {
+                    name: "UpdatePasswordError",
+                    message: error.response?.data?.message || "Erreur lors de la réinitialisation"
+                }
+            };
+        }
+    },
+
     check: async () => {
         // Vérification de la présence d'un token d'authentification
         const token = Cookies.get(TOKEN_KEY);

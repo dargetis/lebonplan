@@ -397,12 +397,68 @@ const mockDataProvider = (): DataProvider => ({
         query,
         headers
     }: CustomParams<TVariables>): Promise<{ data: TData }> => {
-        // Simulation de requêtes personnalisées
         console.log(`Custom request: ${method} ${url}`);
 
-        return {
-            data: {} as unknown as TData,
-        };
+        try {
+            // Gestion spéciale pour les endpoints de reset password
+            const isResetPasswordEndpoint = url.includes('/auth/forget-password/reset');
+            const resetToken = isResetPasswordEndpoint ? localStorage.getItem('resetToken') : null;
+
+            const requestOptions: RequestInit = {
+                method: method.toUpperCase(),
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(resetToken && { 'Authorization': `Bearer ${resetToken}` }),
+                    ...headers,
+                },
+            };
+
+            // Ajouter le body pour les méthodes POST, PUT, PATCH
+            if (['POST', 'PUT', 'PATCH'].includes(method.toUpperCase()) && (payload || query)) {
+                requestOptions.body = JSON.stringify(payload || query);
+            }
+
+            // Ajouter les query parameters pour les méthodes GET
+            if (method.toUpperCase() === 'GET' && query) {
+                const searchParams = new URLSearchParams();
+                Object.entries(query).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null) {
+                        searchParams.append(key, String(value));
+                    }
+                });
+                const queryString = searchParams.toString();
+                if (queryString) {
+                    url += (url.includes('?') ? '&' : '?') + queryString;
+                }
+            }
+
+            const response = await fetch(url, requestOptions);
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+
+            // Pour les endpoints de reset password, on doit retourner la structure attendue
+            if (url.includes('/auth/forget-password/code')) {
+                console.log('Reset password code response:', data);
+                return {
+                    data: {
+                        token: data.data?.token,
+                        message: data.message
+                    } as unknown as TData,
+                };
+            }
+
+            return {
+                data: data as TData,
+            };
+        } catch (error) {
+            console.error('Custom request error:', error);
+            throw error;
+        }
     },
 });
 
