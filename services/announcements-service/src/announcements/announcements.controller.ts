@@ -29,6 +29,7 @@ import {
   ApiToggleFavorite,
   ApiRecommendedAnnouncements,
   ApiPromotedAnnouncements,
+  ApiCalculateCommission,
 } from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
@@ -39,6 +40,8 @@ import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
 import { PromotionsService } from './promotions/promotions.service';
 import { PromotionType } from '@generated/prisma';
+import { CommissionService } from './commission.service';
+import { CalculateCommissionDto } from './dtos/calculate-commission.dto';
 
 @UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')
@@ -47,6 +50,7 @@ export class AnnouncementsController {
   constructor(
     private readonly service: AnnouncementsService,
     private readonly promotionsService: PromotionsService,
+    private readonly commissionService: CommissionService,
   ) { }
 
   // ─── Search by free‑text query ───────────────────────────
@@ -59,6 +63,14 @@ export class AnnouncementsController {
     @Query('limit') limit: number = 10,
   ) {
     return this.service.search(query, page, limit);
+  }
+
+  // ─── Calculate commission ─────────────────────────────────
+  @Get('commission/calculate')
+  @Public()
+  @ApiCalculateCommission()
+  async calculateCommission(@Query() dto: CalculateCommissionDto) {
+    return this.commissionService.getCommissionDetails(dto.amount, dto.categoryId);
   }
 
   // ─── Recommended announcements ─────────────────────────────

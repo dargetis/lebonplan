@@ -11,6 +11,7 @@ import { PromotionsService } from './promotions/promotions.service';
 import { OptionalDverifyMiddleware } from '../common/middleware/optional-dverify.middleware';
 import { UserUpdatedHandler } from './events/user-updated.handler';
 import { KafkaModule } from '../common/kafka/kafka.module';
+import { CommissionService } from './commission.service';
 
 @Module({
   imports: [KafkaModule, PromotionsModule],
@@ -23,6 +24,7 @@ import { KafkaModule } from '../common/kafka/kafka.module';
     MinioService,
     UserUpdatedHandler,
     PromotionsService,
+    CommissionService,
   ],
   exports: [AnnouncementsService, PromotionsService],
 })
