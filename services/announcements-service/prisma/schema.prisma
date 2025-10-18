@@ -21,7 +21,7 @@ model Announcement {
   id              String   @id @default(auto()) @map("_id") @db.ObjectId
   title           String
   description     String
-  fullDescription String   @default("")
+  fullDescription String?  @default("")
   price           Float
   discount        Float    @default(0)
   stockQuantity   Int      @default(1)
@@ -41,7 +41,7 @@ model Announcement {
   categoryId String   @db.ObjectId
   category   Category @relation(fields: [categoryId], references: [id])
 
-  brand      String
+  brand      String?
   attributes Attribute[]
 
   promotions Promotion[]

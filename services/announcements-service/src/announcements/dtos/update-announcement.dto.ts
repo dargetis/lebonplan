@@ -21,11 +21,19 @@ export class UpdateAnnouncementDto {
 
   @ApiPropertyOptional({
     example: 'Téléphone en excellent état, vendu avec chargeur et écouteurs.',
-    description: 'Description détaillée de l’annonce',
+    description: 'Description détaillée de l\'annonce',
   })
   @IsOptional()
   @IsString({ message: validationMessages.isString('Description') })
   description?: string;
+
+  @ApiPropertyOptional({
+    example: 'Description complète avec tous les détails du produit...',
+    description: 'Description complète de l\'annonce (optionnel)',
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Description complète') })
+  fullDescription?: string;
 
   @ApiPropertyOptional({
     example: ['Utilisé 3 mois', 'Aucune rayure'],
