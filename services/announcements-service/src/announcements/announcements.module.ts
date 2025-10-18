@@ -10,6 +10,7 @@ import { PromotionsService } from './promotions/promotions.service';
 import { OptionalDverifyMiddleware } from '../common/middleware/optional-dverify.middleware';
 import { UserUpdatedHandler } from './events/user-updated.handler';
 import { CommissionService } from './commission.service';
+import { PriceDisplayService } from './price-display.service';
 
 @Module({
   imports: [PromotionsModule],
@@ -21,6 +22,7 @@ import { CommissionService } from './commission.service';
     MinioService,
     PromotionsService,
     CommissionService,
+    PriceDisplayService,
   ],
   exports: [AnnouncementsService, PromotionsService],
 })

@@ -319,3 +319,27 @@ export function ApiCalculateCommission() {
     }),
   );
 }
+
+export function ApiCalculatePriceDisplay() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Calculer le prix d\'affichage d\'une annonce' }),
+    ApiQuery({ name: 'price', type: 'number', description: 'Prix original de l\'annonce', example: 100000 }),
+    ApiQuery({ name: 'discount', type: 'number', description: 'Remise appliquée', example: 0, required: false }),
+    ApiQuery({ name: 'priceDisplayMode', type: 'string', description: 'Mode d\'affichage', example: 'with_commission', required: false }),
+    ApiQuery({ name: 'categoryId', type: 'string', description: 'ID de la catégorie (optionnel)', required: false }),
+    ApiOkResponse({
+      description: 'Résultat du calcul du prix d\'affichage',
+      schema: {
+        example: {
+          displayPrice: 104800,
+          sellerReceives: 100000,
+          commission: 4800,
+          commissionPercentage: 4.8,
+          originalPrice: 100000,
+          discount: 0,
+          priceDisplayMode: 'with_commission',
+        },
+      },
+    }),
+  );
+}

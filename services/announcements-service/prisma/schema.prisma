@@ -54,6 +54,7 @@ model Announcement {
   freeDelivery       Boolean @default(false)
   acceptHandDelivery Boolean @default(false)
   currency           String? @default("XAF")
+  priceDisplayMode   String  @default("without_commission") // "without_commission" ou "with_commission"
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -164,6 +164,15 @@ export class CreateAnnouncementDto {
   currency?: string;
 
   @ApiPropertyOptional({
+    example: 'without_commission',
+    description: 'Mode d\'affichage du prix (without_commission ou with_commission)',
+    enum: ['without_commission', 'with_commission'],
+  })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Mode d\'affichage du prix') })
+  priceDisplayMode?: string;
+
+  @ApiPropertyOptional({
     type: 'array',
     items: {
       type: 'string',

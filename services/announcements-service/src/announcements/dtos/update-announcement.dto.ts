@@ -146,4 +146,13 @@ export class UpdateAnnouncementDto {
   @IsNumber({}, { message: validationMessages.isNumber('Note vendeur') })
   @Min(0, { message: validationMessages.min('Note vendeur', 0) })
   sellerRate?: number;
+
+  @ApiPropertyOptional({
+    example: 'without_commission',
+    description: 'Mode d\'affichage du prix (without_commission ou with_commission)',
+    enum: ['without_commission', 'with_commission'],
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Mode d\'affichage du prix') })
+  priceDisplayMode?: string;
 }

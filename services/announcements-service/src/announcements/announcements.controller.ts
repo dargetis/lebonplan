@@ -30,6 +30,7 @@ import {
   ApiRecommendedAnnouncements,
   ApiPromotedAnnouncements,
   ApiCalculateCommission,
+  ApiCalculatePriceDisplay,
 } from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
@@ -71,6 +72,19 @@ export class AnnouncementsController {
   @ApiCalculateCommission()
   async calculateCommission(@Query() dto: CalculateCommissionDto) {
     return this.commissionService.getCommissionDetails(dto.amount, dto.categoryId);
+  }
+
+  // ─── Calculate price display ──────────────────────────────
+  @Get('price-display/calculate')
+  @Public()
+  @ApiCalculatePriceDisplay()
+  async calculatePriceDisplay(
+    @Query('price') price: number,
+    @Query('discount') discount: number = 0,
+    @Query('priceDisplayMode') priceDisplayMode: string = 'without_commission',
+    @Query('categoryId') categoryId?: string,
+  ) {
+    return this.service.calculatePriceDisplay(price, discount, priceDisplayMode, categoryId);
   }
 
   // ─── Recommended announcements ─────────────────────────────
