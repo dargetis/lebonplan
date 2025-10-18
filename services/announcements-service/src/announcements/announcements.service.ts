@@ -14,6 +14,7 @@ import { Types } from 'mongoose';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { MinioService } from '../common/minio/minio.service';
 import { PromotionsService } from './promotions/promotions.service';
+import { PriceDisplayService } from './price-display.service';
 import { AuthPayload } from '../common/interfaces/auth-payload.interface';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
@@ -28,6 +29,7 @@ export class AnnouncementsService {
     private elasticsearchService: ElasticsearchService,
     private minioService: MinioService,
     private promotionsService: PromotionsService,
+    private priceDisplayService: PriceDisplayService,
   ) { }
 
   private async getActivePromotionTypes(id: string) {
@@ -77,6 +79,7 @@ export class AnnouncementsService {
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
         ...dto,
+        priceDisplayMode: dto.priceDisplayMode || 'without_commission',
         seller: {
           id: user.id,
           username: user.username,
@@ -102,8 +105,10 @@ export class AnnouncementsService {
       publishedAt: newAnnouncement.createdAt
     }, `announcement-${newAnnouncement.id}`);
 
+    const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(newAnnouncement);
+
     return apiResponse({
-      data: newAnnouncement,
+      data: announcementWithPriceDisplay,
       message: 'Annonce créée avec succès',
     });
   }
@@ -154,15 +159,17 @@ export class AnnouncementsService {
   async findOne(id: string) {
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
+      include: { category: true },
     });
     if (!announcement) {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
     const activePromotionTypes = await this.getActivePromotionTypes(id);
     const hasActivePromotion = activePromotionTypes.length > 0;
+    const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(announcement);
 
     return apiResponse({
-      data: { ...announcement, hasActivePromotion, activePromotionTypes },
+      data: { ...announcementWithPriceDisplay, hasActivePromotion, activePromotionTypes },
     });
   }
 
@@ -189,8 +196,10 @@ export class AnnouncementsService {
       updatedAt: updatedAnnouncement.updatedAt
     }, `announcement-${updatedAnnouncement.id}`);
 
+    const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(updatedAnnouncement);
+
     return apiResponse({
-      data: updatedAnnouncement,
+      data: announcementWithPriceDisplay,
       message: 'Annonce mise à jour avec succès',
     });
   }
@@ -304,8 +313,11 @@ export class AnnouncementsService {
       favSet = new Set(favDocs.map((f) => f.announcementId));
     }
 
+    // Optimisation : calculer les prix en lot pour toutes les annonces
+    const resultsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(results);
+    
     const resultsWithFavorite = await Promise.all(
-      results.map(async (a) => {
+      resultsWithPriceDisplay.map(async (a) => {
         const types = await this.getActivePromotionTypes(a.id);
         return {
           ...a,
@@ -330,6 +342,23 @@ export class AnnouncementsService {
       where: { id: announcementId },
       data: { price: newPrice },
     });
+  }
+
+  /**
+   * Calcule le prix d'affichage pour une annonce
+   * @param price Prix original
+   * @param discount Remise
+   * @param priceDisplayMode Mode d'affichage
+   * @param categoryId ID de la catégorie
+   * @returns Résultat du calcul des prix
+   */
+  calculatePriceDisplay(
+    price: number,
+    discount: number = 0,
+    priceDisplayMode: string = 'without_commission',
+    categoryId?: string,
+  ) {
+    return this.priceDisplayService.calculateDisplayPrice(price, discount, priceDisplayMode, categoryId);
   }
 
   async incrementViewCount(announcementId: string) {
@@ -365,8 +394,11 @@ export class AnnouncementsService {
       favSet = new Set(favDocs.map((f) => f.announcementId));
     }
 
+    // Optimisation : calculer les prix en lot pour toutes les annonces
+    const announcementsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(announcements);
+    
     return Promise.all(
-      announcements.map(async (a) => {
+      announcementsWithPriceDisplay.map(async (a) => {
         const types = await this.getActivePromotionTypes(a.id);
         return {
           ...a,
