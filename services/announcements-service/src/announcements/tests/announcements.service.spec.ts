@@ -129,7 +129,7 @@ describe('AnnouncementsService', () => {
     const result = await service.create(createDto);
 
     expect(result).toEqual(mockAnnouncement);
-    // eslint-disable-next-line @typescript-eslint/unbound-method
+     
     expect(kafkaService.sendMessage).toHaveBeenCalledWith('announcements', {
       event: 'AnnouncementCreated',
       payload: { ...mockAnnouncement, category: mockCategory },
@@ -158,7 +158,7 @@ describe('AnnouncementsService', () => {
     const result = await service.update(mockAnnouncement.id, dto);
 
     expect(result).toEqual(updatedAnnouncement);
-    // eslint-disable-next-line @typescript-eslint/unbound-method
+     
     expect(kafkaService.sendMessage).toHaveBeenCalledWith('announcements', {
       event: 'AnnouncementUpdated',
       payload: updatedAnnouncement,
@@ -179,7 +179,7 @@ describe('AnnouncementsService', () => {
     const result = await service.remove(mockAnnouncement.id);
 
     expect(result).toEqual(true);
-    // eslint-disable-next-line @typescript-eslint/unbound-method
+     
     expect(kafkaService.sendMessage).toHaveBeenCalledWith('announcements', {
       event: 'AnnouncementDeleted',
       payload: { id: mockAnnouncement.id },

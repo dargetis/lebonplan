@@ -324,7 +324,7 @@ describe('AnnouncementsController', () => {
         .spyOn(promotionsService, 'findActiveAnnouncements')
         .mockResolvedValue(expected);
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+       
       const result = await controller.promoted(type);
 
       expect(promotionsService.findActiveAnnouncements).toHaveBeenCalledWith(type);
