@@ -70,7 +70,7 @@ export class AnnouncementsController {
   @Get('commission/calculate')
   @Public()
   @ApiCalculateCommission()
-  async calculateCommission(@Query() dto: CalculateCommissionDto) {
+  calculateCommission(@Query() dto: CalculateCommissionDto) {
     return this.commissionService.getCommissionDetails(dto.amount, dto.categoryId);
   }
 
@@ -78,7 +78,7 @@ export class AnnouncementsController {
   @Get('price-display/calculate')
   @Public()
   @ApiCalculatePriceDisplay()
-  async calculatePriceDisplay(
+  calculatePriceDisplay(
     @Query('price') price: number,
     @Query('discount') discount: number = 0,
     @Query('priceDisplayMode') priceDisplayMode: string = 'without_commission',

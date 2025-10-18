@@ -153,7 +153,7 @@ describe('PriceDisplayService', () => {
       expect(results).toHaveLength(3);
       
       // Vérifier que chaque annonce a un priceDisplay
-      results.forEach((result, index) => {
+      results.forEach((result) => {
         expect(result).toHaveProperty('priceDisplay');
         expect(result.priceDisplay).toHaveProperty('displayPrice');
         expect(result.priceDisplay).toHaveProperty('sellerReceives');
