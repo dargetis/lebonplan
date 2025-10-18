@@ -29,13 +29,13 @@ export class CreateAnnouncementDto {
   @VString({ message: validationMessages.isString('Description') })
   description: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'Téléphone en excellent état, vendu avec accessoires.',
-    description: 'Description détaillée de l’annonce',
+    description: 'Description détaillée de l\'annonce (optionnel)',
   })
-  @IsNotEmpty({ message: validationMessages.isNotEmpty('fullDescription') })
+  @IsOptional()
   @VString({ message: validationMessages.isString('fullDescription') })
-  fullDescription: string;
+  fullDescription?: string;
 
   @ApiProperty({
     example: 1000,
@@ -82,10 +82,10 @@ export class CreateAnnouncementDto {
   @VString({ message: validationMessages.isString('Quartier') })
   district: string;
 
-  @ApiProperty({ example: 'Samsung', description: 'Marque du produit' })
-  @IsNotEmpty({ message: validationMessages.isNotEmpty('Marque') })
+  @ApiPropertyOptional({ example: 'Samsung', description: 'Marque du produit (optionnel)' })
+  @IsOptional()
   @VString({ message: validationMessages.isString('Marque') })
-  brand: string;
+  brand?: string;
 
   @ApiPropertyOptional({
     example: 5,
