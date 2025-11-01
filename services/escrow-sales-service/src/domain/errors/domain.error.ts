@@ -61,3 +61,21 @@ export class SelfPurchaseError extends DomainError {
         Object.setPrototypeOf(this, SelfPurchaseError.prototype);
     }
 }
+
+export class CommandValidationError extends DomainError {
+    constructor(message: string) {
+        super(message);
+        this.name = 'CommandValidationError';
+
+        Object.setPrototypeOf(this, CommandValidationError.prototype);
+    }
+}
+
+export class QueryValidationError extends DomainError {
+    constructor(message: string) {
+        super(message);
+        this.name = 'QueryValidationError';
+
+        Object.setPrototypeOf(this, QueryValidationError.prototype);
+    }
+}

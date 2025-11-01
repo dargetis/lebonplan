@@ -1,4 +1,4 @@
-import { DomainError } from '../../../../domain/errors/domain.error';
+import { CommandValidationError } from '../../../../domain/errors/domain.error';
 
 export class StartConversationCommand {
     constructor(
@@ -11,17 +11,17 @@ export class StartConversationCommand {
 
     private validate(): void {
         if (!this.buyerId || this.buyerId.trim().length === 0) {
-            throw new Error('Buyer ID is required');
+            throw new CommandValidationError('Buyer ID is required');
         }
 
         if (!this.sellerId || this.sellerId.trim().length === 0) {
-            throw new Error('Seller ID is required');
+            throw new CommandValidationError('Seller ID is required');
         }
 
         // Validation moved to use case for proper error handling
 
         if (this.initialMessage && this.initialMessage.length > 1000) {
-            throw new Error('Initial message cannot exceed 1000 characters');
+            throw new CommandValidationError('Initial message cannot exceed 1000 characters');
         }
     }
 }

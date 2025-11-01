@@ -1,3 +1,5 @@
+import { CommandValidationError } from '../../../../domain/errors/domain.error';
+
 export class AddToCartCommand {
     constructor(
         public readonly buyerId: string,
@@ -10,19 +12,19 @@ export class AddToCartCommand {
 
     private validate(): void {
         if (!this.buyerId || this.buyerId.trim().length === 0) {
-            throw new Error('Buyer ID is required');
+            throw new CommandValidationError('Buyer ID is required');
         }
 
         if (!this.announceId || this.announceId.trim().length === 0) {
-            throw new Error('Announce ID is required');
+            throw new CommandValidationError('Announce ID is required');
         }
 
         if (this.quantity <= 0 || this.quantity > 99) {
-            throw new Error('Quantity must be between 1 and 99');
+            throw new CommandValidationError('Quantity must be between 1 and 99');
         }
 
         if (this.couponId !== undefined && this.couponId.trim().length === 0) {
-            throw new Error('Coupon ID cannot be empty string');
+            throw new CommandValidationError('Coupon ID cannot be empty string');
         }
     }
 }

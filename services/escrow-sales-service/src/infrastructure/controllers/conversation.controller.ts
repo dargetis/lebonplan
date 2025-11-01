@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
+import { CommandValidationError, QueryValidationError } from '../../domain/errors/domain.error';
 
 import { StartConversationUseCase } from '../../application/use-cases/conversations/commands/start-conversation.usecase';
 import { GetConversationUseCase } from '../../application/use-cases/conversations/queries/get-conversation.usecase';
@@ -127,6 +128,17 @@ export class ConversationController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    buyerId: String(user.id),
+                    sellerId: request.sellerId
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;
@@ -258,6 +270,17 @@ export class ConversationController {
                 throw error;
             }
 
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    conversationId,
+                    userId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get conversation endpoint', error as Error, {
                 conversationId,
@@ -379,6 +402,16 @@ export class ConversationController {
                 throw error;
             }
 
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    userId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get user conversations endpoint', error as Error, {
                 userId: String(user.id)
@@ -464,6 +497,17 @@ export class ConversationController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    conversationId,
+                    userId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;

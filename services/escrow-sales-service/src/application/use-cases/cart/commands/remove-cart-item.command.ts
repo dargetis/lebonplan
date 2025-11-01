@@ -1,3 +1,5 @@
+import { CommandValidationError } from '../../../../domain/errors/domain.error';
+
 export class RemoveCartItemCommand {
     constructor(
         public readonly buyerId: string,
@@ -9,11 +11,11 @@ export class RemoveCartItemCommand {
 
     private validate(): void {
         if (!this.buyerId || this.buyerId.trim().length === 0) {
-            throw new Error('Buyer ID is required');
+            throw new CommandValidationError('Buyer ID is required');
         }
 
         if (!this.announceId || this.announceId.trim().length === 0) {
-            throw new Error('Announce ID is required');
+            throw new CommandValidationError('Announce ID is required');
         }
     }
 }

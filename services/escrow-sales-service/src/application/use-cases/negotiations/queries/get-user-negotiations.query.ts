@@ -1,3 +1,5 @@
+import { QueryValidationError } from '../../../../domain/errors/domain.error';
+
 export class GetUserNegotiationsQuery {
     constructor(
         public readonly userId: string
@@ -7,7 +9,7 @@ export class GetUserNegotiationsQuery {
 
     private validate(): void {
         if (!this.userId || this.userId.trim().length === 0) {
-            throw new Error('User ID is required');
+            throw new QueryValidationError('User ID is required');
         }
     }
 }

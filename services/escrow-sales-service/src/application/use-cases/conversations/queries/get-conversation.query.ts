@@ -1,3 +1,5 @@
+import { QueryValidationError } from '../../../../domain/errors/domain.error';
+
 export class GetConversationQuery {
     constructor(
         public readonly conversationId: string,
@@ -8,11 +10,11 @@ export class GetConversationQuery {
 
     private validate(): void {
         if (!this.conversationId || this.conversationId.trim().length === 0) {
-            throw new Error('Conversation ID is required');
+            throw new QueryValidationError('Conversation ID is required');
         }
 
         if (!this.userId || this.userId.trim().length === 0) {
-            throw new Error('User ID is required');
+            throw new QueryValidationError('User ID is required');
         }
     }
 }

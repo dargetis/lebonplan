@@ -1,3 +1,5 @@
+import { CommandValidationError } from '../../../../domain/errors/domain.error';
+
 export class CreateNegotiationCouponCommand {
     constructor(
         public readonly negotiationId: string,
@@ -9,19 +11,19 @@ export class CreateNegotiationCouponCommand {
 
     private validate(): void {
         if (!this.negotiationId || this.negotiationId.trim().length === 0) {
-            throw new Error('Negotiation ID is required');
+            throw new CommandValidationError('Negotiation ID is required');
         }
 
         if (!this.sellerId || this.sellerId.trim().length === 0) {
-            throw new Error('Seller ID is required');
+            throw new CommandValidationError('Seller ID is required');
         }
 
         if (this.finalPrice <= 0) {
-            throw new Error('Final price must be positive');
+            throw new CommandValidationError('Final price must be positive');
         }
 
         if (this.finalPrice > 999999999) {
-            throw new Error('Final price exceeds maximum allowed');
+            throw new CommandValidationError('Final price exceeds maximum allowed');
         }
     }
 }
