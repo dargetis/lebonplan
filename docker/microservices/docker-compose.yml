@@ -88,8 +88,66 @@ services:
       - environnements/.env.escrow
     environment:
       - POSTGRES_DATABASE_URL=${ESCROW_DATABASE_URL}
+    volumes:
+      - ./volumes/escrow-sales-service/logs:/app/services/escrow-sales-service/logs
     networks:
       - lebonplan
+
+  payments-service:
+    build:
+      context: ../../
+      dockerfile: services/payments-service/Dockerfile
+      args:
+        - POSTGRES_DATABASE_URL=${PAYMENTS_DATABASE_URL}
+        - PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
+    container_name: payments-service
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.payments.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/payments-service`)"
+      - "traefik.http.routers.payments.entrypoints=websecure"
+      - "traefik.http.routers.payments.tls.certresolver=letsencrypt"
+      - "traefik.http.services.payments.loadbalancer.server.port=3006"
+      - "traefik.http.routers.payments.middlewares=payments-strip"
+      - "traefik.http.middlewares.payments-strip.stripPrefix.prefixes=/v1/payments-service"
+    env_file:
+      - .env
+      - environnements/.env.payments
+    environment:
+      - POSTGRES_DATABASE_URL=${PAYMENTS_DATABASE_URL}
+    volumes:
+      - ./volumes/payments-service/logs:/app/services/payments-service/logs
+    networks:
+      - lebonplan
+
+  logistics-service:
+    build:
+      context: ../../
+      dockerfile: services/logistics-service/Dockerfile
+      args:
+        - POSTGRES_DATABASE_URL=${LOGISTICS_DATABASE_URL}
+        - PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
+    container_name: logistics-service
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.logistics.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/logistics-service`)"
+      - "traefik.http.routers.logistics.entrypoints=websecure"
+      - "traefik.http.routers.logistics.tls.certresolver=letsencrypt"
+      - "traefik.http.services.logistics.loadbalancer.server.port=3005"
+      - "traefik.http.routers.logistics.middlewares=logistics-strip"
+      - "traefik.http.middlewares.logistics-strip.stripPrefix.prefixes=/v1/logistics-service"
+    env_file:
+      - .env
+      - environnements/.env.logistics
+    environment:
+      - POSTGRES_DATABASE_URL=${LOGISTICS_DATABASE_URL}
+    volumes:
+      - logistics_uploads:/app/services/logistics-service/uploads
+      - ./volumes/logistics-service/logs:/app/services/logistics-service/logs
+    networks:
+      - lebonplan
+
+volumes:
+  logistics_uploads:
 
 networks:
   lebonplan:
