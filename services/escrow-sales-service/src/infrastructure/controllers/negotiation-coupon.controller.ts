@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
+import { CommandValidationError, QueryValidationError } from '../../domain/errors/domain.error';
 
 import { CreateNegotiationCouponUseCase } from '../../application/use-cases/negotiations/commands/create-negotiation-coupon.usecase';
 import { UpdateNegotiationCouponUseCase } from '../../application/use-cases/negotiations/commands/update-negotiation-coupon.usecase';
@@ -34,12 +35,12 @@ import {
     UpdateNegotiationCouponResponse,
     NegotiationCouponResponse
 } from '../dto/responses/negotiation-coupon.response';
-import { 
-    ApiErrorResponse, 
-    ApiStandardErrors, 
-    ApiError, 
-    ApiValidationErrors, 
-    ApiErrorWithDetails 
+import {
+    ApiErrorResponse,
+    ApiStandardErrors,
+    ApiError,
+    ApiValidationErrors,
+    ApiErrorWithDetails
 } from '../dto/responses/common.response';
 
 @ApiTags('Negotiation Coupons')
@@ -155,6 +156,17 @@ export class NegotiationCouponController {
                 throw error;
             }
 
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    negotiationId,
+                    sellerId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in create negotiation coupon endpoint', error as Error, {
                 negotiationId,
@@ -255,6 +267,17 @@ export class NegotiationCouponController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    negotiationId,
+                    userId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;
@@ -378,6 +401,18 @@ export class NegotiationCouponController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    negotiationId,
+                    couponId,
+                    sellerId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;

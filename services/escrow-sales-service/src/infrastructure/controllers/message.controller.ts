@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { CommandValidationError, QueryValidationError } from '../../domain/errors/domain.error';
 
 import { SendConversationMessageUseCase } from '../../application/use-cases/conversations/commands/send-conversation-message.usecase';
 import { GetConversationMessagesUseCase } from '../../application/use-cases/conversations/queries/get-conversation-messages.usecase';
@@ -31,12 +32,12 @@ import {
     SendMessageResponse,
     GetConversationMessagesResponse
 } from '../dto/responses/message.response';
-import { 
-    ApiErrorResponse, 
-    ApiStandardErrors, 
-    ApiError, 
-    ApiValidationErrors, 
-    ApiErrorWithDetails 
+import {
+    ApiErrorResponse,
+    ApiStandardErrors,
+    ApiError,
+    ApiValidationErrors,
+    ApiErrorWithDetails
 } from '../dto/responses/common.response';
 
 @ApiTags('Messages')
@@ -120,6 +121,17 @@ export class MessageController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    conversationId: request.conversationId,
+                    senderId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;
@@ -233,6 +245,17 @@ export class MessageController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    conversationId,
+                    userId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;

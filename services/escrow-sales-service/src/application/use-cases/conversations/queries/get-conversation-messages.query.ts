@@ -1,3 +1,5 @@
+import { QueryValidationError } from '../../../../domain/errors/domain.error';
+
 export class GetConversationMessagesQuery {
     constructor(
         public readonly conversationId: string,
@@ -10,15 +12,15 @@ export class GetConversationMessagesQuery {
 
     private validate(): void {
         if (!this.conversationId || this.conversationId.trim().length === 0) {
-            throw new Error('Conversation ID is required');
+            throw new QueryValidationError('Conversation ID is required');
         }
 
         if (!this.userId || this.userId.trim().length === 0) {
-            throw new Error('User ID is required');
+            throw new QueryValidationError('User ID is required');
         }
 
         if (this.limit <= 0 || this.limit > 50) {
-            throw new Error('Limit must be between 1 and 50');
+            throw new QueryValidationError('Limit must be between 1 and 50');
         }
     }
 }

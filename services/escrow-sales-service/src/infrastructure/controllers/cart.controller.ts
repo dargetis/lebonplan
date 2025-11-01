@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { CommandValidationError, QueryValidationError } from '../../domain/errors/domain.error';
 
 import { AddToCartUseCase } from '../../application/use-cases/cart/commands/add-to-cart.usecase';
 import { GetCartUseCase } from '../../application/use-cases/cart/queries/get-cart.usecase';
@@ -38,10 +39,10 @@ import {
     GetCartResponse
 } from '../dto/responses/cart.response';
 import { RemoveCartItemResponse } from '../dto/responses/remove-cart-item.response';
-import { 
-    ApiErrorResponse, 
-    ApiStandardErrors, 
-    ApiError, 
+import {
+    ApiErrorResponse,
+    ApiStandardErrors,
+    ApiError,
     ApiValidationErrors,
     ApiErrorWithDetails
 } from '../dto/responses/common.response';
@@ -133,6 +134,17 @@ export class CartController {
                 throw error;
             }
 
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    buyerId: String(user.id),
+                    announceId: request.announceId
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in add to cart endpoint', error as Error, {
                 buyerId: String(user.id),
@@ -195,6 +207,16 @@ export class CartController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    buyerId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;
@@ -287,6 +309,18 @@ export class CartController {
                 throw error;
             }
 
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    buyerId: String(user.id),
+                    announceId,
+                    couponId
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in remove cart item endpoint', error as Error, {
                 buyerId: String(user.id),
@@ -334,11 +368,11 @@ export class CartController {
             const result = await this.clearCartUseCase.execute(command, logger);
 
             if (result.isFailure) {
-                logger.warn('Failed to clear cart', { 
-                    buyerId, 
-                    error: result.error 
+                logger.warn('Failed to clear cart', {
+                    buyerId,
+                    error: result.error
                 });
-                
+
                 throw new HttpException(
                     result.error || 'Failed to clear cart',
                     HttpStatus.BAD_REQUEST
@@ -348,6 +382,20 @@ export class CartController {
             return result.value;
 
         } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    buyerId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in clear cart endpoint', error as Error, {
                 buyerId: String(user.id)

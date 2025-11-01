@@ -1,3 +1,5 @@
+import { QueryValidationError } from '../../../../domain/errors/domain.error';
+
 export class GetCartQuery {
     constructor(
         public readonly buyerId: string
@@ -7,7 +9,7 @@ export class GetCartQuery {
 
     private validate(): void {
         if (!this.buyerId || this.buyerId.trim().length === 0) {
-            throw new Error('Buyer ID is required');
+            throw new QueryValidationError('Buyer ID is required');
         }
     }
 }

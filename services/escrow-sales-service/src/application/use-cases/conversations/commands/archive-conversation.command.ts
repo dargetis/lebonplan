@@ -1,3 +1,5 @@
+import { CommandValidationError } from '../../../../domain/errors/domain.error';
+
 export class ArchiveConversationCommand {
     constructor(
         public readonly conversationId: string,
@@ -8,11 +10,11 @@ export class ArchiveConversationCommand {
 
     private validate(): void {
         if (!this.conversationId || this.conversationId.trim().length === 0) {
-            throw new Error('Conversation ID is required');
+            throw new CommandValidationError('Conversation ID is required');
         }
 
         if (!this.userId || this.userId.trim().length === 0) {
-            throw new Error('User ID is required');
+            throw new CommandValidationError('User ID is required');
         }
     }
 }

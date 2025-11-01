@@ -1,3 +1,5 @@
+import { QueryValidationError } from '../../../../domain/errors/domain.error';
+
 export class GetUserConversationsQuery {
     constructor(
         public readonly userId: string,
@@ -10,15 +12,15 @@ export class GetUserConversationsQuery {
 
     private validate(): void {
         if (!this.userId || this.userId.trim().length === 0) {
-            throw new Error('User ID is required');
+            throw new QueryValidationError('User ID is required');
         }
 
         if (this.limit < 1 || this.limit > 100) {
-            throw new Error('Limit must be between 1 and 100');
+            throw new QueryValidationError('Limit must be between 1 and 100');
         }
 
         if (this.offset < 0) {
-            throw new Error('Offset must be non-negative');
+            throw new QueryValidationError('Offset must be non-negative');
         }
     }
 }

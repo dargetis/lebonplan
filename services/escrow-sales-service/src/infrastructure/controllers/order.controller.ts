@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { CommandValidationError, QueryValidationError } from '../../domain/errors/domain.error';
 
 import { CreateOrderFromCartUseCase } from '../../application/use-cases/orders/commands/create-order-from-cart.usecase';
 import { CreateOrderFromCartCommand } from '../../application/use-cases/orders/commands/create-order-from-cart.command';
@@ -34,12 +35,12 @@ import { GetMySalesQuery } from '../../application/use-cases/orders/queries/get-
 
 import { CreateOrderFromCartRequest } from '../dto/requests/create-order-from-cart.request';
 import { CreateOrderFromCartResponse } from '../dto/responses/order.response';
-import { 
-    ApiErrorResponse, 
-    ApiStandardErrors, 
-    ApiError, 
-    ApiValidationErrors, 
-    ApiErrorWithDetails 
+import {
+    ApiErrorResponse,
+    ApiStandardErrors,
+    ApiError,
+    ApiValidationErrors,
+    ApiErrorWithDetails
 } from '../dto/responses/common.response';
 
 @ApiTags('Orders')
@@ -135,6 +136,17 @@ export class OrderController {
                 throw error;
             }
 
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    buyerId: String(user.id),
+                    buyerPhone: request.buyerPhone
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in create order from cart endpoint', error as Error, {
                 buyerId: String(user.id),
@@ -214,6 +226,17 @@ export class OrderController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    orderId,
+                    buyerId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;
@@ -316,6 +339,16 @@ export class OrderController {
                 throw error;
             }
 
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    sellerId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
             const logger = req.logger || this.logger;
             logger.error('Unexpected error in get my sales endpoint', error as Error, {
                 sellerId: String(user.id)
@@ -383,6 +416,17 @@ export class OrderController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    orderId,
+                    userId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;
@@ -468,6 +512,16 @@ export class OrderController {
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
+            }
+
+            // Handle validation errors from command/query
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                const logger = req.logger || this.logger;
+                logger.warn('Command/Query validation failed', {
+                    error: error.message,
+                    buyerId: String(user.id)
+                });
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
             }
 
             const logger = req.logger || this.logger;

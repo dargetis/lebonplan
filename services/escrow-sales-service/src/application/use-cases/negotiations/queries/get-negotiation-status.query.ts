@@ -1,3 +1,5 @@
+import { QueryValidationError } from '../../../../domain/errors/domain.error';
+
 export class GetNegotiationStatusQuery {
     constructor(
         public readonly announceId: string,
@@ -8,11 +10,11 @@ export class GetNegotiationStatusQuery {
 
     private validate(): void {
         if (!this.announceId || this.announceId.trim().length === 0) {
-            throw new Error('Announce ID is required');
+            throw new QueryValidationError('Announce ID is required');
         }
 
         if (!this.buyerId || this.buyerId.trim().length === 0) {
-            throw new Error('Buyer ID is required');
+            throw new QueryValidationError('Buyer ID is required');
         }
     }
 }
