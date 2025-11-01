@@ -1,8 +1,12 @@
 # --- PHASE 1 : BASE (common setup) ---
-FROM node:20-alpine AS base
-RUN apk add --no-cache openssl libc6-compat \
-  && corepack enable \
-  && corepack prepare pnpm@10.15.0 --activate
+FROM node:20-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssl \
+    ca-certificates \
+    postgresql-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && corepack enable \
+    && corepack prepare pnpm@10.15.0 --activate
 
 # --- PHASE 2 : BUILDER (prune + out/json + out/full) ---
 FROM base AS builder
@@ -32,23 +36,27 @@ COPY --from=builder /app/out/full/ ./
 # 6) Builder le service ciblé
 RUN pnpm turbo run build --filter=logistics-service
 
-# 7) Créer un user non-root
+# 7) Copier le script d'initialisation de base de données
+COPY docker/drizzle-db-init.sh /app/docker/drizzle-db-init.sh
+RUN chmod +x /app/docker/drizzle-db-init.sh
+
+# 8) Créer un user non-root
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nestjs \
   && chown -R nestjs:nodejs /app
 
 USER nestjs
 
-# 8) Se placer dans le dossier du service ciblé
+# 9) Se placer dans le dossier du service ciblé
 WORKDIR /app/services/logistics-service
 
-# 9) Variables d’environnement et port
+# 10) Variables d'environnement et port
 ARG POSTGRES_DATABASE_URL
 ARG PRISMA_DATABASE_PROVIDER
 ENV POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
 ENV PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
 ENV NODE_ENV=production
-EXPOSE 3004
+EXPOSE 3005
 
-# 10) Lancer Drizzle Migrate puis le service
-CMD ["sh", "-c", "npx drizzle-kit migrate && node dist/src/main"]
+# 11) Initialiser la base de données, lancer Drizzle Migrate puis le service
+CMD ["sh", "-c", "/app/docker/drizzle-db-init.sh && cd /app/services/logistics-service && npx drizzle-kit migrate && node dist/src/main"]

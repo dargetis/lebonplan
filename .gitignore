@@ -92,6 +92,7 @@ node_modules/
 # tasks/
 **/allure-results/
 **/uploads/qrcodes/**
+docker/microservices/volumes/
 .aispecs/
 services/users-service/signer-db/*.mdb
 .turbo/
