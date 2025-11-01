@@ -1,0 +1,3 @@
+# Ignorer uniquement le fichier .env.payments
+.env.payments
+
