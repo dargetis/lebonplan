@@ -30,7 +30,7 @@ export class CreatePaymentRequestUseCase {
     private readonly configHierarchy: ConfigHierarchyService,
     private readonly logger: LoggerService,
     private readonly configService: ConfigService
-  ) {}
+  ) { }
 
   async execute(input: CreatePaymentRequestInput, requestLogger?: LoggerService): Promise<PaymentRequestResponseDto> {
     const logger = requestLogger || this.logger;
@@ -45,32 +45,30 @@ export class CreatePaymentRequestUseCase {
 
     try {
 
-      // 1. Validation des montants selon les règles business (US-008)
-      this.validateAmount(input.amount);
 
-      // 2. Détermination de l'opérateur (US-001)
-      const operatorDetection = input.paymentMethod 
-        ? { 
-            operator: input.paymentMethod, 
-            confidence: 1.0, 
-            isSupported: true, 
-            isValid: true,
-            normalizedPhone: this.phoneOperatorService.normalizePhoneNumber(input.phoneNumber)
-          }
+      // 1. Détermination de l'opérateur (US-001)
+      const operatorDetection = input.paymentMethod
+        ? {
+          operator: input.paymentMethod,
+          confidence: 1.0,
+          isSupported: true,
+          isValid: true,
+          normalizedPhone: this.phoneOperatorService.normalizePhoneNumber(input.phoneNumber)
+        }
         : this.phoneOperatorService.detectOperator(input.phoneNumber);
-      
+
       if (!operatorDetection.isValid) {
         throw new HttpException(
-          'Invalid Cameroonian phone number format', 
+          'Invalid Cameroonian phone number format',
           HttpStatus.BAD_REQUEST
         );
       }
 
-      // 3. Validation du statut du service avant création (US-003)
+      // 2. Validation du statut du service avant création (US-003)
       const providerKey = this.getProviderKey(operatorDetection.operator);
       await this.serviceStatusService.validatePaymentRequest(providerKey);
 
-      // 4. Vérifier qu'une demande n'existe pas déjà pour cet orderId (US-002)
+      // 3. Vérifier qu'une demande n'existe pas déjà pour cet orderId (US-002)
       const existingPayment = await this.paymentRepository.findByOrderId(input.orderId);
       if (existingPayment) {
         throw new HttpException(
@@ -79,10 +77,10 @@ export class CreatePaymentRequestUseCase {
         );
       }
 
-      // 5. Générer une référence de paiement unique (6-16 chars alphanumériques)
+      // 4. Générer une référence de paiement unique (6-16 chars alphanumériques)
       const reference = this.generatePaymentReference();
 
-      // 6. Créer l'entrée en base de données (US-002) - Stocker directement en centimes
+      // 5. Créer l'entrée en base de données (US-002) - Stocker directement en centimes
       const payment = await this.paymentRepository.create({
         reference,
         orderId: input.orderId,
@@ -93,7 +91,7 @@ export class CreatePaymentRequestUseCase {
         status: 'pending'
       });
 
-      // 7. Intégration avec l'API Y-Note selon l'opérateur (US-004, US-005) via SDK - Convertir vers prix normal
+      // 6. Intégration avec l'API Y-Note selon l'opérateur (US-004, US-005) via SDK - Convertir vers prix normal
       const callbackUrl = this.buildSecureCallbackUrl(payment, operatorDetection.operator);
 
       logger.info('AVANT APPEL SDK', {
@@ -122,8 +120,8 @@ export class CreatePaymentRequestUseCase {
 
       // 7. Mettre à jour avec l'ID externe Y-Note
       await this.paymentRepository.updateStatus(
-        payment.id, 
-        'processing', 
+        payment.id,
+        'processing',
         ynoteResponse.externalPaymentId
       );
 
@@ -178,25 +176,6 @@ export class CreatePaymentRequestUseCase {
     }
   }
 
-  private validateAmount(amount: number): void {
-    const MIN_AMOUNT = 10000; // 10000 centimes = 100 XAF
-    const MAX_AMOUNT = 50000; // 50000 centimes = 500 XAF (pour les tests)
-
-    if (amount < MIN_AMOUNT) {
-      throw new HttpException(
-        `Amount too low. Minimum: ${MIN_AMOUNT} centimes (${Math.round(MIN_AMOUNT/100)} XAF)`,
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    if (amount > MAX_AMOUNT) {
-      throw new HttpException(
-        `Amount too high. Maximum: ${MAX_AMOUNT} centimes (${Math.round(MAX_AMOUNT/100)} XAF)`,
-        HttpStatus.BAD_REQUEST
-      );
-    }
-  }
-
   private getProviderKey(paymentMethod: PaymentMethod): 'orange_payment' | 'orange_cashout' | 'mtn_payment' | 'mtn_cashout' {
     switch (paymentMethod) {
       case PaymentMethod.ORANGE_MONEY:
@@ -214,21 +193,25 @@ export class CreatePaymentRequestUseCase {
   ): Promise<PaymentResponse> {
     switch (operator) {
       case PaymentMethod.ORANGE_MONEY:
-        await this.ensureOMClientInitialized();
-        const omResponse = await this.omClient!.createPayment({
-          ...request,
-          description: `LeBonPlan - Commande ${request.orderId}`
-        });
-        return omResponse;
-        
+        {
+          await this.ensureOMClientInitialized();
+          const omResponse = await this.omClient!.createPayment({
+            ...request,
+            description: `LeBonPlan - Commande ${request.orderId}`
+          });
+          return omResponse;
+        }
+
       case PaymentMethod.MTN_MOMO:
-        await this.ensureMoMoClientInitialized();
-        const momoResponse = await this.momoClient!.createPayment({
-          ...request,
-          description: `LeBonPlan - Commande ${request.orderId}`
-        });
-        return momoResponse;
-        
+        {
+          await this.ensureMoMoClientInitialized();
+          const momoResponse = await this.momoClient!.createPayment({
+            ...request,
+            description: `LeBonPlan - Commande ${request.orderId}`
+          });
+          return momoResponse;
+        }
+
       default:
         throw new HttpException('Unsupported payment operator', HttpStatus.BAD_REQUEST);
     }
@@ -265,7 +248,7 @@ export class CreatePaymentRequestUseCase {
 
     try {
       const config = await this.getOMConfig();
-      
+
       this.omClient = new OMPaymentClient({
         apiUrl: config.apiUrl,
         username: config.customerKey,
@@ -283,12 +266,12 @@ export class CreatePaymentRequestUseCase {
         provider: 'orange_money',
         apiUrl: config.apiUrl
       });
-      
+
     } catch (error) {
       this.logger.error('Failed to initialize OM Payment Client',
         error instanceof Error ? error : new Error(String(error))
       );
-      
+
       throw new HttpException(
         'Orange Money service configuration error',
         HttpStatus.SERVICE_UNAVAILABLE
@@ -303,7 +286,7 @@ export class CreatePaymentRequestUseCase {
 
     try {
       const config = await this.getMoMoConfig();
-      
+
       this.momoClient = new MoMoPaymentClient({
         apiUrl: config.apiUrl,
         tokenUrl: config.tokenUrl,
@@ -321,12 +304,12 @@ export class CreatePaymentRequestUseCase {
         provider: 'mtn_momo',
         apiUrl: config.apiUrl
       });
-      
+
     } catch (error) {
       this.logger.error('Failed to initialize MoMo Payment Client',
         error instanceof Error ? error : new Error(String(error))
       );
-      
+
       throw new HttpException(
         'MTN MoMo service configuration error',
         HttpStatus.SERVICE_UNAVAILABLE
@@ -335,8 +318,8 @@ export class CreatePaymentRequestUseCase {
   }
 
   private async getOMConfig(): Promise<{
-    apiUrl: string; 
-    customerKey: string; 
+    apiUrl: string;
+    customerKey: string;
     customerSecret: string;
     xAuthToken?: string;
     channelUserMsisdn?: string;
@@ -361,9 +344,9 @@ export class CreatePaymentRequestUseCase {
   }
 
   private async getMoMoConfig(): Promise<{
-    apiUrl: string; 
+    apiUrl: string;
     tokenUrl: string;
-    customerKey: string; 
+    customerKey: string;
     customerSecret: string;
     clientId: string;
     clientSecret: string;
