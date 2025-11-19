@@ -1,24 +1,38 @@
-// Version à copier
-// src/app/[locale]/depots/page.tsx
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useList } from '@refinedev/core';
+import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
+import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
-import { currentLocale } from '@/utils/i18n/config.type';
+import { USERS_SERVICE_URL } from '@/config/services';
+import { User } from '@/models';
 
-interface Depot {
-    id: number;
+interface RelayPoint {
+    id: string;
+    representantId: string;
+    name: string;
     address: string;
-    coordinates: string;
-    representativeName: string;
-    contactNumber: string;
+    city: string;
+    latitude: number;
+    longitude: number;
+    metadata?: any;
+    capacityWeightGrams: number;
+    capacityHeightCm: number;
+    capacityWidthCm: number;
+    contactPerson: string;
+    contactPhone: string;
+    contactEmail: string;
+    status: 'active' | 'maintenance' | 'full';
+    openingHours?: string;
+    specialInstructions?: string;
+    createdAt: string;
+    updatedAt: string;
 }
 
 const DepotsPage = () => {
@@ -28,26 +42,40 @@ const DepotsPage = () => {
     const [searchText, setSearchText] = useState('');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
-    const [selectedDepot, setSelectedDepot] = useState<Depot | null>(null);
+    const [selectedRelayPoint, setSelectedRelayPoint] = useState<RelayPoint | null>(null);
+    const [representantId, setRepresentantId] = useState<string>('');
 
-    // Requête à l'API pour récupérer les dépôts
-    const {
-        result: data,
-
-        query: {
-            isLoading,
-            refetch
-        }
-    } = useList<Depot>({
-        resource: "depots",
+    // Hooks Refine
+    const { result, query } = useList<RelayPoint>({
+        resource: "relay-points",
         pagination: {
             currentPage: page,
             pageSize,
+            mode: "server",
         },
     });
 
+    const relayPoints = result.data ?? [];
+    const total = result.total;
+    const isLoading = query.isLoading;
+    const refetch = query.refetch;
+
+    const { mutate: createRelayPoint } = useCreate();
+    const { mutate: updateRelayPoint } = useUpdate();
+    const { mutate: deleteRelayPoint } = useDelete();
+
     // Définition des colonnes du tableau
-    const columns: TableColumn<Depot>[] = [
+    const columns: TableColumn<RelayPoint>[] = [
+        {
+            key: 'name',
+            title: 'Nom',
+            render: (record) => (
+                <div>
+                    <div className="font-semibold">{record.name}</div>
+                    <div className="text-xs text-gray-500">{record.city}</div>
+                </div>
+            ),
+        },
         {
             key: 'address',
             title: t.depots.address,
@@ -58,25 +86,43 @@ const DepotsPage = () => {
             title: t.depots.coordinates,
             render: (record) => (
                 <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${record.coordinates.replace('/', ',')}`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="link link-primary flex items-center"
                 >
                     <MapPin size={16} className="mr-1" />
-                    {record.coordinates}
+                    {record.latitude.toFixed(4)}, {record.longitude.toFixed(4)}
                 </a>
             ),
         },
         {
-            key: 'representativeName',
+            key: 'contactPerson',
             title: t.depots.representative,
-            render: (record) => record.representativeName,
+            render: (record) => record.contactPerson,
         },
         {
-            key: 'contactNumber',
+            key: 'contactPhone',
             title: t.depots.contact,
-            render: (record) => record.contactNumber,
+            render: (record) => (
+                <div>
+                    <div>{record.contactPhone}</div>
+                    <div className="text-xs text-gray-500">{record.contactEmail}</div>
+                </div>
+            ),
+        },
+        {
+            key: 'status',
+            title: 'Statut',
+            render: (record) => (
+                <span className={`badge ${
+                    record.status === 'active' ? 'badge-success' :
+                    record.status === 'maintenance' ? 'badge-warning' :
+                    'badge-error'
+                }`}>
+                    {record.status}
+                </span>
+            ),
         },
         {
             key: 'actions',
@@ -91,7 +137,7 @@ const DepotsPage = () => {
                     </button>
                     <button
                         className="btn btn-square btn-sm btn-ghost text-error"
-                        onClick={() => handleDelete(record.id)}
+                        onClick={() => handleDelete(record)}
                     >
                         <Trash2 size={18} />
                     </button>
@@ -105,55 +151,102 @@ const DepotsPage = () => {
         console.log("Searching for:", searchText);
     };
 
-    // Fonctions de gestion des dépôts
+    // Handlers
     const handleAdd = () => {
-        setSelectedDepot(null);
-
-        // Ouvrir la modale d'ajout
+        setSelectedRelayPoint(null);
+        setRepresentantId('');
         const modal = document.getElementById('depot_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
 
-    const handleEdit = (depot: Depot) => {
-        setSelectedDepot(depot);
-
-        // Ouvrir la modale d'édition
+    const handleEdit = (relayPoint: RelayPoint) => {
+        setSelectedRelayPoint(relayPoint);
+        setRepresentantId(relayPoint.representantId);
         const modal = document.getElementById('depot_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
 
-    const handleDelete = (id: number) => {
-        // Confirmer avant de supprimer
-        if (window.confirm("Êtes-vous sûr de vouloir supprimer ce dépôt ?")) {
-            console.log("Deleting depot:", id);
-            // Appel API pour supprimer le dépôt
+    const handleDelete = (relayPoint: RelayPoint) => {
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le point relais "${relayPoint.name}" ?`)) {
+            deleteRelayPoint(
+                {
+                    resource: "relay-points",
+                    id: relayPoint.id,
+                },
+                {
+                    onSuccess: () => {
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Erreur lors de la suppression:', error);
+                        alert('Erreur lors de la suppression du point relais');
+                    },
+                }
+            );
         }
     };
 
-    const handleSubmitDepot = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
-        const depotData = {
+        const relayPointData = {
+            representantId: representantId,
+            name: formData.get('name') as string,
             address: formData.get('address') as string,
-            coordinates: formData.get('coordinates') as string,
-            representativeName: formData.get('representativeName') as string,
-            contactNumber: formData.get('contactNumber') as string,
+            city: formData.get('city') as string,
+            latitude: parseFloat(formData.get('latitude') as string),
+            longitude: parseFloat(formData.get('longitude') as string),
+            capacityWeightGrams: parseInt(formData.get('capacityWeightGrams') as string),
+            capacityHeightCm: parseInt(formData.get('capacityHeightCm') as string),
+            capacityWidthCm: parseInt(formData.get('capacityWidthCm') as string),
+            contactPerson: formData.get('contactPerson') as string,
+            contactPhone: formData.get('contactPhone') as string,
+            contactEmail: formData.get('contactEmail') as string,
+            status: formData.get('status') as 'active' | 'maintenance' | 'full',
+            openingHours: formData.get('openingHours') as string || undefined,
+            specialInstructions: formData.get('specialInstructions') as string || undefined,
         };
 
-        if (selectedDepot) {
-            // Mise à jour d'un dépôt existant
-            console.log("Updating depot:", selectedDepot.id, depotData);
+        if (selectedRelayPoint) {
+            // Mise à jour
+            updateRelayPoint(
+                {
+                    resource: "relay-points",
+                    id: selectedRelayPoint.id,
+                    values: relayPointData,
+                },
+                {
+                    onSuccess: () => {
+                        const modal = document.getElementById('depot_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Erreur lors de la mise à jour:', error);
+                        alert('Erreur lors de la mise à jour du point relais');
+                    },
+                }
+            );
         } else {
-            // Création d'un nouveau dépôt
-            console.log("Creating new depot:", depotData);
+            // Création
+            createRelayPoint(
+                {
+                    resource: "relay-points",
+                    values: relayPointData,
+                },
+                {
+                    onSuccess: () => {
+                        const modal = document.getElementById('depot_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Erreur lors de la création:', error);
+                        alert('Erreur lors de la création du point relais');
+                    },
+                }
+            );
         }
-
-        // Fermer la modale
-        const modal = document.getElementById('depot_modal') as HTMLDialogElement;
-        if (modal) modal.close();
-
-        // Rafraîchir les données
-        refetch();
     };
 
     return (
@@ -181,22 +274,22 @@ const DepotsPage = () => {
                     />
                 </div>
 
-                {/* Tableau des dépôts */}
+                {/* Tableau des points relais */}
                 <div className="card bg-base-100 shadow-xl">
                     <div className="card-body p-0">
-                        <Table<Depot>
+                        <Table<RelayPoint>
                             columns={columns}
-                            data={data?.data || []}
+                            data={relayPoints}
                             loading={isLoading}
                             rowKey="id"
-                            emptyText="Aucun dépôt trouvé"
+                            emptyText="Aucun point relais trouvé"
                         />
 
                         {/* Pagination */}
                         <div className="p-4">
                             <Pagination
                                 current={page}
-                                total={data?.total || 0}
+                                total={total || 0}
                                 pageSize={pageSize}
                                 onChange={setPage}
                             />
@@ -205,73 +298,228 @@ const DepotsPage = () => {
                 </div>
             </div>
 
-            {/* Modale d'ajout/édition */}
+            {/* Modal CRUD Point Relais */}
             <dialog id="depot_modal" className="modal">
-                <div className="modal-box">
+                <div className="modal-box max-w-3xl">
                     <h3 className="font-bold text-lg">
-                        {selectedDepot ? 'Modifier le dépôt' : 'Ajouter un dépôt'}
+                        {selectedRelayPoint ? 'Modifier le point relais' : 'Ajouter un point relais'}
                     </h3>
-                    <form onSubmit={handleSubmitDepot} className="py-4">
-                        <div className="form-control">
-                            <label className="label">
-                                <span className="label-text">{t.depots.address}</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="address"
-                                className="input input-bordered"
-                                defaultValue={selectedDepot?.address || ''}
-                                required
-                            />
-                        </div>
+                    <form onSubmit={handleSubmit} className="py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Nom du point relais *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="name"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.name || ''}
+                                    required
+                                />
+                            </div>
 
-                        <div className="form-control mt-4">
-                            <label className="label">
-                                <span className="label-text">{t.depots.coordinates} (lat/long)</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="coordinates"
-                                className="input input-bordered"
-                                defaultValue={selectedDepot?.coordinates || ''}
-                                placeholder="4.0922/9.7258"
-                                required
-                            />
-                            <label className="label">
-                                <span className="label-text-alt">Format: latitude/longitude (ex: 4.0922/9.7258)</span>
-                            </label>
-                        </div>
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Ville *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="city"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.city || ''}
+                                    required
+                                />
+                            </div>
 
-                        <div className="form-control mt-4">
-                            <label className="label">
-                                <span className="label-text">{t.depots.representative}</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="representativeName"
-                                className="input input-bordered"
-                                defaultValue={selectedDepot?.representativeName || ''}
-                                required
-                            />
-                        </div>
+                            <div className="form-control md:col-span-2">
+                                <label className="label">
+                                    <span className="label-text">Adresse *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="address"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.address || ''}
+                                    required
+                                />
+                            </div>
 
-                        <div className="form-control mt-4">
-                            <label className="label">
-                                <span className="label-text">{t.depots.contact}</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="contactNumber"
-                                className="input input-bordered"
-                                defaultValue={selectedDepot?.contactNumber || ''}
-                                placeholder="+237 6XXXXXXXX"
-                                required
-                            />
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Latitude *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    name="latitude"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.latitude || ''}
+                                    placeholder="4.0922"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Longitude *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    name="longitude"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.longitude || ''}
+                                    placeholder="9.7258"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Représentant *</span>
+                                </label>
+                                <ResourceSearchSelect<User>
+                                    useCustomEndpoint={true}
+                                    customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                    value={representantId}
+                                    onChange={(value) => setRepresentantId(value || '')}
+                                    placeholder="Rechercher un utilisateur..."
+                                    formatOption={(user) => `${user.username || user.email} (${user.email})`}
+                                    formatSelected={(user) => user.username || user.email}
+                                    minSearchChars={3}
+                                    searchField="q"
+                                    localFilter={false}
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Statut *</span>
+                                </label>
+                                <select
+                                    name="status"
+                                    className="select select-bordered"
+                                    defaultValue={selectedRelayPoint?.status || 'active'}
+                                    required
+                                >
+                                    <option value="active">Actif</option>
+                                    <option value="maintenance">Maintenance</option>
+                                    <option value="full">Complet</option>
+                                </select>
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Contact (Nom) *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="contactPerson"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.contactPerson || ''}
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Téléphone *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="contactPhone"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.contactPhone || ''}
+                                    placeholder="+237 6XXXXXXXX"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Email *</span>
+                                </label>
+                                <input
+                                    type="email"
+                                    name="contactEmail"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.contactEmail || ''}
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Capacité poids (grammes) *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="capacityWeightGrams"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.capacityWeightGrams || ''}
+                                    min="0"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Capacité hauteur (cm) *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="capacityHeightCm"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.capacityHeightCm || ''}
+                                    min="0"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Capacité largeur (cm) *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="capacityWidthCm"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.capacityWidthCm || ''}
+                                    min="0"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control md:col-span-2">
+                                <label className="label">
+                                    <span className="label-text">Horaires d'ouverture</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="openingHours"
+                                    className="input input-bordered"
+                                    defaultValue={selectedRelayPoint?.openingHours || ''}
+                                    placeholder="Lun-Ven: 8h-18h"
+                                />
+                            </div>
+
+                            <div className="form-control md:col-span-2">
+                                <label className="label">
+                                    <span className="label-text">Instructions spéciales</span>
+                                </label>
+                                <textarea
+                                    name="specialInstructions"
+                                    className="textarea textarea-bordered"
+                                    defaultValue={selectedRelayPoint?.specialInstructions || ''}
+                                    rows={2}
+                                />
+                            </div>
                         </div>
 
                         <div className="modal-action">
                             <button type="submit" className="btn btn-primary">
-                                {selectedDepot ? t.common.save : t.common.add}
+                                {selectedRelayPoint ? t.common.save : t.common.add}
                             </button>
                             <button
                                 type="button"
