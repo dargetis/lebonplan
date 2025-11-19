@@ -227,7 +227,7 @@ const TransportersPage = () => {
     };
 
     return (
-        <MainLayout>
+        <MainLayout translations={t}>
             <div className="container mx-auto p-6">
                 {/* Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
@@ -260,19 +260,22 @@ const TransportersPage = () => {
                 </div>
 
                 {/* Table */}
-                <Table
+                <Table<Transporter>
                     columns={columns}
                     data={transporters}
-                    isLoading={isLoading}
+                    loading={isLoading}
+                    rowKey="id"
+                    emptyText="Aucun transporteur trouvé"
                 />
 
                 {/* Pagination */}
                 {total && total > pageSize && (
                     <div className="mt-6">
                         <Pagination
-                            currentPage={page}
-                            totalPages={Math.ceil(total / pageSize)}
-                            onPageChange={setPage}
+                            current={page}
+                            total={total}
+                            pageSize={pageSize}
+                            onChange={setPage}
                         />
                     </div>
                 )}
