@@ -1,0 +1,432 @@
+"use client";
+
+import React, { useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
+import { translations } from '@/utils/i18n';
+import { MainLayout } from '@/components/layout/main-layout';
+import { SearchBar } from '@/components/ui/search-bar';
+import { Table, TableColumn } from '@/components/ui/table';
+import { Pagination } from '@/components/ui/pagination';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { Plus, Edit, Trash2, Building2 } from 'lucide-react';
+import { Agency, User } from '@/models';
+import { USERS_SERVICE_URL } from '@/config/services';
+
+const AgenciesPage = () => {
+    const { locale = 'fr' } = useParams();
+    const t = translations[locale as 'fr' | 'en'];
+
+    const [searchText, setSearchText] = useState('');
+    const [page, setPage] = useState(1);
+    const [pageSize] = useState(10);
+    const [selectedAgency, setSelectedAgency] = useState<Agency | null>(null);
+    const [ownerId, setOwnerId] = useState<string>('');
+
+    // Hooks Refine
+    const { result: agenciesResult, query: agenciesQuery } = useList<Agency>({
+        resource: "agencies",
+        pagination: {
+            currentPage: page,
+            pageSize,
+            mode: "server",
+        },
+    });
+
+    const agencies = agenciesResult.data ?? [];
+    const total = agenciesResult.total;
+    const isLoading = agenciesQuery.isLoading;
+    const refetch = agenciesQuery.refetch;
+
+    const { mutate: createAgency } = useCreate();
+    const { mutate: updateAgency } = useUpdate();
+    const { mutate: deleteAgency } = useDelete();
+
+    // Définition des colonnes du tableau
+    const columns: TableColumn<Agency>[] = [
+        {
+            key: 'name',
+            title: t.agencies.name,
+            render: (record) => (
+                <div className="flex items-center gap-2">
+                    <Building2 size={18} className="text-primary" />
+                    <div>
+                        <div className="font-semibold">{record.name}</div>
+                        <div className="text-xs text-gray-500">{record.city}</div>
+                    </div>
+                </div>
+            ),
+        },
+        {
+            key: 'email',
+            title: t.agencies.email,
+            render: (record) => (
+                <div>
+                    <div>{record.email}</div>
+                    <div className="text-xs text-gray-500">{record.phoneNumber}</div>
+                </div>
+            ),
+        },
+        {
+            key: 'address',
+            title: t.agencies.address,
+            render: (record) => record.address,
+        },
+        {
+            key: 'licenseNumber',
+            title: t.agencies.licenseNumber,
+            render: (record) => record.licenseNumber || '-',
+        },
+        {
+            key: 'status',
+            title: t.agencies.status,
+            render: (record) => (
+                <StatusBadge
+                    type={record.isActive ? 'success' : 'error'}
+                    label={record.isActive ? t.agencies.active : t.agencies.inactive}
+                />
+            ),
+        },
+        {
+            key: 'createdAt',
+            title: t.agencies.createdAt,
+            render: (record) => new Date(record.createdAt).toLocaleDateString(),
+        },
+        {
+            key: 'actions',
+            title: '',
+            render: (record) => (
+                <div className="flex justify-end space-x-2">
+                    <button
+                        className="btn btn-square btn-sm btn-ghost"
+                        onClick={() => handleEdit(record)}
+                    >
+                        <Edit size={18} />
+                    </button>
+                    <button
+                        className="btn btn-square btn-sm btn-ghost text-error"
+                        onClick={() => handleDelete(record)}
+                    >
+                        <Trash2 size={18} />
+                    </button>
+                </div>
+            ),
+        },
+    ];
+
+    // Fonction de recherche
+    const handleSearch = () => {
+        console.log("Searching for:", searchText);
+    };
+
+    // Handlers
+    const handleAdd = () => {
+        setSelectedAgency(null);
+        setOwnerId('');
+        const modal = document.getElementById('agency_modal') as HTMLDialogElement;
+        if (modal) modal.showModal();
+    };
+
+    const handleEdit = (agency: Agency) => {
+        setSelectedAgency(agency);
+        setOwnerId(agency.ownerId);
+        const modal = document.getElementById('agency_modal') as HTMLDialogElement;
+        if (modal) modal.showModal();
+    };
+
+    const handleDelete = (agency: Agency) => {
+        if (window.confirm(t.agencies.confirmDelete)) {
+            deleteAgency(
+                {
+                    resource: "agencies",
+                    id: agency.id,
+                },
+                {
+                    onSuccess: () => {
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Erreur lors de la suppression:', error);
+                        alert('Erreur lors de la suppression de l\'agence');
+                    },
+                }
+            );
+        }
+    };
+
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        const agencyData = {
+            ownerId: ownerId,
+            name: formData.get('name') as string,
+            description: formData.get('description') as string || undefined,
+            phoneNumber: formData.get('phoneNumber') as string,
+            email: formData.get('email') as string,
+            address: formData.get('address') as string,
+            city: formData.get('city') as string,
+            licenseNumber: formData.get('licenseNumber') as string || undefined,
+            isActive: formData.get('isActive') === 'true',
+        };
+
+        if (selectedAgency) {
+            // Mise à jour
+            updateAgency(
+                {
+                    resource: "agencies",
+                    id: selectedAgency.id,
+                    values: agencyData,
+                },
+                {
+                    onSuccess: () => {
+                        const modal = document.getElementById('agency_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Erreur lors de la mise à jour:', error);
+                        alert('Erreur lors de la mise à jour de l\'agence');
+                    },
+                }
+            );
+        } else {
+            // Création
+            createAgency(
+                {
+                    resource: "agencies",
+                    values: agencyData,
+                },
+                {
+                    onSuccess: () => {
+                        const modal = document.getElementById('agency_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Erreur lors de la création:', error);
+                        alert('Erreur lors de la création de l\'agence');
+                    },
+                }
+            );
+        }
+    };
+
+    return (
+        <MainLayout translations={t}>
+            <div className="flex flex-col space-y-6">
+                <div className="flex justify-between items-center">
+                    <h1 className="text-2xl font-bold">{t.agencies.title}</h1>
+                    <button
+                        className="btn btn-primary btn-sm"
+                        onClick={handleAdd}
+                    >
+                        <Plus size={18} />
+                        {t.agencies.createAgency}
+                    </button>
+                </div>
+
+                {/* Recherche */}
+                <div className="flex justify-end">
+                    <SearchBar
+                        value={searchText}
+                        onChange={setSearchText}
+                        onSearch={handleSearch}
+                        placeholder={t.common.search}
+                        className="w-full md:w-1/3"
+                    />
+                </div>
+
+                {/* Tableau des agences */}
+                <div className="card bg-base-100 shadow-xl">
+                    <div className="card-body p-0">
+                        <Table<Agency>
+                            columns={columns}
+                            data={agencies}
+                            loading={isLoading}
+                            rowKey="id"
+                            emptyText="Aucune agence trouvée"
+                        />
+
+                        {/* Pagination */}
+                        <div className="p-4">
+                            <Pagination
+                                current={page}
+                                total={total || 0}
+                                pageSize={pageSize}
+                                onChange={setPage}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Modal CRUD Agence */}
+            <dialog id="agency_modal" className="modal">
+                <div className="modal-box max-w-3xl">
+                    <h3 className="font-bold text-lg">
+                        {selectedAgency ? t.agencies.editAgency : t.agencies.createAgency}
+                    </h3>
+                    <form onSubmit={handleSubmit} className="py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="form-control md:col-span-2">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.name} *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="name"
+                                    className="input input-bordered"
+                                    defaultValue={selectedAgency?.name || ''}
+                                    placeholder="FINEX Transport"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control md:col-span-2">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.description}</span>
+                                </label>
+                                <textarea
+                                    name="description"
+                                    className="textarea textarea-bordered"
+                                    defaultValue={selectedAgency?.description || ''}
+                                    placeholder="Description de l'agence"
+                                    rows={2}
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.owner} *</span>
+                                </label>
+                                <ResourceSearchSelect<User>
+                                    useCustomEndpoint={true}
+                                    customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                    value={ownerId}
+                                    onChange={(value) => setOwnerId(value || '')}
+                                    placeholder="Rechercher un propriétaire..."
+                                    formatOption={(user) => `${user.username || user.email} (${user.email})`}
+                                    formatSelected={(user) => user.username || user.email}
+                                    minSearchChars={3}
+                                    searchField="q"
+                                    localFilter={false}
+                                    disabled={!!selectedAgency}
+                                />
+                                {selectedAgency && (
+                                    <label className="label">
+                                        <span className="label-text-alt text-warning">
+                                            Le propriétaire ne peut pas être modifié
+                                        </span>
+                                    </label>
+                                )}
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.status} *</span>
+                                </label>
+                                <select
+                                    name="isActive"
+                                    className="select select-bordered"
+                                    defaultValue={selectedAgency?.isActive !== undefined ? selectedAgency.isActive.toString() : 'true'}
+                                    required
+                                >
+                                    <option value="true">{t.agencies.active}</option>
+                                    <option value="false">{t.agencies.inactive}</option>
+                                </select>
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.email} *</span>
+                                </label>
+                                <input
+                                    type="email"
+                                    name="email"
+                                    className="input input-bordered"
+                                    defaultValue={selectedAgency?.email || ''}
+                                    placeholder="contact@finex.cm"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.phoneNumber} *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="phoneNumber"
+                                    className="input input-bordered"
+                                    defaultValue={selectedAgency?.phoneNumber || ''}
+                                    placeholder="+237 6XXXXXXXX"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.city} *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="city"
+                                    className="input input-bordered"
+                                    defaultValue={selectedAgency?.city || ''}
+                                    placeholder="Douala"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.licenseNumber}</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="licenseNumber"
+                                    className="input input-bordered"
+                                    defaultValue={selectedAgency?.licenseNumber || ''}
+                                    placeholder="TL-2024-0042"
+                                />
+                            </div>
+
+                            <div className="form-control md:col-span-2">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.address} *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="address"
+                                    className="input input-bordered"
+                                    defaultValue={selectedAgency?.address || ''}
+                                    placeholder="123 Avenue du Commerce, Bonanjo"
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        <div className="modal-action">
+                            <button type="submit" className="btn btn-primary">
+                                {selectedAgency ? t.common.save : t.common.add}
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => {
+                                    const modal = document.getElementById('agency_modal') as HTMLDialogElement;
+                                    if (modal) modal.close();
+                                }}
+                            >
+                                {t.common.cancel}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+        </MainLayout>
+    );
+};
+
+export default AgenciesPage;
