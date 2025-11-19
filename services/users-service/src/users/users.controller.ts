@@ -9,6 +9,7 @@ import {
   Post,
   Req,
   ForbiddenException,
+  Query,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -20,6 +21,7 @@ import { RoleDto } from '../roles/dto/role.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { RateSellerDto } from './dto/rate-seller.dto';
 import { ApiRateSeller } from './decorators/user.swagger';
+import { SearchUserDto } from './dto/search-user.dto';
 
 @ApiBearerAuth('access-token')
 @Controller('users')
@@ -31,6 +33,12 @@ export class UsersController {
   @Roles('admin')
   async findAll() {
     return this.usersService.findAll();
+  }
+
+  @Get('search')
+  @Roles('admin', 'agency_owner')
+  async searchUsers(@Query() query: SearchUserDto) {
+    return this.usersService.searchUsers(query);
   }
 
   @Get('profile/me')
@@ -66,6 +74,7 @@ export class UsersController {
   }
 
   @Post(':id/add-role')
+  @Roles('admin')
   async addRole(
     @Param('id', ParseIntPipe) userId: number,
     @Body() body: RoleDto,
@@ -74,6 +83,7 @@ export class UsersController {
   }
 
   @Post(':id/remove-role')
+  @Roles('admin')
   async removeRole(
     @Param('id', ParseIntPipe) userId: number,
     @Body() body: RoleDto,
@@ -82,6 +92,7 @@ export class UsersController {
   }
 
   @Get(':id/list-roles')
+  @Roles('admin')
   async listRoles(@Param('id', ParseIntPipe) userId: number) {
     return this.usersService.listRoles(userId);
   }
