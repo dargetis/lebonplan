@@ -38,6 +38,40 @@ const ScanQrPage = () => {
         }
     }, []);
 
+    // Démarrer le scanner quand isScanning devient true et que videoRef est disponible
+    useEffect(() => {
+        if (isScanning && videoRef.current && !qrScannerRef.current) {
+            const initScanner = async () => {
+                try {
+                    console.log('Initializing scanner in useEffect...');
+                    const scanner = new QrScanner(
+                        videoRef.current!,
+                        handleQrCodeDetected,
+                        {
+                            returnDetailedScanResult: true,
+                            highlightScanRegion: true,
+                            highlightCodeOutline: true,
+                            preferredCamera: 'environment',
+                        }
+                    );
+
+                    qrScannerRef.current = scanner;
+                    await scanner.start();
+                    console.log('Scanner started successfully in useEffect');
+                } catch (error) {
+                    console.error('Error starting scanner in useEffect:', error);
+                    setScanResult({
+                        type: 'error',
+                        message: 'Impossible d\'accéder à la caméra. Veuillez vérifier les permissions.'
+                    });
+                    setIsScanning(false);
+                }
+            };
+
+            initScanner();
+        }
+    }, [isScanning]);
+
     // Cleanup du scanner lors du démontage
     useEffect(() => {
         return () => {
@@ -85,35 +119,10 @@ const ScanQrPage = () => {
         );
     };
 
-    const startScanning = async () => {
-        if (!videoRef.current) return;
-
-        try {
-            setScanResult(null);
-            setIsScanning(true);
-
-            // Créer une nouvelle instance du scanner
-            const scanner = new QrScanner(
-                videoRef.current,
-                handleQrCodeDetected,
-                {
-                    returnDetailedScanResult: true,
-                    highlightScanRegion: true,
-                    highlightCodeOutline: true,
-                    preferredCamera: 'environment', // Caméra arrière par défaut
-                }
-            );
-
-            qrScannerRef.current = scanner;
-            await scanner.start();
-        } catch (error) {
-            console.error('Error starting QR scanner:', error);
-            setScanResult({
-                type: 'error',
-                message: 'Impossible d\'accéder à la caméra. Veuillez vérifier les permissions.'
-            });
-            setIsScanning(false);
-        }
+    const startScanning = () => {
+        console.log('startScanning called - setting isScanning to true');
+        setScanResult(null);
+        setIsScanning(true);
     };
 
     const stopScanning = () => {
@@ -142,7 +151,10 @@ const ScanQrPage = () => {
 
                         <button
                             className="btn btn-primary btn-lg"
-                            onClick={startScanning}
+                            onClick={() => {
+                                console.log('Button clicked!');
+                                startScanning();
+                            }}
                             disabled={isLoading}
                         >
                             {isLoading ? (
@@ -181,13 +193,24 @@ const ScanQrPage = () => {
                 ) : (
                     <>
                         <div className="relative w-full max-w-md">
+                            {/* Skeleton/Placeholder pendant le chargement */}
+                            <div className="absolute inset-0 border-4 border-dashed border-primary rounded-lg bg-base-200 flex items-center justify-center">
+                                <div className="text-center space-y-4">
+                                    <Camera size={48} className="text-primary mx-auto animate-pulse" />
+                                    <p className="text-sm font-medium">Initialisation de la caméra...</p>
+                                    <span className="loading loading-spinner loading-lg text-primary"></span>
+                                </div>
+                            </div>
+
                             <video
                                 ref={videoRef}
-                                className="w-full rounded-lg"
+                                className="w-full rounded-lg relative z-10"
                                 style={{ maxHeight: '60vh' }}
+                                autoPlay
+                                playsInline
                             />
                             <button
-                                className="btn btn-circle btn-error absolute top-4 right-4"
+                                className="btn btn-circle btn-error absolute top-4 right-4 z-20"
                                 onClick={stopScanning}
                             >
                                 <X size={24} />

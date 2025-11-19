@@ -228,15 +228,12 @@ const TransportersPage = () => {
 
     return (
         <MainLayout translations={t}>
-            <div className="container mx-auto p-6">
+            <div className="flex flex-col space-y-6">
                 {/* Header */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-bold flex items-center gap-2">
-                            <Truck size={32} />
-                            {t.sidebar.transporters || 'Tous les Transporteurs'}
-                        </h1>
-                        <p className="text-gray-500 mt-1">
+                        <h1 className="text-2xl font-bold">{t.sidebar.transporters || 'Tous les Transporteurs'}</h1>
+                        <p className="text-sm text-gray-600 mt-1">
                             Gérer tous les transporteurs de la plateforme
                         </p>
                     </div>
@@ -250,220 +247,225 @@ const TransportersPage = () => {
                 </div>
 
                 {/* Search Bar */}
-                <div className="mb-6">
+                <div className="flex justify-end">
                     <SearchBar
                         value={searchText}
                         onChange={setSearchText}
                         onSearch={handleSearch}
                         placeholder={t.common.search || 'Rechercher...'}
+                        className="w-full md:w-1/3"
                     />
                 </div>
 
                 {/* Table */}
-                <Table<Transporter>
-                    columns={columns}
-                    data={transporters}
-                    loading={isLoading}
-                    rowKey="id"
-                    emptyText="Aucun transporteur trouvé"
-                />
-
-                {/* Pagination */}
-                {total && total > pageSize && (
-                    <div className="mt-6">
-                        <Pagination
-                            current={page}
-                            total={total}
-                            pageSize={pageSize}
-                            onChange={setPage}
+                <div className="shadow-xl card bg-base-100">
+                    <div className="p-0 card-body">
+                        <Table<Transporter>
+                            columns={columns}
+                            data={transporters}
+                            loading={isLoading}
+                            rowKey="id"
+                            emptyText="Aucun transporteur trouvé"
                         />
-                    </div>
-                )}
 
-                {/* Modal Form */}
-                <dialog id="transporter_modal" className="modal">
-                    <div className="modal-box w-11/12 max-w-5xl">
-                        <h3 className="font-bold text-lg">
-                            {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
-                        </h3>
-                        <form onSubmit={handleSubmit} className="py-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Nom *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="name"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.name || ''}
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Type *</span>
-                                    </label>
-                                    <select
-                                        name="type"
-                                        className="select select-bordered"
-                                        defaultValue={selectedTransporter?.type || ''}
-                                        required
-                                    >
-                                        <option value="">Sélectionner un type</option>
-                                        {TRANSPORTER_TYPES.map(type => (
-                                            <option key={type} value={type}>{type}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Représentant *</span>
-                                    </label>
-                                    <ResourceSearchSelect<User>
-                                        useCustomEndpoint={true}
-                                        customUrl={`${USERS_SERVICE_URL}/users/search`}
-                                        value={representantId}
-                                        onChange={(value) => setRepresentantId(value || '')}
-                                        placeholder="Rechercher un utilisateur..."
-                                        formatOption={(user) => `${user.username || user.email} (${user.email})`}
-                                        formatSelected={(user) => user.username || user.email}
-                                        minSearchChars={3}
-                                        searchField="q"
-                                        localFilter={false}
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Capacité poids (grammes) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacityWeight"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.capacityWeight || ''}
-                                        placeholder="50000"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Hauteur max *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="capacityHeight"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.capacityHeight || ''}
-                                        placeholder="200cm"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Largeur max *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="capacityWidth"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.capacityWidth || ''}
-                                        placeholder="150cm"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Zones desservies *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="zones"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.zones || ''}
-                                        placeholder="Douala, Yaoundé"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Téléphone</span>
-                                    </label>
-                                    <input
-                                        type="tel"
-                                        name="phoneNumber"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.phoneNumber || ''}
-                                        placeholder="+237 6XX XXX XXX"
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Email</span>
-                                    </label>
-                                    <input
-                                        type="email"
-                                        name="email"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.email || ''}
-                                        placeholder="transporteur@example.com"
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Numéro de licence</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="licenseNumber"
-                                        className="input input-bordered"
-                                        defaultValue={selectedTransporter?.licenseNumber || ''}
-                                        placeholder="LIC-12345"
-                                    />
-                                </div>
-
-                                <div className="form-control md:col-span-2">
-                                    <label className="label">
-                                        <span className="label-text">Infos véhicule</span>
-                                    </label>
-                                    <textarea
-                                        name="vehicleInfo"
-                                        className="textarea textarea-bordered"
-                                        defaultValue={selectedTransporter?.vehicleInfo || ''}
-                                        placeholder="Détails sur le véhicule..."
-                                        rows={2}
-                                    />
-                                </div>
+                        {/* Pagination */}
+                        {total && total > pageSize && (
+                            <div className="p-4">
+                                <Pagination
+                                    current={page}
+                                    total={total}
+                                    pageSize={pageSize}
+                                    onChange={setPage}
+                                />
                             </div>
-
-                            <div className="modal-action">
-                                <button
-                                    type="button"
-                                    className="btn"
-                                    onClick={() => {
-                                        const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
-                                        if (modal) modal.close();
-                                    }}
-                                >
-                                    {t.common.cancel || 'Annuler'}
-                                </button>
-                                <button type="submit" className="btn btn-primary">
-                                    {selectedTransporter ? t.common.update : t.common.add}
-                                </button>
-                            </div>
-                        </form>
+                        )}
                     </div>
-                </dialog>
+                </div>
             </div>
+
+            {/* Modal Form */}
+            <dialog id="transporter_modal" className="modal">
+                <div className="modal-box max-w-3xl">
+                    <h3 className="font-bold text-lg">
+                        {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
+                    </h3>
+                    <form onSubmit={handleSubmit} className="mt-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Nom *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="name"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.name || ''}
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Type *</span>
+                                </label>
+                                <select
+                                    name="type"
+                                    className="select select-bordered w-full"
+                                    defaultValue={selectedTransporter?.type || ''}
+                                    required
+                                >
+                                    <option value="">Sélectionner un type</option>
+                                    {TRANSPORTER_TYPES.map(type => (
+                                        <option key={type} value={type}>{type}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Représentant *</span>
+                                </label>
+                                <ResourceSearchSelect<User>
+                                    useCustomEndpoint={true}
+                                    customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                    value={representantId}
+                                    onChange={(value) => setRepresentantId(value || '')}
+                                    placeholder="Rechercher un utilisateur..."
+                                    formatOption={(user) => `${user.username || user.email} (${user.email})`}
+                                    formatSelected={(user) => user.username || user.email}
+                                    minSearchChars={3}
+                                    searchField="q"
+                                    localFilter={false}
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Capacité poids (grammes) *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="capacityWeight"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.capacityWeight || ''}
+                                    placeholder="50000"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Hauteur max *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="capacityHeight"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.capacityHeight || ''}
+                                    placeholder="200cm"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Largeur max *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="capacityWidth"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.capacityWidth || ''}
+                                    placeholder="150cm"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Zones desservies *</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="zones"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.zones || ''}
+                                    placeholder="Douala, Yaoundé"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Téléphone</span>
+                                </label>
+                                <input
+                                    type="tel"
+                                    name="phoneNumber"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.phoneNumber || ''}
+                                    placeholder="+237 6XX XXX XXX"
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Email</span>
+                                </label>
+                                <input
+                                    type="email"
+                                    name="email"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.email || ''}
+                                    placeholder="transporteur@example.com"
+                                />
+                            </div>
+
+                            <div className="form-control w-full">
+                                <label className="label">
+                                    <span className="label-text">Numéro de licence</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="licenseNumber"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedTransporter?.licenseNumber || ''}
+                                    placeholder="LIC-12345"
+                                />
+                            </div>
+
+                            <div className="form-control w-full md:col-span-2">
+                                <label className="label">
+                                    <span className="label-text">Infos véhicule</span>
+                                </label>
+                                <textarea
+                                    name="vehicleInfo"
+                                    className="textarea textarea-bordered w-full"
+                                    defaultValue={selectedTransporter?.vehicleInfo || ''}
+                                    placeholder="Détails sur le véhicule..."
+                                    rows={2}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="modal-action">
+                            <button type="submit" className="btn btn-primary">
+                                {selectedTransporter ? t.common.update : t.common.add}
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => {
+                                    const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
+                                    if (modal) modal.close();
+                                }}
+                            >
+                                {t.common.cancel || 'Annuler'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
         </MainLayout>
     );
 };

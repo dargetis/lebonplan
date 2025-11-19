@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import { useParams } from "next/navigation";
 import { useCustom, useGetIdentity } from "@refinedev/core";
 import { MyDeliveryStep, Transporter } from "@/models";
 import { SERVICES } from "@/config/services";
+import { MainLayout } from "@/components/layout/main-layout";
+import { translations } from "@/utils/i18n";
 
 const STATUS_LABELS = {
   pending: "En attente",
@@ -30,6 +33,8 @@ const PACKAGE_STATUS_LABELS = {
 };
 
 export default function MyDeliveriesPage() {
+  const { locale = 'fr' } = useParams();
+  const t = translations[locale as 'fr' | 'en'];
   const { data: identity } = useGetIdentity<{ id: string }>();
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
 
@@ -56,30 +61,34 @@ export default function MyDeliveriesPage() {
     },
   });
 
-  const transporters = (transportersResult.data as Transporter[]) || [];
-  const steps = (stepsResult.data as MyDeliveryStep[]) || [];
+  const transporters = Array.isArray(transportersResult.data) ? (transportersResult.data as Transporter[]) : [];
+  const steps = Array.isArray(stepsResult.data) ? (stepsResult.data as MyDeliveryStep[]) : [];
   const isLoading = stepsQuery.isLoading;
 
   if (!identity) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <p className="text-gray-500">Chargement...</p>
-      </div>
+      <MainLayout translations={t}>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-gray-500">Chargement...</p>
+        </div>
+      </MainLayout>
     );
   }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Mes Livraisons</h1>
-        <p className="text-gray-600">
+    <MainLayout translations={t}>
+      <div className="flex flex-col space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Mes Livraisons</h1>
+        <p className="text-sm text-gray-600 mt-1">
           Gérez vos livraisons en tant que transporteur
         </p>
       </div>
 
       {/* Transporters Summary */}
       {transporters.length > 0 && (
-        <div className="mb-6 bg-white rounded-lg shadow p-4">
+        <div className="card bg-base-100 shadow-xl">
+          <div className="card-body">
           <h2 className="text-lg font-semibold mb-3">Mes Véhicules</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {transporters.map((transporter: Transporter) => (
@@ -102,11 +111,12 @@ export default function MyDeliveriesPage() {
               </div>
             ))}
           </div>
+          </div>
         </div>
       )}
 
       {/* Filter Tabs */}
-      <div className="mb-6">
+      <div>
         <div className="border-b border-gray-200">
           <nav className="-mb-px flex space-x-8">
             <button
@@ -146,7 +156,7 @@ export default function MyDeliveriesPage() {
           <div className="text-gray-500">Chargement des livraisons...</div>
         </div>
       ) : steps.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
+        <div className="card bg-base-100 shadow-xl p-8 text-center">
           <svg
             className="mx-auto h-12 w-12 text-gray-400"
             fill="none"
@@ -176,8 +186,9 @@ export default function MyDeliveriesPage() {
           {steps.map((step: MyDeliveryStep) => (
             <div
               key={step.stepId}
-              className="bg-white rounded-lg shadow hover:shadow-md transition-shadow p-6"
+              className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow"
             >
+              <div className="card-body">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
@@ -252,10 +263,12 @@ export default function MyDeliveriesPage() {
                   )}
                 </div>
               )}
+              </div>
             </div>
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </MainLayout>
   );
 }
