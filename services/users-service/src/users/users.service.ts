@@ -16,6 +16,7 @@ import { customAlphabet } from 'nanoid';
 import { PrismaService } from '../prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
+import { SearchUserDto } from './dto/search-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -52,6 +53,46 @@ export class UsersService {
       throw new BadRequestException(
         'Impossible de récupérer les utilisateurs.',
       );
+    }
+  }
+
+  /**
+   * Rechercher des utilisateurs par nom d'utilisateur ou email
+   * Accessible aux admins et agency_owners
+   */
+  async searchUsers(query: SearchUserDto): Promise<UserDto[]> {
+    try {
+      const { q, limit = 20 } = query;
+
+      const where = q
+        ? {
+            OR: [
+              { username: { contains: q, mode: 'insensitive' as any } },
+              { email: { contains: q, mode: 'insensitive' as any } },
+            ],
+          }
+        : {};
+
+      const users = await this.prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          phone: true,
+          profilePicture: true,
+          createdAt: true,
+          updatedAt: true,
+          roles: true,
+        },
+        take: limit,
+        orderBy: { username: 'asc' },
+      });
+
+      return plainToInstance(UserDto, users);
+    } catch (error) {
+      this.logger.error('Erreur lors de la recherche d\'utilisateurs', error);
+      throw new BadRequestException('Impossible de rechercher les utilisateurs.');
     }
   }
 
