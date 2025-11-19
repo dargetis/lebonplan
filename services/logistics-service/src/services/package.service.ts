@@ -53,6 +53,21 @@ export class PackageService {
    * @param dto Données du payment confirmé
    * @returns Package créé
    */
+  /**
+   * Get packages at a relay point
+   * For /my-relay-point page (Relay Point Representative role)
+   * @param relayPointId Relay point ID
+   * @param statusFilter 'current' (pending/active), 'history' (completed/failed/skipped), or 'all'
+   */
+  async getPackagesAtRelayPoint(
+    relayPointId: string,
+    statusFilter?: 'current' | 'history' | 'all'
+  ): Promise<any[]> {
+    this.logger.info('Getting packages at relay point', { relayPointId, statusFilter });
+
+    return await this.packageRepo.findPackagesAtRelayPoint(relayPointId, statusFilter || 'current');
+  }
+
   async createPackageFromPayment(dto: CreatePackageFromPaymentDto): Promise<Package> {
     this.logger.info('Creating package from payment.confirmed event', {
       orderId: dto.orderId,

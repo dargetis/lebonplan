@@ -115,6 +115,15 @@ export class RelayPointService {
   }
 
   /**
+   * Obtenir tous les points relais (admin uniquement)
+   * @returns Liste complète de tous les points relais
+   */
+  async getAllRelayPoints(): Promise<RelayPoint[]> {
+    this.logger.info('Getting all relay points (admin)');
+    return await this.relayPointRepo.findAvailable();
+  }
+
+  /**
    * Obtenir tous les points relais actifs et compatibles
    * @param packageDimensions Dimensions du package pour filtrage de compatibilité (optionnel)
    * @returns Liste des points relais actifs et compatibles
@@ -125,7 +134,7 @@ export class RelayPointService {
     packageWidth?: number;
   }): Promise<RelayPoint[]> {
     this.logger.info('Getting all active relay points', { packageDimensions });
-    
+
     return await this.relayPointRepo.findActive({
       weight: packageDimensions?.packageWeight,
       height: packageDimensions?.packageHeight,
@@ -239,6 +248,7 @@ export class RelayPointService {
     representantId: string;
     name: string;
     address: string;
+    city: string;
     latitude?: string;
     longitude?: string;
     capacityWeightGrams: number;
@@ -267,11 +277,17 @@ export class RelayPointService {
       throw new BadRequestException('Les capacités du point relais doivent être positives');
     }
 
+    // Validate required fields
+    if (!relayPointData.latitude || !relayPointData.longitude) {
+      throw new BadRequestException('Latitude and longitude are required');
+    }
+
     try {
       const newRelayPoint = await this.relayPointRepo.create({
         representantId: relayPointData.representantId,
         name: relayPointData.name,
         address: relayPointData.address,
+        city: relayPointData.city,
         latitude: relayPointData.latitude,
         longitude: relayPointData.longitude,
         capacityWeightGrams: relayPointData.capacityWeightGrams,
@@ -368,6 +384,34 @@ export class RelayPointService {
     } catch (error) {
       this.logger.warn('Error checking representant status', { relayPointId, userId });
       return false;
+    }
+  }
+
+  /**
+   * Supprimer un point relais
+   * @param id ID du point relais
+   * @returns Point relais supprimé
+   */
+  async deleteRelayPoint(id: string): Promise<RelayPoint> {
+    this.logger.info('Deleting relay point', { id });
+
+    // Vérifier que le point relais existe
+    const existingRelayPoint = await this.getRelayPointById(id);
+
+    try {
+      const deletedRelayPoint = await this.relayPointRepo.delete(id);
+      if (!deletedRelayPoint) {
+        throw new NotFoundException(`Impossible de supprimer le point relais ${id}`);
+      }
+
+      this.logger.info('Relay point deleted successfully', { id });
+      return deletedRelayPoint;
+    } catch (error) {
+      this.logger.error('Failed to delete relay point',
+        error instanceof Error ? error : new Error(String(error)),
+        { id }
+      );
+      throw error;
     }
   }
 

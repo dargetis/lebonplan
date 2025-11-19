@@ -212,4 +212,21 @@ export class DeliveryService {
   async findById(id: string): Promise<Delivery | null> {
     return await this.deliveryRepo.findById(id);
   }
+
+  /**
+   * Get delivery steps where transporter is involved (handler or recipient)
+   * For /my-deliveries page (Transporter role)
+   */
+  async getStepsByTransporterIds(
+    transporterIds: string[],
+    statusFilter?: 'current' | 'history' | 'all'
+  ): Promise<any[]> {
+    this.logger.info('Getting steps for transporters', { transporterIds, statusFilter });
+
+    if (transporterIds.length === 0) {
+      return [];
+    }
+
+    return await this.deliveryRepo.findStepsByTransporterIds(transporterIds, statusFilter);
+  }
 }

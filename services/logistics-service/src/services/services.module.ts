@@ -11,6 +11,14 @@ import { BusinessCapabilitiesService } from './business-capabilities.service';
 import { OwnershipValidationService } from './ownership-validation.service';
 import { DeliveryActorResolutionService } from './delivery-actor-resolution.service';
 import { StepValidationService } from './step-validation.service';
+import { ConfigHierarchyService } from './config-hierarchy.service';
+import { GeocodingService } from './geocoding.service';
+import { DistanceService } from './distance.service';
+import { PricingTiersService } from './pricing-tiers.service';
+import { DeliveryPricingService } from './delivery-pricing.service';
+import { TransporterService } from './transporter.service';
+import { AgencyPricingService } from './agency-pricing.service';
+import { AgencyService } from './agency.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -25,6 +33,14 @@ import { StepValidationService } from './step-validation.service';
     OwnershipValidationService,
     DeliveryActorResolutionService,
     StepValidationService,
+    ConfigHierarchyService,
+    GeocodingService,
+    DistanceService,
+    PricingTiersService,
+    DeliveryPricingService,
+    TransporterService,
+    AgencyPricingService,
+    AgencyService,
   ],
   exports: [
     PackageService,
@@ -37,6 +53,14 @@ import { StepValidationService } from './step-validation.service';
     OwnershipValidationService,
     DeliveryActorResolutionService,
     StepValidationService,
+    ConfigHierarchyService,
+    GeocodingService,
+    DistanceService,
+    PricingTiersService,
+    DeliveryPricingService,
+    TransporterService,
+    AgencyPricingService,
+    AgencyService,
   ],
 })
 export class ServicesModule {}

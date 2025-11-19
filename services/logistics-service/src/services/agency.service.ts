@@ -1,0 +1,605 @@
+import { Injectable, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { AgencyRepositoryService } from '../repositories/agency.repository';
+import { TransporterRepositoryService } from '../repositories/transporter.repository';
+import { RelayPointRepositoryService } from '../repositories/relay-point.repository';
+import { LoggerService } from '@lebonplan/shared-logging';
+import { Agency, Transporter, RelayPoint, NewTransporter, NewRelayPoint } from '../database/schema';
+import { CreateAgencyDto, UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
+import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
+import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto';
+
+/**
+ * Service de gestion des agences de transport
+ *
+ * Règles métier:
+ * - Un user (agency_owner) ne peut créer qu'UNE seule agence
+ * - Une agence peut avoir plusieurs transporteurs et points relais
+ * - Un transporteur/point relais ne peut appartenir qu'à UNE agence à la fois (contrainte UNIQUE en DB)
+ */
+@Injectable()
+export class AgencyService {
+  constructor(
+    private readonly agencyRepo: AgencyRepositoryService,
+    private readonly transporterRepo: TransporterRepositoryService,
+    private readonly relayPointRepo: RelayPointRepositoryService,
+    private readonly logger: LoggerService
+  ) {}
+
+  /**
+   * Créer une nouvelle agence
+   * Validation: Un user ne peut créer qu'une seule agence
+   */
+  async create(createAgencyDto: CreateAgencyDto): Promise<Agency> {
+    this.logger.info('Creating new agency', { ownerId: createAgencyDto.ownerId });
+
+    // Vérifier si le user a déjà une agence
+    const existingAgency = await this.agencyRepo.findByOwnerId(createAgencyDto.ownerId);
+    if (existingAgency) {
+      throw new ConflictException(
+        `L'utilisateur ${createAgencyDto.ownerId} possède déjà une agence (${existingAgency.name}). ` +
+        `Un agency_owner ne peut gérer qu'une seule agence.`
+      );
+    }
+
+    try {
+      const newAgency = await this.agencyRepo.create(createAgencyDto);
+      this.logger.info('Agency created successfully', { agencyId: newAgency.id, name: newAgency.name });
+      return newAgency;
+    } catch (error) {
+      this.logger.error('Failed to create agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { ownerId: createAgencyDto.ownerId }
+      );
+      throw new BadRequestException('Impossible de créer l\'agence. Vérifiez les données fournies.');
+    }
+  }
+
+  /**
+   * Récupérer une agence par ID
+   */
+  async findById(id: string): Promise<Agency> {
+    const agency = await this.agencyRepo.findById(id);
+    if (!agency) {
+      throw new NotFoundException(`Agence avec l'ID ${id} introuvable`);
+    }
+    return agency;
+  }
+
+  /**
+   * Récupérer l'agence d'un propriétaire (agency_owner)
+   */
+  async findByOwnerId(ownerId: string): Promise<Agency> {
+    const agency = await this.agencyRepo.findByOwnerId(ownerId);
+    if (!agency) {
+      throw new NotFoundException(`Aucune agence trouvée pour l'utilisateur ${ownerId}`);
+    }
+    return agency;
+  }
+
+  /**
+   * Lister toutes les agences (admin uniquement)
+   */
+  async findAll(): Promise<Agency[]> {
+    return await this.agencyRepo.findAll();
+  }
+
+  /**
+   * Lister les agences actives
+   */
+  async findActive(): Promise<Agency[]> {
+    return await this.agencyRepo.findActive();
+  }
+
+  /**
+   * Mettre à jour une agence
+   */
+  async update(id: string, updateAgencyDto: UpdateAgencyDto): Promise<Agency> {
+    // Vérifier que l'agence existe
+    await this.findById(id);
+
+    try {
+      const updated = await this.agencyRepo.update(id, updateAgencyDto);
+      if (!updated) {
+        throw new NotFoundException(`Impossible de mettre à jour l'agence ${id}`);
+      }
+      this.logger.info('Agency updated successfully', { agencyId: id });
+      return updated;
+    } catch (error) {
+      this.logger.error('Failed to update agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId: id }
+      );
+      throw new BadRequestException('Impossible de mettre à jour l\'agence');
+    }
+  }
+
+  /**
+   * Activer/Désactiver une agence
+   */
+  async setActive(id: string, isActive: boolean): Promise<Agency> {
+    await this.findById(id);
+
+    const updated = await this.agencyRepo.setActive(id, isActive);
+    if (!updated) {
+      throw new NotFoundException(`Impossible de modifier le statut de l'agence ${id}`);
+    }
+
+    this.logger.info('Agency status updated', { agencyId: id, isActive });
+    return updated;
+  }
+
+  /**
+   * Supprimer une agence
+   * ⚠️ CASCADE: Supprime aussi les associations et tarifs
+   */
+  async delete(id: string): Promise<void> {
+    await this.findById(id);
+
+    const deleted = await this.agencyRepo.delete(id);
+    if (!deleted) {
+      throw new NotFoundException(`Impossible de supprimer l'agence ${id}`);
+    }
+
+    this.logger.info('Agency deleted successfully', { agencyId: id, agencyName: deleted.name });
+  }
+
+  /**
+   * Ajouter un transporteur à une agence
+   * Validation: Le transporteur ne doit pas déjà appartenir à une autre agence
+   */
+  async addTransporter(agencyId: string, transporterId: string): Promise<void> {
+    await this.findById(agencyId);
+
+    // Vérifier si le transporteur appartient déjà à une agence
+    const existingAgencyId = await this.agencyRepo.findAgencyByTransporterId(transporterId);
+    if (existingAgencyId) {
+      if (existingAgencyId === agencyId) {
+        throw new ConflictException(`Le transporteur ${transporterId} appartient déjà à cette agence`);
+      }
+      throw new ConflictException(
+        `Le transporteur ${transporterId} appartient déjà à une autre agence (${existingAgencyId}). ` +
+        `Un transporteur ne peut appartenir qu'à une seule agence à la fois.`
+      );
+    }
+
+    try {
+      await this.agencyRepo.addTransporter(agencyId, transporterId);
+      this.logger.info('Transporter added to agency', { agencyId, transporterId });
+    } catch (error) {
+      this.logger.error('Failed to add transporter to agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, transporterId }
+      );
+      throw new BadRequestException('Impossible d\'ajouter le transporteur à l\'agence');
+    }
+  }
+
+  /**
+   * Retirer un transporteur d'une agence
+   */
+  async removeTransporter(agencyId: string, transporterId: string): Promise<void> {
+    await this.findById(agencyId);
+
+    try {
+      await this.agencyRepo.removeTransporter(agencyId, transporterId);
+      this.logger.info('Transporter removed from agency', { agencyId, transporterId });
+    } catch (error) {
+      this.logger.error('Failed to remove transporter from agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, transporterId }
+      );
+      throw new BadRequestException('Impossible de retirer le transporteur de l\'agence');
+    }
+  }
+
+  /**
+   * Lister les transporteurs d'une agence avec détails complets
+   */
+  async getTransportersWithDetails(agencyId: string, ownerId: string) {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
+
+    if (!transporterIds || transporterIds.length === 0) {
+      return [];
+    }
+
+    // Récupérer tous les transporteurs en une seule requête (évite N+1)
+    const transporters = await this.transporterRepo.findByIds(transporterIds);
+    return transporters || [];
+  }
+
+  /**
+   * Ajouter un point relais à une agence
+   * Validation: Le point relais ne doit pas déjà appartenir à une autre agence
+   */
+  async addRelayPoint(agencyId: string, relayPointId: string): Promise<void> {
+    await this.findById(agencyId);
+
+    // Vérifier si le point relais appartient déjà à une agence
+    const existingAgencyId = await this.agencyRepo.findAgencyByRelayPointId(relayPointId);
+    if (existingAgencyId) {
+      if (existingAgencyId === agencyId) {
+        throw new ConflictException(`Le point relais ${relayPointId} appartient déjà à cette agence`);
+      }
+      throw new ConflictException(
+        `Le point relais ${relayPointId} appartient déjà à une autre agence (${existingAgencyId}). ` +
+        `Un point relais ne peut appartenir qu'à une seule agence à la fois.`
+      );
+    }
+
+    try {
+      await this.agencyRepo.addRelayPoint(agencyId, relayPointId);
+      this.logger.info('Relay point added to agency', { agencyId, relayPointId });
+    } catch (error) {
+      this.logger.error('Failed to add relay point to agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, relayPointId }
+      );
+      throw new BadRequestException('Impossible d\'ajouter le point relais à l\'agence');
+    }
+  }
+
+  /**
+   * Retirer un point relais d'une agence
+   */
+  async removeRelayPoint(agencyId: string, relayPointId: string): Promise<void> {
+    await this.findById(agencyId);
+
+    try {
+      await this.agencyRepo.removeRelayPoint(agencyId, relayPointId);
+      this.logger.info('Relay point removed from agency', { agencyId, relayPointId });
+    } catch (error) {
+      this.logger.error('Failed to remove relay point from agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, relayPointId }
+      );
+      throw new BadRequestException('Impossible de retirer le point relais de l\'agence');
+    }
+  }
+
+  /**
+   * Lister les points relais d'une agence avec détails complets
+   */
+  async getRelayPointsWithDetails(agencyId: string, ownerId: string) {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    const relayPointIds = await this.agencyRepo.findRelayPointsByAgencyId(agencyId);
+
+    if (!relayPointIds || relayPointIds.length === 0) {
+      return [];
+    }
+
+    // Récupérer tous les points relais en une seule requête (évite N+1)
+    const relayPoints = await this.relayPointRepo.findByIds(relayPointIds);
+    return relayPoints || [];
+  }
+
+  /**
+   * Créer un transporteur ET l'associer à une agence
+   */
+  async createAndAddTransporter(agencyId: string, dto: CreateTransporterDto, ownerId: string): Promise<Transporter> {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    this.logger.info('Creating and adding transporter to agency', { agencyId, transporterData: dto, ownerId });
+
+    try {
+      // Créer le transporteur
+      const newTransporter: NewTransporter = {
+        representantId: dto.representantId,
+        name: dto.name,
+        type: dto.type,
+        capacityWeight: dto.capacityWeight,
+        capacityHeight: dto.capacityHeight,
+        capacityWidth: dto.capacityWidth,
+        zones: dto.zones,
+        phoneNumber: dto.phoneNumber,
+        email: dto.email,
+        licenseNumber: dto.licenseNumber,
+        vehicleInfo: dto.vehicleInfo,
+        status: dto.status || 'LIBRE',
+        currentLocation: dto.currentLocation,
+        isAvailable: dto.isAvailable ?? true,
+      };
+
+      const transporter = await this.transporterRepo.create(newTransporter);
+      this.logger.info('Transporter created', { transporterId: transporter.id });
+
+      // Associer à l'agence
+      await this.addTransporter(agencyId, transporter.id);
+
+      this.logger.info('Transporter created and added to agency successfully', { agencyId, transporterId: transporter.id });
+      return transporter;
+    } catch (error) {
+      this.logger.error('Failed to create and add transporter to agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, transporterData: dto }
+      );
+      throw new BadRequestException('Impossible de créer et ajouter le transporteur à l\'agence');
+    }
+  }
+
+  /**
+   * Mettre à jour un transporteur d'une agence
+   */
+  async updateTransporter(agencyId: string, transporterId: string, dto: UpdateTransporterDto, ownerId: string): Promise<Transporter> {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    // Vérifier que le transporteur appartient à l'agence
+    const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
+    if (!transporterIds.includes(transporterId)) {
+      throw new NotFoundException(`Le transporteur ${transporterId} n'appartient pas à l'agence ${agencyId}`);
+    }
+
+    this.logger.info('Updating transporter', { agencyId, transporterId, updateData: dto });
+
+    try {
+      const updateData: Partial<NewTransporter> = {
+        ...(dto.name && { name: dto.name }),
+        ...(dto.type && { type: dto.type }),
+        ...(dto.capacityWeight !== undefined && { capacityWeight: dto.capacityWeight }),
+        ...(dto.capacityHeight && { capacityHeight: dto.capacityHeight }),
+        ...(dto.capacityWidth && { capacityWidth: dto.capacityWidth }),
+        ...(dto.zones && { zones: dto.zones }),
+        ...(dto.phoneNumber && { phoneNumber: dto.phoneNumber }),
+        ...(dto.email && { email: dto.email }),
+        ...(dto.licenseNumber && { licenseNumber: dto.licenseNumber }),
+        ...(dto.vehicleInfo && { vehicleInfo: dto.vehicleInfo }),
+        ...(dto.status && { status: dto.status }),
+        ...(dto.currentLocation && { currentLocation: dto.currentLocation }),
+        ...(dto.isAvailable !== undefined && { isAvailable: dto.isAvailable }),
+      };
+
+      const updated = await this.transporterRepo.update(transporterId, updateData);
+      if (!updated) {
+        throw new NotFoundException(`Impossible de mettre à jour le transporteur ${transporterId}`);
+      }
+
+      this.logger.info('Transporter updated successfully', { agencyId, transporterId });
+      return updated;
+    } catch (error) {
+      this.logger.error('Failed to update transporter',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, transporterId }
+      );
+      throw new BadRequestException('Impossible de mettre à jour le transporteur');
+    }
+  }
+
+  /**
+   * Supprimer un transporteur ET le dissocier de l'agence
+   */
+  async deleteAndRemoveTransporter(agencyId: string, transporterId: string, ownerId: string): Promise<void> {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    // Vérifier que le transporteur appartient à l'agence
+    const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
+    if (!transporterIds.includes(transporterId)) {
+      throw new NotFoundException(`Le transporteur ${transporterId} n'appartient pas à l'agence ${agencyId}`);
+    }
+
+    this.logger.info('Deleting and removing transporter from agency', { agencyId, transporterId });
+
+    try {
+      // Dissocier d'abord
+      await this.agencyRepo.removeTransporter(agencyId, transporterId);
+      this.logger.info('Transporter removed from agency', { agencyId, transporterId });
+
+      // Puis supprimer
+      await this.transporterRepo.delete(transporterId);
+      this.logger.info('Transporter deleted successfully', { agencyId, transporterId });
+    } catch (error) {
+      this.logger.error('Failed to delete and remove transporter',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, transporterId }
+      );
+      throw new BadRequestException('Impossible de supprimer le transporteur');
+    }
+  }
+
+  /**
+   * Créer un point relais ET l'associer à une agence
+   */
+  async createAndAddRelayPoint(agencyId: string, dto: CreateRelayPointDto, ownerId: string): Promise<RelayPoint> {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    this.logger.info('Creating and adding relay point to agency', { agencyId, relayPointData: dto, ownerId });
+
+    try {
+      // Créer le point relais
+      const newRelayPoint: NewRelayPoint = {
+        representantId: dto.representantId,
+        name: dto.name,
+        address: dto.address,
+        city: dto.city,
+        latitude: dto.latitude || '',
+        longitude: dto.longitude || '',
+        capacityWeightGrams: dto.capacityWeightGrams,
+        capacityHeightCm: dto.capacityHeightCm,
+        capacityWidthCm: dto.capacityWidthCm,
+        contactPerson: dto.contactPerson,
+        contactPhone: dto.contactPhone,
+        contactEmail: dto.contactEmail,
+        openingHours: dto.openingHours,
+        specialInstructions: dto.specialInstructions,
+        status: 'active',
+      };
+
+      const relayPoint = await this.relayPointRepo.create(newRelayPoint);
+      this.logger.info('Relay point created', { relayPointId: relayPoint.id });
+
+      // Associer à l'agence
+      await this.addRelayPoint(agencyId, relayPoint.id);
+
+      this.logger.info('Relay point created and added to agency successfully', { agencyId, relayPointId: relayPoint.id });
+      return relayPoint;
+    } catch (error) {
+      this.logger.error('Failed to create and add relay point to agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, relayPointData: dto }
+      );
+      throw new BadRequestException('Impossible de créer et ajouter le point relais à l\'agence');
+    }
+  }
+
+  /**
+   * Mettre à jour un point relais d'une agence
+   */
+  async updateRelayPoint(agencyId: string, relayPointId: string, dto: UpdateRelayPointDto, ownerId: string): Promise<RelayPoint> {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    // Vérifier que le point relais appartient à l'agence
+    const relayPointIds = await this.agencyRepo.findRelayPointsByAgencyId(agencyId);
+    if (!relayPointIds.includes(relayPointId)) {
+      throw new NotFoundException(`Le point relais ${relayPointId} n'appartient pas à l'agence ${agencyId}`);
+    }
+
+    this.logger.info('Updating relay point', { agencyId, relayPointId, updateData: dto });
+
+    try {
+      const updateData: Partial<NewRelayPoint> = {
+        ...(dto.representantId && { representantId: dto.representantId }),
+        ...(dto.name && { name: dto.name }),
+        ...(dto.address && { address: dto.address }),
+        ...(dto.latitude && { latitude: dto.latitude }),
+        ...(dto.longitude && { longitude: dto.longitude }),
+        ...(dto.capacityWeightGrams !== undefined && { capacityWeightGrams: dto.capacityWeightGrams }),
+        ...(dto.capacityHeightCm !== undefined && { capacityHeightCm: dto.capacityHeightCm }),
+        ...(dto.capacityWidthCm !== undefined && { capacityWidthCm: dto.capacityWidthCm }),
+        ...(dto.contactPerson && { contactPerson: dto.contactPerson }),
+        ...(dto.contactPhone && { contactPhone: dto.contactPhone }),
+        ...(dto.contactEmail && { contactEmail: dto.contactEmail }),
+        ...(dto.status && { status: dto.status }),
+        ...(dto.openingHours && { openingHours: dto.openingHours }),
+        ...(dto.specialInstructions && { specialInstructions: dto.specialInstructions }),
+      };
+
+      const updated = await this.relayPointRepo.update(relayPointId, updateData);
+      if (!updated) {
+        throw new NotFoundException(`Impossible de mettre à jour le point relais ${relayPointId}`);
+      }
+
+      this.logger.info('Relay point updated successfully', { agencyId, relayPointId });
+      return updated;
+    } catch (error) {
+      this.logger.error('Failed to update relay point',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, relayPointId }
+      );
+      throw new BadRequestException('Impossible de mettre à jour le point relais');
+    }
+  }
+
+  /**
+   * Supprimer un point relais ET le dissocier de l'agence
+   */
+  async deleteAndRemoveRelayPoint(agencyId: string, relayPointId: string, ownerId: string): Promise<void> {
+    const agency = await this.findById(agencyId);
+
+    // Vérifier ownership
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    // Vérifier que le point relais appartient à l'agence
+    const relayPointIds = await this.agencyRepo.findRelayPointsByAgencyId(agencyId);
+    if (!relayPointIds.includes(relayPointId)) {
+      throw new NotFoundException(`Le point relais ${relayPointId} n'appartient pas à l'agence ${agencyId}`);
+    }
+
+    this.logger.info('Deleting and removing relay point from agency', { agencyId, relayPointId });
+
+    try {
+      // Dissocier d'abord
+      await this.agencyRepo.removeRelayPoint(agencyId, relayPointId);
+      this.logger.info('Relay point removed from agency', { agencyId, relayPointId });
+
+      // Puis supprimer
+      await this.relayPointRepo.delete(relayPointId);
+      this.logger.info('Relay point deleted successfully', { agencyId, relayPointId });
+    } catch (error) {
+      this.logger.error('Failed to delete and remove relay point',
+        error instanceof Error ? error : new Error(String(error)),
+        { agencyId, relayPointId }
+      );
+      throw new BadRequestException('Impossible de supprimer le point relais');
+    }
+  }
+
+  /**
+   * Enregistrer une nouvelle agence (pour agency_owner)
+   * L'utilisateur connecté devient automatiquement le propriétaire
+   */
+  async register(ownerId: string, dto: RegisterAgencyDto): Promise<Agency> {
+    this.logger.info('Registering new agency', { ownerId, agencyData: dto });
+
+    // Vérifier si le user a déjà une agence
+    const existingAgency = await this.agencyRepo.findByOwnerId(ownerId);
+    if (existingAgency) {
+      throw new ConflictException(
+        `Vous possédez déjà une agence (${existingAgency.name}). ` +
+        `Un agency_owner ne peut gérer qu'une seule agence.`
+      );
+    }
+
+    try {
+      const createDto: CreateAgencyDto = {
+        ownerId,
+        name: dto.name,
+        description: dto.description,
+        phoneNumber: dto.phoneNumber,
+        email: dto.email,
+        address: dto.address,
+        city: dto.city,
+        licenseNumber: dto.licenseNumber,
+        metadata: dto.metadata,
+        isActive: true,
+      };
+
+      const newAgency = await this.agencyRepo.create(createDto);
+      this.logger.info('Agency registered successfully', { agencyId: newAgency.id, ownerId, name: newAgency.name });
+      return newAgency;
+    } catch (error) {
+      this.logger.error('Failed to register agency',
+        error instanceof Error ? error : new Error(String(error)),
+        { ownerId, agencyData: dto }
+      );
+      throw new BadRequestException('Impossible d\'enregistrer l\'agence. Vérifiez les données fournies.');
+    }
+  }
+}
