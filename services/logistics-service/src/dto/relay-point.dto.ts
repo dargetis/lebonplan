@@ -135,6 +135,14 @@ export class CreateRelayPointDto {
   @IsNotEmpty()
   address: string;
 
+  @ApiProperty({
+    description: 'Ville',
+    example: 'Paris'
+  })
+  @IsString()
+  @IsNotEmpty()
+  city: string;
+
   @ApiPropertyOptional({
     description: 'Latitude',
     example: 48.8566
