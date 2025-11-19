@@ -3,15 +3,8 @@
 import { AuthProvider } from "@refinedev/core";
 import axios from "axios";
 import Cookies from "js-cookie";
-
-export const TOKEN_KEY = "auth-token";
-export const USER_KEY = "auth-user";
-
-type User = {
-    id: number;
-    email: string;
-    roles: string[];
-};
+import { USERS_SERVICE_URL, TOKEN_KEY, USER_KEY } from "@/config/services";
+import type { User } from "@/models";
 
 /**
  * Fournisseur d'authentification personnalisé pour Refine
@@ -20,8 +13,7 @@ export const authProvider: AuthProvider = {
     login: async ({ email, password }: { email: string; password: string }) => {
         try {
             // Requête au service d'authentification Users Service
-            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
-            const response = await axios.post(`${usersServiceUrl}/auth/login`, {
+            const response = await axios.post(`${USERS_SERVICE_URL}/auth/login`, {
                 email,
                 password
             }, {
@@ -106,8 +98,7 @@ export const authProvider: AuthProvider = {
 
     forgotPassword: async ({ email }: { email: string }) => {
         try {
-            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
-            const response = await axios.post(`${usersServiceUrl}/auth/forget-password/email`, {
+            const response = await axios.post(`${USERS_SERVICE_URL}/auth/forget-password/email`, {
                 email
             }, {
                 headers: {
@@ -115,6 +106,8 @@ export const authProvider: AuthProvider = {
                 }
             });
 
+            // Note: Le backend retourne un status HTTP 201, mais dans le body de la réponse,
+            // il y a un champ statusCode: 200
             if (response.data.statusCode === 200) {
                 return {
                     success: true,
@@ -146,23 +139,34 @@ export const authProvider: AuthProvider = {
 
     updatePassword: async ({ newPassword, token }: { newPassword: string; token?: string }) => {
         try {
-            const usersServiceUrl = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://127.0.0.1:3001";
+            // Vérifier si on est côté client
+            if (typeof window === 'undefined') {
+                return {
+                    success: false,
+                    error: {
+                        name: "UpdatePasswordError",
+                        message: "Cette opération doit être effectuée côté client"
+                    }
+                };
+            }
+
             const resetToken = token || localStorage.getItem('resetToken');
-            
+
             console.log('UpdatePassword - resetToken:', resetToken);
             console.log('UpdatePassword - localStorage keys:', Object.keys(localStorage));
-            
+            console.log('UpdatePassword - localStorage resetToken value:', localStorage.getItem('resetToken'));
+
             if (!resetToken) {
                 return {
                     success: false,
                     error: {
                         name: "UpdatePasswordError",
-                        message: "Token de réinitialisation manquant"
+                        message: "Token de réinitialisation manquant. Veuillez recommencer le processus."
                     }
                 };
             }
 
-            const response = await axios.post(`${usersServiceUrl}/auth/forget-password/reset`, {
+            const response = await axios.post(`${USERS_SERVICE_URL}/auth/forget-password/reset`, {
                 newPassword
             }, {
                 headers: {
@@ -171,6 +175,8 @@ export const authProvider: AuthProvider = {
                 }
             });
 
+            // Note: Le backend retourne un status HTTP 201, mais dans le body de la réponse,
+            // il y a un champ statusCode: 200
             if (response.data.statusCode === 200) {
                 // Nettoyer le token de reset
                 localStorage.removeItem('resetToken');
