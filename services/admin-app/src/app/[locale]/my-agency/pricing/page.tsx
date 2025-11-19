@@ -1,0 +1,376 @@
+"use client";
+
+import React, { useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useCustom, useCustomMutation } from '@refinedev/core';
+import { translations } from '@/utils/i18n';
+import { MainLayout } from '@/components/layout/main-layout';
+import { Table, TableColumn } from '@/components/ui/table';
+import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { Plus, Edit, Trash2, DollarSign } from 'lucide-react';
+import { LOGISTICS_SERVICE_URL } from '@/config/services';
+import { AgencyPricing, RelayPoint } from '@/models';
+
+const MyAgencyPricingPage = () => {
+    const { locale = 'fr' } = useParams();
+    const t = translations[locale as 'fr' | 'en'];
+
+    const [selectedPricing, setSelectedPricing] = useState<AgencyPricing | null>(null);
+    const [fromRelayPointId, setFromRelayPointId] = useState<string>('');
+    const [toRelayPointId, setToRelayPointId] = useState<string>('');
+
+    // ✅ Récupérer l'agence
+    const { result: agencyResult } = useCustom({
+        url: `${LOGISTICS_SERVICE_URL}/agencies/me`,
+        method: "get",
+    });
+
+    const agencyId = agencyResult.data?.id;
+
+    // ✅ Lister les tarifs de mon agence
+    const { result: pricingsResult, query: pricingsQuery } = useCustom({
+        url: agencyId ? `${LOGISTICS_SERVICE_URL}/agency-pricings/agency/${agencyId}` : '',
+        method: "get",
+        queryOptions: {
+            enabled: !!agencyId,
+        }
+    });
+
+    const pricings = (pricingsResult.data as AgencyPricing[]) || [];
+    const isLoading = pricingsQuery.isLoading;
+    const refetch = pricingsQuery.refetch;
+
+    // ✅ Lister les points relais de l'agence pour les dropdowns
+    const { result: relayPointsResult } = useCustom<RelayPoint[]>({
+        url: agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : '',
+        method: "get",
+        queryOptions: {
+            enabled: !!agencyId,
+        }
+    });
+
+    const relayPoints = (relayPointsResult.data as RelayPoint[]) || [];
+
+    // ✅ Mutations
+    const { mutate: createPricing } = useCustomMutation();
+    const { mutate: updatePricing } = useCustomMutation();
+    const { mutate: deletePricing } = useCustomMutation();
+
+    const handleAdd = () => {
+        setSelectedPricing(null);
+        setFromRelayPointId('');
+        setToRelayPointId('');
+        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+        if (modal) modal.showModal();
+    };
+
+    const handleEdit = (pricing: AgencyPricing) => {
+        setSelectedPricing(pricing);
+        setFromRelayPointId(pricing.fromRelayPointId);
+        setToRelayPointId(pricing.toRelayPointId);
+        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+        if (modal) modal.showModal();
+    };
+
+    const handleDelete = (pricing: AgencyPricing) => {
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer ce tarif ?`)) {
+            deletePricing(
+                {
+                    url: `${LOGISTICS_SERVICE_URL}/agency-pricings/${pricing.id}`,
+                    method: "delete",
+                    values: {},
+                },
+                {
+                    onSuccess: () => refetch(),
+                    onError: (error) => {
+                        console.error('Error deleting pricing:', error);
+                        alert('Erreur lors de la suppression du tarif');
+                    },
+                }
+            );
+        }
+    };
+
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+
+        const pricingData = {
+            agencyId: agencyId!,
+            fromRelayPointId: fromRelayPointId,
+            toRelayPointId: toRelayPointId,
+            pricePerKgFCFA: parseInt(formData.get('pricePerKgFCFA') as string),
+            maxWeightKg: parseInt(formData.get('maxWeightKg') as string),
+            estimatedDays: parseInt(formData.get('estimatedDays') as string) || 1,
+            isActive: formData.get('isActive') === 'true',
+        };
+
+        if (selectedPricing) {
+            updatePricing(
+                {
+                    url: `${LOGISTICS_SERVICE_URL}/agency-pricings/${selectedPricing.id}`,
+                    method: "put",
+                    values: pricingData,
+                },
+                {
+                    onSuccess: () => {
+                        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Error updating pricing:', error);
+                        alert('Erreur lors de la mise à jour du tarif');
+                    },
+                }
+            );
+        } else {
+            createPricing(
+                {
+                    url: `${LOGISTICS_SERVICE_URL}/agency-pricings`,
+                    method: "post",
+                    values: pricingData,
+                },
+                {
+                    onSuccess: () => {
+                        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                        refetch();
+                    },
+                    onError: (error) => {
+                        console.error('Error creating pricing:', error);
+                        alert('Erreur lors de la création du tarif');
+                    },
+                }
+            );
+        }
+    };
+
+    const getRelayPointName = (id: string) => {
+        const rp = relayPoints.find((r: RelayPoint) => r.id === id);
+        return rp ? `${rp.name} (${rp.city})` : id;
+    };
+
+    const columns: TableColumn<AgencyPricing>[] = [
+        {
+            key: 'route',
+            title: 'Itinéraire',
+            render: (record) => (
+                <div>
+                    <div className="font-semibold">{getRelayPointName(record.fromRelayPointId)}</div>
+                    <div className="text-xs text-gray-500">→ {getRelayPointName(record.toRelayPointId)}</div>
+                </div>
+            ),
+        },
+        {
+            key: 'price',
+            title: 'Prix / Kg',
+            render: (record) => `${record.pricePerKgFCFA} FCFA`,
+        },
+        {
+            key: 'maxWeight',
+            title: 'Poids Max',
+            render: (record) => `${record.maxWeightKg} kg`,
+        },
+        {
+            key: 'estimatedDays',
+            title: 'Durée',
+            render: (record) => `${record.estimatedDays || 1} jour(s)`,
+        },
+        {
+            key: 'status',
+            title: 'Statut',
+            render: (record) => (
+                <span className={`badge ${record.isActive ? 'badge-success' : 'badge-error'}`}>
+                    {record.isActive ? 'Actif' : 'Inactif'}
+                </span>
+            ),
+        },
+        {
+            key: 'actions',
+            title: '',
+            render: (record) => (
+                <div className="flex justify-end space-x-2">
+                    <button
+                        className="btn btn-square btn-sm btn-ghost"
+                        onClick={() => handleEdit(record)}
+                    >
+                        <Edit size={18} />
+                    </button>
+                    <button
+                        className="btn btn-square btn-sm btn-ghost text-error"
+                        onClick={() => handleDelete(record)}
+                    >
+                        <Trash2 size={18} />
+                    </button>
+                </div>
+            ),
+        },
+    ];
+
+    if (!agencyId) {
+        return (
+            <MainLayout translations={t}>
+                <div className="alert alert-warning">
+                    <span>{t.myAgency.noAgency}</span>
+                </div>
+            </MainLayout>
+        );
+    }
+
+    return (
+        <MainLayout translations={t}>
+            <div className="flex flex-col space-y-6">
+                <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-3">
+                        <DollarSign size={32} className="text-primary" />
+                        <h1 className="text-2xl font-bold">{t.myAgency.pricingTitle}</h1>
+                    </div>
+                    <button className="btn btn-primary btn-sm" onClick={handleAdd}>
+                        <Plus size={18} />
+                        {t.myAgency.addPricing}
+                    </button>
+                </div>
+
+                {relayPoints.length < 2 && (
+                    <div className="alert alert-info">
+                        <span>Vous devez avoir au moins 2 points relais pour créer des tarifs inter-ville.</span>
+                    </div>
+                )}
+
+                <div className="card bg-base-100 shadow-xl">
+                    <div className="card-body p-0">
+                        <Table<AgencyPricing>
+                            columns={columns}
+                            data={pricings}
+                            loading={isLoading}
+                            rowKey="id"
+                            emptyText="Aucun tarif configuré"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            {/* Modal CRUD Pricing */}
+            <dialog id="pricing_modal" className="modal">
+                <div className="modal-box max-w-2xl">
+                    <h3 className="font-bold text-lg">
+                        {selectedPricing ? t.myAgency.editPricing : t.myAgency.addPricing}
+                    </h3>
+                    <form onSubmit={handleSubmit} className="py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Point de départ *</span>
+                                </label>
+                                <ResourceSearchSelect<RelayPoint>
+                                    useCustomEndpoint={true}
+                                    customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                    value={fromRelayPointId}
+                                    onChange={(value) => setFromRelayPointId(value || '')}
+                                    placeholder="Sélectionner un point relais..."
+                                    formatOption={(rp) => `${rp.name} (${rp.city})`}
+                                    formatSelected={(rp) => rp.name}
+                                    minSearchChars={0}
+                                    localFilter={true}
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Point d'arrivée *</span>
+                                </label>
+                                <ResourceSearchSelect<RelayPoint>
+                                    useCustomEndpoint={true}
+                                    customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                    value={toRelayPointId}
+                                    onChange={(value) => setToRelayPointId(value || '')}
+                                    placeholder="Sélectionner un point relais..."
+                                    formatOption={(rp) => `${rp.name} (${rp.city})`}
+                                    formatSelected={(rp) => rp.name}
+                                    minSearchChars={0}
+                                    localFilter={true}
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Prix par kg (FCFA) *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="pricePerKgFCFA"
+                                    className="input input-bordered"
+                                    defaultValue={selectedPricing?.pricePerKgFCFA || ''}
+                                    min="0"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Poids max (kg) *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="maxWeightKg"
+                                    className="input input-bordered"
+                                    defaultValue={selectedPricing?.maxWeightKg || ''}
+                                    min="1"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Durée estimée (jours) *</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    name="estimatedDays"
+                                    className="input input-bordered"
+                                    defaultValue={selectedPricing?.estimatedDays || 1}
+                                    min="1"
+                                    required
+                                />
+                            </div>
+
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">Statut *</span>
+                                </label>
+                                <select
+                                    name="isActive"
+                                    className="select select-bordered"
+                                    defaultValue={selectedPricing?.isActive !== undefined ? selectedPricing.isActive.toString() : 'true'}
+                                    required
+                                >
+                                    <option value="true">Actif</option>
+                                    <option value="false">Inactif</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="modal-action">
+                            <button type="submit" className="btn btn-primary">
+                                {selectedPricing ? t.common.save : t.common.add}
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => {
+                                    const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+                                    if (modal) modal.close();
+                                }}
+                            >
+                                {t.common.cancel}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+        </MainLayout>
+    );
+};
+
+export default MyAgencyPricingPage;
