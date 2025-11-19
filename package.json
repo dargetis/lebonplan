@@ -20,7 +20,7 @@
     "build:notifications": "turbo run build --filter=notifications-service",
     "build:announcements": "turbo run build --filter=announcements-service",
     "build:admin": "turbo run build --filter=admin-app",
-    "build-deploy:netlify:admin": "netlify build --filter=admin-app && netlify deploy --prod --dir=services/admin-app/out",
+    "build-deploy:netlify:admin": "netlify build --filter=admin-app & netlify deploy --prod --dir=services/admin-app/out",
     "deploy:netlify:admin": "netlify deploy --prod --dir=services/admin-app/out",
     "db:setup": "turbo run db:setup",
     "db:setup:escrow": "turbo run db:setup --filter=escrow-sales-service",

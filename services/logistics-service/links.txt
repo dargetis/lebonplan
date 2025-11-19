@@ -4,3 +4,5 @@ https://www.npmjs.com/package/jsqr
 https://dev.to/jdg2896/how-to-reliably-read-qr-codes-in-nodejs-502i
 https://github.com/paulmillr/qr?tab=readme-ov-file
 https://jimp-dev.github.io/jimp/guides/getting-started/
+
+https://geocode.xyz/pricing
