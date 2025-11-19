@@ -7,6 +7,8 @@ import { MyDeliveryStep, Transporter } from "@/models";
 import { SERVICES } from "@/config/services";
 import { MainLayout } from "@/components/layout/main-layout";
 import { translations } from "@/utils/i18n";
+import { EntitySelector } from "@/components/ui/entity-selector";
+import { Truck } from "lucide-react";
 
 const STATUS_LABELS = {
   pending: "En attente",
@@ -37,6 +39,7 @@ export default function MyDeliveriesPage() {
   const t = translations[locale as 'fr' | 'en'];
   const { data: identity } = useGetIdentity<{ id: string }>();
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
+  const [selectedTransporterId, setSelectedTransporterId] = useState<string | null>(null);
 
   // Get user's transporters using useCustom
   const { result: transportersResult } = useCustom<Transporter[]>({
@@ -85,32 +88,31 @@ export default function MyDeliveriesPage() {
         </p>
       </div>
 
-      {/* Transporters Summary */}
+      {/* Transporters Selector */}
       {transporters.length > 0 && (
         <div className="card bg-base-100 shadow-xl">
           <div className="card-body">
-          <h2 className="text-lg font-semibold mb-3">Mes Véhicules</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {transporters.map((transporter: Transporter) => (
-              <div
-                key={transporter.id}
-                className="border rounded-lg p-3 bg-gray-50"
-              >
-                <div className="font-medium">{transporter.name}</div>
-                <div className="text-sm text-gray-600">Type: {transporter.type}</div>
-                <div className="text-sm">
-                  <span
-                    className={`inline-block px-2 py-1 rounded-full text-xs ${transporter.status === "LIBRE"
-                      ? "bg-green-100 text-green-800"
-                      : "bg-orange-100 text-orange-800"
-                      }`}
-                  >
-                    {transporter.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+            <h2 className="text-lg font-semibold mb-3">Sélectionner un véhicule</h2>
+            <EntitySelector
+              entities={transporters}
+              selectedId={selectedTransporterId}
+              onSelect={setSelectedTransporterId}
+              getId={(t) => t.id}
+              getTitle={(t) => t.name}
+              getSubtitle={(t) => `Type: ${t.type} • Zones: ${t.zones}`}
+              getIcon={(t) => <Truck size={24} />}
+              getBadge={(t) => (
+                <span
+                  className={`badge ${
+                    t.status === "LIBRE" ? "badge-success" : "badge-warning"
+                  }`}
+                >
+                  {t.status}
+                </span>
+              )}
+              localStorageKey="selected-transporter-id"
+              emptyMessage="Aucun véhicule disponible"
+            />
           </div>
         </div>
       )}

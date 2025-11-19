@@ -29,9 +29,20 @@ export const authProvider: AuthProvider = {
                 Cookies.set(TOKEN_KEY, token);
                 Cookies.set(USER_KEY, JSON.stringify(user));
 
+                // Déterminer la redirection en fonction des rôles de l'utilisateur
+                let redirectTo = "/fr/dashboard"; // Par défaut
+
+                const userRoles = user.roles || [];
+
+                if (userRoles.includes("transporter") || userRoles.includes("relay_point_representative")) {
+                    redirectTo = "/fr/scan-qr";
+                } else if (userRoles.includes("agency_owner")) {
+                    redirectTo = "/fr/my-agency/profile";
+                }
+
                 return {
                     success: true,
-                    redirectTo: "/fr/dashboard",
+                    redirectTo,
                 };
             }
 

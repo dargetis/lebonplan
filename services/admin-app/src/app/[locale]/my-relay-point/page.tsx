@@ -7,6 +7,8 @@ import { PackageAtRelayPoint, RelayPoint } from "@/models";
 import { SERVICES } from "@/config/services";
 import { MainLayout } from "@/components/layout/main-layout";
 import { translations } from "@/utils/i18n";
+import { EntitySelector } from "@/components/ui/entity-selector";
+import { MapPin } from "lucide-react";
 
 const STATUS_LABELS = {
   pending: "En attente",
@@ -49,13 +51,6 @@ export default function MyRelayPointPage() {
   });
 
   const relayPoints = Array.isArray(relayPointsResult.data) ? (relayPointsResult.data as RelayPoint[]) : [];
-
-  // Auto-select first relay point if not selected
-  React.useEffect(() => {
-    if (!selectedRelayPointId && relayPoints.length > 0) {
-      setSelectedRelayPointId(relayPoints[0].id);
-    }
-  }, [relayPoints, selectedRelayPointId]);
 
   // Get packages at selected relay point using useCustom
   const { result: packagesResult, query: packagesQuery } = useCustom<PackageAtRelayPoint[]>({
@@ -133,60 +128,43 @@ export default function MyRelayPointPage() {
       </div>
 
       {/* Relay Point Selector */}
-      {relayPoints.length > 1 && (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Sélectionner un point relais
-          </label>
-          <select
-            value={selectedRelayPointId || ""}
-            onChange={(e) => setSelectedRelayPointId(e.target.value)}
-            className="select select-bordered w-full md:w-96"
-          >
-            {relayPoints.map((rp: RelayPoint) => (
-              <option key={rp.id} value={rp.id}>
-                {rp.name} - {rp.city}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {/* Relay Point Info */}
-      {selectedRelayPoint && (
+      {relayPoints.length > 0 && (
         <div className="card bg-base-100 shadow-xl">
           <div className="card-body">
-          <div className="flex items-start justify-between">
-            <div>
-              <h2 className="text-xl font-semibold mb-2">{selectedRelayPoint.name}</h2>
-              <p className="text-gray-600 mb-1">{selectedRelayPoint.address}</p>
-              <p className="text-gray-600">{selectedRelayPoint.city}</p>
-              {selectedRelayPoint.contactPhone && (
-                <p className="text-sm text-gray-500 mt-2">
-                  📞 {selectedRelayPoint.contactPhone}
-                </p>
+            <h2 className="text-lg font-semibold mb-3">Sélectionner un point relais</h2>
+            <EntitySelector
+              entities={relayPoints}
+              selectedId={selectedRelayPointId}
+              onSelect={setSelectedRelayPointId}
+              getId={(rp) => rp.id}
+              getTitle={(rp) => rp.name}
+              getSubtitle={(rp) => `${rp.address}, ${rp.city}${rp.contactPhone ? ` • 📞 ${rp.contactPhone}` : ''}`}
+              getIcon={(rp) => <MapPin size={24} />}
+              getBadge={(rp) => (
+                <div className="text-right">
+                  <span
+                    className={`badge ${
+                      rp.status === "active"
+                        ? "badge-success"
+                        : rp.status === "maintenance"
+                        ? "badge-warning"
+                        : "badge-error"
+                    }`}
+                  >
+                    {rp.status === "active"
+                      ? "Actif"
+                      : rp.status === "maintenance"
+                      ? "Maintenance"
+                      : "Plein"}
+                  </span>
+                  <div className="text-xs mt-1 opacity-70">
+                    {rp.capacityWeightGrams / 1000}kg
+                  </div>
+                </div>
               )}
-            </div>
-            <div className="text-right">
-              <span
-                className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${selectedRelayPoint.status === "active"
-                  ? "bg-green-100 text-green-800"
-                  : selectedRelayPoint.status === "maintenance"
-                    ? "bg-orange-100 text-orange-800"
-                    : "bg-red-100 text-red-800"
-                  }`}
-              >
-                {selectedRelayPoint.status === "active"
-                  ? "Actif"
-                  : selectedRelayPoint.status === "maintenance"
-                    ? "Maintenance"
-                    : "Plein"}
-              </span>
-              <div className="text-xs text-gray-500 mt-2">
-                Capacité: {selectedRelayPoint.capacityWeightGrams / 1000}kg
-              </div>
-            </div>
-          </div>
+              localStorageKey="selected-relay-point-id"
+              emptyMessage="Aucun point relais disponible"
+            />
           </div>
         </div>
       )}

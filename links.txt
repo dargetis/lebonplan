@@ -27,3 +27,5 @@ https://github.com/cucumber/cucumber-js/blob/main/docs/snippets.md
 https://github.com/chrvadala/kafka-test-helper/blob/main/examples/ProducerExample.js
 
 https://underfisk.github.io/nestjs-pusher/docs/socket-id-decorator/
+
+https://github.com/google/libphonenumber
