@@ -267,36 +267,36 @@ const AgenciesPage = () => {
                     <h3 className="font-bold text-lg">
                         {selectedAgency ? t.agencies.editAgency : t.agencies.createAgency}
                     </h3>
-                    <form onSubmit={handleSubmit} className="py-4">
+                    <form onSubmit={handleSubmit} className="mt-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="form-control md:col-span-2">
+                            <div className="form-control w-full md:col-span-2">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.name} *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="name"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedAgency?.name || ''}
                                     placeholder="FINEX Transport"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control md:col-span-2">
+                            <div className="form-control w-full md:col-span-2">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.description}</span>
                                 </label>
                                 <textarea
                                     name="description"
-                                    className="textarea textarea-bordered"
+                                    className="textarea textarea-bordered w-full"
                                     defaultValue={selectedAgency?.description || ''}
                                     placeholder="Description de l'agence"
                                     rows={2}
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.owner} *</span>
                                 </label>
@@ -322,13 +322,13 @@ const AgenciesPage = () => {
                                 )}
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.status} *</span>
                                 </label>
                                 <select
                                     name="isActive"
-                                    className="select select-bordered"
+                                    className="select select-bordered w-full"
                                     defaultValue={selectedAgency?.isActive !== undefined ? selectedAgency.isActive.toString() : 'true'}
                                     required
                                 >
@@ -337,69 +337,69 @@ const AgenciesPage = () => {
                                 </select>
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.email} *</span>
                                 </label>
                                 <input
                                     type="email"
                                     name="email"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedAgency?.email || ''}
                                     placeholder="contact@finex.cm"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.phoneNumber} *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="phoneNumber"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedAgency?.phoneNumber || ''}
                                     placeholder="+237 6XXXXXXXX"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.city} *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="city"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedAgency?.city || ''}
                                     placeholder="Douala"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.licenseNumber}</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="licenseNumber"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedAgency?.licenseNumber || ''}
                                     placeholder="TL-2024-0042"
                                 />
                             </div>
 
-                            <div className="form-control md:col-span-2">
+                            <div className="form-control w-full md:col-span-2">
                                 <label className="label">
                                     <span className="label-text">{t.agencies.address} *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="address"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedAgency?.address || ''}
                                     placeholder="123 Avenue du Commerce, Bonanjo"
                                     required

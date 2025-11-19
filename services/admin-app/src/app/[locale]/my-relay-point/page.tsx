@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import { useParams } from "next/navigation";
 import { useCustom, useGetIdentity } from "@refinedev/core";
 import { PackageAtRelayPoint, RelayPoint } from "@/models";
 import { SERVICES } from "@/config/services";
+import { MainLayout } from "@/components/layout/main-layout";
+import { translations } from "@/utils/i18n";
 
 const STATUS_LABELS = {
   pending: "En attente",
@@ -30,6 +33,8 @@ const PACKAGE_STATUS_LABELS = {
 };
 
 export default function MyRelayPointPage() {
+  const { locale = 'fr' } = useParams();
+  const t = translations[locale as 'fr' | 'en'];
   const { data: identity } = useGetIdentity<{ id: string }>();
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
   const [selectedRelayPointId, setSelectedRelayPointId] = useState<string | null>(null);
@@ -43,7 +48,7 @@ export default function MyRelayPointPage() {
     },
   });
 
-  const relayPoints = (relayPointsResult.data as RelayPoint[]) || [];
+  const relayPoints = Array.isArray(relayPointsResult.data) ? (relayPointsResult.data as RelayPoint[]) : [];
 
   // Auto-select first relay point if not selected
   React.useEffect(() => {
@@ -71,16 +76,19 @@ export default function MyRelayPointPage() {
 
   if (!identity) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <p className="text-gray-500">Chargement...</p>
-      </div>
+      <MainLayout translations={t}>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-gray-500">Chargement...</p>
+        </div>
+      </MainLayout>
     );
   }
 
   if (relayPoints.length === 0) {
     return (
-      <div className="container mx-auto p-6">
-        <div className="bg-white rounded-lg shadow p-8 text-center">
+      <MainLayout translations={t}>
+        <div className="flex flex-col space-y-6">
+          <div className="card bg-base-100 shadow-xl p-8 text-center">
           <svg
             className="mx-auto h-12 w-12 text-gray-400"
             fill="none"
@@ -106,32 +114,34 @@ export default function MyRelayPointPage() {
           <p className="mt-1 text-sm text-gray-500">
             Vous n'êtes responsable d'aucun point relais
           </p>
+          </div>
         </div>
-      </div>
+      </MainLayout>
     );
   }
 
   const selectedRelayPoint = relayPoints.find((rp: RelayPoint) => rp.id === selectedRelayPointId);
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Mon Point Relais</h1>
-        <p className="text-gray-600">
+    <MainLayout translations={t}>
+      <div className="flex flex-col space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Mon Point Relais</h1>
+        <p className="text-sm text-gray-600 mt-1">
           Gérez les colis de votre point relais
         </p>
       </div>
 
       {/* Relay Point Selector */}
       {relayPoints.length > 1 && (
-        <div className="mb-6">
+        <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Sélectionner un point relais
           </label>
           <select
             value={selectedRelayPointId || ""}
             onChange={(e) => setSelectedRelayPointId(e.target.value)}
-            className="block w-full md:w-96 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+            className="select select-bordered w-full md:w-96"
           >
             {relayPoints.map((rp: RelayPoint) => (
               <option key={rp.id} value={rp.id}>
@@ -144,7 +154,8 @@ export default function MyRelayPointPage() {
 
       {/* Relay Point Info */}
       {selectedRelayPoint && (
-        <div className="mb-6 bg-white rounded-lg shadow p-6">
+        <div className="card bg-base-100 shadow-xl">
+          <div className="card-body">
           <div className="flex items-start justify-between">
             <div>
               <h2 className="text-xl font-semibold mb-2">{selectedRelayPoint.name}</h2>
@@ -176,11 +187,12 @@ export default function MyRelayPointPage() {
               </div>
             </div>
           </div>
+          </div>
         </div>
       )}
 
       {/* Filter Tabs */}
-      <div className="mb-6">
+      <div>
         <div className="border-b border-gray-200">
           <nav className="-mb-px flex space-x-8">
             <button
@@ -220,7 +232,7 @@ export default function MyRelayPointPage() {
           <div className="text-gray-500">Chargement des colis...</div>
         </div>
       ) : packages.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
+        <div className="card bg-base-100 shadow-xl p-8 text-center">
           <svg
             className="mx-auto h-12 w-12 text-gray-400"
             fill="none"
@@ -250,8 +262,9 @@ export default function MyRelayPointPage() {
           {packages.map((pkg: PackageAtRelayPoint) => (
             <div
               key={pkg.packageId}
-              className="bg-white rounded-lg shadow hover:shadow-md transition-shadow p-6"
+              className="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow"
             >
+              <div className="card-body">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
@@ -328,10 +341,12 @@ export default function MyRelayPointPage() {
                   )}
                 </div>
               )}
+              </div>
             </div>
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </MainLayout>
   );
 }

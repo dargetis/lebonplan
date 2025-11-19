@@ -304,48 +304,48 @@ const DepotsPage = () => {
                     <h3 className="font-bold text-lg">
                         {selectedRelayPoint ? 'Modifier le point relais' : 'Ajouter un point relais'}
                     </h3>
-                    <form onSubmit={handleSubmit} className="py-4">
+                    <form onSubmit={handleSubmit} className="mt-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Nom du point relais *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="name"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.name || ''}
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Ville *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="city"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.city || ''}
                                     required
                                 />
                             </div>
 
-                            <div className="form-control md:col-span-2">
+                            <div className="form-control w-full md:col-span-2">
                                 <label className="label">
                                     <span className="label-text">Adresse *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="address"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.address || ''}
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Latitude *</span>
                                 </label>
@@ -353,14 +353,14 @@ const DepotsPage = () => {
                                     type="number"
                                     step="any"
                                     name="latitude"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.latitude || ''}
                                     placeholder="4.0922"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Longitude *</span>
                                 </label>
@@ -368,14 +368,14 @@ const DepotsPage = () => {
                                     type="number"
                                     step="any"
                                     name="longitude"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.longitude || ''}
                                     placeholder="9.7258"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Représentant *</span>
                                 </label>
@@ -393,13 +393,13 @@ const DepotsPage = () => {
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Statut *</span>
                                 </label>
                                 <select
                                     name="status"
-                                    className="select select-bordered"
+                                    className="select select-bordered w-full"
                                     defaultValue={selectedRelayPoint?.status || 'active'}
                                     required
                                 >
@@ -409,108 +409,108 @@ const DepotsPage = () => {
                                 </select>
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Contact (Nom) *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="contactPerson"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.contactPerson || ''}
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Téléphone *</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="contactPhone"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.contactPhone || ''}
                                     placeholder="+237 6XXXXXXXX"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Email *</span>
                                 </label>
                                 <input
                                     type="email"
                                     name="contactEmail"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.contactEmail || ''}
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Capacité poids (grammes) *</span>
                                 </label>
                                 <input
                                     type="number"
                                     name="capacityWeightGrams"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.capacityWeightGrams || ''}
                                     min="0"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Capacité hauteur (cm) *</span>
                                 </label>
                                 <input
                                     type="number"
                                     name="capacityHeightCm"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.capacityHeightCm || ''}
                                     min="0"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control">
+                            <div className="form-control w-full">
                                 <label className="label">
                                     <span className="label-text">Capacité largeur (cm) *</span>
                                 </label>
                                 <input
                                     type="number"
                                     name="capacityWidthCm"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.capacityWidthCm || ''}
                                     min="0"
                                     required
                                 />
                             </div>
 
-                            <div className="form-control md:col-span-2">
+                            <div className="form-control w-full md:col-span-2">
                                 <label className="label">
                                     <span className="label-text">Horaires d'ouverture</span>
                                 </label>
                                 <input
                                     type="text"
                                     name="openingHours"
-                                    className="input input-bordered"
+                                    className="input input-bordered w-full"
                                     defaultValue={selectedRelayPoint?.openingHours || ''}
                                     placeholder="Lun-Ven: 8h-18h"
                                 />
                             </div>
 
-                            <div className="form-control md:col-span-2">
+                            <div className="form-control w-full md:col-span-2">
                                 <label className="label">
                                     <span className="label-text">Instructions spéciales</span>
                                 </label>
                                 <textarea
                                     name="specialInstructions"
-                                    className="textarea textarea-bordered"
+                                    className="textarea textarea-bordered w-full"
                                     defaultValue={selectedRelayPoint?.specialInstructions || ''}
                                     rows={2}
                                 />
