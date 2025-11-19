@@ -1,9 +1,12 @@
 import { pgTable, uuid, varchar, text, integer, pgEnum, boolean, timestamp } from 'drizzle-orm/pg-core';
 
 export const transporterTypeEnum = pgEnum('transporter_type', [
+  'TAXI',
   'MOTO',
-  'TAXI', 
-  'AGENCEDEVOYAGES'
+  'VELO',
+  'CARGO',
+  'BUS',
+  'CAMION'
 ]);
 
 export const transporterStatusEnum = pgEnum('transporter_status', [

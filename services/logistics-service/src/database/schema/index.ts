@@ -3,3 +3,8 @@ export * from './transporters.schema';
 export * from './packages.schema';
 export * from './deliveries.schema';
 export * from './delivery-steps.schema';
+export * from './agencies.schema';
+export * from './agency-transporter.schema';
+export * from './agency-relay-point.schema';
+export * from './agency-pricings.schema';
+export * from './settings.schema';
