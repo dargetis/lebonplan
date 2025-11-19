@@ -98,7 +98,13 @@ async function bootstrap() {
     .addTag('System', 'Monitoring du système pour les opérations')
     .addTag('Packages', 'Gestion des colis (packages) - Création, QR codes sécurisés et suivi détaillé. Un colis est l\'entité physique à livrer avec son code de tracking unique.')
     .addTag('Deliveries', 'Workflow de livraison (deliveries) - Processus logistique complet d\'un colis. Chaque livraison contient une séquence d\'étapes (delivery steps) orchestrées via Pure LinkedList.')
+    .addTag('Address', 'Gestion des adresses - Géocodage, validation et calcul de routes entre différentes localisations.')
     .addTag('Relay Points', 'Gestion des points relais (relay points) - Points de collecte et distribution intermédiaires dans le processus de livraison.')
+    .addTag('Transporters', 'Gestion des transporteurs - Acteurs de transport (motos, taxis, véhicules cargo, etc.) responsables de la livraison physique des colis.')
+    .addTag('Agencies', 'Gestion des agences de transport - Entreprises regroupant plusieurs transporteurs et points relais pour les livraisons inter-villes.')
+    .addTag('Agency Pricings', 'Tarification des agences - Grilles tarifaires spécifiques aux agences pour les routes inter-villes.')
+    .addTag('Pricing', 'Tarification système - Calcul des prix de livraison basé sur la distance, le poids et les tarifs configurés (agences ou système).')
+    .addTag('Settings', 'Configuration système - Paramètres globaux de tarification et limites pour les livraisons intra-ville.')
     .addBearerAuth(
       {
         type: 'http',
