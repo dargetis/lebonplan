@@ -5,64 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1755037714632,
-      "tag": "0000_faithful_onslaught",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1755038711841,
-      "tag": "0001_conscious_jackpot",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1755065281279,
-      "tag": "0002_drop_shipments_table",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1755165565926,
-      "tag": "0003_old_tempest",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1755315719882,
-      "tag": "0004_wandering_roulette",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1755342320852,
-      "tag": "0005_equal_risque",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1763338539613,
-      "tag": "0006_careless_the_fallen",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1763338647074,
-      "tag": "0007_third_lorna_dane",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1763470092165,
-      "tag": "0008_stormy_ironclad",
+      "when": 1763572979172,
+      "tag": "0000_pink_firelord",
       "breakpoints": true
     }
   ]
