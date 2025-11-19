@@ -22,11 +22,18 @@ async function bootstrap() {
   const port = configService.get<number>('PORT') || 3004;
   const corsOrigin =
     configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
+  const corsOrigins = [
+    corsOrigin,
+    'https://lebonplan-admin.netlify.app',
+    'https://lebonplan.cm',
+    /^http:\/\/localhost:\d+$/,
+    /^http:\/\/127\.0\.0\.1:\d+$/,
+  ];
   const environment = configService.get<string>('NODE_ENV') || 'development';
 
   // CORS
   app.enableCors({
-    origin: corsOrigin,
+    origin: corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
     credentials: true,

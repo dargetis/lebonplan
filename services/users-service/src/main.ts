@@ -27,6 +27,8 @@ async function bootstrap() {
         /^http:\/\/localhost:\d+$/, // localhost:any-port
         /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
         publicUrl, // Production URL
+        'https://lebonplan-admin.netlify.app',
+        'https://lebonplan.cm',
       ],
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
       preflightContinue: false,

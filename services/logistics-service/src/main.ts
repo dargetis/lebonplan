@@ -28,6 +28,8 @@ async function bootstrap() {
       /^http:\/\/localhost:\d+$/, // localhost:any-port
       /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
       corsOrigin, // Production URL
+      'https://lebonplan-admin.netlify.app',
+      'https://lebonplan.cm',
     ],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
