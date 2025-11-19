@@ -16,7 +16,8 @@ async function bootstrap() {
       origin: [
         /^http:\/\/localhost:\d+$/, // localhost:any-port
         /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
-        'https://api.lebonplan.cm', // Production URL
+        'https://lebonplan.cm',
+        'https://lebonplan-admin.netlify.app',
       ],
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
       credentials: true,
