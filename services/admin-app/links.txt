@@ -14,3 +14,15 @@ https://refine.dev/docs/guides-concepts/import-export/#import
 https://tremor.so/
 https://www.hyperui.dev/components/application
 https://v0.dev/chat/saas-landing-page-xcXx9DBngCO
+
+https://github.com/refinedev/refine/blob/main/documentation/docs/guides-concepts/authorization/index.md
+
+https://github.com/refinedev/refine/blob/main/documentation/docs/guides-concepts/authorization/example.tsx
+
+https://refine.dev/docs/authentication/hooks/use-permissions/#usage
+https://refine.dev/docs/authentication/hooks/use-get-identity/
+https://refine.dev/docs/authorization/access-control-provider/#meta-access
+https://refine.dev/docs/authorization/components/can-access/
+https://refine.dev/docs/authorization/hooks/use-can/ 
+
+https://github.com/nimiq/qr-scanner
