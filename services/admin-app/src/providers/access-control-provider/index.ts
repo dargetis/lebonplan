@@ -1,0 +1,186 @@
+// src/providers/access-control-provider/index.ts
+import { AccessControlProvider } from "@refinedev/core";
+import Cookies from "js-cookie";
+import { USER_KEY } from "@/config/services";
+import type { User } from "@/models";
+
+/**
+ * Récupère l'utilisateur connecté depuis les cookies
+ */
+const getUserFromCookies = (): User | null => {
+    try {
+        const userStr = Cookies.get(USER_KEY);
+        if (!userStr) return null;
+        return JSON.parse(userStr);
+    } catch {
+        return null;
+    }
+};
+
+/**
+ * Vérifie si l'utilisateur a un rôle spécifique
+ */
+const hasRole = (user: User | null, roleName: string): boolean => {
+    if (!user) return false;
+    return user.roles.some(role => role.roleName === roleName);
+};
+
+/**
+ * Fournisseur de contrôle d'accès pour Refine
+ * Gère les permissions basées sur les rôles (RBAC)
+ */
+export const accessControlProvider: AccessControlProvider = {
+    can: async ({ resource, action, params }) => {
+        const user = getUserFromCookies();
+
+        // Si pas d'utilisateur connecté, refuser l'accès
+        if (!user) {
+            return { can: false, reason: "Non authentifié" };
+        }
+
+        // === AGENCIES ===
+        if (resource === "agencies") {
+            // Admin peut tout faire sur les agences (CRUD global)
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            // Agency owner peut lister/voir/créer sa propre agence
+            if (hasRole(user, "agency_owner")) {
+                if (["list", "show", "create"].includes(action)) {
+                    return { can: true };
+                }
+            }
+            return { can: false, reason: "Accès non autorisé" };
+        }
+
+        // === AGENCY TRANSPORTERS & RELAY POINTS ===
+        // Les routes /agencies/:id/transporters et /agencies/:id/relay-points
+        // sont déjà sécurisées côté backend avec vérification ownership
+        if (resource === "agencies/transporters" || resource === "agencies/relay-points") {
+            if (hasRole(user, "agency_owner")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux propriétaires d'agence" };
+        }
+
+        // === AGENCY PRICINGS ===
+        if (resource === "agency-pricings") {
+            if (hasRole(user, "agency_owner")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux propriétaires d'agence" };
+        }
+
+        // === TRANSPORTERS (CRUD admin global) ===
+        if (resource === "transporters") {
+            // Seul admin peut gérer les transporteurs globalement
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        // === RELAY POINTS (CRUD admin global) ===
+        if (resource === "relay-points") {
+            // Seul admin peut gérer les points relais globalement
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        // === DELIVERIES ===
+        if (resource === "deliveries") {
+            // Admin peut voir toutes les livraisons
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            // Transporter peut voir ses livraisons
+            if (hasRole(user, "transporter")) {
+                if (["list", "show"].includes(action)) {
+                    return { can: true };
+                }
+            }
+            // Relay point representative peut voir les colis de son point relais
+            if (hasRole(user, "relay_point_representative")) {
+                if (["list", "show"].includes(action)) {
+                    return { can: true };
+                }
+            }
+            return { can: false, reason: "Accès non autorisé" };
+        }
+
+        // === PACKAGES (Colis) ===
+        if (resource === "packages") {
+            // Admin peut voir tous les colis
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            // Transporter peut voir ses colis
+            if (hasRole(user, "transporter")) {
+                if (["list", "show"].includes(action)) {
+                    return { can: true };
+                }
+            }
+            // Relay point representative peut voir les colis de son point relais
+            if (hasRole(user, "relay_point_representative")) {
+                if (["list", "show"].includes(action)) {
+                    return { can: true };
+                }
+            }
+            return { can: false, reason: "Accès non autorisé" };
+        }
+
+        // === USERS ===
+        if (resource === "users") {
+            // Seul admin peut gérer les utilisateurs
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        // === ROLES ===
+        if (resource === "roles") {
+            // Seul admin peut gérer les rôles
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        // === DASHBOARD ===
+        if (resource === "dashboard") {
+            // Seul admin peut voir le dashboard
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        // === SETTINGS (Configurations système) ===
+        if (resource === "settings") {
+            // Admin peut gérer tous les settings (logistique, paiements, etc.)
+            // Settings = JSON de configuration, non destructif
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        // === ANNOUNCEMENTS ===
+        if (resource === "announcements") {
+            // Seul admin peut gérer les annonces
+            if (hasRole(user, "admin")) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        // Par défaut, refuser l'accès
+        return {
+            can: false,
+            reason: "Accès non autorisé",
+        };
+    },
+};
