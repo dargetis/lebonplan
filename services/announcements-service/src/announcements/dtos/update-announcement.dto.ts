@@ -163,4 +163,13 @@ export class UpdateAnnouncementDto {
   @IsOptional()
   @IsString({ message: validationMessages.isString('Mode d\'affichage du prix') })
   priceDisplayMode?: string;
+
+  @ApiPropertyOptional({
+    description: 'IDs des points de dépôt/relais configurés par le vendeur',
+    type: [String],
+    example: ['rp-bessengue-uuid', 'rp-akwa-uuid'],
+  })
+  @IsOptional()
+  @IsArray({ message: validationMessages.isArray('Points de dépôt') })
+  sellerDepositRelayPointIds?: string[];
 }

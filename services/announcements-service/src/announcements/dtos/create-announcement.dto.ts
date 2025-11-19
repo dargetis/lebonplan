@@ -173,12 +173,23 @@ export class CreateAnnouncementDto {
   priceDisplayMode?: string;
 
   @ApiPropertyOptional({
+    description: 'IDs des points de dépôt/relais configurés par le vendeur',
+    type: [String],
+    example: ['rp-bessengue-uuid', 'rp-akwa-uuid'],
+  })
+  @IsOptional()
+  @IsArray({ message: validationMessages.isArray('Points de dépôt') })
+  @Transform(({ value }) => parseToStringArray(value))
+  @VString({ each: true, message: validationMessages.isString('ID point de dépôt') })
+  sellerDepositRelayPointIds?: string[];
+
+  @ApiPropertyOptional({
     type: 'array',
     items: {
       type: 'string',
       format: 'binary',
     },
-    description: 'Jusqu’à 5 images',
+    description: "Jusqu'à 5 images",
   })
   @IsOptional()
   @IsFileArray({ message: 'Les images doivent être des fichiers valides' })
