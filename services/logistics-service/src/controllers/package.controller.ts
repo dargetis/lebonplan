@@ -11,7 +11,8 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
-  Req
+  Req,
+  Query
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -300,6 +301,71 @@ export class PackageController {
   }
 
   // Endpoint PUT ':id/status' supprimé - utiliser POST 'scan' pour le workflow QR code
+
+  @Get('at-relay-point/:relayPointId')
+  @ApiOperation({
+    summary: 'Obtenir les packages dans un point relais',
+    description: '**Récupère les packages actuellement ou historiquement dans un point relais**\n\n' +
+      '📦 **Pour la page /my-relay-point (Relay Point Representative)**\n\n' +
+      '📋 **Retourne :**\n' +
+      '- Les colis actuellement dans le point relais (status: pending, active)\n' +
+      '- L\'historique des colis passés par ce point (status: completed, failed, skipped)\n\n' +
+      '🔍 **Query params :**\n' +
+      '- `status`: "current", "history", ou "all" (défaut: "current")\n\n' +
+      '🔐 **Permissions :**\n' +
+      '- Le représentant ne peut consulter que son propre point relais\n' +
+      '- Les admins peuvent consulter tous les points relais'
+  })
+  @ApiParam({
+    name: 'relayPointId',
+    description: 'ID du point relais',
+    example: 'relay-point-uuid-v4'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Packages du point relais récupérés avec succès'
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Accès refusé - Vous ne pouvez consulter que vos propres points relais'
+  })
+  async getPackagesAtRelayPoint(
+    @Param('relayPointId') relayPointId: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+    @Query('status') statusFilter?: 'current' | 'history' | 'all'
+  ) {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting packages at relay point', { relayPointId, userId, statusFilter });
+
+    // Verify user manages this relay point (except for admin)
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin) {
+      const relayPoint = await this.relayPointService.findById(relayPointId);
+      if (!relayPoint) {
+        throw new NotFoundException(`Relay point ${relayPointId} not found`);
+      }
+      if (relayPoint.representantId !== userId) {
+        throw new ForbiddenException('Vous ne pouvez consulter que vos propres points relais');
+      }
+    }
+
+    const packages = await this.packageService.getPackagesAtRelayPoint(
+      relayPointId,
+      statusFilter || 'current'
+    );
+
+    logger.info('Packages at relay point retrieved', {
+      relayPointId,
+      userId,
+      packagesCount: packages.length,
+      statusFilter
+    });
+
+    return packages;
+  }
 
   @Post('scan')
   @ApiOperation({

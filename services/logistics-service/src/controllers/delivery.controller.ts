@@ -11,7 +11,8 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
-  Req
+  Req,
+  Query
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -30,6 +31,7 @@ import { DeliveryService } from '../services/delivery.service';
 import { TrackingService } from '../services/tracking.service';
 import { PackageService } from '../services/package.service';
 import { RelayPointService } from '../services/relay-point.service';
+import { TransporterRepositoryService } from '../repositories/transporter.repository';
 import {
   AddStepDto,
   UpdateStepDto,
@@ -56,7 +58,8 @@ export class DeliveryController {
     private readonly packageService: PackageService,
     private readonly trackingService: TrackingService,
     private readonly kafkaProducer: KafkaProducerService,
-    private readonly logger: LoggerService
+    private readonly logger: LoggerService,
+    private readonly transporterRepo: TransporterRepositoryService
   ) { }
 
   @Post(':id/steps')
@@ -506,6 +509,58 @@ export class DeliveryController {
       );
       throw error;
     }
+  }
+
+  @Get('my-steps')
+  @ApiOperation({
+    summary: 'Obtenir mes delivery steps (transporteur)',
+    description: '**Récupère les étapes de livraison où le transporteur est impliqué (handler ou recipient)**\n\n' +
+      '🚚 **Pour la page /my-deliveries (Transporter)**\n\n' +
+      '📋 **Retourne :**\n' +
+      '- Les colis actuellement en charge (status: pending, active)\n' +
+      '- L\'historique des livraisons (status: completed, failed, skipped)\n\n' +
+      '🔍 **Query params :**\n' +
+      '- `status`: "current", "history", ou "all" (défaut: "all")'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Steps du transporteur récupérées avec succès'
+  })
+  async getMyDeliverySteps(
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+    @Query('status') statusFilter?: 'current' | 'history' | 'all'
+  ) {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting my delivery steps for transporter', { userId, statusFilter });
+
+    // 1. Find all transporters managed by this user
+    const myTransporters = await this.transporterRepo.findByRepresentantId(userId);
+
+    if (myTransporters.length === 0) {
+      logger.warn('No transporters found for user', { userId });
+      return [];
+    }
+
+    const transporterIds = myTransporters.map(t => t.id);
+    logger.info('Found transporters for user', { userId, transporterIds });
+
+    // 2. Get steps with these transporterIds
+    const steps = await this.deliveryService.getStepsByTransporterIds(
+      transporterIds,
+      statusFilter || 'all'
+    );
+
+    logger.info('Delivery steps retrieved for transporter', {
+      userId,
+      transporterCount: transporterIds.length,
+      stepsCount: steps.length,
+      statusFilter
+    });
+
+    return steps;
   }
 
   @Get(':id/route')
