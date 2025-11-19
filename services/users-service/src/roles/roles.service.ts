@@ -52,12 +52,17 @@ export class RolesService {
     });
   }
 
-  async update(id: number, updateRoleDto: UpdateRoleDto) {
-    // Vérifier que le rôle existe
+  async update(id: number, updateRoleDto: UpdateRoleDto) {      
     await this.findById(id);
 
-    // Si on change le nom, vérifier qu'il n'existe pas déjà
     if (updateRoleDto.roleName) {
+      const usersCount = await this.prisma.user.count({
+        where: { roles: { some: { id } } },
+      });
+      if (usersCount > 0) {
+        throw new ConflictException('Cannot rename role because some users have this role');
+      }
+
       const existing = await this.findByName(updateRoleDto.roleName);
       if (existing && existing.id !== id) {
         throw new ConflictException(`Role "${updateRoleDto.roleName}" already exists`);
@@ -71,10 +76,7 @@ export class RolesService {
   }
 
   async delete(id: number) {
-    // Vérifier que le rôle existe
     const role = await this.findById(id);
-
-    // Vérifier si des utilisateurs ont ce rôle
     const usersCount = await this.prisma.user.count({
       where: {
         roles: {
