@@ -341,7 +341,7 @@ const AnnouncementsPage = () => {
                         )}
 
                         {/* Pagination */}
-                        {data && data.total > pageSize && (
+                        {data && data.total && data.total > pageSize && (
                             <div className="flex justify-center mt-6">
                                 <div className="join">
                                     {Array.from({ length: Math.ceil((data.total || 0) / pageSize) }).map((_, i) => (

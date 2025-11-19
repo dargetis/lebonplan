@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { useList } from '@refinedev/core';
+import { useList, useCustom } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { Table, TableColumn } from '@/components/ui/table';
@@ -11,17 +11,23 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { TabFilter } from '@/components/ui/tab-filter';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Pagination } from '@/components/ui/pagination';
-import { IconCheck } from '@tabler/icons-react';
+import { Check } from 'lucide-react';
+import axios from 'axios';
+import Cookies from 'js-cookie';
 
 interface User {
     id: number;
     email: string;
-    firstName: string;
-    lastName: string;
+    username: string;
+    phone?: string;
+    profilePicture?: string;
     createdAt: string;
-    roles: string[];
+    roles: Array<{ id: number; roleName: string }>;
     status: string;
 }
+
+const USERS_SERVICE_URL = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://localhost:3001";
+const TOKEN_KEY = "auth-token";
 
 const UsersPage = () => {
     const { locale = 'fr' } = useParams();
@@ -31,6 +37,7 @@ const UsersPage = () => {
     const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
+    const [availableRoles, setAvailableRoles] = useState<Array<{ id: number; roleName: string; description?: string }>>([]);
 
     // Filtres basés sur les rôles d'utilisateur
     const roleFilterOptions = [
@@ -63,22 +70,90 @@ const UsersPage = () => {
         ] : [],
     });
 
+    // Charger la liste des rôles disponibles
+    useEffect(() => {
+        const fetchRoles = async () => {
+            try {
+                const token = Cookies.get(TOKEN_KEY);
+                const response = await axios.get(`${USERS_SERVICE_URL}/roles`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+                setAvailableRoles(response.data);
+            } catch (error) {
+                console.error('Failed to fetch roles:', error);
+            }
+        };
+        fetchRoles();
+    }, []);
+
     // Rafraîchir les données lors du changement de filtre
     useEffect(() => {
         refetch();
     }, [activeFilter, refetch]);
 
+    // Fonction pour ajouter un rôle à un utilisateur
+    const handleAddRole = async (userId: number, roleName: string) => {
+        try {
+            const token = Cookies.get(TOKEN_KEY);
+            await axios.post(
+                `${USERS_SERVICE_URL}/users/${userId}/add-role`,
+                { role: roleName },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+            refetch();
+        } catch (error) {
+            console.error('Failed to add role:', error);
+            alert('Erreur lors de l\'ajout du rôle');
+        }
+    };
+
+    // Fonction pour retirer un rôle d'un utilisateur
+    const handleRemoveRole = async (userId: number, roleName: string) => {
+        try {
+            const token = Cookies.get(TOKEN_KEY);
+            await axios.post(
+                `${USERS_SERVICE_URL}/users/${userId}/remove-role`,
+                { role: roleName },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+            refetch();
+        } catch (error) {
+            console.error('Failed to remove role:', error);
+            alert('Erreur lors du retrait du rôle');
+        }
+    };
+
+    // Fonction pour toggle un rôle (ajouter ou retirer)
+    const toggleUserRole = async (userId: number, roleName: string, currentRoles: Array<{ id: number; roleName: string }>) => {
+        const hasRole = currentRoles.some(r => r.roleName === roleName);
+        if (hasRole) {
+            await handleRemoveRole(userId, roleName);
+        } else {
+            await handleAddRole(userId, roleName);
+        }
+    };
+
     // Définition des colonnes du tableau
     const columns: TableColumn<User>[] = [
         {
-            key: 'lastName',
-            title: t.users.name,
-            render: (record) => record.lastName,
+            key: 'email',
+            title: t.users.email || 'Email',
+            render: (record) => record.email,
         },
         {
-            key: 'firstName',
-            title: t.users.firstName,
-            render: (record) => record.firstName,
+            key: 'username',
+            title: t.users.username || 'Username',
+            render: (record) => record.username || '-',
         },
         {
             key: 'createdAt',
@@ -90,39 +165,49 @@ const UsersPage = () => {
             key: 'roles',
             title: t.users.role,
             render: (record) => {
-                const roleOptions = [
-                    { value: 'user', label: 'Utilisateur' },
-                    { value: 'vendor', label: 'Vendeur' },
-                    { value: 'buyer', label: 'Acheteur' },
-                    { value: 'admin', label: 'Administrateur' },
-                ];
-
                 // Détermine les rôles de l'utilisateur
                 const userRoles = record.roles || [];
+                const roleNames = userRoles.map(r => r.roleName).join(', ') || 'Aucun rôle';
 
                 return (
-                    <div className="dropdown dropdown-top">
-                        <label tabIndex={0} className="m-1 btn btn-sm">
-                            {userRoles.includes('admin') ? 'Administrateur' :
-                                userRoles.includes('vendor') ? 'Utilisateur, Vendeur' :
-                                    userRoles.includes('buyer') ? 'Utilisateur, Acheteur' : 'Utilisateur'}
+                    <div className="dropdown dropdown-end">
+                        <label tabIndex={0} className="m-1 btn btn-sm btn-outline">
+                            {roleNames}
+                            <span className="ml-2 badge badge-sm">{userRoles.length}</span>
                         </label>
-                        <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
-                            {roleOptions.map(role => (
-                                <li key={role.value}>
-                                    <a
-                                        className={userRoles.includes(role.value) ? 'active' : ''}
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            // Fonction pour mettre à jour les rôles (à implémenter)
-                                            // updateUserRole(record.id, role.value);
-                                        }}
-                                    >
-                                        {userRoles.includes(role.value) && <IconCheck size={16} />}
-                                        {role.label}
-                                    </a>
+                        <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-64 max-h-80 overflow-y-auto">
+                            {availableRoles.length === 0 ? (
+                                <li className="menu-title">
+                                    <span>Chargement des rôles...</span>
                                 </li>
-                            ))}
+                            ) : (
+                                availableRoles.map(role => {
+                                    const hasRole = userRoles.some(r => r.roleName === role.roleName);
+                                    return (
+                                        <li key={role.id}>
+                                            <a
+                                                className={hasRole ? 'active' : ''}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    toggleUserRole(record.id, role.roleName, userRoles);
+                                                }}
+                                            >
+                                                <div className="flex items-center justify-between w-full">
+                                                    <div className="flex items-center gap-2">
+                                                        {hasRole && <Check size={16} className="text-success" />}
+                                                        <div>
+                                                            <div className="font-semibold">{role.roleName}</div>
+                                                            {role.description && (
+                                                                <div className="text-xs opacity-60">{role.description}</div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        </li>
+                                    );
+                                })
+                            )}
                         </ul>
                     </div>
                 );
