@@ -16,6 +16,7 @@ export interface Translation {
         edit: string;
         back: string;
         all: string;
+        update: string;
     };
     auth: {
         login: string;
@@ -180,6 +181,7 @@ export interface Translation {
         representative: string;
         contact: string;
         type: string;
+        createdAt: string;
     };
     depots: {
         title: string;
@@ -197,6 +199,7 @@ export interface Translation {
         maxWeight: string;
         estimatedDays: string;
         transporter: string;
+        agency: string;
         status: string;
         active: string;
         inactive: string;

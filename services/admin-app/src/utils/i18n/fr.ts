@@ -11,6 +11,7 @@ export const fr: Translation = {
         edit: 'Modifier',
         back: 'Retour',
         all: 'Tous',
+        update: 'Mettre à jour',
     },
     auth: {
         login: 'Connexion',
@@ -175,6 +176,7 @@ export const fr: Translation = {
         representative: 'Représentant',
         contact: 'Contact',
         type: 'Type de transporteur',
+        createdAt: 'Date de création',
     },
     depots: {
         title: 'Gestion Des Dépôts / Relais',
@@ -192,6 +194,7 @@ export const fr: Translation = {
         maxWeight: 'Poids Max (Kg)',
         estimatedDays: 'Durée (Jours)',
         transporter: 'Transporteur',
+        agency: 'Agence',
         status: 'Statut',
         active: 'Actif',
         inactive: 'Inactif',
