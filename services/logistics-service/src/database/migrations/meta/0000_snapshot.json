@@ -1,9 +1,409 @@
 {
-  "id": "79f86967-1573-4aed-91f9-f4179c13c367",
+  "id": "8a319dbb-838e-4d4c-b774-cf5be915b3e5",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.agencies": {
+      "name": "agencies",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "phone_number": {
+          "name": "phone_number",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "city": {
+          "name": "city",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "license_number": {
+          "name": "license_number",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agency_pricings": {
+      "name": "agency_pricings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_relay_point_id": {
+          "name": "from_relay_point_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_relay_point_id": {
+          "name": "to_relay_point_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price_per_kg_fcfa": {
+          "name": "price_per_kg_fcfa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_weight_kg": {
+          "name": "max_weight_kg",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estimated_days": {
+          "name": "estimated_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 1
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "agency_pricings_route_idx": {
+          "name": "agency_pricings_route_idx",
+          "columns": [
+            {
+              "expression": "from_relay_point_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "to_relay_point_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agency_pricings_agency_idx": {
+          "name": "agency_pricings_agency_idx",
+          "columns": [
+            {
+              "expression": "agency_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agency_pricings_agency_id_agencies_id_fk": {
+          "name": "agency_pricings_agency_id_agencies_id_fk",
+          "tableFrom": "agency_pricings",
+          "tableTo": "agencies",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agency_pricings_from_relay_point_id_relay_points_id_fk": {
+          "name": "agency_pricings_from_relay_point_id_relay_points_id_fk",
+          "tableFrom": "agency_pricings",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "from_relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agency_pricings_to_relay_point_id_relay_points_id_fk": {
+          "name": "agency_pricings_to_relay_point_id_relay_points_id_fk",
+          "tableFrom": "agency_pricings",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "to_relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agency_relay_point": {
+      "name": "agency_relay_point",
+      "schema": "",
+      "columns": {
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relay_point_id": {
+          "name": "relay_point_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agency_relay_point_agency_id_agencies_id_fk": {
+          "name": "agency_relay_point_agency_id_agencies_id_fk",
+          "tableFrom": "agency_relay_point",
+          "tableTo": "agencies",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agency_relay_point_relay_point_id_relay_points_id_fk": {
+          "name": "agency_relay_point_relay_point_id_relay_points_id_fk",
+          "tableFrom": "agency_relay_point",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agency_relay_point_agency_id_relay_point_id_pk": {
+          "name": "agency_relay_point_agency_id_relay_point_id_pk",
+          "columns": [
+            "agency_id",
+            "relay_point_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "agency_relay_point_relay_point_id_unique": {
+          "name": "agency_relay_point_relay_point_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "relay_point_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agency_transporter": {
+      "name": "agency_transporter",
+      "schema": "",
+      "columns": {
+        "agency_id": {
+          "name": "agency_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "transporter_id": {
+          "name": "transporter_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agency_transporter_agency_id_agencies_id_fk": {
+          "name": "agency_transporter_agency_id_agencies_id_fk",
+          "tableFrom": "agency_transporter",
+          "tableTo": "agencies",
+          "columnsFrom": [
+            "agency_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agency_transporter_transporter_id_transporters_id_fk": {
+          "name": "agency_transporter_transporter_id_transporters_id_fk",
+          "tableFrom": "agency_transporter",
+          "tableTo": "transporters",
+          "columnsFrom": [
+            "transporter_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agency_transporter_agency_id_transporter_id_pk": {
+          "name": "agency_transporter_agency_id_transporter_id_pk",
+          "columns": [
+            "agency_id",
+            "transporter_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "agency_transporter_transporter_id_unique": {
+          "name": "agency_transporter_transporter_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "transporter_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.deliveries": {
       "name": "deliveries",
       "schema": "",
@@ -20,30 +420,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
-        },
-        "origin_relay_point_id": {
-          "name": "origin_relay_point_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "destination_relay_point_id": {
-          "name": "destination_relay_point_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "current_step_id": {
-          "name": "current_step_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "transporter_id": {
-          "name": "transporter_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "status": {
           "name": "status",
@@ -99,45 +475,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "deliveries_origin_relay_point_id_relay_points_id_fk": {
-          "name": "deliveries_origin_relay_point_id_relay_points_id_fk",
-          "tableFrom": "deliveries",
-          "tableTo": "relay_points",
-          "columnsFrom": [
-            "origin_relay_point_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "deliveries_destination_relay_point_id_relay_points_id_fk": {
-          "name": "deliveries_destination_relay_point_id_relay_points_id_fk",
-          "tableFrom": "deliveries",
-          "tableTo": "relay_points",
-          "columnsFrom": [
-            "destination_relay_point_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "deliveries_transporter_id_transporters_id_fk": {
-          "name": "deliveries_transporter_id_transporters_id_fk",
-          "tableFrom": "deliveries",
-          "tableTo": "transporters",
-          "columnsFrom": [
-            "transporter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -346,90 +683,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.shipments": {
-      "name": "shipments",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tracking_number": {
-          "name": "tracking_number",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "shipment_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "carrier_name": {
-          "name": "carrier_name",
-          "type": "varchar(100)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "shipping_address": {
-          "name": "shipping_address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "delivered_at": {
-          "name": "delivered_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.relay_points": {
       "name": "relay_points",
       "schema": "",
@@ -459,15 +712,27 @@
           "primaryKey": false,
           "notNull": true
         },
+        "city": {
+          "name": "city",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
         "latitude": {
           "name": "latitude",
           "type": "numeric(10, 8)",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "longitude": {
           "name": "longitude",
           "type": "numeric(11, 8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -707,6 +972,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "initial_relay_point_id": {
+          "name": "initial_relay_point_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "final_relay_point_id": {
           "name": "final_relay_point_id",
           "type": "uuid",
@@ -768,6 +1039,19 @@
       },
       "indexes": {},
       "foreignKeys": {
+        "packages_initial_relay_point_id_relay_points_id_fk": {
+          "name": "packages_initial_relay_point_id_relay_points_id_fk",
+          "tableFrom": "packages",
+          "tableTo": "relay_points",
+          "columnsFrom": [
+            "initial_relay_point_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "packages_final_relay_point_id_relay_points_id_fk": {
           "name": "packages_final_relay_point_id_relay_points_id_fk",
           "tableFrom": "packages",
@@ -789,6 +1073,87 @@
           "nullsNotDistinct": false,
           "columns": [
             "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.settings": {
+      "name": "settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "key": {
+          "name": "key",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category": {
+          "name": "category",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'general'"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "priority": {
+          "name": "priority",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "settings_key_unique": {
+          "name": "settings_key_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "key"
           ]
         }
       },
@@ -830,18 +1195,6 @@
         "skipped"
       ]
     },
-    "public.shipment_status": {
-      "name": "shipment_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "picked_up",
-        "in_transit",
-        "delivered",
-        "failed",
-        "returned"
-      ]
-    },
     "public.relay_point_status": {
       "name": "relay_point_status",
       "schema": "public",
@@ -863,9 +1216,12 @@
       "name": "transporter_type",
       "schema": "public",
       "values": [
-        "MOTO",
         "TAXI",
-        "AGENCEDEVOYAGES"
+        "MOTO",
+        "VELO",
+        "CARGO",
+        "BUS",
+        "CAMION"
       ]
     },
     "public.package_status": {
