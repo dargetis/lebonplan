@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, and, ilike, or, sql } from 'drizzle-orm';
+import { eq, desc, and, ilike, or, sql, inArray } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { relayPoints, NewRelayPoint, RelayPoint, relayPointStatusEnum } from '../database/schema';
@@ -27,6 +27,15 @@ export class RelayPointRepositoryService {
       .where(eq(relayPoints.id, id))
       .limit(1);
     return relayPoint || null;
+  }
+
+  async findByIds(ids: string[]): Promise<RelayPoint[]> {
+    if (ids.length === 0) return [];
+
+    return await this.db
+      .select()
+      .from(relayPoints)
+      .where(inArray(relayPoints.id, ids));
   }
 
   async findByRepresentantId(representantId: string): Promise<RelayPoint[]> {
@@ -257,5 +266,13 @@ export class RelayPointRepositoryService {
       .where(eq(relayPoints.id, id))
       .returning();
     return updated || null;
+  }
+
+  async delete(id: string): Promise<RelayPoint | null> {
+    const [deleted] = await this.db
+      .delete(relayPoints)
+      .where(eq(relayPoints.id, id))
+      .returning();
+    return deleted || null;
   }
 }
