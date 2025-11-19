@@ -209,4 +209,94 @@ export class DeliveryRepositoryService {
     // Combiner tous les résultats
     return [...directUserSteps, ...transporterSteps, ...relayPointSteps];
   }
+
+  /**
+   * Find delivery steps by transporter IDs
+   * Used for /my-deliveries page (Transporter role)
+   * @param transporterIds Array of transporter IDs
+   * @param statusFilter 'current' (pending/active), 'history' (completed/failed/skipped), or 'all'
+   */
+  async findStepsByTransporterIds(
+    transporterIds: string[],
+    statusFilter?: 'current' | 'history' | 'all'
+  ): Promise<any[]> {
+    const { packages, relayPoints } = schema;
+
+    // Build status condition
+    let statusCondition;
+    if (statusFilter === 'current') {
+      statusCondition = or(
+        eq(deliverySteps.status, 'pending'),
+        eq(deliverySteps.status, 'active')
+      );
+    } else if (statusFilter === 'history') {
+      statusCondition = or(
+        eq(deliverySteps.status, 'completed'),
+        eq(deliverySteps.status, 'failed'),
+        eq(deliverySteps.status, 'skipped')
+      );
+    } else {
+      statusCondition = sql`1=1`; // all statuses
+    }
+
+    // Query with joins to get package and relay point information
+    const steps = await this.db
+      .select({
+        // Step information
+        stepId: deliverySteps.id,
+        stepStatus: deliverySteps.status,
+        stepDescription: deliverySteps.description,
+        stepStartedAt: deliverySteps.startedAt,
+        stepCompletedAt: deliverySteps.completedAt,
+        stepHandlerType: deliverySteps.handlerType,
+        stepHandlerId: deliverySteps.handlerId,
+        stepRecipientType: deliverySteps.recipientType,
+        stepRecipientId: deliverySteps.recipientId,
+        stepRelayPointId: deliverySteps.relayPointId,
+
+        // Delivery information
+        deliveryId: deliveries.id,
+        deliveryStatus: deliveries.status,
+        deliveryEstimatedEnd: deliveries.estimatedEnd,
+
+        // Package information
+        packageId: packages.id,
+        packageCode: packages.code,
+        packageWeightGrams: packages.weightGrams,
+        packageHeightCm: packages.heightCm,
+        packageWidthCm: packages.widthCm,
+        packageStatus: packages.status,
+        packageSellerId: packages.sellerId,
+        packageBuyerId: packages.buyerId,
+
+        // Relay point information (if available)
+        relayPointName: relayPoints.name,
+        relayPointAddress: relayPoints.address,
+        relayPointCity: relayPoints.city,
+      })
+      .from(deliverySteps)
+      .innerJoin(deliveries, eq(deliverySteps.deliveryId, deliveries.id))
+      .innerJoin(packages, eq(deliveries.packageId, packages.id))
+      .leftJoin(relayPoints, eq(deliverySteps.relayPointId, relayPoints.id))
+      .where(
+        and(
+          or(
+            // Handler is one of the transporters
+            and(
+              eq(deliverySteps.handlerType, 'TRANSPORTER'),
+              sql`${deliverySteps.handlerId}::uuid IN (${sql.raw(transporterIds.map(id => `'${id}'`).join(','))})`
+            ),
+            // Recipient is one of the transporters
+            and(
+              eq(deliverySteps.recipientType, 'TRANSPORTER'),
+              sql`${deliverySteps.recipientId}::uuid IN (${sql.raw(transporterIds.map(id => `'${id}'`).join(','))})`
+            )
+          ),
+          statusCondition
+        )
+      )
+      .orderBy(desc(deliverySteps.createdAt));
+
+    return steps;
+  }
 }
