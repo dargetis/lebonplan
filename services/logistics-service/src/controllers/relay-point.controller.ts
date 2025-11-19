@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  Delete,
   Query,
   Param,
   Body,
@@ -29,7 +30,7 @@ import {
   UpdateRelayPointDto
 } from '../dto/relay-point.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { CurrentUser, AuthPayload, Public } from '@lebonplan/shared-auth';
+import { CurrentUser, AuthPayload, Public, Roles } from '@lebonplan/shared-auth';
 import { RelayPoint } from '../database/schema';
 import { DeliveryStepInfoDto } from 'src/dto/package.dto';
 
@@ -42,6 +43,36 @@ export class RelayPointController {
     private readonly relayPointService: RelayPointService,
     private readonly logger: LoggerService
   ) { }
+
+  @Get()
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Obtenir tous les points relais (admin uniquement)',
+    description: 'Récupère la liste complète de tous les points relais pour l\'administration'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Liste de tous les points relais',
+    type: [RelayPointResponseDto]
+  })
+  async getAllRelayPoints(
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<RelayPointResponseDto[]> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting all relay points via API (admin)', { userId });
+
+    const relayPoints = await this.relayPointService.getAllRelayPoints();
+
+    logger.info('All relay points retrieved via API', {
+      count: relayPoints.length,
+      userId
+    });
+
+    return relayPoints.map(rp => this.mapToResponseDto(rp));
+  }
 
   @Get('search')
   @Public()
@@ -299,8 +330,9 @@ export class RelayPointController {
   }
 
   @Post()
+  @Roles('admin')
   @ApiOperation({
-    summary: 'Créer un nouveau point relais',
+    summary: 'Créer un nouveau point relais (admin uniquement)',
     description: 'Crée un nouveau point relais avec représentant gestionnaire'
   })
   @ApiBody({ type: CreateRelayPointDto })
@@ -348,8 +380,9 @@ export class RelayPointController {
   }
 
   @Put(':id')
+  @Roles('admin')
   @ApiOperation({
-    summary: 'Mettre à jour un point relais',
+    summary: 'Mettre à jour un point relais (admin uniquement)',
     description: 'Met à jour les informations d\'un point relais existant'
   })
   @ApiParam({
@@ -401,6 +434,58 @@ export class RelayPointController {
         stack: error.stack,
         id,
         updateRelayPointDto,
+        userId
+      });
+      throw error;
+    }
+  }
+
+  @Delete(':id')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Supprimer un point relais (admin uniquement)',
+    description: 'Supprime un point relais existant'
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'ID unique du point relais',
+    example: 'uuid-v4-string'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Point relais supprimé avec succès'
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Point relais non trouvé'
+  })
+  async deleteRelayPoint(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<{ message: string }> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Deleting relay point via API', {
+      id,
+      userId
+    });
+
+    try {
+      await this.relayPointService.deleteRelayPoint(id);
+
+      logger.info('Relay point deleted successfully via API', {
+        relayPointId: id,
+        userId
+      });
+
+      return { message: 'Relay point deleted successfully' };
+    } catch (error) {
+      logger.error('FAILED to delete relay point via API - DETAILED ERROR', {
+        error: error.message,
+        stack: error.stack,
+        id,
         userId
       });
       throw error;
