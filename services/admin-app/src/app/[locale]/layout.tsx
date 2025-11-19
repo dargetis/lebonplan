@@ -7,19 +7,26 @@ import Cookies from "js-cookie";
 
 interface LocaleLayoutProps {
     children: React.ReactNode;
-    params: {
+    params: Promise<{
         locale: string;
-    };
+    }>;
 }
 
 export function generateStaticParams() {
     return locales.map((locale) => ({ locale }));
 }
 
-const LocaleLayout: React.FC<LocaleLayoutProps> = ({
-    children,
-    params: { locale },
-}) => {
+const LocaleLayout: React.FC<LocaleLayoutProps> = async props => {
+    const params = await props.params;
+
+    const {
+        locale
+    } = params;
+
+    const {
+        children
+    } = props;
+
     return <Providers>{children}</Providers>;
 };
 

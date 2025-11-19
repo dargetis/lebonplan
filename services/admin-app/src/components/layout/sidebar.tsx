@@ -1,8 +1,9 @@
-// Version à copier
-// src/components/layout/sidebar.tsx
+"use client";
+
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { usePermissions } from "@refinedev/core";
 import { Translation } from '@/utils/i18n/config.type';
 import { currentLocale } from '@/utils/i18n/config.type';
 import {
@@ -14,93 +15,81 @@ import {
     LayoutPanelLeft,
     CreditCard,
     MapPin,
-    Bike
+    Bike,
+    Shield,
+    DollarSign,
+    Settings,
+    Package,
+    Building2,
+    QrCode
 } from 'lucide-react';
 import Image from 'next/image';
-
-interface NavItemProps {
-    href: string;
-    icon: React.ReactNode;
-    label: string;
-    active: boolean;
-}
 
 interface SidebarProps {
     translations: Translation;
 }
 
-// Composant représentant un élément de la barre de navigation
-const NavItem: React.FC<NavItemProps> = ({ href, icon, label, active }) => {
-    return (
-        <Link
-            href={href}
-            className={`flex items-center p-3 mb-2 rounded-md transition-colors ${active
-                ? 'bg-primary text-primary-content font-bold'
-                : 'text-base-content hover:bg-primary/10'
-                }`}
-        >
-            <div className="mr-3">{icon}</div>
-            <span>{label}</span>
-        </Link>
-    );
-};
-
-// Barre de navigation latérale
 export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const pathname = usePathname();
+    const isActive = (href: string) => `${pathname}`.endsWith(href);
 
-    // Liste des liens de navigation avec leurs icônes correspondantes
-    const navItems = [
-        {
-            href: '/dashboard',
-            icon: <LayoutDashboard size={20} />,
-            label: translations.sidebar.dashboard
-        },
-        {
-            href: '/announcements',
-            icon: <Megaphone size={20} />,
-            label: translations.sidebar.announcements
-        },
-        {
-            href: '/depots',
-            icon: <MapPin size={20} />,
-            label: translations.sidebar.depots
-        },
-        {
-            href: '/transporters',
-            icon: <Bike size={20} />,
-            label: translations.sidebar.transporters
-        },
-        {
-            href: '/deliveries',
-            icon: <Truck size={20} />,
-            label: translations.sidebar.deliveries
-        },
-        {
-            href: '/ads',
-            icon: <LayoutPanelLeft size={20} />,
-            label: translations.sidebar.ads
-        },
-        {
-            href: '/transactions',
-            icon: <ShoppingCart size={20} />,
-            label: translations.sidebar.transactions
-        },
-        {
-            href: '/payments',
-            icon: <CreditCard size={20} />,
-            label: translations.sidebar.payments
-        },
-        {
-            href: '/users',
-            icon: <Users size={20} />,
-            label: translations.sidebar.users
-        },
-    ];
+    const { data: permissions, isLoading: permissionsLoading, error: permissionsError } =
+        usePermissions<Array<{ roleName: string } | string>>({});
+
+    if (process.env.NODE_ENV === "development") {
+        console.debug("[Sidebar] permissions", {
+            permissions,
+            permissionsLoading,
+            permissionsError,
+        });
+    }
+
+    const hasRole = (role: string) =>
+        permissions?.some((permission) =>
+            typeof permission === "string"
+                ? permission === role
+                : permission?.roleName === role,
+        ) ?? false;
+
+    const isAdmin = hasRole("admin");
+    const isAgencyOwner = hasRole("agency_owner");
+    const isTransporter = hasRole("transporter");
+    const isRelayPointRep = hasRole("relay_point_representative");
+
+    const canSeeDashboard = isAdmin;
+    const canManageUsers = isAdmin;
+    const canManageRoles = isAdmin;
+    const canListAgencies = isAdmin;
+    const canListTransporters = isAdmin;
+    const canListRelayPoints = isAdmin;
+    const canListAgencyPricingsGlobal = isAdmin;
+    const canListDeliveriesGlobal = isAdmin;
+    const canAccessMyAgency = isAgencyOwner;
+    const canAccessMyDeliveries = isTransporter;
+    const canAccessMyRelayPoint = isRelayPointRep;
+    const canManageAnnouncements = isAdmin;
+
+    const renderItem = (
+        condition: boolean,
+        element: React.ReactNode,
+        skeleton?: React.ReactNode,
+    ) => {
+        if (condition) {
+            return element;
+        }
+        if (permissionsLoading) {
+            return skeleton ?? (
+                <li className="animate-pulse">
+                    <div className="h-4 bg-base-200 rounded" />
+                </li>
+            );
+        }
+        return null;
+    };
 
     return (
-        <div className="w-64 h-full p-4 m-2 border-2 bg-base-100 rounded-2xl dark:border-gray-500">
-            <div className="flex items-center pl-3">
+        <div className="w-64 h-full p-4 m-2 border-2 bg-base-100 rounded-2xl dark:border-gray-500 flex flex-col">
+            <div className="flex items-center pl-3 flex-shrink-0">
                 <Image
                     src="/04.png"
                     alt="LeBonPlan Logo"
@@ -118,17 +107,332 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                     className='p-2 mr-2 not-dark:hidden'
                 />
             </div>
-            <hr className='w-full mb-4' />
-            <nav>
-                {navItems.map((item) => (
-                    <NavItem
-                        key={item.href}
-                        href={`/${currentLocale}${item.href}`}
-                        icon={item.icon}
-                        label={item.label}
-                        active={`${pathname}`.endsWith(item.href)}
-                    />
-                ))}
+            <hr className='w-full mb-4 flex-shrink-0' />
+
+            <nav className="overflow-y-auto flex-1">
+                <ul className="menu bg-base-100 rounded-box w-full p-0">
+                    {/* Dashboard - Admin only */}
+                    {renderItem(
+                        canSeeDashboard,
+                        <li>
+                            <Link
+                                href={`/${currentLocale}/dashboard`}
+                                className={isActive('/dashboard') ? 'active' : ''}
+                            >
+                                <LayoutDashboard size={20} />
+                                {translations.sidebar.dashboard}
+                            </Link>
+                        </li>,
+                    )}
+
+                    {/* === ADMINISTRATION SYSTÈME === */}
+                    {renderItem(
+                        canManageUsers || canManageRoles,
+                        <li>
+                            <details open>
+                                <summary>
+                                    <Settings size={20} />
+                                    Administration Système
+                                </summary>
+                                <ul>
+                                    {renderItem(
+                                        canManageUsers,
+                                        <li>
+                                            <Link
+                                                href={`/${currentLocale}/users`}
+                                                className={isActive('/users') ? 'active' : ''}
+                                            >
+                                                <Users size={18} />
+                                                {translations.sidebar.users}
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
+                                        canManageRoles,
+                                        <li>
+                                            <Link
+                                                href={`/${currentLocale}/roles`}
+                                                className={isActive('/roles') ? 'active' : ''}
+                                            >
+                                                <Shield size={18} />
+                                                {translations.sidebar.roles}
+                                            </Link>
+                                        </li>,
+                                    )}
+                                </ul>
+                            </details>
+                        </li>,
+                        <li className="animate-pulse">
+                            <div className="h-4 bg-base-200 rounded w-2/3" />
+                        </li>
+                    )}
+
+                    {/* === LOGISTIQUE GLOBALE (Admin) === */}
+                    {renderItem(
+                        canListAgencies || canListTransporters || canListRelayPoints || canListAgencyPricingsGlobal || canListDeliveriesGlobal,
+                        <li>
+                            <details open>
+                                <summary>
+                                    <Truck size={20} />
+                                    Logistique Globale
+                                </summary>
+                                <ul>
+                                    {renderItem(
+                                        canListAgencies,
+                                        <li>
+                                            <Link
+                                                href={`/${currentLocale}/agencies`}
+                                                className={isActive('/agencies') ? 'active' : ''}
+                                            >
+                                                <Building2 size={18} />
+                                                {translations.sidebar.agencies}
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
+                                        canListTransporters,
+                                        <li>
+                                            <Link
+                                                href={`/${currentLocale}/transporters`}
+                                                className={isActive('/transporters') ? 'active' : ''}
+                                            >
+                                                <Bike size={18} />
+                                                Tous les Transporteurs
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
+                                        canListRelayPoints,
+                                        <li>
+                                            <Link
+                                                href={`/${currentLocale}/depots`}
+                                                className={isActive('/depots') ? 'active' : ''}
+                                            >
+                                                <MapPin size={18} />
+                                                Tous les Points Relais
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
+                                        canListAgencyPricingsGlobal,
+                                        <li>
+                                            <Link
+                                                href={`/${currentLocale}/agency-pricings`}
+                                                className={isActive('/agency-pricings') ? 'active' : ''}
+                                            >
+                                                <DollarSign size={18} />
+                                                Tous les Tarifs
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
+                                        canListDeliveriesGlobal,
+                                        <li>
+                                            <Link
+                                                href={`/${currentLocale}/deliveries`}
+                                                className={isActive('/deliveries') ? 'active' : ''}
+                                            >
+                                                <Package size={18} />
+                                                Toutes les Livraisons
+                                            </Link>
+                                        </li>,
+                                    )}
+                                </ul>
+                            </details>
+                        </li>,
+                        <li className="animate-pulse">
+                            <div className="h-4 bg-base-200 rounded w-3/4" />
+                        </li>
+                    )}
+
+                    {/* === MON AGENCE (Agency Owner) === */}
+                    {renderItem(
+                        canAccessMyAgency,
+                        <li>
+                            <details open>
+                                <summary>
+                                    <Building2 size={20} />
+                                    Mon Agence
+                                </summary>
+                                <ul>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/my-agency/profile`}
+                                            className={isActive('/my-agency/profile') ? 'active' : ''}
+                                        >
+                                            <Settings size={18} />
+                                            Profil de l&apos;Agence
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/my-agency/transporters`}
+                                            className={isActive('/my-agency/transporters') ? 'active' : ''}
+                                        >
+                                            <Bike size={18} />
+                                            Mes Transporteurs
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/my-agency/relay-points`}
+                                            className={isActive('/my-agency/relay-points') ? 'active' : ''}
+                                        >
+                                            <MapPin size={18} />
+                                            Mes Points Relais
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/my-agency/pricing`}
+                                            className={isActive('/my-agency/pricing') ? 'active' : ''}
+                                        >
+                                            <DollarSign size={18} />
+                                            Mes Tarifs
+                                        </Link>
+                                    </li>
+                                </ul>
+                            </details>
+                        </li>,
+                        <li className="animate-pulse">
+                            <div className="h-4 bg-base-200 rounded w-1/2" />
+                        </li>
+                    )}
+
+                    {/* === MES LIVRAISONS (Transporter) === */}
+                    {renderItem(
+                        canAccessMyDeliveries,
+                        <li>
+                            <details open>
+                                <summary>
+                                    <Truck size={20} />
+                                    Mes Livraisons
+                                </summary>
+                                <ul>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/my-deliveries`}
+                                            className={isActive('/my-deliveries') ? 'active' : ''}
+                                        >
+                                            <Package size={18} />
+                                            Mes Livraisons
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/scan-qr`}
+                                            className={isActive('/scan-qr') ? 'active' : ''}
+                                        >
+                                            <QrCode size={18} />
+                                            Scanner un Colis
+                                        </Link>
+                                    </li>
+                                </ul>
+                            </details>
+                        </li>,
+                        <li className="animate-pulse">
+                            <div className="h-4 bg-base-200 rounded w-1/2" />
+                        </li>
+                    )}
+
+                    {/* === MON POINT RELAIS (Relay Point Rep) === */}
+                    {renderItem(
+                        canAccessMyRelayPoint,
+                        <li>
+                            <details open>
+                                <summary>
+                                    <MapPin size={20} />
+                                    Mon Point Relais
+                                </summary>
+                                <ul>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/my-relay-point`}
+                                            className={isActive('/my-relay-point') ? 'active' : ''}
+                                        >
+                                            <Package size={18} />
+                                            Colis au Point Relais
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/scan-qr`}
+                                            className={isActive('/scan-qr') ? 'active' : ''}
+                                        >
+                                            <QrCode size={18} />
+                                            Scanner un Colis
+                                        </Link>
+                                    </li>
+                                </ul>
+                            </details>
+                        </li>,
+                        <li className="animate-pulse">
+                            <div className="h-4 bg-base-200 rounded w-1/2" />
+                        </li>
+                    )}
+
+                    {/* === COMMERCE (Admin) === */}
+                    {renderItem(
+                        canManageAnnouncements,
+                        <li>
+                            <details open>
+                                <summary>
+                                    <ShoppingCart size={20} />
+                                    Commerce
+                                </summary>
+                                <ul>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/announcements`}
+                                            className={isActive('/announcements') ? 'active' : ''}
+                                        >
+                                            <Megaphone size={18} />
+                                            {translations.sidebar.announcements}
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/transactions`}
+                                            className={isActive('/transactions') ? 'active' : ''}
+                                        >
+                                            <ShoppingCart size={18} />
+                                            {translations.sidebar.transactions}
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${currentLocale}/payments`}
+                                            className={isActive('/payments') ? 'active' : ''}
+                                        >
+                                            <CreditCard size={18} />
+                                            {translations.sidebar.payments}
+                                        </Link>
+                                    </li>
+                                </ul>
+                            </details>
+                        </li>,
+                        <li className="animate-pulse">
+                            <div className="h-4 bg-base-200 rounded w-2/3" />
+                        </li>
+                    )}
+
+                    {/* === PUBLICITÉS (Admin) === */}
+                    {renderItem(
+                        canManageAnnouncements,
+                        <li>
+                            <Link
+                                href={`/${currentLocale}/ads`}
+                                className={isActive('/ads') ? 'active' : ''}
+                            >
+                                <LayoutPanelLeft size={20} />
+                                {translations.sidebar.ads}
+                            </Link>
+                        </li>,
+                        <li className="animate-pulse">
+                            <div className="h-4 bg-base-200 rounded w-1/2" />
+                        </li>
+                    )}
+                </ul>
             </nav>
         </div>
     );

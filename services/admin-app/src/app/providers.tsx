@@ -7,7 +7,8 @@ import { Refine } from "@refinedev/core";
 import { RefineKbar, RefineKbarProvider } from "@refinedev/kbar";
 import routerProvider from "@refinedev/nextjs-router/app";
 import { authProvider } from "@/providers/auth-provider";
-import { dataProvider } from "@/providers/data-provider";
+import { dataProvider } from "@/providers/data-provider/api";
+import { accessControlProvider } from "@/providers/access-control-provider";
 import { DevtoolsProvider } from "@providers/devtools";
 
 interface ProvidersProps {
@@ -23,10 +24,15 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                         routerProvider={routerProvider}
                         authProvider={authProvider}
                         dataProvider={dataProvider}
+                        accessControlProvider={accessControlProvider}
                         resources={[
                             {
                                 name: "dashboard",
                                 list: "/dashboard",
+                            },
+                            {
+                                name: "roles",
+                                list: "/roles",
                             },
                             {
                                 name: "users",
