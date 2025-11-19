@@ -10,6 +10,7 @@ export interface AnnounceInfo {
         lengthCm?: number;      // Longueur en centimètres
         thicknessCm?: number;   // Épaisseur en centimètres
     };
+    sellerDepositRelayPointIds?: string[]; // Points de dépôt configurés par le vendeur
 }
 
 export interface AnnounceService {
