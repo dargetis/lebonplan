@@ -26,3 +26,5 @@ https://refine.dev/docs/authorization/components/can-access/
 https://refine.dev/docs/authorization/hooks/use-can/ 
 
 https://github.com/nimiq/qr-scanner
+
+https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/#production-deploys
