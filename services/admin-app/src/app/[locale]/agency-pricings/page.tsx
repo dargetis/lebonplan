@@ -9,20 +9,7 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { Edit, Trash2, Plus, DollarSign } from 'lucide-react';
-import { RelayPoint } from '@/models';
-
-interface AgencyPricing {
-    id: string;
-    transporterId: string;
-    fromRelayPointId: string;
-    toRelayPointId: string;
-    pricePerKgFCFA: number;
-    maxWeightKg: number;
-    estimatedDays: number;
-    isActive: boolean;
-    createdAt: string;
-    updatedAt: string;
-}
+import { RelayPoint, AgencyPricing, Agency } from '@/models';
 
 const AgencyPricingsPage = () => {
     const { locale = 'fr' } = useParams();
@@ -32,6 +19,7 @@ const AgencyPricingsPage = () => {
     const [pageSize] = useState(10);
     const [selectedPricing, setSelectedPricing] = useState<AgencyPricing | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [agencyId, setAgencyId] = useState<string>('');
     const [fromRelayPointId, setFromRelayPointId] = useState<string>('');
     const [toRelayPointId, setToRelayPointId] = useState<string>('');
 
@@ -67,11 +55,11 @@ const AgencyPricingsPage = () => {
             ),
         },
         {
-            key: 'transporter',
-            title: t.agencyPricings?.transporter || 'Transporteur',
+            key: 'agency',
+            title: t.agencyPricings?.agency || 'Agence',
             render: (record) => (
                 <div className="text-sm">
-                    {record.transporterId.substring(0, 8)}...
+                    {record.agencyId.substring(0, 8)}...
                 </div>
             ),
         },
@@ -133,6 +121,7 @@ const AgencyPricingsPage = () => {
     // Handlers
     const handleAdd = () => {
         setSelectedPricing(null);
+        setAgencyId('');
         setFromRelayPointId('');
         setToRelayPointId('');
         setIsModalOpen(true);
@@ -142,6 +131,7 @@ const AgencyPricingsPage = () => {
 
     const handleEdit = (pricing: AgencyPricing) => {
         setSelectedPricing(pricing);
+        setAgencyId(pricing.agencyId);
         setFromRelayPointId(pricing.fromRelayPointId);
         setToRelayPointId(pricing.toRelayPointId);
         setIsModalOpen(true);
@@ -173,7 +163,7 @@ const AgencyPricingsPage = () => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
         const pricingData = {
-            transporterId: formData.get('transporterId') as string,
+            agencyId: agencyId,
             fromRelayPointId: fromRelayPointId,
             toRelayPointId: toRelayPointId,
             pricePerKgFCFA: Number(formData.get('pricePerKgFCFA')),
@@ -277,15 +267,17 @@ const AgencyPricingsPage = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="form-control w-full">
                                 <label className="label">
-                                    <span className="label-text">ID Transporteur *</span>
+                                    <span className="label-text">Agence *</span>
                                 </label>
-                                <input
-                                    type="text"
-                                    name="transporterId"
-                                    defaultValue={selectedPricing?.transporterId || ''}
-                                    className="input input-bordered w-full"
-                                    placeholder="UUID du transporteur"
-                                    required
+                                <ResourceSearchSelect<Agency>
+                                    resource="agencies"
+                                    value={agencyId}
+                                    onChange={(value) => setAgencyId(value || '')}
+                                    placeholder="Sélectionner une agence..."
+                                    formatOption={(agency) => agency.name}
+                                    formatSelected={(agency) => agency.name}
+                                    minSearchChars={2}
+                                    localFilter={true}
                                 />
                             </div>
 

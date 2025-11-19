@@ -1,124 +1,110 @@
-// Version à copier
-// src/app/[locale]/transporters/page.tsx
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useList } from '@refinedev/core';
+import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
-import { TabFilter } from '@/components/ui/tab-filter';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
-import { Edit, Trash2, Plus } from 'lucide-react';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { Plus, Edit, Trash2, Truck } from 'lucide-react';
+import { Transporter, TransporterType, User } from '@/models';
+import { USERS_SERVICE_URL } from '@/config/services';
 
-interface Transporter {
-    id: number;
-    name: string;
-    address: string;
-    representativeName: string;
-    contactNumber: string;
-    type: string;
-}
+const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
 const TransportersPage = () => {
     const { locale = 'fr' } = useParams();
     const t = translations[locale as 'fr' | 'en'];
 
     const [searchText, setSearchText] = useState('');
-    const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [selectedTransporter, setSelectedTransporter] = useState<Transporter | null>(null);
+    const [representantId, setRepresentantId] = useState<string>('');
 
-    // Filtres basés sur le type de transporteur
-    const typeFilterOptions = [
-        { key: 'all', label: t.transporters.all },
-        { key: 'moto', label: t.transporters.motorcycles },
-        { key: 'taxi', label: t.transporters.taxis },
-        { key: 'agency', label: t.transporters.agencies },
-    ];
-
-    // Requête à l'API pour récupérer les transporteurs
-    const {
-        result: data,
-
-        query: {
-            isLoading,
-            refetch
-        }
-    } = useList<Transporter>({
+    // Hooks Refine
+    const { result: transportersResult, query: transportersQuery } = useList<Transporter>({
         resource: "transporters",
         pagination: {
             currentPage: page,
             pageSize,
+            mode: "server",
         },
-        filters: activeFilter !== 'all' ? [
-            {
-                field: 'type',
-                operator: 'eq',
-                value: activeFilter,
-            }
-        ] : [],
     });
 
-    // Rafraîchir les données lors du changement de filtre
-    useEffect(() => {
-        refetch();
-    }, [activeFilter, refetch]);
+    const transporters = transportersResult.data ?? [];
+    const total = transportersResult.total;
+    const isLoading = transportersQuery.isLoading;
+    const refetch = transportersQuery.refetch;
+
+    const { mutate: createTransporter } = useCreate();
+    const { mutate: updateTransporter } = useUpdate();
+    const { mutate: deleteTransporter } = useDelete();
 
     // Définition des colonnes du tableau
     const columns: TableColumn<Transporter>[] = [
         {
             key: 'name',
             title: t.transporters.name,
-            render: (record) => record.name,
-        },
-        {
-            key: 'address',
-            title: t.transporters.address,
-            render: (record) => record.address,
-        },
-        {
-            key: 'representativeName',
-            title: t.transporters.representative,
-            render: (record) => record.representativeName,
-        },
-        {
-            key: 'contactNumber',
-            title: t.transporters.contact,
-            render: (record) => record.contactNumber,
-        },
-        {
-            key: 'type',
-            title: t.transporters.type,
-            render: (record) => {
-                const typeLabels = {
-                    'moto': t.transporters.motorcycles,
-                    'taxi': t.transporters.taxis,
-                    'agency': t.transporters.agencies,
-                };
-
-                return (
-                    <div className="dropdown dropdown-top">
-                        <label tabIndex={0} className="m-1 btn btn-sm">
-                            {typeLabels[record.type as keyof typeof typeLabels] || record.type}
-                        </label>
-                        <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
-                            {Object.entries(typeLabels).map(([key, label]) => (
-                                <li key={key}>
-                                    <a className={record.type === key ? 'active' : ''}>
-                                        {record.type === key && <span className="mr-2 badge badge-sm badge-success"></span>}
-                                        {label}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
+            render: (record) => (
+                <div className="flex items-center gap-2">
+                    <Truck size={18} className="text-primary" />
+                    <div>
+                        <div className="font-semibold">{record.name}</div>
+                        <div className="text-xs text-gray-500">{record.type}</div>
                     </div>
-                );
-            },
+                </div>
+            ),
+        },
+        {
+            key: 'representantId',
+            title: t.transporters.representative,
+            render: (record) => (
+                <div className="text-sm">
+                    ID: {record.representantId.substring(0, 8)}...
+                </div>
+            ),
+        },
+        {
+            key: 'phone',
+            title: t.transporters.contact,
+            render: (record) => (
+                <div>
+                    <div>{record.phoneNumber || '-'}</div>
+                    <div className="text-xs text-gray-500">{record.email || '-'}</div>
+                </div>
+            ),
+        },
+        {
+            key: 'capacity',
+            title: 'Capacité',
+            render: (record) => (
+                <div className="text-sm">
+                    {(record.capacityWeight / 1000).toFixed(1)} kg
+                </div>
+            ),
+        },
+        {
+            key: 'status',
+            title: 'Statut',
+            render: (record) => (
+                <div>
+                    <StatusBadge
+                        type={record.isAvailable ? 'success' : 'warning'}
+                        label={record.isAvailable ? 'Disponible' : 'Indisponible'}
+                    />
+                    <div className="text-xs text-gray-500 mt-1">{record.status}</div>
+                </div>
+            ),
+        },
+        {
+            key: 'createdAt',
+            title: t.transporters.createdAt || 'Date création',
+            render: (record) => new Date(record.createdAt).toLocaleDateString(),
         },
         {
             key: 'actions',
@@ -133,7 +119,7 @@ const TransportersPage = () => {
                     </button>
                     <button
                         className="btn btn-square btn-sm btn-ghost text-error"
-                        onClick={() => handleDelete(record.id)}
+                        onClick={() => handleDelete(record)}
                     >
                         <Trash2 size={18} />
                     </button>
@@ -147,203 +133,334 @@ const TransportersPage = () => {
         console.log("Searching for:", searchText);
     };
 
-    // Fonctions de gestion des transporteurs
+    // Handlers
     const handleAdd = () => {
         setSelectedTransporter(null);
-        setIsAddModalOpen(true);
-
-        // Ouvrir la modale DaisyUI
+        setRepresentantId('');
         const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
 
     const handleEdit = (transporter: Transporter) => {
         setSelectedTransporter(transporter);
-
-        // Ouvrir la modale DaisyUI
+        setRepresentantId(transporter.representantId);
         const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
 
-    const handleDelete = (id: number) => {
-        // Confirmer avant de supprimer
-        if (window.confirm("Êtes-vous sûr de vouloir supprimer ce transporteur ?")) {
-            console.log("Deleting transporter:", id);
-            // Appel API pour supprimer le transporteur
+    const handleDelete = (transporter: Transporter) => {
+        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le transporteur "${transporter.name}" ?`)) {
+            deleteTransporter(
+                {
+                    resource: "transporters",
+                    id: transporter.id,
+                },
+                {
+                    onSuccess: () => refetch(),
+                    onError: (error) => {
+                        console.error('Error deleting transporter:', error);
+                        alert('Erreur lors de la suppression du transporteur');
+                    },
+                }
+            );
         }
     };
 
-    const handleSubmitTransporter = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
+
         const transporterData = {
+            representantId: representantId,
             name: formData.get('name') as string,
-            address: formData.get('address') as string,
-            representativeName: formData.get('representativeName') as string,
-            contactNumber: formData.get('contactNumber') as string,
-            type: formData.get('type') as string,
+            type: formData.get('type') as TransporterType,
+            capacityWeight: parseInt(formData.get('capacityWeight') as string),
+            capacityHeight: formData.get('capacityHeight') as string,
+            capacityWidth: formData.get('capacityWidth') as string,
+            zones: formData.get('zones') as string,
+            phoneNumber: formData.get('phoneNumber') as string || undefined,
+            email: formData.get('email') as string || undefined,
+            licenseNumber: formData.get('licenseNumber') as string || undefined,
+            vehicleInfo: formData.get('vehicleInfo') as string || undefined,
+            status: 'LIBRE' as const,
+            isAvailable: true,
         };
 
         if (selectedTransporter) {
-            // Mise à jour d'un transporteur existant
-            console.log("Updating transporter:", selectedTransporter.id, transporterData);
+            updateTransporter(
+                {
+                    resource: "transporters",
+                    id: selectedTransporter.id,
+                    values: transporterData,
+                },
+                {
+                    onSuccess: () => {
+                        refetch();
+                        const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                    },
+                    onError: (error) => {
+                        console.error('Error updating transporter:', error);
+                        alert('Erreur lors de la mise à jour');
+                    },
+                }
+            );
         } else {
-            // Création d'un nouveau transporteur
-            console.log("Creating new transporter:", transporterData);
+            createTransporter(
+                {
+                    resource: "transporters",
+                    values: transporterData,
+                },
+                {
+                    onSuccess: () => {
+                        refetch();
+                        const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
+                    },
+                    onError: (error) => {
+                        console.error('Error creating transporter:', error);
+                        alert('Erreur lors de la création');
+                    },
+                }
+            );
         }
-
-        // Fermer la modale
-        const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
-        if (modal) modal.close();
     };
 
     return (
-        <MainLayout translations={t}>
-            <div className="flex flex-col space-y-6">
-                <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-bold">{t.transporters.title}</h1>
+        <MainLayout>
+            <div className="container mx-auto p-6">
+                {/* Header */}
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                    <div>
+                        <h1 className="text-3xl font-bold flex items-center gap-2">
+                            <Truck size={32} />
+                            {t.sidebar.transporters || 'Tous les Transporteurs'}
+                        </h1>
+                        <p className="text-gray-500 mt-1">
+                            Gérer tous les transporteurs de la plateforme
+                        </p>
+                    </div>
                     <button
                         className="btn btn-primary btn-sm"
                         onClick={handleAdd}
                     >
                         <Plus size={18} />
-                        {t.common.add}
+                        {t.common.add || 'Ajouter'}
                     </button>
                 </div>
 
-                {/* Filtres et recherche */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <TabFilter
-                        options={typeFilterOptions}
-                        value={activeFilter}
-                        onChange={setActiveFilter}
-                    />
+                {/* Search Bar */}
+                <div className="mb-6">
                     <SearchBar
                         value={searchText}
                         onChange={setSearchText}
                         onSearch={handleSearch}
-                        placeholder={t.common.search}
-                        className="md:justify-self-end"
+                        placeholder={t.common.search || 'Rechercher...'}
                     />
                 </div>
 
-                {/* Tableau des transporteurs */}
-                <div className="shadow-xl card bg-base-100">
-                    <div className="p-0 card-body">
-                        <Table<Transporter>
-                            columns={columns}
-                            data={data?.data || []}
-                            loading={isLoading}
-                            rowKey="id"
-                            emptyText="Aucun transporteur trouvé"
+                {/* Table */}
+                <Table
+                    columns={columns}
+                    data={transporters}
+                    isLoading={isLoading}
+                />
+
+                {/* Pagination */}
+                {total && total > pageSize && (
+                    <div className="mt-6">
+                        <Pagination
+                            currentPage={page}
+                            totalPages={Math.ceil(total / pageSize)}
+                            onPageChange={setPage}
                         />
-
-                        {/* Pagination */}
-                        <div className="p-4">
-                            <Pagination
-                                current={page}
-                                total={data?.total || 0}
-                                pageSize={pageSize}
-                                onChange={setPage}
-                            />
-                        </div>
                     </div>
-                </div>
+                )}
+
+                {/* Modal Form */}
+                <dialog id="transporter_modal" className="modal">
+                    <div className="modal-box w-11/12 max-w-5xl">
+                        <h3 className="font-bold text-lg">
+                            {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
+                        </h3>
+                        <form onSubmit={handleSubmit} className="py-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Nom *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="name"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.name || ''}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Type *</span>
+                                    </label>
+                                    <select
+                                        name="type"
+                                        className="select select-bordered"
+                                        defaultValue={selectedTransporter?.type || ''}
+                                        required
+                                    >
+                                        <option value="">Sélectionner un type</option>
+                                        {TRANSPORTER_TYPES.map(type => (
+                                            <option key={type} value={type}>{type}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Représentant *</span>
+                                    </label>
+                                    <ResourceSearchSelect<User>
+                                        useCustomEndpoint={true}
+                                        customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                        value={representantId}
+                                        onChange={(value) => setRepresentantId(value || '')}
+                                        placeholder="Rechercher un utilisateur..."
+                                        formatOption={(user) => `${user.username || user.email} (${user.email})`}
+                                        formatSelected={(user) => user.username || user.email}
+                                        minSearchChars={3}
+                                        searchField="q"
+                                        localFilter={false}
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Capacité poids (grammes) *</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="capacityWeight"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.capacityWeight || ''}
+                                        placeholder="50000"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Hauteur max *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="capacityHeight"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.capacityHeight || ''}
+                                        placeholder="200cm"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Largeur max *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="capacityWidth"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.capacityWidth || ''}
+                                        placeholder="150cm"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Zones desservies *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="zones"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.zones || ''}
+                                        placeholder="Douala, Yaoundé"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Téléphone</span>
+                                    </label>
+                                    <input
+                                        type="tel"
+                                        name="phoneNumber"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.phoneNumber || ''}
+                                        placeholder="+237 6XX XXX XXX"
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Email</span>
+                                    </label>
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.email || ''}
+                                        placeholder="transporteur@example.com"
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Numéro de licence</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="licenseNumber"
+                                        className="input input-bordered"
+                                        defaultValue={selectedTransporter?.licenseNumber || ''}
+                                        placeholder="LIC-12345"
+                                    />
+                                </div>
+
+                                <div className="form-control md:col-span-2">
+                                    <label className="label">
+                                        <span className="label-text">Infos véhicule</span>
+                                    </label>
+                                    <textarea
+                                        name="vehicleInfo"
+                                        className="textarea textarea-bordered"
+                                        defaultValue={selectedTransporter?.vehicleInfo || ''}
+                                        placeholder="Détails sur le véhicule..."
+                                        rows={2}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="modal-action">
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    onClick={() => {
+                                        const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel || 'Annuler'}
+                                </button>
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedTransporter ? t.common.update : t.common.add}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
             </div>
-
-            {/* Modale pour ajouter/éditer un transporteur (DaisyUI) */}
-            <dialog id="transporter_modal" className="modal">
-                <div className="modal-box">
-                    <h3 className="text-lg font-bold">
-                        {selectedTransporter ? 'Modifier le transporteur' : 'Ajouter un transporteur'}
-                    </h3>
-                    <form onSubmit={handleSubmitTransporter} className="mt-4">
-                        <div className="form-control">
-                            <label className="label">
-                                <span className="label-text">{t.transporters.name}</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="name"
-                                defaultValue={selectedTransporter?.name || ''}
-                                className="input input-bordered"
-                                required
-                            />
-                        </div>
-
-                        <div className="form-control">
-                            <label className="label">
-                                <span className="label-text">{t.transporters.address}</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="address"
-                                defaultValue={selectedTransporter?.address || ''}
-                                className="input input-bordered"
-                                required
-                            />
-                        </div>
-
-                        <div className="form-control">
-                            <label className="label">
-                                <span className="label-text">{t.transporters.representative}</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="representativeName"
-                                defaultValue={selectedTransporter?.representativeName || ''}
-                                className="input input-bordered"
-                                required
-                            />
-                        </div>
-
-                        <div className="form-control">
-                            <label className="label">
-                                <span className="label-text">{t.transporters.contact}</span>
-                            </label>
-                            <input
-                                type="text"
-                                name="contactNumber"
-                                defaultValue={selectedTransporter?.contactNumber || ''}
-                                className="input input-bordered"
-                                required
-                            />
-                        </div>
-
-                        <div className="form-control">
-                            <label className="label">
-                                <span className="label-text">{t.transporters.type}</span>
-                            </label>
-                            <select
-                                name="type"
-                                defaultValue={selectedTransporter?.type || 'agency'}
-                                className="select select-bordered"
-                                required
-                            >
-                                <option value="agency">{t.transporters.agencies}</option>
-                                <option value="moto">{t.transporters.motorcycles}</option>
-                                <option value="taxi">{t.transporters.taxis}</option>
-                            </select>
-                        </div>
-
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedTransporter ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </dialog>
         </MainLayout>
     );
 };
