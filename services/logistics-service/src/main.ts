@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { ValidationPipe, Logger, BadRequestException } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
@@ -41,7 +41,27 @@ async function bootstrap() {
       transform: true,
       whitelist: true,
       forbidNonWhitelisted: true,
-      disableErrorMessages: environment === 'production',
+      disableErrorMessages: false,
+      // Structure d'erreur exploitable côté frontend
+      exceptionFactory: (errors) => {
+        // Grouper les erreurs par champ pour faciliter le traitement frontend
+        const errorsByField: Record<string, string[]> = {};
+        
+        errors.forEach((error) => {
+          const field = error.property;
+          const constraints = error.constraints 
+            ? Object.values(error.constraints)
+            : [`${field} has invalid value`];
+          
+          errorsByField[field] = constraints;
+        });
+
+        return new BadRequestException({
+          statusCode: 400,
+          message: 'Erreur de validation',
+          errors: errorsByField,
+        });
+      },
     }),
   );
 
