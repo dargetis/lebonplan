@@ -29,6 +29,7 @@ import { MicroserviceAnnounceService } from '../infrastructure/services/microser
 import { MockAnnounceService } from '../infrastructure/services/mock-announce.service';
 import { MockPaymentService } from '../infrastructure/services/mock-payment.service';
 import { HttpPaymentService } from '../infrastructure/services/http-payment.service';
+import { HttpLogisticsService } from '../infrastructure/services/http-logistics.service';
 
 // Application Ports (interfaces)
 import { CartRepository } from '../application/ports/cart.repository';
@@ -40,6 +41,7 @@ import { ConversationRepository } from '../application/ports/conversation.reposi
 import { MessageCouponRepository } from '../application/ports/message-coupon.repository';
 import { MessageNegotiationRepository } from '../application/ports/message-negotiation.repository';
 import { PaymentService } from '../application/ports/payment.service';
+import { LogisticsService } from '../application/ports/logistics.service';
 
 // Tokens d'injection
 import {
@@ -51,7 +53,8 @@ import {
     CONVERSATION_REPOSITORY,
     MESSAGE_COUPON_REPOSITORY,
     MESSAGE_NEGOTIATION_REPOSITORY,
-    PAYMENT_SERVICE
+    PAYMENT_SERVICE,
+    LOGISTICS_SERVICE
 } from '../application/common/injection-tokens';
 
 @Module({
@@ -141,6 +144,12 @@ import {
             provide: PAYMENT_SERVICE,
             useClass: HttpPaymentService // ✅ Vraie communication HTTP
             // Alternative: MockPaymentService pour développement
+        },
+
+        // Logistics Service
+        {
+            provide: LOGISTICS_SERVICE,
+            useClass: HttpLogisticsService // ✅ Vraie communication HTTP
         }
     ],
 
@@ -156,6 +165,7 @@ import {
         MESSAGE_NEGOTIATION_REPOSITORY,
         ANNOUNCE_SERVICE,
         PAYMENT_SERVICE,
+        LOGISTICS_SERVICE,
         LoggingModule,
         KafkaModule,
         'DATA_VERIFIER'  // OBLIGATOIRE pour OptionalDverifyMiddleware
