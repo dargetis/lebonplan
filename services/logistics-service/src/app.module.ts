@@ -1,6 +1,7 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 
 import { CorrelationMiddleware } from '@lebonplan/shared-logging';
 import { OptionalDverifyMiddleware, DverifyAuthGuard, RolesGuard } from '@lebonplan/shared-auth';
@@ -20,6 +21,7 @@ import { ControllersModule } from './controllers/controllers.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
+    ScheduleModule.forRoot(),
     DrizzleModule,
     SharedModule,
     RepositoriesModule,

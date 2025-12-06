@@ -19,6 +19,8 @@ import { DeliveryPricingService } from './delivery-pricing.service';
 import { TransporterService } from './transporter.service';
 import { AgencyPricingService } from './agency-pricing.service';
 import { AgencyService } from './agency.service';
+import { AddressService } from './address.service';
+import { CalculatedRoutesCleanupScheduler } from './calculated-routes-cleanup.scheduler';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -41,6 +43,8 @@ import { AgencyService } from './agency.service';
     TransporterService,
     AgencyPricingService,
     AgencyService,
+    AddressService,
+    CalculatedRoutesCleanupScheduler,
   ],
   exports: [
     PackageService,
@@ -61,6 +65,7 @@ import { AgencyService } from './agency.service';
     TransporterService,
     AgencyPricingService,
     AgencyService,
+    AddressService,
   ],
 })
-export class ServicesModule {}
+export class ServicesModule { }

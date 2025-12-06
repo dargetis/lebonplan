@@ -14,6 +14,9 @@ interface AnnouncementData {
     price: number; // Prix en FCFA
     stockQuantity: number;
     categoryId: string;
+    city?: string; // Ville de l'annonce
+    depositAddressId?: string; // Adresse de dépôt du vendeur
+    preferredRelayPointIds?: string[]; // Points relais préférés
     seller: AnnouncementSeller;
     weight?: number;        // en kilogrammes
     length?: number;        // en centimètres
@@ -58,6 +61,9 @@ export class HttpAnnounceService implements AnnounceService {
                 price: Math.round(announcementData.price * 100), // Convert FCFA to cents
                 isAvailable: announcementData.stockQuantity > 0, // Basé sur stockQuantity
                 categoryId: announcementData.categoryId,
+                city: announcementData.city || '', // Ville (obligatoire, valeur par défaut si manquante)
+                depositAddressId: announcementData.depositAddressId || '', // Adresse de dépôt (obligatoire, valeur par défaut si manquante)
+                preferredRelayPointIds: announcementData.preferredRelayPointIds || [], // Points relais préférés (obligatoire)
                 dimensions: {
                     weightKg: announcementData.weight,
                     lengthCm: announcementData.length,
@@ -104,6 +110,9 @@ export class HttpAnnounceService implements AnnounceService {
                         price: Math.round(announcement.price * 100),
                         isAvailable: announcement.stockQuantity > 0,
                         categoryId: announcement.categoryId,
+                        city: announcement.city || '',
+                        depositAddressId: announcement.depositAddressId || '',
+                        preferredRelayPointIds: announcement.preferredRelayPointIds || [],
                         dimensions: {
                             weightKg: announcement.weight,
                             lengthCm: announcement.length,
