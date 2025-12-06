@@ -1,17 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { PackageRepositoryService } from '../repositories/package.repository';
-import { DeliveryRepositoryService } from '../repositories/delivery.repository';
-import { RelayPointRepositoryService } from '../repositories/relay-point.repository';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
+import { PackageRepository } from '../repositories/package.repository';
+import { DeliveryRepository } from '../repositories/delivery.repository';
+import { RelayPointRepository } from '../repositories/relay-point.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 @Injectable()
 export class OwnershipValidationService {
   constructor(
-    private readonly packageRepo: PackageRepositoryService,
-    private readonly deliveryRepo: DeliveryRepositoryService,
-    private readonly relayPointRepo: RelayPointRepositoryService,
-    private readonly transporterRepo: TransporterRepositoryService,
+    private readonly packageRepo: PackageRepository,
+    private readonly deliveryRepo: DeliveryRepository,
+    private readonly relayPointRepo: RelayPointRepository,
+    private readonly transporterRepo: TransporterRepository,
     private readonly logger: LoggerService
   ) {}
 

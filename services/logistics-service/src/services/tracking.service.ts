@@ -1,7 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { PackageRepositoryService } from '../repositories/package.repository';
-import { DeliveryRepositoryService } from '../repositories/delivery.repository';
-import { DeliveryStepRepositoryService, StepHistoryItem } from '../repositories/delivery-step.repository';
+import { PackageRepository } from '../repositories/package.repository';
+import { DeliveryRepository } from '../repositories/delivery.repository';
+import { DeliveryStepRepository, StepHistoryItem } from '../repositories/delivery-step.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 // Suppression des imports DB - on utilise maintenant les repositories
@@ -40,9 +40,9 @@ export interface DeliveryProgress {
 @Injectable()
 export class TrackingService {
   constructor(
-    private readonly packageRepo: PackageRepositoryService,
-    private readonly deliveryRepo: DeliveryRepositoryService,
-    private readonly deliveryStepRepo: DeliveryStepRepositoryService,
+    private readonly packageRepo: PackageRepository,
+    private readonly deliveryRepo: DeliveryRepository,
+    private readonly deliveryStepRepo: DeliveryStepRepository,
     private readonly logger: LoggerService,
     private readonly kafkaProducer: KafkaProducerService
   ) {}
@@ -152,7 +152,7 @@ export class TrackingService {
     };
   }
 
-  // Méthode getStepHistory déplacée vers DeliveryStepRepositoryService.getStepHistoryForTracking()
+  // Méthode getStepHistory déplacée vers DeliveryStepRepository.getStepHistoryForTracking()
 
   /**
    * Calculer l'estimation de livraison basée sur les étapes restantes

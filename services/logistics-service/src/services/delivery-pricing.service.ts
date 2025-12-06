@@ -2,11 +2,14 @@ import { Injectable, HttpException, HttpStatus, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { DistanceService } from './distance.service';
 import { PricingTiersService } from './pricing-tiers.service';
-import { AgencyPricingRepositoryService } from '../repositories/agency-pricing.repository';
-import { RelayPointRepositoryService } from '../repositories/relay-point.repository';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
+import { AgencyPricingRepository } from '../repositories/agency-pricing.repository';
+import { RelayPointRepository } from '../repositories/relay-point.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
+import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
+import { AddressRepository } from '../repositories/address.repository';
 import { AnnounceService } from '../application/ports/announce.service';
 import { ANNOUNCE_SERVICE } from '../modules/shared.module';
+import { v4 as uuidv4 } from 'uuid';
 
 export type StepType = 'SELLER_DEPOSIT' | 'INTRA_CITY_TRANSFER' | 'INTER_CITY_TRANSPORT' | 'BUYER_PICKUP';
 export type PaidBy = 'BUYER' | 'SELLER' | 'FREE';
@@ -45,17 +48,22 @@ export interface DeliveryStep {
 
 export interface DeliveryRoute {
   routeId: string;
+  sellerId: string; // Obligatoire - toujours présent dans les routes stockées
   steps: DeliveryStep[];
   weightKg: number;
   buyerPriceFCFA: number;
   sellerPriceFCFA: number;
-  totalPriceFCFA: number;
   estimatedDays: number;
 }
 
 export interface CalculateRoutesResponse {
+  calculatedRoutesId: string;
   routes: DeliveryRoute[];
   count: number;
+}
+
+export interface GetCalculatedRoutesResponse {
+  routes: DeliveryRoute[];
 }
 
 /**
@@ -67,51 +75,50 @@ export class DeliveryPricingService {
   constructor(
     private readonly distanceService: DistanceService,
     private readonly pricingTiersService: PricingTiersService,
-    private readonly agencyPricingRepository: AgencyPricingRepositoryService,
-    private readonly relayPointRepository: RelayPointRepositoryService,
-    private readonly transporterRepository: TransporterRepositoryService,
+    private readonly agencyPricingRepository: AgencyPricingRepository,
+    private readonly relayPointRepository: RelayPointRepository,
+    private readonly transporterRepository: TransporterRepository,
+    private readonly calculatedRoutesRepository: CalculatedRoutesRepository,
+    private readonly addressRepository: AddressRepository,
     @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   /**
    * Calculate all available delivery routes (main endpoint logic)
+   * Now supports multiple announcements grouped by seller, uses normalized addresses
    */
   async calculateDeliveryRoutes(params: {
-    announceId: string;
+    announceIds: string[];
+    buyerAddressId: string;
     buyerSelectedRelayPointId: string;
+    sessionId: string;
   }): Promise<CalculateRoutesResponse> {
-    const { announceId, buyerSelectedRelayPointId } = params;
+    const { announceIds, buyerAddressId, buyerSelectedRelayPointId, sessionId } = params;
 
-    this.logger.info('Calculating delivery routes', params);
+    this.logger.info('Calculating delivery routes', { announceIds, buyerAddressId, buyerSelectedRelayPointId, sessionId });
 
-    // 1. Récupérer l'annonce
-    const announce = await this.announceService.getAnnounceById(announceId);
-    if (!announce) {
+    // 1. Vérifier si un calcul existe déjà avec ce sessionId et non expiré
+    const existingRoute = await this.calculatedRoutesRepository.findBySessionId(sessionId);
+    if (existingRoute) {
+      this.logger.info('Found existing calculated routes for sessionId', { sessionId, calculatedRoutesId: existingRoute.id });
+      return {
+        calculatedRoutesId: existingRoute.id,
+        routes: existingRoute.routes as DeliveryRoute[],
+        count: existingRoute.routes.length
+      };
+    }
+
+    // 2. Récupérer l'adresse de l'acheteur
+    const buyerAddress = await this.addressRepository.findById(buyerAddressId);
+    if (!buyerAddress) {
       throw new HttpException(
-        `Announcement ${announceId} not found`,
+        `Buyer address ${buyerAddressId} not found`,
         HttpStatus.NOT_FOUND
       );
     }
 
-    // 2. Valider les données de l'annonce
-    const weightKg = announce.dimensions?.weightKg;
-    if (!weightKg || weightKg <= 0) {
-      throw new HttpException(
-        'Announcement has invalid weight',
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    const sellerRelayPointIds = announce.sellerDepositRelayPointIds || [];
-    if (sellerRelayPointIds.length === 0) {
-      throw new HttpException(
-        'Announcement has no seller deposit relay points configured',
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    // 3. Récupérer le relay point acheteur
+    // 3. Récupérer le point relais choisi par l'acheteur
     const buyerRelayPoint = await this.relayPointRepository.findById(buyerSelectedRelayPointId);
     if (!buyerRelayPoint) {
       throw new HttpException(
@@ -120,101 +127,444 @@ export class DeliveryPricingService {
       );
     }
 
-    // 4. Récupérer tous les relay points vendeur
-    const sellerRelayPoints = await Promise.all(
-      sellerRelayPointIds.map(id => this.relayPointRepository.findById(id))
-    );
-
-    const validSellerRelayPoints = sellerRelayPoints.filter(rp => rp !== null);
-    if (validSellerRelayPoints.length === 0) {
+    // 4. Récupérer toutes les annonces
+    const announces = await this.announceService.getMultipleAnnounces(announceIds);
+    if (announces.length !== announceIds.length) {
       throw new HttpException(
-        'No valid seller relay points found',
+        'Some announcements not found',
         HttpStatus.NOT_FOUND
       );
     }
 
-    // 5. Calculer une route pour chaque point vendeur
-    const routes: DeliveryRoute[] = [];
+    // 5. Grouper les annonces par sellerId
+    const announcesBySeller = new Map<string, typeof announces>();
+    for (const announce of announces) {
+      if (!announce.depositAddressId) {
+        throw new HttpException(
+          `Announcement ${announce.id} has no depositAddressId`,
+          HttpStatus.BAD_REQUEST
+        );
+      }
+      if (!announcesBySeller.has(announce.sellerId)) {
+        announcesBySeller.set(announce.sellerId, []);
+      }
+      announcesBySeller.get(announce.sellerId)!.push(announce);
+    }
 
-    for (const sellerRelayPoint of validSellerRelayPoints) {
+    // 6. Calculer les routes pour chaque groupe de vendeur
+    const allRoutes: DeliveryRoute[] = [];
+
+    for (const [sellerId, sellerAnnounces] of announcesBySeller) {
       try {
-        const route = await this.calculateSingleRoute({
-          sellerRelayPoint: sellerRelayPoint!,
-          buyerRelayPoint,
-          weightKg
+        const sellerRoutes = await this.calculateRoutesForSeller({
+          sellerId,
+          announces: sellerAnnounces,
+          buyerAddress,
+          buyerRelayPoint
         });
-        routes.push(route);
+        allRoutes.push(...sellerRoutes);
       } catch (error) {
         this.logger.warn(
-          'Failed to calculate route for seller relay point',
+          'Failed to calculate routes for seller',
           {
-            sellerRelayPointId: sellerRelayPoint!.id,
+            sellerId,
             error: error instanceof Error ? error : new Error(String(error))
           }
         );
-        // Continue avec les autres points
+        // Continue avec les autres vendeurs
       }
     }
 
-    if (routes.length === 0) {
+    if (allRoutes.length === 0) {
       throw new HttpException(
         'No delivery routes available',
         HttpStatus.NOT_FOUND
       );
     }
 
-    // 6. Trier par prix total (cheapest first)
-    routes.sort((a, b) => a.totalPriceFCFA - b.totalPriceFCFA);
+    // 7. Stocker les routes calculées
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 1); // Expire après 1h
 
-    this.logger.info('Routes calculated successfully', {
-      routesCount: routes.length,
-      announceId
+    const storedRoute = await this.calculatedRoutesRepository.create({
+      sessionId,
+      announceIds,
+      buyerAddressId,
+      buyerSelectedRelayPointId,
+      routes: allRoutes,
+      expiresAt
+    });
+
+    this.logger.info('Routes calculated and stored successfully', {
+      calculatedRoutesId: storedRoute.id,
+      routesCount: allRoutes.length,
+      announceIds
     });
 
     return {
-      routes,
-      count: routes.length
+      calculatedRoutesId: storedRoute.id,
+      routes: allRoutes,
+      count: allRoutes.length
     };
   }
 
   /**
-   * Calculate a single route between seller and buyer relay points
+   * Calculate routes for a specific seller group
    */
-  private async calculateSingleRoute(params: {
-    sellerRelayPoint: any;
+  private async calculateRoutesForSeller(params: {
+    sellerId: string;
+    announces: any[];
+    buyerAddress: any;
     buyerRelayPoint: any;
-    weightKg: number;
-  }): Promise<DeliveryRoute> {
-    const { sellerRelayPoint, buyerRelayPoint, weightKg } = params;
+  }): Promise<DeliveryRoute[]> {
+    const { sellerId, announces, buyerAddress, buyerRelayPoint } = params;
 
-    const sellerCity = sellerRelayPoint.city.toLowerCase().trim();
-    const buyerCity = buyerRelayPoint.city.toLowerCase().trim();
-
-    // Déterminer le type de livraison
-    if (sellerCity === buyerCity) {
-      return this.calculateIntraCityRoute({
-        sellerRelayPoint,
-        buyerRelayPoint,
-        weightKg
-      });
-    } else {
-      return this.calculateInterCityRoute({
-        sellerRelayPoint,
-        buyerRelayPoint,
-        weightKg
-      });
+    // 1. Récupérer toutes les depositAddressId des annonces du vendeur
+    const depositAddressIds = announces.map(a => a.depositAddressId).filter(Boolean);
+    if (depositAddressIds.length === 0) {
+      throw new HttpException(
+        `No deposit addresses found for seller ${sellerId}`,
+        HttpStatus.BAD_REQUEST
+      );
     }
+
+    // 2. Récupérer toutes les adresses de dépôt
+    const depositAddresses = await Promise.all(
+      depositAddressIds.map(id => this.addressRepository.findById(id))
+    );
+    const validDepositAddresses = depositAddresses.filter(addr => addr !== null);
+    if (validDepositAddresses.length === 0) {
+      throw new HttpException(
+        `No valid deposit addresses found for seller ${sellerId}`,
+        HttpStatus.NOT_FOUND
+      );
+    }
+
+    // 3. Valider que toutes les adresses de dépôt sont dans la même ville
+    const firstCity = validDepositAddresses[0].city.toLowerCase().trim();
+    for (const addr of validDepositAddresses) {
+      if (addr.city.toLowerCase().trim() !== firstCity) {
+        throw new HttpException(
+          `All deposit addresses for seller ${sellerId} must be in the same city`,
+          HttpStatus.BAD_REQUEST
+        );
+      }
+    }
+
+    // 4. Collecter tous les preferredRelayPointIds uniques
+    const preferredRelayPointIds = new Set<string>();
+    for (const announce of announces) {
+      if (announce.preferredRelayPointIds && Array.isArray(announce.preferredRelayPointIds)) {
+        announce.preferredRelayPointIds.forEach((id: string) => preferredRelayPointIds.add(id));
+      }
+    }
+
+    // 5. Sélectionner un point relais vendeur
+    let selectedSellerRelayPoint: any;
+    if (preferredRelayPointIds.size > 0) {
+      // Utiliser les points préférés, calculer le centroïde
+      const preferredRelayPoints = await Promise.all(
+        Array.from(preferredRelayPointIds).map(id => this.relayPointRepository.findById(id))
+      );
+      const validPreferredRelayPoints = preferredRelayPoints.filter(rp => rp !== null);
+      if (validPreferredRelayPoints.length > 0) {
+        selectedSellerRelayPoint = this.calculateCentroidRelayPoint(validPreferredRelayPoints);
+      }
+    }
+
+    // Si aucun point préféré ou invalide, calculer le centroïde des adresses de dépôt et chercher 5 points relais proches
+    if (!selectedSellerRelayPoint) {
+      const centroid = this.calculateCentroidFromAddresses(validDepositAddresses);
+      const nearbyRelayPoints = await this.relayPointRepository.searchNearby({
+        latitude: centroid.lat,
+        longitude: centroid.lng,
+        radiusKm: 10
+      });
+      if (nearbyRelayPoints.length > 0) {
+        selectedSellerRelayPoint = this.calculateCentroidRelayPoint(nearbyRelayPoints.slice(0, 5));
+      }
+    }
+
+    if (!selectedSellerRelayPoint) {
+      throw new HttpException(
+        `No seller relay point found for seller ${sellerId}`,
+        HttpStatus.NOT_FOUND
+      );
+    }
+
+    // 6. Calculer le poids total des annonces du vendeur
+    const totalWeightKg = announces.reduce((sum, a) => {
+      return sum + (a.dimensions?.weightKg || 0);
+    }, 0);
+    if (totalWeightKg <= 0) {
+      throw new HttpException(
+        `Invalid total weight for seller ${sellerId}`,
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
+    // 7. Déterminer inter/intra-city
+    const sellerCity = selectedSellerRelayPoint.city.toLowerCase().trim();
+    const buyerCity = buyerRelayPoint.city.toLowerCase().trim();
+    const isIntraCity = sellerCity === buyerCity;
+
+    // 8. Calculer les routes
+    const routes: DeliveryRoute[] = [];
+
+    if (isIntraCity) {
+      // Route intra-city
+      const route = await this.calculateIntraCityRoute({
+        sellerId,
+        sellerRelayPoint: selectedSellerRelayPoint,
+        buyerRelayPoint,
+        weightKg: totalWeightKg
+      });
+      route.routeId = uuidv4(); // Générer un UUID unique
+      routes.push(route);
+    } else {
+      // Routes inter-city : calculer pour toutes les agences disponibles
+      const agencyRoutes = await this.agencyPricingRepository.findAvailableRoutes({
+        fromCity: selectedSellerRelayPoint.city,
+        toRelayPointId: buyerRelayPoint.id,
+        maxWeightKg: totalWeightKg
+      });
+
+      for (const agencyRoute of agencyRoutes) {
+        try {
+          const route = await this.calculateInterCityRoute({
+            sellerId,
+            sellerRelayPoint: selectedSellerRelayPoint,
+            buyerRelayPoint,
+            weightKg: totalWeightKg,
+            agencyRoute
+          });
+          route.routeId = uuidv4(); // Générer un UUID unique
+          routes.push(route);
+        } catch (error) {
+          this.logger.warn('Failed to calculate inter-city route for agency', {
+            agencyId: agencyRoute.agencyId,
+            error: error instanceof Error ? error : new Error(String(error))
+          });
+        }
+      }
+    }
+
+    if (routes.length === 0) {
+      throw new HttpException(
+        `No routes available for seller ${sellerId}`,
+        HttpStatus.NOT_FOUND
+      );
+    }
+
+    // Ajouter sellerId à chaque route
+    return routes.map(route => ({
+      ...route,
+      sellerId
+    } as DeliveryRoute & { sellerId: string }));
   }
+
+  /**
+   * Calculate centroid from a list of addresses
+   */
+  private calculateCentroidFromAddresses(addresses: any[]): { lat: number; lng: number } {
+    if (addresses.length === 0) {
+      throw new Error('Cannot calculate centroid from empty address list');
+    }
+
+    let sumLat = 0;
+    let sumLng = 0;
+
+    for (const addr of addresses) {
+      sumLat += Number(addr.latitude);
+      sumLng += Number(addr.longitude);
+    }
+
+    return {
+      lat: sumLat / addresses.length,
+      lng: sumLng / addresses.length
+    };
+  }
+
+  /**
+   * Calculate centroid relay point from a list of relay points
+   */
+  private calculateCentroidRelayPoint(relayPoints: any[]): any {
+    if (relayPoints.length === 0) {
+      return null;
+    }
+
+    if (relayPoints.length === 1) {
+      return relayPoints[0];
+    }
+
+    // Calculer le centroïde
+    let sumLat = 0;
+    let sumLng = 0;
+
+    for (const rp of relayPoints) {
+      sumLat += Number(rp.latitude);
+      sumLng += Number(rp.longitude);
+    }
+
+    const centroidLat = sumLat / relayPoints.length;
+    const centroidLng = sumLng / relayPoints.length;
+
+    // Trouver le point relais le plus proche du centroïde
+    let closestRelayPoint = relayPoints[0];
+    let minDistance = this.haversineDistance(
+      centroidLat,
+      centroidLng,
+      Number(closestRelayPoint.latitude),
+      Number(closestRelayPoint.longitude)
+    );
+
+    for (const rp of relayPoints.slice(1)) {
+      const distance = this.haversineDistance(
+        centroidLat,
+        centroidLng,
+        Number(rp.latitude),
+        Number(rp.longitude)
+      );
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestRelayPoint = rp;
+      }
+    }
+
+    return closestRelayPoint;
+  }
+
+  /**
+   * Calculate Haversine distance between two points (in km)
+   */
+  private haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const R = 6371; // Earth radius in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  /**
+   * Get calculated routes by ID
+   * Routes with orderId are protected from expiration (accessible even if expired)
+   */
+  async getCalculatedRoutes(calculatedRoutesId: string): Promise<GetCalculatedRoutesResponse> {
+    const storedRoute = await this.calculatedRoutesRepository.findById(calculatedRoutesId);
+    if (!storedRoute) {
+      throw new HttpException(
+        `Calculated routes ${calculatedRoutesId} not found`,
+        HttpStatus.NOT_FOUND
+      );
+    }
+
+    // ✅ Vérifier l'expiration SEULEMENT si la route n'est pas liée à une commande
+    // Les routes avec orderId ne doivent JAMAIS expirer car elles sont nécessaires
+    // pour initiateDelivery, recalcul de steps, et calcul de coût pour le vendeur
+    const isExpired = new Date(storedRoute.expiresAt) < new Date();
+    const hasOrderId = storedRoute.orderId !== null && storedRoute.orderId !== undefined;
+
+    if (isExpired && !hasOrderId) {
+      // Route expirée ET non liée à une commande → rejeter
+      throw new HttpException(
+        `Calculated routes ${calculatedRoutesId} has expired`,
+        HttpStatus.GONE
+      );
+    }
+
+    // ✅ Route expirée MAIS liée à une commande → autoriser l'accès
+    // Route non expirée → autoriser l'accès
+    return {
+      routes: storedRoute.routes as DeliveryRoute[]
+    };
+  }
+
+  /**
+   * Calculate total logistics cost from stored routes
+   * Logistics Service is the owner of this business logic
+   */
+  async calculateLogisticsCost(
+    calculatedRoutesId: string,
+    selectedRouteIds: Record<string, string>
+  ): Promise<number> {
+    // Récupérer les routes stockées
+    const { routes } = await this.getCalculatedRoutes(calculatedRoutesId);
+
+    // Valider que les selectedRouteIds correspondent aux routes stockées pour chaque vendeur
+    const sellerIds = Object.keys(selectedRouteIds);
+    if (sellerIds.length === 0) {
+      throw new HttpException(
+        'No routes selected',
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
+    // Vérifier que chaque sellerId a une route correspondante
+    const routesBySeller = new Map<string, DeliveryRoute>();
+    for (const route of routes) {
+      if (route.sellerId) {
+        routesBySeller.set(route.sellerId, route);
+      }
+    }
+
+    const selectedRoutes: DeliveryRoute[] = [];
+    for (const sellerId of sellerIds) {
+      const selectedRouteId = selectedRouteIds[sellerId];
+      const route = routesBySeller.get(sellerId);
+
+      if (!route) {
+        throw new HttpException(
+          `No route found for seller ${sellerId}`,
+          HttpStatus.BAD_REQUEST
+        );
+      }
+
+      // Valider que le routeId sélectionné correspond à une route du vendeur
+      if (route.routeId !== selectedRouteId) {
+        // Chercher la route avec le routeId correspondant
+        const matchingRoute = routes.find(r => r.routeId === selectedRouteId && r.sellerId === sellerId);
+        if (!matchingRoute) {
+          throw new HttpException(
+            `Route ${selectedRouteId} not found for seller ${sellerId}`,
+            HttpStatus.BAD_REQUEST
+          );
+        }
+        selectedRoutes.push(matchingRoute);
+      } else {
+        selectedRoutes.push(route);
+      }
+    }
+
+    // Calculer le coût total : somme des buyerPriceFCFA des routes sélectionnées
+    const totalLogisticsCost = selectedRoutes.reduce((sum, route) => {
+      return sum + route.buyerPriceFCFA;
+    }, 0);
+
+    this.logger.info('Logistics cost calculated', {
+      calculatedRoutesId,
+      selectedRouteIds,
+      totalLogisticsCost,
+      routesCount: selectedRoutes.length
+    });
+
+    return totalLogisticsCost;
+  }
+
 
   /**
    * Calculate INTRA-CITY route (same city)
    */
   private async calculateIntraCityRoute(params: {
+    sellerId: string;
     sellerRelayPoint: any;
     buyerRelayPoint: any;
     weightKg: number;
   }): Promise<DeliveryRoute> {
-    const { sellerRelayPoint, buyerRelayPoint, weightKg } = params;
+    const { sellerId, sellerRelayPoint, buyerRelayPoint, weightKg } = params;
 
     const steps: DeliveryStep[] = [];
 
@@ -284,12 +634,12 @@ export class DeliveryPricingService {
     const sellerPriceFCFA = 0;
 
     return {
-      routeId: `intra-${sellerRelayPoint.id}`,
+      routeId: `intra-${params.sellerRelayPoint.id}`,
+      sellerId: params.sellerId,
       steps,
       weightKg,
       buyerPriceFCFA,
       sellerPriceFCFA,
-      totalPriceFCFA: buyerPriceFCFA,
       estimatedDays: 1
     };
   }
@@ -298,28 +648,13 @@ export class DeliveryPricingService {
    * Calculate INTER-CITY route (different cities)
    */
   private async calculateInterCityRoute(params: {
+    sellerId: string;
     sellerRelayPoint: any;
     buyerRelayPoint: any;
     weightKg: number;
+    agencyRoute: any;
   }): Promise<DeliveryRoute> {
-    const { sellerRelayPoint, buyerRelayPoint, weightKg } = params;
-
-    // Trouver les routes d'agence disponibles
-    const agencyRoutes = await this.agencyPricingRepository.findAvailableRoutes({
-      fromCity: sellerRelayPoint.city,
-      toRelayPointId: buyerRelayPoint.id,
-      maxWeightKg: weightKg
-    });
-
-    if (agencyRoutes.length === 0) {
-      throw new HttpException(
-        `No inter-city routes available from ${sellerRelayPoint.city} to ${buyerRelayPoint.city}`,
-        HttpStatus.NOT_FOUND
-      );
-    }
-
-    // Prendre la première route disponible (pourrait être amélioré pour comparer)
-    const agencyRoute = agencyRoutes[0];
+    const { sellerId, sellerRelayPoint, buyerRelayPoint, weightKg, agencyRoute } = params;
 
     // Récupérer le relay point de l'agence de départ
     const agencyFromRelayPoint = await this.relayPointRepository.findById(agencyRoute.fromRelayPointId);
@@ -431,17 +766,239 @@ export class DeliveryPricingService {
     });
 
     const buyerPriceFCFA = agencyPrice;
-    const totalPriceFCFA = buyerPriceFCFA; // Seulement ce que l'acheteur paie
 
     return {
-      routeId: `${agencyRoute.agencyId}-${sellerRelayPoint.id}`,
+      routeId: `${params.agencyRoute.agencyId}-${params.sellerRelayPoint.id}`,
+      sellerId: params.sellerId,
       steps,
       weightKg,
       buyerPriceFCFA,
       sellerPriceFCFA,
-      totalPriceFCFA,
-      estimatedDays: agencyRoute.estimatedDays || 2
+      estimatedDays: params.agencyRoute.estimatedDays || 2
     };
+  }
+
+  /**
+   * Recalculate route steps when seller changes initial relay point
+   * IMPORTANT: Keeps original prices (buyerPriceFCFA, sellerPriceFCFA) unchanged
+   * Only recalculates the steps structure
+   */
+  async recalculateRouteSteps(params: {
+    originalRoute: DeliveryRoute;
+    newInitialRelayPointId: string;
+    buyerRelayPoint: any;
+  }): Promise<DeliveryStep[]> {
+    const { originalRoute, newInitialRelayPointId, buyerRelayPoint } = params;
+
+    // Récupérer le nouveau point relais initial
+    const newInitialRelayPoint = await this.relayPointRepository.findById(newInitialRelayPointId);
+    if (!newInitialRelayPoint) {
+      throw new HttpException(
+        `New initial relay point ${newInitialRelayPointId} not found`,
+        HttpStatus.NOT_FOUND
+      );
+    }
+
+    // Récupérer le point relais original (première étape)
+    const originalFirstStep = originalRoute.steps[0];
+    const originalInitialRelayPointId = originalFirstStep.relayPoint?.id;
+
+    // Si le point relais n'a pas changé, retourner les steps originaux
+    if (originalInitialRelayPointId === newInitialRelayPointId) {
+      return originalRoute.steps;
+    }
+
+    const newSteps: DeliveryStep[] = [];
+    const sellerCity = newInitialRelayPoint.city.toLowerCase().trim();
+    const buyerCity = buyerRelayPoint.city.toLowerCase().trim();
+    const isIntraCity = sellerCity === buyerCity;
+
+    // Step 1: SELLER_DEPOSIT au nouveau point
+    newSteps.push({
+      step: 1,
+      type: 'SELLER_DEPOSIT',
+      description: newInitialRelayPoint.name.includes('Agence') || newInitialRelayPoint.name.includes('agence')
+        ? "Vendeur dépose à l'agence"
+        : "Vendeur dépose au point relais",
+      relayPoint: {
+        id: newInitialRelayPoint.id,
+        name: newInitialRelayPoint.name,
+        address: newInitialRelayPoint.address,
+        city: newInitialRelayPoint.city
+      },
+      stepPriceFCFA: 0,
+      paidBy: 'FREE'
+    });
+
+    if (isIntraCity) {
+      // Route intra-city : Step 2 = transfert vers point relais acheteur
+      const distanceResult = await this.distanceService.calculateDistance(
+        Number(newInitialRelayPoint.latitude),
+        Number(newInitialRelayPoint.longitude),
+        Number(buyerRelayPoint.latitude),
+        Number(buyerRelayPoint.longitude)
+      );
+
+      const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(originalRoute.weightKg);
+      const transferPrice = Math.round(distanceResult.distanceKm * pricePerKm);
+
+      newSteps.push({
+        step: 2,
+        type: 'INTRA_CITY_TRANSFER',
+        description: `Transport dans ${newInitialRelayPoint.city}`,
+        from: {
+          id: newInitialRelayPoint.id,
+          name: newInitialRelayPoint.name,
+          city: newInitialRelayPoint.city
+        },
+        to: {
+          id: buyerRelayPoint.id,
+          name: buyerRelayPoint.name,
+          city: buyerRelayPoint.city
+        },
+        stepPriceFCFA: transferPrice,
+        paidBy: 'BUYER',
+        distanceKm: distanceResult.distanceKm,
+        distanceText: distanceResult.distanceText,
+        pricePerKm
+      });
+
+      // Step 3: BUYER_PICKUP
+      newSteps.push({
+        step: 3,
+        type: 'BUYER_PICKUP',
+        description: 'Acheteur récupère le colis',
+        relayPoint: {
+          id: buyerRelayPoint.id,
+          name: buyerRelayPoint.name,
+          address: buyerRelayPoint.address,
+          city: buyerRelayPoint.city
+        },
+        stepPriceFCFA: 0,
+        paidBy: 'FREE'
+      });
+    } else {
+      // Route inter-city : trouver l'agence de départ
+      // Chercher dans les steps originaux pour trouver l'agence
+      const agencyStep = originalRoute.steps.find(s => s.type === 'INTER_CITY_TRANSPORT');
+      if (!agencyStep || !agencyStep.from) {
+        throw new HttpException(
+          'Cannot find agency information in original route',
+          HttpStatus.BAD_REQUEST
+        );
+      }
+
+      const agencyFromRelayPointId = agencyStep.from.id;
+      const agencyFromRelayPoint = await this.relayPointRepository.findById(agencyFromRelayPointId);
+      if (!agencyFromRelayPoint) {
+        throw new HttpException(
+          'Agency departure relay point not found',
+          HttpStatus.NOT_FOUND
+        );
+      }
+
+      // Si le nouveau point = agence, pas de transfert
+      if (newInitialRelayPoint.id !== agencyFromRelayPoint.id) {
+        // Step 2: Transfert vers agence (payé par SELLER)
+        const transferDistance = await this.distanceService.calculateDistance(
+          Number(newInitialRelayPoint.latitude),
+          Number(newInitialRelayPoint.longitude),
+          Number(agencyFromRelayPoint.latitude),
+          Number(agencyFromRelayPoint.longitude)
+        );
+
+        const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(originalRoute.weightKg);
+        const transferPrice = Math.round(transferDistance.distanceKm * pricePerKm);
+
+        newSteps.push({
+          step: 2,
+          type: 'INTRA_CITY_TRANSFER',
+          description: "Transfert vers agence " + agencyFromRelayPoint.name,
+          from: {
+            id: newInitialRelayPoint.id,
+            name: newInitialRelayPoint.name,
+            city: newInitialRelayPoint.city
+          },
+          to: {
+            id: agencyFromRelayPoint.id,
+            name: agencyFromRelayPoint.name,
+            city: agencyFromRelayPoint.city
+          },
+          stepPriceFCFA: transferPrice,
+          paidBy: 'SELLER',
+          distanceKm: transferDistance.distanceKm,
+          distanceText: transferDistance.distanceText,
+          pricePerKm
+        });
+      }
+
+      // Step INTER_CITY_TRANSPORT (copier depuis l'original)
+      const interCityStepIndex = newSteps.length + 1;
+      newSteps.push({
+        step: interCityStepIndex,
+        type: 'INTER_CITY_TRANSPORT',
+        description: agencyStep.description || 'Transport inter-ville',
+        from: {
+          id: agencyFromRelayPoint.id,
+          name: agencyFromRelayPoint.name,
+          city: agencyFromRelayPoint.city
+        },
+        to: {
+          id: buyerRelayPoint.id,
+          name: buyerRelayPoint.name,
+          city: buyerRelayPoint.city
+        },
+        stepPriceFCFA: agencyStep.stepPriceFCFA,
+        paidBy: 'BUYER',
+        pricePerKg: agencyStep.pricePerKg
+      });
+
+      // Step final: BUYER_PICKUP
+      newSteps.push({
+        step: newSteps.length + 1,
+        type: 'BUYER_PICKUP',
+        description: 'Acheteur récupère le colis',
+        relayPoint: {
+          id: buyerRelayPoint.id,
+          name: buyerRelayPoint.name,
+          address: buyerRelayPoint.address,
+          city: buyerRelayPoint.city
+        },
+        stepPriceFCFA: 0,
+        paidBy: 'FREE'
+      });
+    }
+
+    return newSteps;
+  }
+
+  /**
+   * Update route steps in stored calculated routes
+   * Used when seller changes initial relay point
+   */
+  async updateRouteSteps(
+    calculatedRoutesId: string,
+    routeId: string,
+    newSteps: DeliveryStep[]
+  ): Promise<void> {
+    const updated = await this.calculatedRoutesRepository.updateRouteSteps(
+      calculatedRoutesId,
+      routeId,
+      newSteps
+    );
+
+    if (!updated) {
+      throw new HttpException(
+        `Failed to update route steps for route ${routeId} in calculated routes ${calculatedRoutesId}`,
+        HttpStatus.BAD_REQUEST
+      );
+    }
+
+    this.logger.info('Route steps updated successfully', {
+      calculatedRoutesId,
+      routeId,
+      stepsCount: newSteps.length
+    });
   }
 
   /**

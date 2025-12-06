@@ -5,12 +5,15 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { AnnounceService } from '../application/ports/announce.service';
 import { ANNOUNCE_SERVICE } from '../modules/shared.module';
+import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
 
 // ✅ Communication service-à-service avec announces-service implémentée
 export interface PaymentCompletedEvent {
   orderId: string;
   buyerId: string;
   relayPointId: string; // BUG FIX: Récupéré depuis order.relayPointId 
+  calculatedRoutesId: string; // ✅ AJOUTÉ
+  selectedRouteIds: string; // ✅ AJOUTÉ (JSON string: { "sellerId": "routeId" })
   paymentId: string;
   amount: number;
   status: string;
@@ -31,18 +34,32 @@ export class OrderPaymentCompletedConsumer {
   constructor(
     private readonly packageService: PackageService,
     private readonly logger: LoggerService,
-    @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService
+    @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
+    private readonly calculatedRoutesRepository: CalculatedRoutesRepository
   ) { }
 
   @MessagePattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED)
   async handlePaymentCompleted(@Payload() event: PaymentCompletedEvent) {
     this.logger.info('Received payment completed event', {
       orderId: event.orderId,
+      calculatedRoutesId: event.calculatedRoutesId,
       escrowCount: event.escrowsCreated.length,
       uniqueSellers: event.uniqueSellers
     });
 
     try {
+      // ✅ NOUVEAU : Mettre à jour calculated_routes avec orderId pour protéger de l'expiration
+      if (event.calculatedRoutesId) {
+        await this.calculatedRoutesRepository.updateOrderId(
+          event.calculatedRoutesId,
+          event.orderId
+        );
+        this.logger.info('Updated calculated_routes with orderId', {
+          calculatedRoutesId: event.calculatedRoutesId,
+          orderId: event.orderId
+        });
+      }
+
       // BUG FIX: Utiliser le relayPointId de la commande (point relais choisi par l'acheteur)
       const finalRelayPointId = event.relayPointId;
 

@@ -29,7 +29,7 @@ import { QRCodeService } from '../services/qrcode.service';
 import { StepManagementService } from '../services/step-management.service';
 import { DeliveryService } from '../services/delivery.service';
 import { RelayPointService } from '../services/relay-point.service';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
 import {
   CreatePackageDto,
   PackageResponseDto,
@@ -60,7 +60,7 @@ export class PackageController {
     private readonly stepManagementService: StepManagementService,
     private readonly deliveryService: DeliveryService,
     private readonly relayPointService: RelayPointService,
-    private readonly transporterRepository: TransporterRepositoryService,
+    private readonly transporterRepository: TransporterRepository,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) { }
@@ -234,6 +234,210 @@ export class PackageController {
       })),
       lastUpdate: tracking.lastUpdate
     };
+  }
+
+  @Get('by-order/:orderId')
+  @ApiOperation({
+    summary: 'Get packages by order ID',
+    description: 'Retrieves all packages associated with an order (one package per seller)'
+  })
+  @ApiParam({
+    name: 'orderId',
+    description: 'Order ID',
+    type: String
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Packages retrieved successfully',
+    type: [PackageResponseDto]
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Order not found or no packages found'
+  })
+  async getPackagesByOrderId(
+    @Param('orderId') orderId: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<PackageResponseDto[]> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting packages by order ID', { orderId, userId });
+
+    const packages = await this.packageService.getPackagesByOrderId(orderId);
+    if (packages.length === 0) {
+      throw new NotFoundException(`No packages found for order ${orderId}`);
+    }
+
+    return packages.map(pkg => ({
+      id: pkg.id,
+      code: pkg.code,
+      orderId: pkg.orderId,
+      sellerId: pkg.sellerId,
+      buyerId: pkg.buyerId,
+      status: pkg.status as PackageStatus,
+      weightGrams: pkg.weightGrams,
+      heightCm: pkg.heightCm,
+      widthCm: pkg.widthCm,
+      description: pkg.description,
+      qrCodePath: pkg.qrCodePath,
+      initialRelayPointId: pkg.initialRelayPointId,
+      finalRelayPointId: pkg.finalRelayPointId,
+      createdAt: pkg.createdAt,
+      updatedAt: pkg.updatedAt
+    }));
+  }
+
+  @Get('by-order/:orderId/tracking')
+  @ApiOperation({
+    summary: 'Get tracking information for all packages in an order',
+    description: 'Retrieves tracking information for all packages associated with an order'
+  })
+  @ApiParam({
+    name: 'orderId',
+    description: 'Order ID',
+    type: String
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Tracking information retrieved successfully',
+    type: [TrackingResponseDto]
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Order not found or no packages found'
+  })
+  async getPackagesTrackingByOrderId(
+    @Param('orderId') orderId: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<TrackingResponseDto[]> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting packages tracking by order ID', { orderId, userId });
+
+    const packages = await this.packageService.getPackagesByOrderId(orderId);
+    if (packages.length === 0) {
+      throw new NotFoundException(`No packages found for order ${orderId}`);
+    }
+
+    const trackingResults = await Promise.all(
+      packages.map(pkg => this.trackingService.getPackageTracking(pkg.code))
+    );
+
+    return trackingResults
+      .filter(tracking => tracking !== null)
+      .map(tracking => ({
+        packageId: tracking!.packageId,
+        trackingCode: tracking!.trackingCode,
+        currentStatus: tracking!.currentStatus,
+        currentLocation: tracking!.currentLocation,
+        estimatedDelivery: tracking!.estimatedDelivery,
+        events: tracking!.events.map(event => ({
+          step: event.step,
+          status: event.status,
+          timestamp: event.timestamp,
+          location: event.location,
+          scannerId: event.scannerId,
+          scannerRole: event.scannerRole,
+          estimatedNext: event.estimatedNext || undefined
+        })),
+        lastUpdate: tracking!.lastUpdate
+      }));
+  }
+
+  @Get('by-seller/:sellerId')
+  @ApiOperation({
+    summary: 'Get packages by seller ID',
+    description: 'Retrieves all packages for a specific seller'
+  })
+  @ApiParam({
+    name: 'sellerId',
+    description: 'Seller ID',
+    type: String
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Packages retrieved successfully',
+    type: [PackageResponseDto]
+  })
+  async getPackagesBySellerId(
+    @Param('sellerId') sellerId: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<PackageResponseDto[]> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting packages by seller ID', { sellerId, userId });
+
+    const packages = await this.packageService.getPackagesBySellerId(sellerId);
+
+    return packages.map(pkg => ({
+      id: pkg.id,
+      code: pkg.code,
+      orderId: pkg.orderId,
+      sellerId: pkg.sellerId,
+      buyerId: pkg.buyerId,
+      status: pkg.status as PackageStatus,
+      weightGrams: pkg.weightGrams,
+      heightCm: pkg.heightCm,
+      widthCm: pkg.widthCm,
+      description: pkg.description,
+      qrCodePath: pkg.qrCodePath,
+      initialRelayPointId: pkg.initialRelayPointId,
+      finalRelayPointId: pkg.finalRelayPointId,
+      createdAt: pkg.createdAt,
+      updatedAt: pkg.updatedAt
+    }));
+  }
+
+  @Get('by-buyer/:buyerId')
+  @ApiOperation({
+    summary: 'Get packages by buyer ID',
+    description: 'Retrieves all packages for a specific buyer'
+  })
+  @ApiParam({
+    name: 'buyerId',
+    description: 'Buyer ID',
+    type: String
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Packages retrieved successfully',
+    type: [PackageResponseDto]
+  })
+  async getPackagesByBuyerId(
+    @Param('buyerId') buyerId: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<PackageResponseDto[]> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting packages by buyer ID', { buyerId, userId });
+
+    const packages = await this.packageService.getPackagesByBuyerId(buyerId);
+
+    return packages.map(pkg => ({
+      id: pkg.id,
+      code: pkg.code,
+      orderId: pkg.orderId,
+      sellerId: pkg.sellerId,
+      buyerId: pkg.buyerId,
+      status: pkg.status as PackageStatus,
+      weightGrams: pkg.weightGrams,
+      heightCm: pkg.heightCm,
+      widthCm: pkg.widthCm,
+      description: pkg.description,
+      qrCodePath: pkg.qrCodePath,
+      initialRelayPointId: pkg.initialRelayPointId,
+      finalRelayPointId: pkg.finalRelayPointId,
+      createdAt: pkg.createdAt,
+      updatedAt: pkg.updatedAt
+    }));
   }
 
   @Get(':trackingCode/qrcode')

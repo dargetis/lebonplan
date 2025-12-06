@@ -23,7 +23,7 @@ export interface StepHistoryItem {
 import { LoggerService } from '@lebonplan/shared-logging';
 
 @Injectable()
-export class DeliveryStepRepositoryService {
+export class DeliveryStepRepository {
   constructor(
     @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<any>,
     private readonly logger: LoggerService

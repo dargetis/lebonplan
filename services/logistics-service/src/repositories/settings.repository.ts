@@ -6,7 +6,7 @@ import { settings, type Setting, type NewSetting } from '../database/schema/sett
 import * as schema from '../database/schema';
 
 @Injectable()
-export class SettingsRepositoryService {
+export class SettingsRepository {
   constructor(
     @Inject(DrizzleAsyncProvider)
     private readonly db: NodePgDatabase<typeof schema>

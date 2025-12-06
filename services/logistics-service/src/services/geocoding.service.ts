@@ -3,337 +3,185 @@ import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
 import axios from 'axios';
 
-export interface GeocodeResult {
-  latitude: number;
-  longitude: number;
-  city: string;
-  formattedAddress: string;
-}
-
-export interface ReverseGeocodeResult {
-  city: string;
-  formattedAddress: string;
+/**
+ * Google Places API (New) Address Component structure
+ * Based on Google Places API (New) documentation
+ * https://developers.google.com/maps/documentation/places/web-service/place-details
+ * Note: addressComponents still use long_name/short_name format
+ */
+export interface GoogleAddressComponent {
+  long_name: string;
+  short_name: string;
+  types: string[];
+  languageCode?: string;
 }
 
 /**
- * Service de géocodage avec fallback automatique
- *
- * Stratégie:
- * 1. Essayer Google Maps Geocoding API (primary)
- * 2. Si échec ou pas de clé → fallback OpenStreetMap Nominatim API (gratuit)
- *
- * Priorité config: DB → ENV → Default (via ConfigHierarchyService)
+ * Google Places API (New) Location structure
+ */
+export interface GoogleLocation {
+  latitude: number; // New API uses latitude instead of lat
+  longitude: number; // New API uses longitude instead of lng
+}
+
+/**
+ * Google Places API (New) Geometry structure
+ */
+export interface GoogleGeometry {
+  location: GoogleLocation;
+  viewport?: {
+    low: GoogleLocation;
+    high: GoogleLocation;
+  };
+}
+
+/**
+ * Google Places API (New) Place Details Response structure
+ */
+export interface GooglePlaceDetailsResponse {
+  formattedAddress: string; // camelCase in new API
+  addressComponents: GoogleAddressComponent[]; // camelCase in new API
+  location: GoogleLocation; // Direct location in new API (not geometry.location)
+  id: string; // New API uses id instead of place_id
+  displayName?: {
+    text: string;
+    languageCode: string;
+  };
+  [key: string]: any; // Allow other fields
+}
+
+/**
+ * Place Details Result - normalized structure returned by getPlaceDetails()
+ */
+export interface PlaceDetailsResult {
+  formattedAddress: string;
+  addressComponents: GoogleAddressComponent[];
+  city: string;
+  country: string;
+  district?: string;
+  // Plus de latitude/longitude, le frontend les fournit
+}
+
+/**
+ * Service de géocodage pour récupérer les détails de lieux Google Places
+ * Utilise la nouvelle API Google Places (New)
  */
 @Injectable()
 export class GeocodingService {
-  private readonly googleMapsApiUrl = 'https://maps.googleapis.com/maps/api/geocode/json';
-  private readonly nominatimApiUrl = 'https://nominatim.openstreetmap.org';
   private readonly cache = new Map<string, { data: any; exp: number }>();
 
   constructor(
     private readonly configService: ConfigService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   /**
-   * Géocoder une adresse → coords + city
-   * Essaie Google Maps en premier, fallback sur OpenStreetMap si échec
+   * Get place details from Google Places API (New) using placeId
+   * Returns formatted address, address components, city, country, district, and coordinates
+   * Uses the new Places API: https://places.googleapis.com/v1/places/{placeId}
    */
-  async geocodeAddress(address: string, city?: string): Promise<GeocodeResult> {
-    const query = city ? `${address}, ${city}` : address;
-    const cacheKey = `geocode:${query}`;
+  async getPlaceDetails(placeId: string): Promise<PlaceDetailsResult> {
+    const cacheKey = `place_details:${placeId}`;
 
     // Check cache
-    const cached = this.getFromCache<GeocodeResult>(cacheKey);
+    const cached = this.getFromCache<PlaceDetailsResult>(cacheKey);
     if (cached) {
-      this.logger.debug(`Geocoding cache hit: ${query}`);
+      this.logger.debug(`Place details cache hit: ${placeId}`);
       return cached;
     }
 
     const apiKey = this.configService.get<string>('GOOGLE_MAPS_API_KEY');
-
-    // Try Google Maps first if API key is available
-    if (apiKey) {
-      try {
-        this.logger.debug('Trying Google Maps geocoding', { address: query });
-        return await this.geocodeWithGoogle(query, apiKey, city);
-      } catch (error) {
-        this.logger.warn('Google Maps geocoding failed, falling back to OpenStreetMap', {
-          address: query,
-          error: error instanceof Error ? error : new Error(String(error))
-        });
-      }
-    } else {
-      this.logger.debug('No Google Maps API key, using OpenStreetMap directly', { address: query });
-    }
-
-    // Fallback to OpenStreetMap Nominatim
-    return await this.geocodeWithNominatim(query, city);
-  }
-
-  /**
-   * Geocode using Google Maps API
-   */
-  private async geocodeWithGoogle(query: string, apiKey: string, city?: string): Promise<GeocodeResult> {
-    const response = await axios.get(this.googleMapsApiUrl, {
-      params: {
-        address: query,
-        key: apiKey,
-        language: 'fr'
-      }
-    });
-
-    if (response.data.status !== 'OK' || !response.data.results?.length) {
+    if (!apiKey) {
       throw new HttpException(
-        `Google geocoding failed: ${response.data.status}`,
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    const result = response.data.results[0];
-    const location = result.geometry.location;
-
-    // Extract city from address components
-    const cityComponent = result.address_components.find((comp: any) =>
-      comp.types.includes('locality') || comp.types.includes('administrative_area_level_1')
-    );
-
-    const geocodeResult: GeocodeResult = {
-      latitude: location.lat,
-      longitude: location.lng,
-      city: cityComponent?.long_name || city || 'Unknown',
-      formattedAddress: result.formatted_address
-    };
-
-    // Cache for configured TTL (default 30 days)
-    const ttlDays = this.configService.get<number>('GOOGLE_GEOCODING_CACHE_TTL_DAYS', 30);
-    this.setCache(`geocode:${query}`, geocodeResult, ttlDays);
-
-    this.logger.info('Address geocoded with Google Maps', {
-      address: query,
-      latitude: geocodeResult.latitude,
-      longitude: geocodeResult.longitude,
-      city: geocodeResult.city
-    });
-
-    return geocodeResult;
-  }
-
-  /**
-   * Geocode using OpenStreetMap Nominatim API (fallback gratuit)
-   */
-  private async geocodeWithNominatim(query: string, city?: string): Promise<GeocodeResult> {
-    try {
-      const response = await axios.get(`${this.nominatimApiUrl}/search`, {
-        params: {
-          q: query,
-          format: 'json',
-          addressdetails: 1,
-          limit: 1,
-          'accept-language': 'fr'
-        },
-        headers: {
-          'User-Agent': 'LeBonPlan-Logistics-Service/1.0' // Required by Nominatim ToS
-        }
-      });
-
-      if (!response.data || response.data.length === 0) {
-        throw new HttpException(
-          'OpenStreetMap geocoding: no results found',
-          HttpStatus.NOT_FOUND
-        );
-      }
-
-      const result = response.data[0];
-
-      // Extract city from address
-      const nominatimCity = result.address?.city ||
-                           result.address?.town ||
-                           result.address?.village ||
-                           result.address?.county ||
-                           city ||
-                           'Unknown';
-
-      const geocodeResult: GeocodeResult = {
-        latitude: parseFloat(result.lat),
-        longitude: parseFloat(result.lon),
-        city: nominatimCity,
-        formattedAddress: result.display_name
-      };
-
-      // Cache
-      const ttlDays = this.configService.get<number>('GOOGLE_GEOCODING_CACHE_TTL_DAYS', 30);
-      this.setCache(`geocode:${query}`, geocodeResult, ttlDays);
-
-      this.logger.info('Address geocoded with OpenStreetMap', {
-        address: query,
-        latitude: geocodeResult.latitude,
-        longitude: geocodeResult.longitude,
-        city: geocodeResult.city
-      });
-
-      return geocodeResult;
-
-    } catch (error) {
-      this.logger.error('OpenStreetMap geocoding error',
-        error instanceof Error ? error : new Error(String(error)),
-        { address: query }
-      );
-
-      if (error instanceof HttpException) {
-        throw error;
-      }
-
-      throw new HttpException(
-        'Geocoding service unavailable',
+        'Google Maps API key is required for place details',
         HttpStatus.SERVICE_UNAVAILABLE
       );
     }
-  }
 
-  /**
-   * Reverse geocoding: coords → city + address
-   * Essaie Google Maps en premier, fallback sur OpenStreetMap si échec
-   */
-  async reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodeResult> {
-    const cacheKey = `reverse:${latitude},${longitude}`;
-
-    // Check cache
-    const cached = this.getFromCache<ReverseGeocodeResult>(cacheKey);
-    if (cached) {
-      this.logger.debug(`Reverse geocoding cache hit: ${latitude},${longitude}`);
-      return cached;
-    }
-
-    const apiKey = this.configService.get<string>('GOOGLE_MAPS_API_KEY');
-
-    // Try Google Maps first if API key is available
-    if (apiKey) {
-      try {
-        this.logger.debug('Trying Google Maps reverse geocoding', { latitude, longitude });
-        return await this.reverseGeocodeWithGoogle(latitude, longitude, apiKey);
-      } catch (error) {
-        this.logger.warn('Google Maps reverse geocoding failed, falling back to OpenStreetMap', {
-          latitude,
-          longitude,
-          error: error instanceof Error ? error : new Error(String(error))
-        });
-      }
-    } else {
-      this.logger.debug('No Google Maps API key, using OpenStreetMap directly', { latitude, longitude });
-    }
-
-    // Fallback to OpenStreetMap Nominatim
-    return await this.reverseGeocodeWithNominatim(latitude, longitude);
-  }
-
-  /**
-   * Reverse geocode using Google Maps API
-   */
-  private async reverseGeocodeWithGoogle(latitude: number, longitude: number, apiKey: string): Promise<ReverseGeocodeResult> {
-    const response = await axios.get(this.googleMapsApiUrl, {
-      params: {
-        latlng: `${latitude},${longitude}`,
-        key: apiKey,
-        language: 'fr'
-      }
-    });
-
-    if (response.data.status !== 'OK' || !response.data.results?.length) {
-      throw new HttpException(
-        `Google reverse geocoding failed: ${response.data.status}`,
-        HttpStatus.BAD_REQUEST
-      );
-    }
-
-    const result = response.data.results[0];
-
-    // Extract city
-    const cityComponent = result.address_components.find((comp: any) =>
-      comp.types.includes('locality') || comp.types.includes('administrative_area_level_1')
-    );
-
-    const reverseResult: ReverseGeocodeResult = {
-      city: cityComponent?.long_name || 'Unknown',
-      formattedAddress: result.formatted_address
-    };
-
-    // Cache
-    const ttlDays = this.configService.get<number>('GOOGLE_GEOCODING_CACHE_TTL_DAYS', 30);
-    this.setCache(`reverse:${latitude},${longitude}`, reverseResult, ttlDays);
-
-    this.logger.info('Reverse geocoding with Google Maps', {
-      latitude,
-      longitude,
-      city: reverseResult.city
-    });
-
-    return reverseResult;
-  }
-
-  /**
-   * Reverse geocode using OpenStreetMap Nominatim API (fallback gratuit)
-   */
-  private async reverseGeocodeWithNominatim(latitude: number, longitude: number): Promise<ReverseGeocodeResult> {
     try {
-      const response = await axios.get(`${this.nominatimApiUrl}/reverse`, {
-        params: {
-          lat: latitude,
-          lon: longitude,
-          format: 'json',
-          addressdetails: 1,
-          'accept-language': 'fr'
-        },
+      // Use new Places API endpoint
+      const response = await axios.get(`https://places.googleapis.com/v1/places/${placeId}`, {
         headers: {
-          'User-Agent': 'LeBonPlan-Logistics-Service/1.0' // Required by Nominatim ToS
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'formattedAddress,addressComponents,id,displayName'
+        },
+        params: {
+          languageCode: 'fr'
         }
       });
 
       if (!response.data) {
         throw new HttpException(
-          'OpenStreetMap reverse geocoding: no results found',
-          HttpStatus.NOT_FOUND
+          'Google Places Details failed: no data returned',
+          HttpStatus.BAD_REQUEST
         );
       }
 
-      const result = response.data;
+      const result = response.data as GooglePlaceDetailsResponse;
 
-      // Extract city from address
-      const nominatimCity = result.address?.city ||
-                           result.address?.town ||
-                           result.address?.village ||
-                           result.address?.county ||
-                           'Unknown';
+      // Extract address components
+      const addressComponents: GoogleAddressComponent[] = result.addressComponents || [];
 
-      const reverseResult: ReverseGeocodeResult = {
-        city: nominatimCity,
-        formattedAddress: result.display_name
+      // Extract city (addressComponents still use long_name in new API)
+      const cityComponent = addressComponents.find((comp: GoogleAddressComponent) =>
+        comp.types.includes('locality')
+      ) || addressComponents.find((comp: GoogleAddressComponent) =>
+        comp.types.includes('administrative_area_level_1')
+      );
+
+      // Extract country
+      const countryComponent = addressComponents.find((comp: GoogleAddressComponent) =>
+        comp.types.includes('country')
+      );
+
+      // Extract district (sublocality or neighborhood)
+      const districtComponent = addressComponents.find((comp: GoogleAddressComponent) =>
+        comp.types.includes('sublocality') || comp.types.includes('sublocality_level_1')
+      ) || addressComponents.find((comp: GoogleAddressComponent) =>
+        comp.types.includes('neighborhood')
+      );
+
+      const placeDetails: PlaceDetailsResult = {
+        formattedAddress: result.formattedAddress || '',
+        addressComponents: addressComponents,
+        city: cityComponent?.long_name || 'Unknown',
+        country: countryComponent?.long_name || 'Unknown',
+        district: districtComponent?.long_name,
+        // Plus de latitude/longitude ici, le frontend les fournit
       };
 
-      // Cache
+      // Cache for configured TTL (default 30 days)
       const ttlDays = this.configService.get<number>('GOOGLE_GEOCODING_CACHE_TTL_DAYS', 30);
-      this.setCache(`reverse:${latitude},${longitude}`, reverseResult, ttlDays);
+      this.setCache(cacheKey, placeDetails, ttlDays);
 
-      this.logger.info('Reverse geocoding with OpenStreetMap', {
-        latitude,
-        longitude,
-        city: reverseResult.city
+      this.logger.info('Place details retrieved from Google Places (New API)', {
+        placeId,
+        city: placeDetails.city,
+        country: placeDetails.country
       });
 
-      return reverseResult;
-
+      return placeDetails;
     } catch (error) {
-      this.logger.error('OpenStreetMap reverse geocoding error',
+      this.logger.error('Google Places Details API error',
         error instanceof Error ? error : new Error(String(error)),
-        { latitude, longitude }
+        { placeId }
       );
 
       if (error instanceof HttpException) {
         throw error;
       }
 
+      // Handle axios errors
+      if (axios.isAxiosError(error) && error.response) {
+        throw new HttpException(
+          `Google Places API error: ${error.response.status} - ${error.response.statusText}`,
+          error.response.status || HttpStatus.BAD_REQUEST
+        );
+      }
+
       throw new HttpException(
-        'Reverse geocoding service unavailable',
+        'Place details service unavailable',
         HttpStatus.SERVICE_UNAVAILABLE
       );
     }

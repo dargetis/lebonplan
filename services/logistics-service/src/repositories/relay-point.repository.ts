@@ -6,7 +6,7 @@ import * as schema from '../database/schema';
 import { relayPoints, NewRelayPoint, RelayPoint, relayPointStatusEnum } from '../database/schema';
 
 @Injectable()
-export class RelayPointRepositoryService {
+export class RelayPointRepository {
   constructor(
     @Inject(DrizzleAsyncProvider)
     private readonly db: NodePgDatabase<typeof schema>

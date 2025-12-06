@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
-import { RelayPointRepositoryService } from '../repositories/relay-point.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
+import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { BusinessCapabilitiesService, BusinessCapability } from './business-capabilities.service';
 import { HandlerType, AddStepDto } from '../dto/delivery-step.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
@@ -21,8 +21,8 @@ export interface ResolvedStepActors {
 @Injectable()
 export class DeliveryActorResolutionService {
   constructor(
-    private readonly transporterRepo: TransporterRepositoryService,
-    private readonly relayPointRepo: RelayPointRepositoryService,
+    private readonly transporterRepo: TransporterRepository,
+    private readonly relayPointRepo: RelayPointRepository,
     private readonly logger: LoggerService
   ) {}
 

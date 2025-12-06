@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { SettingsRepositoryService } from '../repositories/settings.repository';
+import { SettingsRepository } from '../repositories/settings.repository';
 
 @Injectable()
 export class ConfigHierarchyService {
@@ -9,7 +9,7 @@ export class ConfigHierarchyService {
   private readonly defaultCacheTTL = 5 * 60 * 1000; // 5 minutes
 
   constructor(
-    private readonly settingsRepository: SettingsRepositoryService,
+    private readonly settingsRepository: SettingsRepository,
     private readonly configService: ConfigService,
     private readonly logger: LoggerService
   ) {}

@@ -1,73 +1,151 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Get, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { Public } from '@lebonplan/shared-auth';
+import { Controller, Post, Body, Get, Query, Patch, Param, Delete, UsePipes, ValidationPipe, ForbiddenException } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam } from '@nestjs/swagger';
+import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { GeocodingService } from '../services/geocoding.service';
-import { GeocodeAddressDto, ReverseGeocodeDto } from '../dto/geocode-address.dto';
+import { AddressService } from '../services/address.service';
+import { CreateAddressDto, UpdateAddressDto } from '../dto/address.dto';
+import { Address } from '../database/schema';
+
+/**
+ * Helper function to check if a user is an admin
+ */
+function isAdmin(user: AuthPayload): boolean {
+  if (!user.roles || !Array.isArray(user.roles)) {
+    return false;
+  }
+  // Support both string array and object array formats
+  return user.roles.some((role: string | { roleName?: string }) => {
+    if (typeof role === 'string') {
+      return role === 'admin';
+    }
+    return role.roleName === 'admin';
+  });
+}
 
 @ApiTags('Address')
-@Controller('address')
-@Public()
+@Controller('addresses')
+@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class AddressController {
   constructor(
-    private readonly geocodingService: GeocodingService,
+    private readonly addressService: AddressService,
     private readonly logger: LoggerService
-  ) {}
-
-  @Post('geocode')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Geocode an address to coordinates' })
+  ) { }
+  @Post()
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Créer une adresse normalisée à partir d\'un Google Place ID' })
   @ApiResponse({
-    status: 200,
-    description: 'Address geocoded successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        latitude: { type: 'number', example: 4.0511 },
-        longitude: { type: 'number', example: 9.7679 },
-        formattedAddress: { type: 'string', example: '123 Avenue de la Liberté, Douala, Cameroon' },
-        city: { type: 'string', example: 'Douala' },
-        placeId: { type: 'string', example: 'ChIJX8rQ-oI4YRARvKJl4a3ZXUE' }
-      }
-    }
+    status: 201,
+    description: 'Adresse créée avec succès',
+    type: Object
   })
-  @ApiResponse({ status: 400, description: 'Invalid address or geocoding failed' })
-  async geocodeAddress(@Body() dto: GeocodeAddressDto) {
-    this.logger.info('Geocoding address', { address: dto.address, city: dto.city });
+  @ApiResponse({ status: 400, description: 'Place ID invalide ou échec de création de l\'adresse' })
+  async createAddress(
+    @Body() dto: CreateAddressDto,
+    @CurrentUser() user: AuthPayload
+  ): Promise<Address> {
+    const userId = String(user.id);
+    this.logger.info('Creating address', { placeId: dto.placeId, userId });
 
-    const result = await this.geocodingService.geocodeAddress(dto.address, dto.city);
-
-    return result;
+    return await this.addressService.createAddress(dto, userId);
   }
 
-  @Get('reverse-geocode')
-  @ApiOperation({ summary: 'Reverse geocode coordinates to address' })
+  @Get()
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Récupérer les adresses avec filtres optionnels' })
+  @ApiQuery({ name: 'userId', required: false, description: 'Filtrer par ID utilisateur (admin uniquement - les utilisateurs ne peuvent voir que leurs propres adresses)' })
+  @ApiQuery({ name: 'isDefault', required: false, description: 'Filtrer les adresses par défaut (true/false)', type: Boolean })
+  @ApiQuery({ name: 'city', required: false, description: 'Filtrer par ville' })
   @ApiResponse({
     status: 200,
-    description: 'Coordinates reverse geocoded successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        latitude: { type: 'number', example: 4.0511 },
-        longitude: { type: 'number', example: 9.7679 },
-        formattedAddress: { type: 'string', example: '123 Avenue de la Liberté, Douala, Cameroon' },
-        city: { type: 'string', example: 'Douala' },
-        placeId: { type: 'string', example: 'ChIJX8rQ-oI4YRARvKJl4a3ZXUE' }
-      }
-    }
+    description: 'Adresses récupérées avec succès',
+    type: [Object]
   })
-  @ApiResponse({ status: 400, description: 'Invalid coordinates or reverse geocoding failed' })
-  async reverseGeocode(@Query() query: ReverseGeocodeDto) {
-    this.logger.info('Reverse geocoding coordinates', {
-      latitude: query.latitude,
-      longitude: query.longitude
-    });
+  @ApiResponse({ status: 403, description: 'Interdit - Vous ne pouvez accéder qu\'à vos propres adresses' })
+  async getAddresses(
+    @CurrentUser() user: AuthPayload,
+    @Query('userId') userId?: string,
+    @Query('isDefault') isDefault?: string,
+    @Query('city') city?: string
+  ): Promise<Address[]> {
+    const currentUserId = String(user.id);
+    const userIsAdmin = isAdmin(user);
 
-    const result = await this.geocodingService.reverseGeocode(
-      query.latitude,
-      query.longitude
-    );
+    // Non-admin users can only see their own addresses
+    if (!userIsAdmin) {
+      if (userId && userId !== currentUserId) {
+        throw new ForbiddenException('Vous ne pouvez consulter que vos propres adresses');
+      }
+      // Force userId to current user's ID for non-admins
+      userId = currentUserId;
+    }
 
-    return result;
+    // If userId not provided and user is admin, don't filter by userId (show all)
+    const filters: {
+      userId?: string;
+      isDefault?: boolean;
+      city?: string;
+    } = {};
+
+    if (userId) {
+      filters.userId = userId;
+    }
+
+    if (isDefault !== undefined) {
+      filters.isDefault = isDefault === 'true';
+    }
+
+    if (city) {
+      filters.city = city;
+    }
+
+    this.logger.debug('Finding addresses', { filters, userIsAdmin, currentUserId });
+
+    return await this.addressService.findAddresses(filters);
+  }
+
+  @Patch(':id')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Mettre à jour une adresse' })
+  @ApiParam({ name: 'id', description: 'ID de l\'adresse' })
+  @ApiResponse({
+    status: 200,
+    description: 'Adresse mise à jour avec succès',
+    type: Object
+  })
+  @ApiResponse({ status: 404, description: 'Adresse non trouvée' })
+  @ApiResponse({ status: 400, description: 'Données de mise à jour invalides' })
+  @ApiResponse({ status: 403, description: 'Interdit - Vous ne pouvez modifier que vos propres adresses' })
+  async updateAddress(
+    @Param('id') id: string,
+    @Body() dto: UpdateAddressDto,
+    @CurrentUser() user: AuthPayload
+  ): Promise<Address> {
+    const userId = String(user.id);
+    const userIsAdmin = isAdmin(user);
+    this.logger.info('Updating address', { addressId: id, userId, userIsAdmin });
+
+    return await this.addressService.updateAddress(id, dto, userId, userIsAdmin);
+  }
+
+  @Delete(':id')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Supprimer une adresse' })
+  @ApiParam({ name: 'id', description: 'ID de l\'adresse' })
+  @ApiResponse({
+    status: 200,
+    description: 'Adresse supprimée avec succès'
+  })
+  @ApiResponse({ status: 404, description: 'Adresse non trouvée' })
+  @ApiResponse({ status: 403, description: 'Interdit - Vous ne pouvez supprimer que vos propres adresses' })
+  async deleteAddress(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthPayload
+  ): Promise<{ message: string }> {
+    const userId = String(user.id);
+    const userIsAdmin = isAdmin(user);
+    this.logger.info('Deleting address', { addressId: id, userId, userIsAdmin });
+
+    await this.addressService.deleteAddress(id, userId, userIsAdmin);
+    return { message: 'Adresse supprimée avec succès' };
   }
 }

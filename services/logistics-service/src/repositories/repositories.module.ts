@@ -1,35 +1,41 @@
 import { Module } from '@nestjs/common';
 import { DrizzleModule } from '../database/drizzle.module';
-import { PackageRepositoryService } from './package.repository';
-import { DeliveryRepositoryService } from './delivery.repository';
-import { RelayPointRepositoryService } from './relay-point.repository';
-import { TransporterRepositoryService } from './transporter.repository';
-import { DeliveryStepRepositoryService } from './delivery-step.repository';
-import { SettingsRepositoryService } from './settings.repository';
-import { AgencyPricingRepositoryService } from './agency-pricing.repository';
-import { AgencyRepositoryService } from './agency.repository';
+import { PackageRepository } from './package.repository';
+import { DeliveryRepository } from './delivery.repository';
+import { RelayPointRepository } from './relay-point.repository';
+import { TransporterRepository } from './transporter.repository';
+import { DeliveryStepRepository } from './delivery-step.repository';
+import { SettingsRepository } from './settings.repository';
+import { AgencyPricingRepository } from './agency-pricing.repository';
+import { AgencyRepository } from './agency.repository';
+import { AddressRepository } from './address.repository';
+import { CalculatedRoutesRepository } from './calculated-routes.repository';
 
 @Module({
   imports: [DrizzleModule],
   providers: [
-    PackageRepositoryService,
-    DeliveryRepositoryService,
-    RelayPointRepositoryService,
-    TransporterRepositoryService,
-    DeliveryStepRepositoryService,
-    SettingsRepositoryService,
-    AgencyPricingRepositoryService,
-    AgencyRepositoryService,
+    PackageRepository,
+    DeliveryRepository,
+    RelayPointRepository,
+    TransporterRepository,
+    DeliveryStepRepository,
+    SettingsRepository,
+    AgencyPricingRepository,
+    AgencyRepository,
+    AddressRepository,
+    CalculatedRoutesRepository,
   ],
   exports: [
-    PackageRepositoryService,
-    DeliveryRepositoryService,
-    RelayPointRepositoryService,
-    TransporterRepositoryService,
-    DeliveryStepRepositoryService,
-    SettingsRepositoryService,
-    AgencyPricingRepositoryService,
-    AgencyRepositoryService,
+    PackageRepository,
+    DeliveryRepository,
+    RelayPointRepository,
+    TransporterRepository,
+    DeliveryStepRepository,
+    SettingsRepository,
+    AgencyPricingRepository,
+    AgencyRepository,
+    AddressRepository,
+    CalculatedRoutesRepository,
   ],
 })
-export class RepositoriesModule {}
+export class RepositoriesModule { }

@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
-import { AgencyRepositoryService } from '../repositories/agency.repository';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
-import { RelayPointRepositoryService } from '../repositories/relay-point.repository';
+import { AgencyRepository } from '../repositories/agency.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
+import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { Agency, Transporter, RelayPoint, NewTransporter, NewRelayPoint } from '../database/schema';
 import { CreateAgencyDto, UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
@@ -19,9 +19,9 @@ import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto
 @Injectable()
 export class AgencyService {
   constructor(
-    private readonly agencyRepo: AgencyRepositoryService,
-    private readonly transporterRepo: TransporterRepositoryService,
-    private readonly relayPointRepo: RelayPointRepositoryService,
+    private readonly agencyRepo: AgencyRepository,
+    private readonly transporterRepo: TransporterRepository,
+    private readonly relayPointRepo: RelayPointRepository,
     private readonly logger: LoggerService
   ) {}
 

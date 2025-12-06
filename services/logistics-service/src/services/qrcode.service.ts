@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PackageRepositoryService } from '../repositories/package.repository';
+import { PackageRepository } from '../repositories/package.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
 import * as crypto from 'crypto';
 import * as QRCode from 'qrcode';
@@ -11,7 +11,7 @@ export class QRCodeService {
   private readonly uploadDir = path.join(process.cwd(), 'uploads', 'qrcodes');
 
   constructor(
-    private readonly packageRepo: PackageRepositoryService,
+    private readonly packageRepo: PackageRepository,
     private readonly logger: LoggerService
   ) {
     this.ensureUploadDirectory();

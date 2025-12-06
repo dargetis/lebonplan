@@ -6,7 +6,7 @@ import * as schema from '../database/schema';
 import { packages, NewPackage, Package, packageStatusEnum } from '../database/schema';
 
 @Injectable()
-export class PackageRepositoryService {
+export class PackageRepository {
   constructor(
     @Inject(DrizzleAsyncProvider)
     private readonly db: NodePgDatabase<typeof schema>
@@ -38,13 +38,12 @@ export class PackageRepositoryService {
     return packageFound || null;
   }
 
-  async findByOrderId(orderId: string): Promise<Package | null> {
-    const [packageFound] = await this.db
+  async findByOrderId(orderId: string): Promise<Package[]> {
+    return await this.db
       .select()
       .from(packages)
       .where(eq(packages.orderId, orderId))
-      .limit(1);
-    return packageFound || null;
+      .orderBy(desc(packages.createdAt));
   }
 
   async findByStatus(status: 'CREATED' | 'DEPOSITED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED'): Promise<Package[]> {

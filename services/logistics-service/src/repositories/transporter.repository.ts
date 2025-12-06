@@ -7,7 +7,7 @@ import { transporters, NewTransporter, Transporter, transporterStatusEnum, trans
 
 
 @Injectable()
-export class TransporterRepositoryService {
+export class TransporterRepository {
   constructor(
     @Inject(DrizzleAsyncProvider)
     private readonly db: NodePgDatabase<typeof schema>

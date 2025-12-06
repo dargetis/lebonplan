@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
-import { PackageRepositoryService } from '../repositories/package.repository';
-import { DeliveryRepositoryService } from '../repositories/delivery.repository';
+import { PackageRepository } from '../repositories/package.repository';
+import { DeliveryRepository } from '../repositories/delivery.repository';
 import { QRCodeService } from './qrcode.service';
 import { StepManagementService } from './step-management.service';
 import { DeliveryService } from './delivery.service';
 import { RelayPointService } from './relay-point.service';
+import { DeliveryPricingService } from './delivery-pricing.service';
+import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
 import { NewPackage, Package, NewDelivery } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
@@ -37,12 +39,14 @@ interface InternalCreatePackageDto {
 @Injectable()
 export class PackageService {
   constructor(
-    private readonly packageRepo: PackageRepositoryService,
-    private readonly deliveryRepo: DeliveryRepositoryService,
+    private readonly packageRepo: PackageRepository,
+    private readonly deliveryRepo: DeliveryRepository,
     private readonly qrCodeService: QRCodeService,
     private readonly stepManagementService: StepManagementService,
     private readonly deliveryService: DeliveryService,
     private readonly relayPointService: RelayPointService,
+    private readonly deliveryPricingService: DeliveryPricingService,
+    private readonly calculatedRoutesRepository: CalculatedRoutesRepository,
     private readonly logger: LoggerService,
     private readonly kafkaProducer: KafkaProducerService
   ) { }
@@ -306,8 +310,7 @@ export class PackageService {
   }
 
   async getPackagesByOrderId(orderId: string): Promise<Package[]> {
-    const pkg = await this.packageRepo.findByOrderId(orderId);
-    return pkg ? [pkg] : [];
+    return await this.packageRepo.findByOrderId(orderId);
   }
 
   async initiateDelivery(packageId: string, dto: any, sellerId: string): Promise<any> {
@@ -339,24 +342,75 @@ export class PackageService {
       throw new BadRequestException('Delivery already initiated for this package');
     }
 
-    // 3. Vérifier que le point relais initial existe
+    // 3. ✅ Récupérer calculated_routes via orderId
+    const calculatedRoutes = await this.calculatedRoutesRepository.findByOrderId(packageData.orderId);
+    if (!calculatedRoutes) {
+      throw new NotFoundException(`Calculated routes not found for order ${packageData.orderId}`);
+    }
+
+    // 4. ✅ Trouver la route du vendeur depuis calculatedRoutes.routes
+    const originalRoute = (calculatedRoutes.routes as any[]).find((r: any) => r.sellerId === sellerId);
+    if (!originalRoute) {
+      throw new NotFoundException(`Route not found for seller ${sellerId}`);
+    }
+
+    // 5. ✅ Vérifier si le point relais initial change
+    const originalFirstStep = originalRoute.steps[0];
+    const originalInitialRelayPointId = originalFirstStep?.relayPoint?.id;
+
+    // 6. ✅ Si différent, recalculer les steps (sans changer les prix)
+    if (dto.initialRelayPointId !== originalInitialRelayPointId) {
+      this.logger.info('Initial relay point changed, recalculating route steps', {
+        original: originalInitialRelayPointId,
+        new: dto.initialRelayPointId
+      });
+
+      if (!packageData.finalRelayPointId) {
+        throw new NotFoundException(`Package ${packageId} has no final relay point`);
+      }
+
+      const buyerRelayPoint = await this.relayPointService.findById(packageData.finalRelayPointId);
+      if (!buyerRelayPoint) {
+        throw new NotFoundException(`Buyer relay point ${packageData.finalRelayPointId} not found`);
+      }
+
+      const newSteps = await this.deliveryPricingService.recalculateRouteSteps({
+        originalRoute,
+        newInitialRelayPointId: dto.initialRelayPointId,
+        buyerRelayPoint
+      });
+
+      // Mettre à jour les steps dans calculated_routes
+      await this.deliveryPricingService.updateRouteSteps(
+        calculatedRoutes.id,
+        originalRoute.routeId,
+        newSteps
+      );
+
+      this.logger.info('Route steps recalculated and updated', {
+        calculatedRoutesId: calculatedRoutes.id,
+        routeId: originalRoute.routeId
+      });
+    }
+
+    // 7. Vérifier que le point relais initial existe
     const relayPoint = await this.relayPointService.findById(dto.initialRelayPointId);
     if (!relayPoint) {
       throw new NotFoundException(`Relay point with ID ${dto.initialRelayPointId} not found`);
     }
 
-    // 4. Mettre à jour le package avec le point relais initial
+    // 8. Mettre à jour le package avec le point relais initial
     await this.packageRepo.update(packageId, {
       initialRelayPointId: dto.initialRelayPointId
     });
 
-    // 5. Récupérer la delivery existante
+    // 9. Récupérer la delivery existante
     const delivery = await this.deliveryService.findByPackageId(packageId);
     if (!delivery) {
       throw new NotFoundException(`Delivery not found for package ${packageId}`);
     }
 
-    // 6. Créer l'étape initiale SELLER → RELAY_POINT au début de la chaîne
+    // 10. Créer l'étape initiale SELLER → RELAY_POINT au début de la chaîne
     const initialStep = await this.stepManagementService.createInitialStep(delivery.id, {
       handlerType: 'SELLER',
       handlerId: sellerId, // User ID du vendeur
@@ -367,14 +421,14 @@ export class PackageService {
       relayPointId: dto.initialRelayPointId
     });
 
-    // 6.5. Activer l'étape initiale pour qu'elle soit scannable
+    // 11. Activer l'étape initiale pour qu'elle soit scannable
     await this.stepManagementService.advanceToNextStep(delivery.id);
     this.logger.info('Initial delivery step activated', {
       deliveryId: delivery.id,
       initialStepId: initialStep.id
     });
 
-    // 7. Publier événement Kafka
+    // 12. Publier événement Kafka
     try {
       await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].DELIVERY_INITIATED, {
         packageId,
@@ -398,7 +452,7 @@ export class PackageService {
       sellerId
     });
 
-    // 8. Récupérer le package mis à jour pour obtenir l'URL du QR code
+    // 13. Récupérer le package mis à jour pour obtenir l'URL du QR code
     const updatedPackage = await this.packageRepo.findById(packageId);
     const qrCodeUrl = updatedPackage?.qrCodePath ? `/packages/${updatedPackage.code}/qrcode` : null;
 

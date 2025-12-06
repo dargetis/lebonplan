@@ -1,13 +1,13 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { AgencyPricingRepositoryService } from '../repositories/agency-pricing.repository';
-import { AgencyRepositoryService } from '../repositories/agency.repository';
+import { AgencyPricingRepository } from '../repositories/agency-pricing.repository';
+import { AgencyRepository } from '../repositories/agency.repository';
 import { AgencyPricing, NewAgencyPricing } from '../database/schema/agency-pricings.schema';
 
 @Injectable()
 export class AgencyPricingService {
   constructor(
-    private readonly agencyPricingRepository: AgencyPricingRepositoryService,
-    private readonly agencyRepository: AgencyRepositoryService,
+    private readonly agencyPricingRepository: AgencyPricingRepository,
+    private readonly agencyRepository: AgencyRepository,
   ) {}
 
   /**
