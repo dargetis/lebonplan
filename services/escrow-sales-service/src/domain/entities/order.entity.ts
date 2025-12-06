@@ -12,7 +12,13 @@ export class Order {
         public readonly status: string = 'PENDING',
         public readonly items: OrderItem[] = [],
         public readonly createdAt: Date = new Date(),
-        public readonly updatedAt: Date = new Date()
+        public readonly updatedAt: Date = new Date(),
+        // ✅ NOUVEAUX CHAMPS (optionnels pour compatibilité avec les anciennes instances)
+        public readonly buyerAddressId?: string,
+        public readonly calculatedRoutesId?: string,
+        public readonly selectedRouteIds?: string,
+        public readonly itemsTotalAmount?: number,
+        public readonly totalLogisticsCost?: number
     ) {
         this.validateOrder();
     }
@@ -122,7 +128,12 @@ export class Order {
             'PAYMENT_REQUESTED',
             this.items,
             this.createdAt,
-            new Date()
+            new Date(),
+            this.buyerAddressId,
+            this.calculatedRoutesId,
+            this.selectedRouteIds,
+            this.itemsTotalAmount,
+            this.totalLogisticsCost
         );
     }
 
@@ -141,7 +152,12 @@ export class Order {
             'PAYMENT_CONFIRMED',
             this.items,
             this.createdAt,
-            new Date()
+            new Date(),
+            this.buyerAddressId,
+            this.calculatedRoutesId,
+            this.selectedRouteIds,
+            this.itemsTotalAmount,
+            this.totalLogisticsCost
         );
     }
 
@@ -160,7 +176,12 @@ export class Order {
             'CANCELLED',
             this.items,
             this.createdAt,
-            new Date()
+            new Date(),
+            this.buyerAddressId,
+            this.calculatedRoutesId,
+            this.selectedRouteIds,
+            this.itemsTotalAmount,
+            this.totalLogisticsCost
         );
     }
 

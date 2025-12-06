@@ -84,6 +84,12 @@ export class PrismaOrderRepository implements OrderRepository {
                     buyerPhone: order.buyerPhone,
                     buyerEmail: order.buyerEmail,
                     relayPointId: order.relayPointId,
+                    // ✅ NOUVEAUX CHAMPS (obligatoires dans Prisma, optionnels dans Order entity)
+                    buyerAddressId: order.buyerAddressId || '',
+                    calculatedRoutesId: order.calculatedRoutesId || '',
+                    selectedRouteIds: order.selectedRouteIds || '{}',
+                    itemsTotalAmount: order.itemsTotalAmount ?? order.totalAmount,
+                    totalLogisticsCost: order.totalLogisticsCost ?? 0,
                     createdAt: order.createdAt,
                     updatedAt: order.updatedAt,
                     items: {
@@ -209,7 +215,37 @@ export class PrismaOrderRepository implements OrderRepository {
             orderData.status,
             orderItems,
             orderData.createdAt,
-            orderData.updatedAt
+            orderData.updatedAt,
+            // ✅ NOUVEAUX CHAMPS
+            orderData.buyerAddressId,
+            orderData.calculatedRoutesId,
+            orderData.selectedRouteIds,
+            orderData.itemsTotalAmount,
+            orderData.totalLogisticsCost
         );
+    }
+
+    async getLogisticsInfo(orderId: string): Promise<{ calculatedRoutesId: string; selectedRouteIds: string } | null> {
+        try {
+            const orderData = await this.prisma.order.findUnique({
+                where: { id: orderId },
+                select: {
+                    calculatedRoutesId: true,
+                    selectedRouteIds: true
+                }
+            });
+
+            if (!orderData) {
+                return null;
+            }
+
+            return {
+                calculatedRoutesId: orderData.calculatedRoutesId || '',
+                selectedRouteIds: orderData.selectedRouteIds || '{}'
+            };
+        } catch (error) {
+            this.logger.error('Error getting logistics info', error as Error, { orderId });
+            return null;
+        }
     }
 }
