@@ -1,0 +1,183 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { AddressSelectionData } from '../types/address-selection.types';
+
+export interface PlaceSuggestion {
+  placeId: string;
+  description: string;
+}
+
+export interface UseGooglePlacesReturn {
+  inputValue: string;
+  suggestions: PlaceSuggestion[];
+  isLoading: boolean;
+  setInputValue: (value: string) => void;
+  selectPlace: (placeId: string) => Promise<AddressSelectionData | null>;
+}
+
+/**
+ * Hook for Google Places Autocomplete using Places API (New) - REST
+ * Documentation: https://developers.google.com/maps/documentation/places/web-service/place-autocomplete
+ * 
+ * Response structure for autocomplete:
+ * {
+ *   "suggestions": [
+ *     {
+ *       "placePrediction": {
+ *         "placeId": "string",
+ *         "text": {
+ *           "text": "string",
+ *           "matches": [...]
+ *         }
+ *       }
+ *     }
+ *   ]
+ * }
+ * 
+ * Response structure for place details:
+ * {
+ *   "id": "string (place_id)",
+ *   "formattedAddress": "string",
+ *   "addressComponents": [...]
+ * }
+ */
+export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
+  const [inputValue, setInputValue] = useState('');
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Debounced autocomplete search using Places API (New)
+  useEffect(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    if (!inputValue.trim() || inputValue.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    setIsLoading(true);
+
+    debounceTimerRef.current = setTimeout(async () => {
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
+
+      try {
+        const response = await fetch(
+          `https://places.googleapis.com/v1/places:autocomplete`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': apiKey,
+            },
+            body: JSON.stringify({
+              input: inputValue,
+              includedPrimaryTypes: ['street_address', 'premise', 'subpremise'],
+              languageCode: 'fr',
+            }),
+            signal: abortController.signal,
+          }
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Places API error: ${response.status} - ${errorText}`);
+        }
+
+        const data = await response.json();
+
+        // Places API (New) response structure:
+        // { suggestions: [{ placePrediction: { placeId, text: { text } } }] }
+        if (data.suggestions && Array.isArray(data.suggestions)) {
+          const placeSuggestions: PlaceSuggestion[] = data.suggestions
+            .filter((s: any) => s.placePrediction && s.placePrediction.placeId)
+            .map((s: any) => ({
+              placeId: s.placePrediction.placeId,
+              description: s.placePrediction.text?.text || s.placePrediction.text || '',
+            }));
+          setSuggestions(placeSuggestions);
+        } else {
+          setSuggestions([]);
+        }
+      } catch (error: any) {
+        if (error.name !== 'AbortError') {
+          console.error('Error fetching autocomplete suggestions:', error);
+          setSuggestions([]);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [inputValue, apiKey]);
+
+  const selectPlace = useCallback(
+    async (placeId: string): Promise<AddressSelectionData | null> => {
+      try {
+        // Places API (New) - Get place details
+        // Documentation: https://developers.google.com/maps/documentation/places/web-service/place-details
+        const response = await fetch(
+          `https://places.googleapis.com/v1/places/${placeId}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': apiKey,
+              'X-Goog-FieldMask': 'id,formattedAddress,addressComponents,location',
+            },
+          }
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Places API error: ${response.status} - ${errorText}`);
+        }
+
+        const place = await response.json();
+
+        // Places API (New) response structure:
+        // { id: "place_id", formattedAddress: "string", addressComponents: [...], location: { latitude, longitude } }
+        const addressData: AddressSelectionData = {
+          type: 'google_place',
+          googlePlaceId: place.id || placeId,
+          latitude: place.location?.latitude || 0,
+          longitude: place.location?.longitude || 0,
+          accuracy: 50, // Précision par défaut pour Google Places
+          formattedAddress: place.formattedAddress || '',
+          displayAddress: place.formattedAddress || '',
+          isCustomDisplayAddress: false,
+        };
+
+        return addressData;
+      } catch (error) {
+        console.error('Error fetching place details:', error);
+        throw error;
+      }
+    },
+    [apiKey]
+  );
+
+  return {
+    inputValue,
+    suggestions,
+    isLoading,
+    setInputValue,
+    selectPlace,
+  };
+}
