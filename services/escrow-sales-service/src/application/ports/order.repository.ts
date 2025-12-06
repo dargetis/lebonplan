@@ -6,4 +6,5 @@ export interface OrderRepository {
     save(order: Order): Promise<Order>;
     update(order: Order): Promise<Order>;
     delete(orderId: string): Promise<void>;
+    getLogisticsInfo(orderId: string): Promise<{ calculatedRoutesId: string; selectedRouteIds: string } | null>;
 }
