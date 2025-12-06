@@ -71,6 +71,7 @@ async function seedRelayPointsForSearchTests() {
       representantId: '8', // relay_point_representative1
       name: 'Point Relais République Paris',
       address: '15 Place de la République, 75011 Paris',
+      city: 'Paris',
       latitude: '48.8676',
       longitude: '2.3639',
       capacityWeightGrams: 10000,  // 10kg
@@ -84,6 +85,7 @@ async function seedRelayPointsForSearchTests() {
       representantId: '8',
       name: 'Tabac Saint-Germain Paris',
       address: '45 Boulevard Saint-Germain, 75005 Paris',
+      city: 'Paris',
       latitude: '48.8529',
       longitude: '2.3492',
       capacityWeightGrams: 15000,  // 15kg - compatible avec package test
@@ -98,6 +100,7 @@ async function seedRelayPointsForSearchTests() {
       representantId: '1', // Admin user
       name: 'Bureau Poste Châtelet',
       address: '2 Rue de Rivoli, 75001 Paris',
+      city: 'Paris',
       latitude: '48.8583',  // Proche de 48.8566 (coordonnées de test)
       longitude: '2.3470',  // Proche de 2.3522 (coordonnées de test)
       capacityWeightGrams: 25000,  // 25kg
@@ -111,6 +114,7 @@ async function seedRelayPointsForSearchTests() {
       representantId: '8',
       name: 'Relais Lyon Bellecour',
       address: '8 Place Bellecour, 69002 Lyon',
+      city: 'Lyon',
       latitude: '45.7578',
       longitude: '4.8320',
       capacityWeightGrams: 20000,  // 20kg
@@ -124,6 +128,7 @@ async function seedRelayPointsForSearchTests() {
       representantId: '8',
       name: 'Petit Dépôt République',
       address: '22 Rue de la République, 75003 Paris',
+      city: 'Paris',
       latitude: '48.8627',
       longitude: '2.3647',
       capacityWeightGrams: 1000,   // 1kg - incompatible avec package test de 2kg
@@ -137,6 +142,7 @@ async function seedRelayPointsForSearchTests() {
       representantId: '1',
       name: 'Relais Opéra Maintenance',
       address: '10 Avenue de l\'Opéra, 75001 Paris',
+      city: 'Paris',
       latitude: '48.8656',
       longitude: '2.3354',
       capacityWeightGrams: 30000,

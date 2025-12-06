@@ -71,6 +71,7 @@ async function seedRelayPointsForActiveTests() {
       representantId: '8', // relay_point_representative1
       name: 'Petit Point Relais',
       address: '10 Rue des Petits, 75001 Paris',
+      city: 'Paris',
       latitude: '48.8566',
       longitude: '2.3522',
       capacityWeightGrams: 5000,  // 5kg - petit colis
@@ -84,6 +85,7 @@ async function seedRelayPointsForActiveTests() {
       representantId: '8',
       name: 'Moyen Point Relais',
       address: '20 Avenue du Centre, 75010 Paris',
+      city: 'Paris',
       latitude: '48.8700',
       longitude: '2.3600',
       capacityWeightGrams: 15000, // 15kg - moyen colis
@@ -97,6 +99,7 @@ async function seedRelayPointsForActiveTests() {
       representantId: '1', // Admin user
       name: 'Grand Point Relais',
       address: '30 Boulevard Large, 69001 Lyon',
+      city: 'Lyon',
       latitude: '45.7640',
       longitude: '4.8357',
       capacityWeightGrams: 30000, // 30kg - seul compatible avec gros colis
@@ -109,6 +112,7 @@ async function seedRelayPointsForActiveTests() {
       representantId: '1',
       name: 'Point Relais en Maintenance',
       address: '40 Rue de la Maintenance, 75015 Paris',
+      city: 'Paris',
       latitude: '48.8406',
       longitude: '2.2986',
       capacityWeightGrams: 20000,
@@ -121,6 +125,7 @@ async function seedRelayPointsForActiveTests() {
       representantId: '8',
       name: 'Point Relais Plein',
       address: '50 Place du Plein, 75020 Paris',
+      city: 'Paris',
       latitude: '48.8606',
       longitude: '2.4006',
       capacityWeightGrams: 25000,

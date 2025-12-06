@@ -84,6 +84,7 @@ async function seedRelayPointsForPackageCreateTests() {
       representantId: '8', // relay_point_representative1
       name: 'Point Relais Final Test',
       address: '123 Rue Test Package, Douala',
+      city: 'Douala',
       latitude: '4.0511000',
       longitude: '-9.7679000',
       capacityWeightGrams: 30000,

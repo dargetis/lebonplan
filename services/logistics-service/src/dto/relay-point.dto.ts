@@ -1,11 +1,10 @@
-import { 
-  IsOptional, 
-  IsString, 
-  IsNumber, 
-  Min, 
-  Max, 
+import {
+  IsOptional,
+  IsString,
+  IsNumber,
+  Min,
+  Max,
   IsEnum,
-  IsBoolean,
   ValidateIf,
   IsNotEmpty
 } from 'class-validator';
@@ -152,7 +151,7 @@ export class CreateRelayPointDto {
   latitude?: string;
 
   @ApiPropertyOptional({
-    description: 'Longitude', 
+    description: 'Longitude',
     example: 2.3522
   })
   @IsOptional()
@@ -160,39 +159,39 @@ export class CreateRelayPointDto {
   longitude?: string;
 
   @ApiProperty({
-    description: 'Capacité poids maximum en grammes',
-    example: 20000,
+    description: 'Capacité poids maximum en grammes (doit être >= 100g, recommandé >= 100000g pour accepter les packages max)',
+    example: 200000,
     minimum: 100,
-    maximum: 100000
+    maximum: 1000000
   })
   @Type(() => Number)
   @IsNumber()
   @Min(100)
-  @Max(100000)
+  @Max(1000000)
   capacityWeightGrams: number;
 
   @ApiProperty({
-    description: 'Capacité hauteur maximum en cm',
-    example: 50,
+    description: 'Capacité hauteur maximum en cm (doit être >= 1cm, recommandé >= 200cm pour accepter les packages max)',
+    example: 250,
     minimum: 1,
-    maximum: 200
+    maximum: 500
   })
   @Type(() => Number)
   @IsNumber()
   @Min(1)
-  @Max(200)
+  @Max(500)
   capacityHeightCm: number;
 
   @ApiProperty({
-    description: 'Capacité largeur maximum en cm',
-    example: 50,
+    description: 'Capacité largeur maximum en cm (doit être >= 1cm, recommandé >= 200cm pour accepter les packages max)',
+    example: 250,
     minimum: 1,
-    maximum: 200
+    maximum: 500
   })
   @Type(() => Number)
   @IsNumber()
   @Min(1)
-  @Max(200)
+  @Max(500)
   capacityWidthCm: number;
 
   @ApiPropertyOptional({
@@ -273,7 +272,7 @@ export class UpdateRelayPointDto {
   latitude?: string;
 
   @ApiPropertyOptional({
-    description: 'Longitude', 
+    description: 'Longitude',
     example: 2.3522
   })
   @IsOptional()
@@ -281,42 +280,42 @@ export class UpdateRelayPointDto {
   longitude?: string;
 
   @ApiPropertyOptional({
-    description: 'Capacité poids maximum en grammes',
-    example: 20000,
+    description: 'Capacité poids maximum en grammes (doit être >= 100g, recommandé >= 100000g pour accepter les packages max)',
+    example: 200000,
     minimum: 100,
-    maximum: 100000
+    maximum: 1000000
   })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(100)
-  @Max(100000)
+  @Max(1000000)
   capacityWeightGrams?: number;
 
   @ApiPropertyOptional({
-    description: 'Capacité hauteur maximum en cm',
-    example: 50,
+    description: 'Capacité hauteur maximum en cm (doit être >= 1cm, recommandé >= 200cm pour accepter les packages max)',
+    example: 250,
     minimum: 1,
-    maximum: 200
+    maximum: 500
   })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(1)
-  @Max(200)
+  @Max(500)
   capacityHeightCm?: number;
 
   @ApiPropertyOptional({
-    description: 'Capacité largeur maximum en cm',
-    example: 50,
+    description: 'Capacité largeur maximum en cm (doit être >= 1cm, recommandé >= 200cm pour accepter les packages max)',
+    example: 250,
     minimum: 1,
-    maximum: 200
+    maximum: 500
   })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(1)
-  @Max(200)
+  @Max(500)
   capacityWidthCm?: number;
 
   @ApiPropertyOptional({
@@ -401,7 +400,7 @@ export class RelayPointResponseDto {
   latitude?: string;
 
   @ApiPropertyOptional({
-    description: 'Longitude', 
+    description: 'Longitude',
     example: 2.3522
   })
   longitude?: string;

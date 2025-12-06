@@ -13,19 +13,19 @@ let pool: Pool;
 
 BeforeAll(async function () {
   console.log('🔧 Initializing logistics service tests...');
-  
+
   // Initialize database connection
   const databaseUrl = process.env.POSTGRES_DATABASE_URL || 'postgresql://lebonplan:lebonplan@127.0.0.1:5432/lebonplan-logistics';
-  
+
   try {
     console.log('🔧 HOOKS: Connecting to database:', databaseUrl.replace(/:[^:]*@/, ':***@'));
-    
+
     pool = new Pool({
       connectionString: databaseUrl,
     });
-    
+
     db = drizzle(pool, { schema });
-    
+
     // Test the connection
     await pool.query('SELECT 1');
     console.log('✅ Test PostgreSQL database connected successfully');
@@ -68,14 +68,14 @@ async function cleanupRelayPointByIdData() {
 
 async function seedRelayPointsForByIdTests() {
   console.log('🎯 Seeding relay points for by-id tests...');
-  
+
   // Générer des IDs uniques pour cette session de test
   relayPointFullId = uuidv4();
   relayPointMinimalId = uuidv4();
-  
+
   // Clean d'abord les données existantes
   await cleanupRelayPointByIdData();
-  
+
   try {
     // Seed: Point relais avec tous les champs optionnels remplis
     await db.insert(schema.relayPoints).values({
@@ -83,6 +83,7 @@ async function seedRelayPointsForByIdTests() {
       representantId: 'representant-full-123',
       name: 'Point Relais Complet',
       address: '123 Avenue des Champs-Élysées, 75008 Paris',
+      city: 'Paris',
       latitude: '48.8566000',
       longitude: '2.3522000',
       capacityWeightGrams: 15000,
@@ -102,6 +103,9 @@ async function seedRelayPointsForByIdTests() {
       representantId: 'representant-minimal-456',
       name: 'Point Relais Minimal',
       address: '456 Rue de la Paix, 75001 Paris',
+      city: 'Paris',
+      latitude: '48.8606',
+      longitude: '2.3376',
       capacityWeightGrams: 8000,
       capacityHeightCm: 30,
       capacityWidthCm: 25,
@@ -126,7 +130,7 @@ async function seedRelayPointsForByIdTests() {
 // Hook pour les tests de relay points par ID
 Before({ tags: '@relay-point-by-id' }, async function () {
   await seedRelayPointsForByIdTests();
-  
+
   // Stocker les IDs dans this.testData pour les steps
   this.testData = {
     ...this.testData,

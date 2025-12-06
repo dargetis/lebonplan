@@ -65,6 +65,9 @@ async function seedScanQRCodeData() {
       representantId: '8', // userId relay_point_representative1 from userCache.json
       name: 'Point Relais Central Scan',
       address: '123 Rue du Commerce, Douala',
+      city: 'Douala',
+      latitude: '4.0511',
+      longitude: '9.7679',
       status: 'active' as const,
       capacityWeightGrams: 15000,
       capacityHeightCm: 60,
@@ -75,6 +78,9 @@ async function seedScanQRCodeData() {
       representantId: '8', // userId relay_point_representative1 from userCache.json
       name: 'Point Relais Réception',
       address: '456 Avenue de la Logistique, Douala',
+      city: 'Douala',
+      latitude: '4.0611',
+      longitude: '9.7779',
       status: 'active' as const,
       capacityWeightGrams: 20000,
       capacityHeightCm: 70,
@@ -85,6 +91,9 @@ async function seedScanQRCodeData() {
       representantId: '8', // userId relay_point_representative1 from userCache.json
       name: 'Point Relais Transporteur',
       address: '789 Boulevard du Transport, Douala',
+      city: 'Douala',
+      latitude: '4.0711',
+      longitude: '9.7879',
       status: 'active' as const,
       capacityWeightGrams: 25000,
       capacityHeightCm: 80,

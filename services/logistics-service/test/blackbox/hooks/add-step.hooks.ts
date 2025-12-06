@@ -99,6 +99,9 @@ async function seedAddStepData() {
       representantId: '8', // userId relay_point_representative1
       name: 'Superette du Carrefour',
       address: '123 Avenue de la Réunification, Yaoundé',
+      city: 'Yaoundé',
+      latitude: '3.8480',
+      longitude: '11.5021',
       status: 'active' as const,
       capacityWeightGrams: 25000, // 25kg
       capacityHeightCm: 80,
@@ -109,6 +112,9 @@ async function seedAddStepData() {
       representantId: '9', // userId relay_point_representative2 (à créer dans userCache)
       name: 'Pharmacie de la République',
       address: '456 Place de la République, Douala',
+      city: 'Douala',
+      latitude: '4.0511',
+      longitude: '9.7679',
       status: 'active' as const,
       capacityWeightGrams: 30000, // 30kg
       capacityHeightCm: 90,
@@ -119,6 +125,9 @@ async function seedAddStepData() {
       representantId: '9', // userId relay_point_representative2
       name: 'Tabac-Presse Étoile',
       address: '789 Boulevard du 20 Mai, Yaoundé',
+      city: 'Yaoundé',
+      latitude: '3.8580',
+      longitude: '11.5121',
       status: 'active' as const,
       capacityWeightGrams: 20000, // 20kg
       capacityHeightCm: 70,

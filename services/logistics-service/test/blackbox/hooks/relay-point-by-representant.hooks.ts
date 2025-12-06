@@ -26,28 +26,29 @@ async function cleanupRelayPointByRepresentantData() {
 
 async function seedRelayPointsForByRepresentantTests() {
   console.log('🎯 Seeding relay points for by-representant tests...');
-  
+
   // Clean d'abord les données existantes
   await cleanupRelayPointByRepresentantData();
-  
+
   // Reset la liste des IDs
   seedDataIds = [];
-  
+
   try {
     // 3 relay points for repr-multiple-id
     const id1 = uuidv4();
     const id2 = uuidv4();
     const id3 = uuidv4();
     const id4 = uuidv4(); // 1 relay point for repr-single-id
-    
+
     seedDataIds = [id1, id2, id3, id4];
-    
+
     await db.insert(schema.relayPoints).values([
       {
         id: id1,
         representantId: 'repr-multiple-id',
         name: 'Point Relais Douala Centre',
         address: '123 Avenue de la Liberté, Douala',
+        city: 'Douala',
         latitude: '4.0511000',
         longitude: '9.7679000',
         capacityWeightGrams: 15000,
@@ -65,6 +66,7 @@ async function seedRelayPointsForByRepresentantTests() {
         representantId: 'repr-multiple-id',
         name: 'Point Relais Douala Akwa',
         address: '456 Rue du Commerce, Douala',
+        city: 'Douala',
         latitude: '4.0611000',
         longitude: '9.7779000',
         capacityWeightGrams: 25000,
@@ -82,6 +84,7 @@ async function seedRelayPointsForByRepresentantTests() {
         representantId: 'repr-multiple-id',
         name: 'Point Relais Douala Bonanjo',
         address: '789 Boulevard de la Réunification, Douala',
+        city: 'Douala',
         latitude: '4.0411000',
         longitude: '9.7579000',
         capacityWeightGrams: 20000,
@@ -99,6 +102,7 @@ async function seedRelayPointsForByRepresentantTests() {
         representantId: 'repr-single-id',
         name: 'Point Relais Yaoundé Centre',
         address: '321 Avenue Kennedy, Yaoundé',
+        city: 'Yaoundé',
         latitude: '3.8667000',
         longitude: '11.5167000',
         capacityWeightGrams: 30000,
@@ -112,7 +116,7 @@ async function seedRelayPointsForByRepresentantTests() {
         specialInstructions: 'Point relais principal de Yaoundé'
       }
     ]);
-    
+
     console.log(`✅ Seeded ${seedDataIds.length} relay points for by-representant tests`);
   } catch (error) {
     console.error('❌ Failed to seed relay points for by-representant tests:', error);
@@ -123,14 +127,14 @@ async function seedRelayPointsForByRepresentantTests() {
 Before({ tags: '@relay-point-by-representant' }, async function () {
   // Initialiser la connexion DB
   const databaseUrl = process.env.POSTGRES_DATABASE_URL || 'postgresql://lebonplan:lebonplan@127.0.0.1:5432/lebonplan-logistics';
-  
+
   if (!pool) {
     pool = new Pool({
       connectionString: databaseUrl,
     });
     db = drizzle(pool, { schema });
   }
-  
+
   await seedRelayPointsForByRepresentantTests();
 });
 
@@ -139,4 +143,4 @@ After({ tags: '@relay-point-by-representant' }, async function () {
   seedDataIds = [];
 });
 
-export {};
+export { };
