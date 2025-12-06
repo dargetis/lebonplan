@@ -173,13 +173,20 @@ model NegotiationCoupon {
 model Order {
   id          String      @id @default(cuid())
   buyerId     String      @map("buyer_id") // UN acheteur
-  totalAmount Int         @map("total_amount") // Total TOUTE la commande
+  totalAmount Int         @map("total_amount") // Total TOUTE la commande = itemsTotalAmount + totalLogisticsCost
   status      OrderStatus @default(PENDING)
 
   // Info livraison
-  buyerPhone   String @map("buyer_phone")
-  buyerEmail   String @map("buyer_email")
-  relayPointId String @map("relay_point_id") // Reference to RelayPoint from logistics service
+  buyerPhone         String @map("buyer_phone")
+  buyerEmail         String @map("buyer_email")
+  relayPointId       String @map("relay_point_id") // Reference to RelayPoint from logistics service
+  buyerAddressId     String @map("buyer_address_id") // Adresse de l'acheteur (obligatoire)
+  calculatedRoutesId String @map("calculated_routes_id") // Référence vers la route calculée stockée dans logistics-service (obligatoire)
+  selectedRouteIds   String @default("{}") @map("selected_route_ids") // JSON object : { "sellerId": "routeId" } - une route sélectionnée par vendeur
+
+  // Structure des prix (regroupés)
+  itemsTotalAmount   Int @map("items_total_amount") // Prix des articles sans logistique
+  totalLogisticsCost Int @map("total_logistics_cost") // Coût total de la logistique (calculé depuis les routes stockées)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
