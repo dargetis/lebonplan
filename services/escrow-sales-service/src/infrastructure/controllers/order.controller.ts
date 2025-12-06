@@ -95,7 +95,10 @@ export class OrderController {
                 buyerId,
                 request.buyerPhone,
                 user.email, // Email depuis AuthPayload
-                request.relayPointId
+                request.relayPointId,
+                request.buyerAddressId,
+                request.calculatedRoutesId,
+                request.selectedRouteIds
             );
 
             // Execute use case

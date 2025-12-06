@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, Length, Matches } from 'class-validator';
+import { IsString, IsNotEmpty, Length, Matches, IsObject } from 'class-validator';
 
 export class CreateOrderFromCartRequest {
     @ApiProperty({
@@ -23,4 +23,32 @@ export class CreateOrderFromCartRequest {
     @IsString()
     @IsNotEmpty()
     relayPointId: string;
+
+    @ApiProperty({
+        description: 'Buyer address ID',
+        example: 'address-uuid-123'
+    })
+    @IsString()
+    @IsNotEmpty()
+    buyerAddressId: string;
+
+    @ApiProperty({
+        description: 'Calculated routes ID from logistics service',
+        example: 'calculated-routes-uuid-123'
+    })
+    @IsString()
+    @IsNotEmpty()
+    calculatedRoutesId: string;
+
+    @ApiProperty({
+        description: 'Selected route IDs by seller (JSON object: { "sellerId": "routeId" })',
+        example: { 'seller-123': 'route-uuid-456', 'seller-789': 'route-uuid-012' },
+        type: 'object',
+        additionalProperties: {
+            type: 'string'
+        }
+    })
+    @IsObject()
+    @IsNotEmpty()
+    selectedRouteIds: Record<string, string>;
 }

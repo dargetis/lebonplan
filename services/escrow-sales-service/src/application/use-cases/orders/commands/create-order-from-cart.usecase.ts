@@ -11,12 +11,14 @@ import { CreateOrderFromCartCommand } from './create-order-from-cart.command';
 import { CartRepository } from '../../../ports/cart.repository';
 import { OrderRepository } from '../../../ports/order.repository';
 import { AnnounceService } from '../../../ports/announce.service';
+import { LogisticsService } from '../../../ports/logistics.service';
 
 // Import tokens
 import {
     CART_REPOSITORY,
     ORDER_REPOSITORY,
-    ANNOUNCE_SERVICE
+    ANNOUNCE_SERVICE,
+    LOGISTICS_SERVICE
 } from '../../../common/injection-tokens';
 
 export interface CreateOrderFromCartResponse {
@@ -37,6 +39,7 @@ export class CreateOrderFromCartUseCase {
         @Inject(CART_REPOSITORY) private readonly cartRepository: CartRepository,
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
+        @Inject(LOGISTICS_SERVICE) private readonly logisticsService: LogisticsService,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
     ) { }
@@ -48,7 +51,8 @@ export class CreateOrderFromCartUseCase {
         logger.logUseCaseStart('CreateOrderFromCartUseCase', {
             buyerId: command.buyerId,
             buyerPhone: command.buyerPhone,
-            relayPointId: command.relayPointId
+            relayPointId: command.relayPointId,
+            calculatedRoutesId: command.calculatedRoutesId
         });
 
         try {
@@ -80,7 +84,23 @@ export class CreateOrderFromCartUseCase {
                 return Result.failure('No valid items found in cart');
             }
 
-            // 3. Créer la commande
+            // 3. Calculer le coût logistique via Logistics Service
+            logger.info('Calculating logistics cost', {
+                calculatedRoutesId: command.calculatedRoutesId,
+                selectedRouteIds: command.selectedRouteIds
+            });
+
+            const totalLogisticsCost = await this.logisticsService.calculateLogisticsCost(
+                command.calculatedRoutesId,
+                command.selectedRouteIds
+            );
+
+            logger.info('Logistics cost calculated', {
+                totalLogisticsCost,
+                totalLogisticsCostInFCFA: totalLogisticsCost / 100
+            });
+
+            // 4. Créer la commande
             const orderId = uuidv4();
 
             // Assigner l'orderId aux items avant de créer l'Order
@@ -89,15 +109,29 @@ export class CreateOrderFromCartUseCase {
                 return orderItem.assignToOrder(orderId);
             });
 
+            // Calculer itemsTotalAmount (prix des articles sans logistique)
+            const itemsTotalAmount = orderItems.reduce((sum, item) => sum + item.totalPrice, 0);
+
+            // Calculer totalAmount = itemsTotalAmount + totalLogisticsCost
+            const totalAmount = itemsTotalAmount + totalLogisticsCost;
+
             const order = new Order(
                 orderId,
                 command.buyerId,
-                orderItems.reduce((sum, item) => sum + item.totalPrice, 0),
+                totalAmount, // Total avec logistique
                 command.buyerPhone,
                 command.buyerEmail,
                 command.relayPointId,
                 'PENDING',
-                orderItems
+                orderItems,
+                undefined, // createdAt (sera défini par défaut)
+                undefined, // updatedAt (sera défini par défaut)
+                // ✅ NOUVEAUX CHAMPS
+                command.buyerAddressId,
+                command.calculatedRoutesId,
+                JSON.stringify(command.selectedRouteIds),
+                itemsTotalAmount,
+                totalLogisticsCost
             );
 
             // 4. Sauvegarder la commande
