@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe, BadRequestException } from '@nestjs/common';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ConsulService } from './consul/consul.service';
 import { KafkaModule } from '@lebonplan/shared-kafka';
@@ -35,6 +35,27 @@ async function bootstrap() {
         validationError: {
           target: false,
           value: false,
+        },
+        disableErrorMessages: false,
+        // Structure d'erreur exploitable côté frontend
+        exceptionFactory: (errors) => {
+          // Grouper les erreurs par champ pour faciliter le traitement frontend
+          const errorsByField: Record<string, string[]> = {};
+          
+          errors.forEach((error) => {
+            const field = error.property;
+            const constraints = error.constraints 
+              ? Object.values(error.constraints)
+              : [`${field} has invalid value`];
+            
+            errorsByField[field] = constraints;
+          });
+
+          return new BadRequestException({
+            statusCode: 400,
+            message: 'Erreur de validation',
+            errors: errorsByField,
+          });
         },
       }),
     );
