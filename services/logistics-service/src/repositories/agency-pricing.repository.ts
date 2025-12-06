@@ -6,7 +6,7 @@ import { agencyPricings, type AgencyPricing, type NewAgencyPricing } from '../da
 import * as schema from '../database/schema';
 
 @Injectable()
-export class AgencyPricingRepositoryService {
+export class AgencyPricingRepository {
   constructor(
     @Inject(DrizzleAsyncProvider)
     private readonly db: NodePgDatabase<typeof schema>

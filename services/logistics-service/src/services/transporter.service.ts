@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
 import { NewTransporter, Transporter } from '../database/schema';
 
 @Injectable()
 export class TransporterService {
   constructor(
-    private readonly transporterRepository: TransporterRepositoryService,
+    private readonly transporterRepository: TransporterRepository,
   ) {}
 
   async findAll(): Promise<Transporter[]> {

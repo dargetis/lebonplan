@@ -1,16 +1,16 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { DeliveryRepositoryService } from '../repositories/delivery.repository';
-import { PackageRepositoryService } from '../repositories/package.repository';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
+import { DeliveryRepository } from '../repositories/delivery.repository';
+import { PackageRepository } from '../repositories/package.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
 import { NewDelivery, Delivery } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 @Injectable()
 export class DeliveryService {
   constructor(
-    private readonly deliveryRepo: DeliveryRepositoryService,
-    private readonly packageRepo: PackageRepositoryService,
-    private readonly transporterRepo: TransporterRepositoryService,
+    private readonly deliveryRepo: DeliveryRepository,
+    private readonly packageRepo: PackageRepository,
+    private readonly transporterRepo: TransporterRepository,
     private readonly logger: LoggerService
   ) {}
 
@@ -43,6 +43,11 @@ export class DeliveryService {
     });
 
     return newDelivery;
+  }
+
+  async getDeliveriesByOrderId(orderId: string): Promise<Delivery[]> {
+    this.logger.info('Getting deliveries by order ID', { orderId });
+    return await this.deliveryRepo.findByOrderId(orderId);
   }
 
   async getDeliveryById(id: string): Promise<Delivery> {

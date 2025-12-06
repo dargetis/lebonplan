@@ -3,10 +3,10 @@ import { DrizzleAsyncProvider } from '../database/drizzle.provider';
 import { eq, desc, or, and, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
-import { deliveries, NewDelivery, Delivery, deliveryStatusEnum, deliverySteps } from '../database/schema';
+import { deliveries, NewDelivery, Delivery, deliveryStatusEnum, deliverySteps, packages } from '../database/schema';
 
 @Injectable()
-export class DeliveryRepositoryService {
+export class DeliveryRepository {
   constructor(
     @Inject(DrizzleAsyncProvider)
     private readonly db: NodePgDatabase<typeof schema>
@@ -36,6 +36,24 @@ export class DeliveryRepositoryService {
       .where(eq(deliveries.packageId, packageId))
       .limit(1);
     return delivery || null;
+  }
+
+  async findByOrderId(orderId: string): Promise<Delivery[]> {
+    return await this.db
+      .select({
+        id: deliveries.id,
+        packageId: deliveries.packageId,
+        status: deliveries.status,
+        createdAt: deliveries.createdAt,
+        startedAt: deliveries.startedAt,
+        estimatedEnd: deliveries.estimatedEnd,
+        completedAt: deliveries.completedAt,
+        updatedAt: deliveries.updatedAt
+      })
+      .from(deliveries)
+      .innerJoin(packages, eq(deliveries.packageId, packages.id))
+      .where(eq(packages.orderId, orderId))
+      .orderBy(desc(deliveries.createdAt));
   }
 
   // Deprecated: Use step-based queries instead
@@ -120,7 +138,7 @@ export class DeliveryRepositoryService {
     // - SELLER/BUYER: directement l'user ID
     // - TRANSPORTER: transporter.id (il faut joindre avec transporters.representantId)
     // - RELAY_POINT: relay_point.id (il faut joindre avec relay_points.representantId)
-    
+
     // Pour simplifier, on fait 3 requêtes séparées et on combine les résultats
     const directUserSteps = await this.db
       .select()
@@ -161,7 +179,7 @@ export class DeliveryRepositoryService {
         status: deliverySteps.status
       })
       .from(deliverySteps)
-      .innerJoin(transporters, 
+      .innerJoin(transporters,
         or(
           and(
             eq(deliverySteps.handlerType, 'TRANSPORTER'),

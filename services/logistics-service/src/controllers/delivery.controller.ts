@@ -31,7 +31,7 @@ import { DeliveryService } from '../services/delivery.service';
 import { TrackingService } from '../services/tracking.service';
 import { PackageService } from '../services/package.service';
 import { RelayPointService } from '../services/relay-point.service';
-import { TransporterRepositoryService } from '../repositories/transporter.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
 import {
   AddStepDto,
   UpdateStepDto,
@@ -59,7 +59,7 @@ export class DeliveryController {
     private readonly trackingService: TrackingService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService,
-    private readonly transporterRepo: TransporterRepositoryService
+    private readonly transporterRepo: TransporterRepository
   ) { }
 
   @Post(':id/steps')
@@ -561,6 +561,58 @@ export class DeliveryController {
     });
 
     return steps;
+  }
+
+  @Get('by-order/:orderId')
+  @ApiOperation({
+    summary: 'Get deliveries by order ID',
+    description: 'Retrieves all deliveries associated with an order (one delivery per package, one package per seller)'
+  })
+  @ApiParam({
+    name: 'orderId',
+    description: 'Order ID',
+    type: String
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Deliveries retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          packageId: { type: 'string' },
+          status: { type: 'string' },
+          createdAt: { type: 'string', format: 'date-time' },
+          startedAt: { type: 'string', format: 'date-time' },
+          estimatedEnd: { type: 'string', format: 'date-time' },
+          completedAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' }
+        }
+      }
+    }
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Order not found or no deliveries found'
+  })
+  async getDeliveriesByOrderId(
+    @Param('orderId') orderId: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ) {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting deliveries by order ID', { orderId, userId });
+
+    const deliveries = await this.deliveryService.getDeliveriesByOrderId(orderId);
+    if (deliveries.length === 0) {
+      throw new NotFoundException(`No deliveries found for order ${orderId}`);
+    }
+
+    return deliveries;
   }
 
   @Get(':id/route')

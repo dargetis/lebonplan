@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { RelayPointRepositoryService } from '../repositories/relay-point.repository';
+import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { RelayPoint } from '../database/schema';
 import { SearchRelayPointsDto } from '../dto/relay-point.dto';
@@ -17,7 +17,7 @@ function isValidUUID(id: string): boolean {
 @Injectable()
 export class RelayPointService {
   constructor(
-    private readonly relayPointRepo: RelayPointRepositoryService,
+    private readonly relayPointRepo: RelayPointRepository,
     private readonly logger: LoggerService
   ) {}
 
