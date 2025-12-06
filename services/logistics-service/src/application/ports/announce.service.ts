@@ -5,12 +5,14 @@ export interface AnnounceInfo {
     price: number; // Prix en centimes FCFA
     isAvailable: boolean;
     categoryId: string;
+    city: string; // Ville de l'annonce (obligatoire)
+    depositAddressId: string; // Adresse de dépôt du vendeur (obligatoire)
+    preferredRelayPointIds: string[]; // Points relais préférés (obligatoire)
     dimensions?: {
         weightKg?: number;      // Poids en kilogrammes (comme dans le DTO)
         lengthCm?: number;      // Longueur en centimètres
         thicknessCm?: number;   // Épaisseur en centimètres
     };
-    sellerDepositRelayPointIds?: string[]; // Points de dépôt configurés par le vendeur
 }
 
 export interface AnnounceService {

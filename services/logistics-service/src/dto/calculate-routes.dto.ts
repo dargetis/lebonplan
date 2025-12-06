@@ -1,14 +1,25 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty, IsArray, ArrayMinSize } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CalculateRoutesDto {
   @ApiProperty({
-    description: 'Announcement ID',
-    example: 'announce-123'
+    description: 'Array of announcement IDs',
+    example: ['announce-123', 'announce-456'],
+    type: [String]
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsString({ each: true })
+  @IsNotEmpty()
+  announceIds: string[];
+
+  @ApiProperty({
+    description: 'Buyer address ID',
+    example: 'address-uuid-123'
   })
   @IsString()
   @IsNotEmpty()
-  announceId: string;
+  buyerAddressId: string;
 
   @ApiProperty({
     description: 'Buyer selected relay point ID',
