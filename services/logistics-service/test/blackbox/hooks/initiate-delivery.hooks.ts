@@ -54,6 +54,9 @@ async function seedInitiateDeliveryData() {
       representantId: 'relay-manager-1',
       name: 'Point Relais Initiation',
       address: '123 Rue du Dépôt, 75001 Paris',
+      city: 'Paris',
+      latitude: '48.8606',
+      longitude: '2.3376',
       status: 'active' as const,
       capacityWeightGrams: 10000, // 10kg - compatible avec nos packages de test
       capacityHeightCm: 50,
@@ -64,6 +67,9 @@ async function seedInitiateDeliveryData() {
       representantId: 'relay-manager-2', 
       name: 'Point Relais Déjà Utilisé',
       address: '456 Avenue du Transport, 75002 Paris',
+      city: 'Paris',
+      latitude: '48.8706',
+      longitude: '2.3476',
       status: 'active' as const,
       capacityWeightGrams: 15000, // 15kg
       capacityHeightCm: 60,
@@ -74,6 +80,9 @@ async function seedInitiateDeliveryData() {
       representantId: 'relay-manager-3',
       name: 'Point Relais Alternatif',
       address: '789 Boulevard de la Logistique, 75003 Paris',
+      city: 'Paris',
+      latitude: '48.8806',
+      longitude: '2.3576',
       status: 'active' as const,
       capacityWeightGrams: 20000, // 20kg
       capacityHeightCm: 70,

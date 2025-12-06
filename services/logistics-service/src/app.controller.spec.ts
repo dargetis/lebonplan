@@ -14,16 +14,12 @@ describe('AppController', () => {
     appController = app.get<AppController>(AppController);
   });
 
-<<<<<<<< HEAD:services/escrow-sales-service/src/app.controller.spec.ts
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.serviceCheck()).toBe('{ status: "ok" }');
-========
   describe('status', () => {
     it('should return service status', async () => {
       const result = await appController.getStatus();
       expect(result).toBeDefined();
->>>>>>>> payments-service:services/logistics-service/src/app.controller.spec.ts
+      expect(result.status).toBe('ok');
+      expect(result.service).toBe('logistics-service');
     });
   });
 });
