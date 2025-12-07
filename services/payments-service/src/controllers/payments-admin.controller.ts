@@ -1,14 +1,30 @@
 import { Controller, Get, Query, HttpCode, HttpStatus, Req, Patch, Param, Body } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { GetPaymentsUseCase, GetPaymentsQuery, GetPaymentsResponse } from '../application/use-cases/get-payments.use-case';
 import { UpdatePaymentStatusUseCase, UpdatePaymentStatusCommand, UpdatePaymentStatusResponse } from '../application/use-cases/update-payment-status.use-case';
 import { ForbiddenException } from '@nestjs/common';
 
+export enum PaymentStatusEnum {
+  PENDING = 'pending',
+  PROCESSING = 'processing',
+  COMPLETED = 'completed',
+  FAILED = 'failed',
+  CANCELLED = 'cancelled',
+}
+
 export class UpdatePaymentStatusDto {
+  @IsEnum(PaymentStatusEnum)
   status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+
+  @IsOptional()
+  @IsString()
   comment?: string;
+
+  @IsOptional()
+  @IsString()
   externalPaymentId?: string;
 }
 
