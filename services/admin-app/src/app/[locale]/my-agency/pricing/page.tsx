@@ -253,101 +253,113 @@ const MyAgencyPricingPage = () => {
 
             {/* Modal CRUD Pricing */}
             <dialog id="pricing_modal" className="modal">
-                <div className="modal-box max-w-2xl">
-                    <h3 className="font-bold text-lg">
+                <div className="modal-box max-w-4xl w-full">
+                    <h3 className="font-bold text-lg mb-4">
                         {selectedPricing ? t.myAgency.editPricing : t.myAgency.addPricing}
                     </h3>
-                    <form onSubmit={handleSubmit} className="py-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Point de départ *</span>
-                                </label>
-                                <ResourceSearchSelect<RelayPoint>
-                                    useCustomEndpoint={true}
-                                    customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
-                                    value={fromRelayPointId}
-                                    onChange={(value) => setFromRelayPointId(value || '')}
-                                    placeholder="Sélectionner un point relais..."
-                                    formatOption={(rp) => `${rp.name} (${rp.city})`}
-                                    formatSelected={(rp) => rp.name}
-                                    minSearchChars={0}
-                                    localFilter={true}
-                                />
-                            </div>
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        {/* Section: Itinéraire */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-base border-b pb-2">Itinéraire</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Point de départ *</span>
+                                    </label>
+                                    <ResourceSearchSelect<RelayPoint>
+                                        useCustomEndpoint={true}
+                                        customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                        value={fromRelayPointId}
+                                        onChange={(value) => setFromRelayPointId(value || '')}
+                                        placeholder="Sélectionner un point relais..."
+                                        getOptionLabel={(rp) => rp.name}
+                                        getOptionValue={(rp) => String(rp.id)}
+                                        minSearchChars={2}
+                                        localFilter={true}
+                                        className="w-full"
+                                    />
+                                </div>
 
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Point d'arrivée *</span>
-                                </label>
-                                <ResourceSearchSelect<RelayPoint>
-                                    useCustomEndpoint={true}
-                                    customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
-                                    value={toRelayPointId}
-                                    onChange={(value) => setToRelayPointId(value || '')}
-                                    placeholder="Sélectionner un point relais..."
-                                    formatOption={(rp) => `${rp.name} (${rp.city})`}
-                                    formatSelected={(rp) => rp.name}
-                                    minSearchChars={0}
-                                    localFilter={true}
-                                />
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Point d'arrivée *</span>
+                                    </label>
+                                    <ResourceSearchSelect<RelayPoint>
+                                        useCustomEndpoint={true}
+                                        customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                        value={toRelayPointId}
+                                        onChange={(value) => setToRelayPointId(value || '')}
+                                        placeholder="Sélectionner un point relais..."
+                                        getOptionLabel={(rp) => rp.name}
+                                        getOptionValue={(rp) => String(rp.id)}
+                                        minSearchChars={2}
+                                        localFilter={true}
+                                        className="w-full"
+                                    />
+                                </div>
                             </div>
+                        </div>
 
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Prix par kg (FCFA) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="pricePerKgFCFA"
-                                    className="input input-bordered"
-                                    defaultValue={selectedPricing?.pricePerKgFCFA || ''}
-                                    min="0"
-                                    required
-                                />
-                            </div>
+                        {/* Section: Tarification */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-base border-b pb-2">Tarification</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Prix par kg (FCFA) *</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="pricePerKgFCFA"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedPricing?.pricePerKgFCFA || ''}
+                                        min="0"
+                                        required
+                                    />
+                                </div>
 
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Poids max (kg) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="maxWeightKg"
-                                    className="input input-bordered"
-                                    defaultValue={selectedPricing?.maxWeightKg || ''}
-                                    min="1"
-                                    required
-                                />
-                            </div>
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Poids max (kg) *</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="maxWeightKg"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedPricing?.maxWeightKg || ''}
+                                        min="1"
+                                        required
+                                    />
+                                </div>
 
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Durée estimée (jours) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="estimatedDays"
-                                    className="input input-bordered"
-                                    defaultValue={selectedPricing?.estimatedDays || 1}
-                                    min="1"
-                                    required
-                                />
-                            </div>
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Durée estimée (jours) *</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="estimatedDays"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedPricing?.estimatedDays || 1}
+                                        min="1"
+                                        required
+                                    />
+                                </div>
 
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Statut *</span>
-                                </label>
-                                <select
-                                    name="isActive"
-                                    className="select select-bordered"
-                                    defaultValue={selectedPricing?.isActive !== undefined ? selectedPricing.isActive.toString() : 'true'}
-                                    required
-                                >
-                                    <option value="true">Actif</option>
-                                    <option value="false">Inactif</option>
-                                </select>
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Statut *</span>
+                                    </label>
+                                    <select
+                                        name="isActive"
+                                        className="select select-bordered w-full"
+                                        defaultValue={selectedPricing?.isActive !== undefined ? selectedPricing.isActive.toString() : 'true'}
+                                        required
+                                    >
+                                        <option value="true">Actif</option>
+                                        <option value="false">Inactif</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
