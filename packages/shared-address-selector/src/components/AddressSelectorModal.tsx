@@ -32,6 +32,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
   const [step, setStep] = useState<ModalStep>('gps_loading');
   const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
   const [gpsErrorReason, setGpsErrorReason] = useState<string>('');
+  const [displayAddress, setDisplayAddress] = useState<string>('');
 
   const { position, accuracy, error: geoError, isLoading: geoLoading, getPosition } = useGeolocation();
   const {
@@ -121,6 +122,16 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
 
       if (data.results && data.results.length > 0) {
         const result = data.results[0];
+
+        // Extraire city depuis address_components
+        const addressComponents = result.address_components || [];
+        const cityComponent = addressComponents.find((comp: any) =>
+          comp.types?.includes('locality')
+        ) || addressComponents.find((comp: any) =>
+          comp.types?.includes('administrative_area_level_1')
+        );
+        const city = cityComponent?.long_name || '';
+
         const addressData: AddressSelectionData = {
           type: 'gps',
           googlePlaceId: result.place_id || '',
@@ -130,8 +141,10 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
           formattedAddress: result.formatted_address || '',
           displayAddress: result.formatted_address || '',
           isCustomDisplayAddress: false,
+          city: city,
         };
         setSelectedAddress(addressData);
+        setDisplayAddress(result.formatted_address || '');
         setStep('confirmation');
       } else {
         setGpsErrorReason('Impossible de convertir les coordonnées GPS en adresse. Veuillez réessayer ou rechercher manuellement.');
@@ -159,6 +172,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
       const address = await selectPlace(placeId);
       if (address) {
         setSelectedAddress(address);
+        setDisplayAddress(address.displayAddress || address.formattedAddress);
         setStep('confirmation');
       }
     } catch (error) {
@@ -197,111 +211,148 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
 
   return (
     <div className="modal modal-open">
-      <div className={`modal-box ${sizeClasses['lg']}`}>
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold">
+      <div className={`modal-box ${sizeClasses['lg']} max-w-2xl flex flex-col max-h-[90vh]`}>
+        {/* Header - Fixed */}
+        <div className="flex items-center justify-between mb-6 pb-4 border-b border-base-300 flex-shrink-0">
+          <h3 className="text-xl font-semibold text-base-content">
             {step === 'gps_loading' && 'Localisation en cours...'}
             {step === 'gps_error' && 'Géolocalisation indisponible'}
             {step === 'search' && 'Rechercher une adresse'}
             {step === 'confirmation' && 'Confirmer l\'adresse'}
           </h3>
-          <button className="btn btn-sm btn-circle btn-ghost" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-sm btn-circle btn-ghost hover:bg-base-200 transition-colors"
+            onClick={onClose}
+            aria-label="Fermer"
+          >
             <X size={18} />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="my-4">
+        {/* Body - Scrollable */}
+        <div className="py-2 flex-1 overflow-y-auto min-h-0">
           {step === 'gps_loading' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-center py-8">
-                <span className="loading loading-spinner loading-lg"></span>
-                <span className="ml-3">Récupération de votre position GPS...</span>
+            <div className="flex flex-col items-center justify-center py-12 space-y-6">
+              <div className="flex items-center space-x-4">
+                <span className="loading loading-spinner loading-lg text-primary"></span>
+                <span className="text-base font-medium text-base-content">
+                  Récupération de votre position GPS...
+                </span>
               </div>
-              <p className="text-sm text-center text-base-content/70">
-                Nous essayons d'obtenir votre position avec une précision maximale de {maxAccuracy}m
+              <p className="text-sm text-center text-base-content/60 max-w-md">
+                Nous essayons d'obtenir votre position avec une précision maximale de{' '}
+                <span className="font-semibold text-primary">{maxAccuracy}m</span>
               </p>
             </div>
           )}
 
           {step === 'gps_error' && (
-            <div className="space-y-4">
-              <div className="alert alert-warning">
-                <div>
-                  <h3 className="font-bold">Géolocalisation GPS indisponible</h3>
-                  <div className="text-sm mt-2">
+            <div className="space-y-6">
+              <div className="alert alert-warning shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-base">Géolocalisation GPS indisponible</h3>
+                  <div className="text-sm mt-1 leading-relaxed">
                     {gpsErrorReason || 'La géolocalisation GPS n\'a pas pu être utilisée.'}
                   </div>
                 </div>
               </div>
 
-              <p className="text-sm text-base-content/70">
+              <p className="text-sm text-base-content/70 leading-relaxed">
                 Vous pouvez réessayer la géolocalisation GPS ou rechercher votre adresse manuellement.
               </p>
 
-              <div className="space-y-2">
+              <div className="space-y-3 pt-2">
                 <button
-                  className="btn btn-primary w-full justify-start"
+                  type="button"
+                  className="btn btn-primary w-full justify-start gap-3 h-12 transition-all hover:scale-[1.02] active:scale-[0.98]"
                   onClick={handleRetryGPS}
                 >
-                  <MapPin size={20} />
-                  Réessayer la géolocalisation GPS
+                  <MapPin size={20} className="flex-shrink-0" />
+                  <span>Réessayer la géolocalisation GPS</span>
                 </button>
                 <button
-                  className="btn btn-outline w-full justify-start"
+                  type="button"
+                  className="btn btn-outline w-full justify-start gap-3 h-12 transition-all hover:scale-[1.02] active:scale-[0.98]"
                   onClick={handleSearchManually}
                 >
-                  <Search size={20} />
-                  Rechercher manuellement
+                  <Search size={20} className="flex-shrink-0" />
+                  <span>Rechercher manuellement</span>
                 </button>
               </div>
             </div>
           )}
 
           {step === 'search' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div className="form-control w-full">
-                <label className="label">
-                  <span className="label-text">Rechercher une adresse</span>
+                <label className="label pb-2">
+                  <span className="label-text font-medium text-base">Rechercher une adresse</span>
                 </label>
-                <input
-                  type="text"
-                  className="input input-bordered w-full"
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  placeholder="Tapez une adresse..."
-                  autoFocus
-                />
+                <div className="relative">
+                  <Search size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40" />
+                  <input
+                    type="text"
+                    className="input input-bordered w-full pl-10 pr-4 h-12 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    placeholder="Tapez une adresse (ex: 123 rue de la Paix, Paris)"
+                    autoFocus
+                  />
+                </div>
                 {placesLoading && (
-                  <label className="label">
-                    <span className="label-text-alt">Recherche en cours...</span>
+                  <label className="label pt-3">
+                    <span className="label-text-alt text-primary flex items-center gap-2">
+                      <span className="loading loading-spinner loading-xs"></span>
+                      Recherche en cours...
+                    </span>
+                  </label>
+                )}
+                {!placesLoading && inputValue.length > 0 && inputValue.length < 2 && (
+                  <label className="label pt-3">
+                    <span className="label-text-alt text-base-content/50">
+                      Tapez au moins 2 caractères pour rechercher
+                    </span>
                   </label>
                 )}
               </div>
 
               {suggestions.length > 0 && (
-                <div className="border border-base-300 rounded-lg max-h-60 overflow-y-auto">
-                  {suggestions.map((suggestion) => (
-                    <button
-                      key={suggestion.placeId}
-                      className="w-full text-left px-4 py-3 hover:bg-base-200 border-b border-base-300 last:border-b-0"
-                      onClick={() => handlePlaceSelect(suggestion.placeId)}
-                    >
-                      <div className="font-medium">{suggestion.description}</div>
-                    </button>
-                  ))}
+                <div className="mt-2 border border-base-300 rounded-lg overflow-hidden shadow-sm bg-base-100">
+                  <div className="max-h-64 overflow-y-auto">
+                    {suggestions.map((suggestion, index) => (
+                      <button
+                        key={suggestion.placeId}
+                        type="button"
+                        className="w-full text-left px-4 py-3.5 hover:bg-primary/10 active:bg-primary/20 border-b border-base-300 last:border-b-0 transition-all duration-200 cursor-pointer focus:outline-none focus:bg-primary/10 focus:ring-2 focus:ring-primary focus:ring-inset"
+                        onClick={() => handlePlaceSelect(suggestion.placeId)}
+                        onMouseEnter={(e) => e.currentTarget.focus()}
+                      >
+                        <div className="font-medium text-base text-base-content leading-relaxed">
+                          {suggestion.description}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
               {suggestions.length === 0 && inputValue.length >= 2 && !placesLoading && (
-                <div className="text-sm text-base-content/60 text-center py-4">
-                  Aucune suggestion trouvée. Continuez à taper pour rechercher.
+                <div className="mt-2 text-sm text-base-content/50 text-center py-8 border border-dashed border-base-300 rounded-lg bg-base-50">
+                  <p className="mb-1">Aucune suggestion trouvée</p>
+                  <p className="text-xs">Continuez à taper pour rechercher</p>
                 </div>
               )}
 
-              <div className="flex gap-2 justify-end mt-4">
-                <button className="btn btn-outline" onClick={handleBack}>
+              <div className="flex gap-3 justify-end pt-4 border-t border-base-300">
+                <button
+                  type="button"
+                  className="btn btn-outline min-w-[100px] transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  onClick={handleBack}
+                >
                   Retour
                 </button>
               </div>
@@ -313,13 +364,43 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
               address={selectedAddress}
               onConfirm={handleConfirm}
               onBack={handleBack}
+              displayAddress={displayAddress}
+              onDisplayAddressChange={setDisplayAddress}
             />
           )}
         </div>
+
+        {/* Footer - Fixed (only for confirmation step) */}
+        {step === 'confirmation' && (
+          <div className="flex gap-3 justify-end pt-4 mt-4 border-t border-base-300 flex-shrink-0">
+            <button
+              type="button"
+              className="btn btn-outline min-w-[100px] transition-all hover:scale-[1.02] active:scale-[0.98]"
+              onClick={handleBack}
+            >
+              Retour
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary min-w-[100px] transition-all hover:scale-[1.02] active:scale-[0.98]"
+              onClick={() => {
+                if (selectedAddress && displayAddress) {
+                  handleConfirm(displayAddress);
+                }
+              }}
+            >
+              Confirmer
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Backdrop */}
-      <div className="modal-backdrop bg-base-200/80" onClick={onClose}></div>
+      <div
+        className="modal-backdrop bg-black/50 backdrop-blur-sm transition-opacity"
+        onClick={onClose}
+        aria-hidden="true"
+      ></div>
     </div>
   );
 };
