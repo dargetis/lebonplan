@@ -26,6 +26,34 @@ export class NotificationsService {
     });
   }
 
+  async getNotificationsForUserPaginated(
+    userId: number,
+    limit: number = 10,
+    offset: number = 0,
+  ) {
+    const [notifications, total] = await Promise.all([
+      this.prisma.notification.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.notification.count({
+        where: { userId },
+      }),
+    ]);
+
+    return {
+      notifications,
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
   async updateNotificationStatus(
     notificationId: number,
     status: NotificationStatus,
