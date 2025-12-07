@@ -12,7 +12,6 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, FileEdit, ExternalLink } from 'lucide-react';
-import { currentLocale } from '@/utils/i18n/config.type';
 import { OrderSummaryResponse, OrderStatus } from '@/models';
 
 const CommandesPage = () => {
@@ -94,7 +93,7 @@ const CommandesPage = () => {
             title: t.commandes.buyer,
             render: (record) => (
                 <a
-                    href={`/${currentLocale}/users?id=${record.buyerId || ''}`}
+                    href={`/${locale}/users?id=${record.buyerId || ''}`}
                     className="link"
                 >
                     {record.buyerId || 'N/A'}
@@ -112,7 +111,7 @@ const CommandesPage = () => {
                             {record.uniqueSellers.slice(0, 2).map((sellerId, idx) => (
                                 <a
                                     key={idx}
-                                    href={`/${currentLocale}/users?id=${sellerId}`}
+                                    href={`/${locale}/users?id=${sellerId}`}
                                     className="link link-primary mr-2"
                                 >
                                     {sellerId.substring(0, 8)}...
@@ -165,7 +164,7 @@ const CommandesPage = () => {
                         <FileEdit size={18} />
                     </button>
                     <a
-                        href={`/${currentLocale}/deliveries?orderId=${record.orderId}`}
+                        href={`/${locale}/deliveries?orderId=${record.orderId}`}
                         className="btn btn-square btn-sm btn-ghost"
                     >
                         <ExternalLink size={18} />
@@ -279,7 +278,7 @@ const CommandesPage = () => {
                                             {selectedOrder.uniqueSellers.map((sellerId, idx) => (
                                                 <a
                                                     key={idx}
-                                                    href={`/${currentLocale}/users?id=${sellerId}`}
+                                                    href={`/${locale}/users?id=${sellerId}`}
                                                     className="link link-primary mr-2"
                                                 >
                                                     {sellerId.substring(0, 8)}...
@@ -336,13 +335,13 @@ const CommandesPage = () => {
 
                             <div className="flex justify-between mt-4">
                                 <a
-                                    href={`/${currentLocale}/payments?orderId=${selectedOrder.orderId}`}
+                                    href={`/${locale}/payments?orderId=${selectedOrder.orderId}`}
                                     className="btn btn-sm btn-outline"
                                 >
                                     Voir les paiements
                                 </a>
                                 <a
-                                    href={`/${currentLocale}/deliveries?orderId=${selectedOrder.orderId}`}
+                                    href={`/${locale}/deliveries?orderId=${selectedOrder.orderId}`}
                                     className="btn btn-sm btn-outline"
                                 >
                                     Voir les livraisons

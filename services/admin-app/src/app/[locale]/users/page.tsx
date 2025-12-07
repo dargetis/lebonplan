@@ -1,7 +1,7 @@
 // src/app/[locale]/users/page.tsx
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useList, useCustom } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
@@ -12,8 +12,7 @@ import { TabFilter } from '@/components/ui/tab-filter';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Pagination } from '@/components/ui/pagination';
 import { Check } from 'lucide-react';
-import axios from 'axios';
-import Cookies from 'js-cookie';
+import { axiosInstance } from '@/utils/axios-instance';
 
 interface User {
     id: number;
@@ -27,7 +26,6 @@ interface User {
 }
 
 const USERS_SERVICE_URL = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://localhost:3001";
-const TOKEN_KEY = "auth-token";
 
 const UsersPage = () => {
     const { locale = 'fr' } = useParams();
@@ -37,15 +35,52 @@ const UsersPage = () => {
     const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
-    const [availableRoles, setAvailableRoles] = useState<Array<{ id: number; roleName: string; description?: string }>>([]);
+    // Récupérer les rôles disponibles via useList (comme dans la page roles)
+    const { result: rolesResult } = useList<{ id: number; roleName: string; description?: string }>({
+        resource: "roles",
+        pagination: {
+            mode: "off", // Pas de pagination pour les rôles
+        },
+    });
 
-    // Filtres basés sur les rôles d'utilisateur
-    const roleFilterOptions = [
-        { key: 'all', label: t.users.all },
-        { key: 'vendor', label: t.users.vendors },
-        { key: 'buyer', label: t.users.buyers },
-        { key: 'admin', label: t.users.admins },
-    ];
+    const availableRoles = rolesResult?.data || [];
+
+    // Fonction pour transformer un nom de rôle (word1_word2 -> Word1 Word2)
+    const formatRoleName = (roleName: string): string => {
+        return roleName
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+            .join(' ');
+    };
+
+    // Fonction pour générer une couleur basée sur le nom du rôle (hash)
+    const getRoleColor = (roleName: string): string => {
+        // Générer un hash simple à partir du nom du rôle
+        let hash = 0;
+        for (let i = 0; i < roleName.length; i++) {
+            hash = roleName.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        // Utiliser des couleurs daisyUI prédéfinies
+        const colors = ['primary', 'secondary', 'accent', 'info', 'success', 'warning', 'error'];
+        const colorIndex = Math.abs(hash) % colors.length;
+        return colors[colorIndex];
+    };
+
+    // Filtres basés sur les rôles disponibles dynamiquement
+    const roleFilterOptions: Array<{ key: string; label: string }> = useMemo(() => {
+        const options: Array<{ key: string; label: string }> = [{ key: 'all', label: t.users.all }];
+        // Ajouter un filtre pour chaque rôle disponible
+        availableRoles.forEach(role => {
+            const formattedName = formatRoleName(role.roleName);
+            options.push({
+                key: role.roleName,
+                label: formattedName.length > 12
+                    ? `${formattedName.substring(0, 10)}...`
+                    : formattedName,
+            });
+        });
+        return options;
+    }, [availableRoles, t.users.all]);
 
     // Requête à l'API pour récupérer les utilisateurs
     const {
@@ -71,66 +106,42 @@ const UsersPage = () => {
         ] : [],
     });
 
-    // Charger la liste des rôles disponibles
-    useEffect(() => {
-        const fetchRoles = async () => {
-            try {
-                const token = Cookies.get(TOKEN_KEY);
-                const response = await axios.get(`${USERS_SERVICE_URL}/roles`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
-                setAvailableRoles(response.data);
-            } catch (error) {
-                console.error('Failed to fetch roles:', error);
-            }
-        };
-        fetchRoles();
-    }, []);
-
-    // Rafraîchir les données lors du changement de filtre
+    // Rafraîchir les données lors du changement de filtre ou de recherche
     useEffect(() => {
         refetch();
-    }, [activeFilter, refetch]);
+    }, [activeFilter, searchText, refetch]);
 
     // Fonction pour ajouter un rôle à un utilisateur
     const handleAddRole = async (userId: number, roleName: string) => {
         try {
-            const token = Cookies.get(TOKEN_KEY);
-            await axios.post(
+            await axiosInstance.post(
                 `${USERS_SERVICE_URL}/users/${userId}/add-role`,
-                { role: roleName },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                }
+                { role: roleName }
             );
             refetch();
-        } catch (error) {
-            console.error('Failed to add role:', error);
-            alert('Erreur lors de l\'ajout du rôle');
+        } catch (error: any) {
+            // Les erreurs 401 seront gérées par l'intercepteur
+            if (!error.is401Error) {
+                console.error('Failed to add role:', error);
+                alert('Erreur lors de l\'ajout du rôle');
+            }
         }
     };
 
     // Fonction pour retirer un rôle d'un utilisateur
     const handleRemoveRole = async (userId: number, roleName: string) => {
         try {
-            const token = Cookies.get(TOKEN_KEY);
-            await axios.post(
+            await axiosInstance.post(
                 `${USERS_SERVICE_URL}/users/${userId}/remove-role`,
-                { role: roleName },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                }
+                { role: roleName }
             );
             refetch();
-        } catch (error) {
-            console.error('Failed to remove role:', error);
-            alert('Erreur lors du retrait du rôle');
+        } catch (error: any) {
+            // Les erreurs 401 seront gérées par l'intercepteur
+            if (!error.is401Error) {
+                console.error('Failed to remove role:', error);
+                alert('Erreur lors du retrait du rôle');
+            }
         }
     };
 
@@ -168,13 +179,43 @@ const UsersPage = () => {
             render: (record) => {
                 // Détermine les rôles de l'utilisateur
                 const userRoles = record.roles || [];
-                const roleNames = userRoles.map(r => r.roleName).join(', ') || 'Aucun rôle';
+                const MAX_VISIBLE_ROLES = 2;
+                const visibleRoles = userRoles.slice(0, MAX_VISIBLE_ROLES);
+                const hiddenRolesCount = userRoles.length - MAX_VISIBLE_ROLES;
 
                 return (
                     <div className="dropdown dropdown-end">
                         <label tabIndex={0} className="m-1 btn btn-sm btn-outline">
-                            {roleNames}
-                            <span className="ml-2 badge badge-sm">{userRoles.length}</span>
+                            <div className="flex items-center gap-1 flex-wrap">
+                                {visibleRoles.map((role, index) => {
+                                    const roleName = role.roleName;
+                                    const formattedName = formatRoleName(roleName);
+                                    const displayName = formattedName.length > 10
+                                        ? `${formattedName.substring(0, 8)}...`
+                                        : formattedName;
+                                    const color = getRoleColor(roleName);
+                                    return (
+                                        <span
+                                            key={role.id || index}
+                                            className={`badge badge-sm badge-${color}`}
+                                            title={formattedName}
+                                        >
+                                            {displayName}
+                                        </span>
+                                    );
+                                })}
+                                {hiddenRolesCount > 0 && (
+                                    <span
+                                        className="badge badge-sm badge-ghost"
+                                        title={`${userRoles.slice(MAX_VISIBLE_ROLES).map(r => formatRoleName(r.roleName)).join(', ')}`}
+                                    >
+                                        +{hiddenRolesCount}
+                                    </span>
+                                )}
+                                {userRoles.length === 0 && (
+                                    <span className="text-xs opacity-60">Aucun rôle</span>
+                                )}
+                            </div>
                         </label>
                         <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-64 max-h-80 overflow-y-auto">
                             {availableRoles.length === 0 ? (
@@ -197,7 +238,7 @@ const UsersPage = () => {
                                                     <div className="flex items-center gap-2">
                                                         {hasRole && <Check size={16} className="text-success" />}
                                                         <div>
-                                                            <div className="font-semibold">{role.roleName}</div>
+                                                            <div className="font-semibold text-sm">{formatRoleName(role.roleName)}</div>
                                                             {role.description && (
                                                                 <div className="text-xs opacity-60">{role.description}</div>
                                                             )}
@@ -243,10 +284,9 @@ const UsersPage = () => {
         },
     ];
 
-    // Fonction de recherche
+    // Fonction de recherche - la recherche est gérée automatiquement via les filtres
     const handleSearch = () => {
-        // Dans une implémentation réelle, il faudrait ajouter la recherche aux filtres de la requête
-        console.log("Searching for:", searchText);
+        refetch();
     };
 
     return (
@@ -256,7 +296,12 @@ const UsersPage = () => {
             {/* Filtres et recherche */}
             <div className="grid grid-cols-1 gap-4 mb-6 md:grid-cols-2">
                 <TabFilter
-                    options={roleFilterOptions}
+                    options={roleFilterOptions.map((option: { key: string; label: string }) => ({
+                        ...option,
+                        title: option.key !== 'all'
+                            ? availableRoles.find(r => r.roleName === option.key)?.description || option.label
+                            : t.users.all
+                    }))}
                     value={activeFilter}
                     onChange={setActiveFilter}
                 />
