@@ -13,17 +13,7 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, Edit, FileEdit } from 'lucide-react';
 import { currentLocale } from '@/utils/i18n/config.type';
-
-interface Delivery {
-    id: string;
-    transactionId: string;
-    transactionRef: string;
-    dropPoint: string;
-    transporter: string;
-    status: string;
-    shipDate: string;
-    estimatedArrival: string;
-}
+import { Delivery, DeliveryStatus } from '@/models';
 
 const DeliveriesPage = () => {
     const { locale = 'fr' } = useParams();
@@ -35,13 +25,14 @@ const DeliveriesPage = () => {
     const [pageSize] = useState(10);
     const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
 
-    // Filtres basés sur le statut de livraison
+    // Filtres basés sur le statut de livraison (correspondant aux DeliveryStatus)
     const statusFilterOptions = [
         { key: 'all', label: t.deliveries.all },
-        { key: 'in_transit', label: t.deliveries.inProgress },
-        { key: 'delivered', label: t.deliveries.delivered },
-        { key: 'returned', label: t.deliveries.returned },
-        { key: 'canceled', label: t.deliveries.canceled },
+        { key: 'pending', label: 'En attente' },
+        { key: 'in_progress', label: t.deliveries.inProgress },
+        { key: 'completed', label: t.deliveries.delivered },
+        { key: 'failed', label: 'Échouée' },
+        { key: 'cancelled', label: t.deliveries.canceled },
     ];
 
     // Requête à l'API pour récupérer les livraisons
@@ -72,14 +63,14 @@ const DeliveriesPage = () => {
         refetch();
     }, [activeFilter, refetch]);
 
-    // Obtenir le badge de statut basé sur le statut de livraison
-    const getStatusBadge = (status: string) => {
+    // Obtenir le badge de statut basé sur le statut de livraison (DeliveryStatus)
+    const getStatusBadge = (status: DeliveryStatus | string) => {
         const statusMap: Record<string, { className: string, label: string }> = {
             'pending': { className: 'badge-warning', label: 'En attente' },
-            'in_transit': { className: 'badge-info', label: t.deliveries.inProgress },
-            'delivered': { className: 'badge-success', label: t.deliveries.delivered },
-            'returned': { className: 'badge-secondary', label: t.deliveries.returned },
-            'canceled': { className: 'badge-error', label: t.deliveries.canceled },
+            'in_progress': { className: 'badge-info', label: t.deliveries.inProgress },
+            'completed': { className: 'badge-success', label: t.deliveries.delivered },
+            'failed': { className: 'badge-error', label: 'Échouée' },
+            'cancelled': { className: 'badge-error', label: t.deliveries.canceled },
         };
 
         const { className, label } = statusMap[status] || statusMap.pending;
@@ -99,41 +90,50 @@ const DeliveriesPage = () => {
             render: (record) => record.id,
         },
         {
-            key: 'transactionRef',
-            title: t.deliveries.transaction,
+            key: 'packageId',
+            title: 'Package',
             render: (record) => (
                 <a
-                    href={`/${currentLocale}/transactions?id=${record.transactionId}`}
+                    href={`/${currentLocale}/packages?id=${record.packageId}`}
                     className="link link-primary"
                 >
-                    {record.transactionRef}
+                    {record.packageId.substring(0, 8)}...
                 </a>
             ),
-        },
-        {
-            key: 'dropPoint',
-            title: t.deliveries.dropPoint,
-            render: (record) => record.dropPoint,
-        },
-        {
-            key: 'transporter',
-            title: t.deliveries.transporter,
-            render: (record) => record.transporter,
-        },
-        {
-            key: 'shipDate',
-            title: t.deliveries.shipped,
-            render: (record) => new Date(record.shipDate).toLocaleDateString(),
-        },
-        {
-            key: 'estimatedArrival',
-            title: t.deliveries.eta,
-            render: (record) => new Date(record.estimatedArrival).toLocaleDateString(),
         },
         {
             key: 'status',
             title: t.deliveries.status,
             render: (record) => getStatusBadge(record.status),
+        },
+        {
+            key: 'createdAt',
+            title: 'Créée le',
+            render: (record) => {
+                const date = new Date(record.createdAt);
+                return date.toLocaleDateString();
+            },
+        },
+        {
+            key: 'startedAt',
+            title: 'Démarrée le',
+            render: (record) => record.startedAt
+                ? new Date(record.startedAt).toLocaleDateString()
+                : '-',
+        },
+        {
+            key: 'estimatedEnd',
+            title: t.deliveries.eta,
+            render: (record) => record.estimatedEnd
+                ? new Date(record.estimatedEnd).toLocaleDateString()
+                : '-',
+        },
+        {
+            key: 'completedAt',
+            title: 'Terminée le',
+            render: (record) => record.completedAt
+                ? new Date(record.completedAt).toLocaleDateString()
+                : '-',
         },
         {
             key: 'actions',
@@ -254,28 +254,43 @@ const DeliveriesPage = () => {
                                     <p>{selectedDelivery.id}</p>
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold">{t.deliveries.transaction}</p>
-                                    <p>{selectedDelivery.transactionRef}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.deliveries.dropPoint}</p>
-                                    <p>{selectedDelivery.dropPoint}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.deliveries.transporter}</p>
-                                    <p>{selectedDelivery.transporter}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.deliveries.shipped}</p>
-                                    <p>{new Date(selectedDelivery.shipDate).toLocaleDateString()}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.deliveries.eta}</p>
-                                    <p>{new Date(selectedDelivery.estimatedArrival).toLocaleDateString()}</p>
+                                    <p className="text-sm font-semibold">Package ID</p>
+                                    <a
+                                        href={`/${currentLocale}/packages?id=${selectedDelivery.packageId}`}
+                                        className="link link-primary"
+                                    >
+                                        {selectedDelivery.packageId}
+                                    </a>
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">{t.deliveries.status}</p>
                                     <p>{getStatusBadge(selectedDelivery.status)}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-semibold">Créée le</p>
+                                    <p>{new Date(selectedDelivery.createdAt).toLocaleDateString()}</p>
+                                </div>
+                                {selectedDelivery.startedAt && (
+                                    <div>
+                                        <p className="text-sm font-semibold">Démarrée le</p>
+                                        <p>{new Date(selectedDelivery.startedAt).toLocaleDateString()}</p>
+                                    </div>
+                                )}
+                                {selectedDelivery.estimatedEnd && (
+                                    <div>
+                                        <p className="text-sm font-semibold">{t.deliveries.eta}</p>
+                                        <p>{new Date(selectedDelivery.estimatedEnd).toLocaleDateString()}</p>
+                                    </div>
+                                )}
+                                {selectedDelivery.completedAt && (
+                                    <div>
+                                        <p className="text-sm font-semibold">Terminée le</p>
+                                        <p>{new Date(selectedDelivery.completedAt).toLocaleDateString()}</p>
+                                    </div>
+                                )}
+                                <div>
+                                    <p className="text-sm font-semibold">Mise à jour le</p>
+                                    <p>{new Date(selectedDelivery.updatedAt).toLocaleDateString()}</p>
                                 </div>
                             </div>
 
@@ -283,14 +298,19 @@ const DeliveriesPage = () => {
 
                             <h4 className="font-semibold">Historique de la livraison</h4>
                             <ul className="steps steps-vertical">
-                                <li className="step step-primary">Commande créée</li>
-                                <li className={`step ${['in_transit', 'delivered', 'returned'].includes(selectedDelivery.status) ? 'step-primary' : ''}`}>
-                                    En cours de livraison
+                                <li className={`step ${['pending', 'in_progress', 'completed', 'failed', 'cancelled'].includes(selectedDelivery.status) ? 'step-primary' : ''}`}>
+                                    Livraison créée
                                 </li>
-                                <li className={`step ${['delivered', 'returned'].includes(selectedDelivery.status) ? 'step-primary' : ''}`}>
-                                    {selectedDelivery.status === 'returned' ? 'Retournée' : 'Livrée'}
+                                <li className={`step ${['in_progress', 'completed'].includes(selectedDelivery.status) ? 'step-primary' : ''}`}>
+                                    En cours
                                 </li>
-                                {selectedDelivery.status === 'canceled' && (
+                                <li className={`step ${['completed'].includes(selectedDelivery.status) ? 'step-primary' : ''}`}>
+                                    Terminée
+                                </li>
+                                {selectedDelivery.status === 'failed' && (
+                                    <li className="step step-error">Échouée</li>
+                                )}
+                                {selectedDelivery.status === 'cancelled' && (
                                     <li className="step step-error">Annulée</li>
                                 )}
                             </ul>
@@ -327,10 +347,10 @@ const DeliveriesPage = () => {
                                     defaultValue={selectedDelivery.status}
                                 >
                                     <option value="pending">En attente</option>
-                                    <option value="in_transit">{t.deliveries.inProgress}</option>
-                                    <option value="delivered">{t.deliveries.delivered}</option>
-                                    <option value="returned">{t.deliveries.returned}</option>
-                                    <option value="canceled">{t.deliveries.canceled}</option>
+                                    <option value="in_progress">{t.deliveries.inProgress}</option>
+                                    <option value="completed">{t.deliveries.delivered}</option>
+                                    <option value="failed">Échouée</option>
+                                    <option value="cancelled">{t.deliveries.canceled}</option>
                                 </select>
                             </div>
 

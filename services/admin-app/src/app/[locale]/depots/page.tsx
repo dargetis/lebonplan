@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
@@ -9,9 +9,11 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
-import { USERS_SERVICE_URL } from '@/config/services';
+import { USERS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
 import { User } from '@/models';
+import { AddressSelectionData } from '@lebonplan/shared-address-selector';
 
 interface RelayPoint {
     id: string;
@@ -44,10 +46,30 @@ const DepotsPage = () => {
     const [pageSize] = useState(10);
     const [selectedRelayPoint, setSelectedRelayPoint] = useState<RelayPoint | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
+    const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
+
+    // Initialiser l'adresse depuis le point relais sélectionné
+    useEffect(() => {
+        if (selectedRelayPoint && selectedRelayPoint.address && selectedRelayPoint.city) {
+            setSelectedAddress({
+                type: 'google_place',
+                googlePlaceId: '',
+                latitude: Number(selectedRelayPoint.latitude) || 0,
+                longitude: Number(selectedRelayPoint.longitude) || 0,
+                accuracy: 50,
+                formattedAddress: selectedRelayPoint.address,
+                displayAddress: selectedRelayPoint.address,
+                isCustomDisplayAddress: true,
+                city: selectedRelayPoint.city,
+            });
+        } else {
+            setSelectedAddress(null);
+        }
+    }, [selectedRelayPoint]);
 
     // Hooks Refine
     const { result, query } = useList<RelayPoint>({
-        resource: "relay-points",
+        resource: "depots",
         pagination: {
             currentPage: page,
             pageSize,
@@ -115,11 +137,10 @@ const DepotsPage = () => {
             key: 'status',
             title: 'Statut',
             render: (record) => (
-                <span className={`badge ${
-                    record.status === 'active' ? 'badge-success' :
+                <span className={`badge ${record.status === 'active' ? 'badge-success' :
                     record.status === 'maintenance' ? 'badge-warning' :
-                    'badge-error'
-                }`}>
+                        'badge-error'
+                    }`}>
                     {record.status}
                 </span>
             ),
@@ -155,6 +176,7 @@ const DepotsPage = () => {
     const handleAdd = () => {
         setSelectedRelayPoint(null);
         setRepresentantId('');
+        setSelectedAddress(null);
         const modal = document.getElementById('depot_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -170,7 +192,7 @@ const DepotsPage = () => {
         if (window.confirm(`Êtes-vous sûr de vouloir supprimer le point relais "${relayPoint.name}" ?`)) {
             deleteRelayPoint(
                 {
-                    resource: "relay-points",
+                    resource: "depots",
                     id: relayPoint.id,
                 },
                 {
@@ -189,13 +211,20 @@ const DepotsPage = () => {
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
+
+        // Utiliser l'adresse sélectionnée si disponible
+        const address = selectedAddress?.displayAddress || (formData.get('address') as string);
+        const city = selectedAddress?.city || (formData.get('city') as string);
+        const latitude = selectedAddress?.latitude || parseFloat(formData.get('latitude') as string);
+        const longitude = selectedAddress?.longitude || parseFloat(formData.get('longitude') as string);
+
         const relayPointData = {
             representantId: representantId,
             name: formData.get('name') as string,
-            address: formData.get('address') as string,
-            city: formData.get('city') as string,
-            latitude: parseFloat(formData.get('latitude') as string),
-            longitude: parseFloat(formData.get('longitude') as string),
+            address: address,
+            city: city,
+            latitude: latitude,
+            longitude: longitude,
             capacityWeightGrams: parseInt(formData.get('capacityWeightGrams') as string),
             capacityHeightCm: parseInt(formData.get('capacityHeightCm') as string),
             capacityWidthCm: parseInt(formData.get('capacityWidthCm') as string),
@@ -211,7 +240,7 @@ const DepotsPage = () => {
             // Mise à jour
             updateRelayPoint(
                 {
-                    resource: "relay-points",
+                    resource: "depots",
                     id: selectedRelayPoint.id,
                     values: relayPointData,
                 },
@@ -231,7 +260,7 @@ const DepotsPage = () => {
             // Création
             createRelayPoint(
                 {
-                    resource: "relay-points",
+                    resource: "depots",
                     values: relayPointData,
                 },
                 {
@@ -300,220 +329,229 @@ const DepotsPage = () => {
 
             {/* Modal CRUD Point Relais */}
             <dialog id="depot_modal" className="modal">
-                <div className="modal-box max-w-3xl">
-                    <h3 className="font-bold text-lg">
+                <div className="modal-box max-w-4xl w-full">
+                    <h3 className="font-bold text-lg mb-4">
                         {selectedRelayPoint ? 'Modifier le point relais' : 'Ajouter un point relais'}
                     </h3>
-                    <form onSubmit={handleSubmit} className="mt-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        {/* Section: Informations de base */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-base border-b pb-2">Informations de base</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="form-control w-full">
+                                    <label className="label">
+                                        <span className="label-text">Nom du point relais *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="name"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.name || ''}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Nom du point relais *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="name"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.name || ''}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Représentant *</span>
+                                    </label>
+                                    <ResourceSearchSelect<User>
+                                        useCustomEndpoint={true}
+                                        customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                        value={representantId}
+                                        onChange={(value) => setRepresentantId(value || '')}
+                                        placeholder="Rechercher un utilisateur..."
+                                        getOptionLabel={(user) => user.username || user.email}
+                                        formatOptionLabel={(user, { context }) => {
+                                            if (context === 'value') {
+                                                return <span>{user.username || user.email}</span>;
+                                            }
+                                            return (
+                                                <div className="flex flex-col py-1">
+                                                    <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                    {user.username && user.email && (
+                                                        <span className="text-xs text-base-content/60">{user.email}</span>
+                                                    )}
+                                                </div>
+                                            );
+                                        }}
+                                        getOptionValue={(user) => String(user.id)}
+                                        minSearchChars={2}
+                                        searchField="q"
+                                        localFilter={false}
+                                        className="w-full"
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Statut *</span>
+                                    </label>
+                                    <select
+                                        name="status"
+                                        className="select select-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.status || 'active'}
+                                        required
+                                    >
+                                        <option value="active">Actif</option>
+                                        <option value="maintenance">Maintenance</option>
+                                        <option value="full">Complet</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Section: Adresse */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-base border-b pb-2">Adresse</h4>
                             <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Nom du point relais *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="name"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.name || ''}
-                                    required
+                                <AddressSelectorField
+                                    value={selectedAddress}
+                                    onChange={setSelectedAddress}
+                                    label="Adresse"
+                                    required={true}
+                                    apiKey={GOOGLE_MAPS_API_KEY}
+                                    showLabel={false}
+                                    className="w-full"
                                 />
                             </div>
+                        </div>
 
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Ville *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="city"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.city || ''}
-                                    required
-                                />
+                        {/* Section: Capacité */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-base border-b pb-2">Capacité</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Capacité poids (grammes) *</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="capacityWeightGrams"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.capacityWeightGrams || ''}
+                                        min="0"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Capacité hauteur (cm) *</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="capacityHeightCm"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.capacityHeightCm || ''}
+                                        min="0"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Capacité largeur (cm) *</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="capacityWidthCm"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.capacityWidthCm || ''}
+                                        min="0"
+                                        required
+                                    />
+                                </div>
                             </div>
+                        </div>
 
-                            <div className="form-control w-full md:col-span-2">
-                                <label className="label">
-                                    <span className="label-text">Adresse *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="address"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.address || ''}
-                                    required
-                                />
+                        {/* Section: Contact */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-base border-b pb-2">Contact</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Contact (Nom) *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="contactPerson"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.contactPerson || ''}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Téléphone *</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="contactPhone"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.contactPhone || ''}
+                                        placeholder="+237 6XXXXXXXX"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-control md:col-span-2">
+                                    <label className="label">
+                                        <span className="label-text">Email *</span>
+                                    </label>
+                                    <input
+                                        type="email"
+                                        name="contactEmail"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.contactEmail || ''}
+                                        required
+                                    />
+                                </div>
                             </div>
+                        </div>
 
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Latitude *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    step="any"
-                                    name="latitude"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.latitude || ''}
-                                    placeholder="4.0922"
-                                    required
-                                />
-                            </div>
+                        {/* Section: Informations supplémentaires */}
+                        <div className="space-y-4">
+                            <h4 className="font-semibold text-base border-b pb-2">Informations supplémentaires</h4>
+                            <div className="grid grid-cols-1 gap-4">
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Horaires d'ouverture</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="openingHours"
+                                        className="input input-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.openingHours || ''}
+                                        placeholder="Lun-Ven: 8h-18h"
+                                    />
+                                </div>
 
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Longitude *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    step="any"
-                                    name="longitude"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.longitude || ''}
-                                    placeholder="9.7258"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Représentant *</span>
-                                </label>
-                                <ResourceSearchSelect<User>
-                                    useCustomEndpoint={true}
-                                    customUrl={`${USERS_SERVICE_URL}/users/search`}
-                                    value={representantId}
-                                    onChange={(value) => setRepresentantId(value || '')}
-                                    placeholder="Rechercher un utilisateur..."
-                                    formatOption={(user) => `${user.username || user.email} (${user.email})`}
-                                    formatSelected={(user) => user.username || user.email}
-                                    minSearchChars={3}
-                                    searchField="q"
-                                    localFilter={false}
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Statut *</span>
-                                </label>
-                                <select
-                                    name="status"
-                                    className="select select-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.status || 'active'}
-                                    required
-                                >
-                                    <option value="active">Actif</option>
-                                    <option value="maintenance">Maintenance</option>
-                                    <option value="full">Complet</option>
-                                </select>
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Contact (Nom) *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="contactPerson"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.contactPerson || ''}
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Téléphone *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="contactPhone"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.contactPhone || ''}
-                                    placeholder="+237 6XXXXXXXX"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Email *</span>
-                                </label>
-                                <input
-                                    type="email"
-                                    name="contactEmail"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.contactEmail || ''}
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Capacité poids (grammes) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="capacityWeightGrams"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.capacityWeightGrams || ''}
-                                    min="0"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Capacité hauteur (cm) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="capacityHeightCm"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.capacityHeightCm || ''}
-                                    min="0"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Capacité largeur (cm) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="capacityWidthCm"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.capacityWidthCm || ''}
-                                    min="0"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full md:col-span-2">
-                                <label className="label">
-                                    <span className="label-text">Horaires d'ouverture</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="openingHours"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.openingHours || ''}
-                                    placeholder="Lun-Ven: 8h-18h"
-                                />
-                            </div>
-
-                            <div className="form-control w-full md:col-span-2">
-                                <label className="label">
-                                    <span className="label-text">Instructions spéciales</span>
-                                </label>
-                                <textarea
-                                    name="specialInstructions"
-                                    className="textarea textarea-bordered w-full"
-                                    defaultValue={selectedRelayPoint?.specialInstructions || ''}
-                                    rows={2}
-                                />
+                                <div className="form-control">
+                                    <label className="label">
+                                        <span className="label-text">Instructions spéciales</span>
+                                    </label>
+                                    <textarea
+                                        name="specialInstructions"
+                                        className="textarea textarea-bordered w-full"
+                                        defaultValue={selectedRelayPoint?.specialInstructions || ''}
+                                        rows={3}
+                                    />
+                                </div>
                             </div>
                         </div>
 
