@@ -13,6 +13,7 @@ import { TransporterAdminController } from './transporter-admin.controller';
 import { RelayPointAdminController } from './relay-point-admin.controller';
 import { AgencyPricingAdminController } from './agency-pricing-admin.controller';
 import { DeliveryAdminController } from './delivery-admin.controller';
+import { DashboardController } from './dashboard.controller';
 import { ServicesModule } from '../services/services.module';
 import { RepositoriesModule } from '../repositories/repositories.module';
 import { SharedModule } from '../modules/shared.module';
@@ -34,6 +35,7 @@ import { SharedModule } from '../modules/shared.module';
     AgencyController,
     AgencyAdminController,
     RelayPointAdminController,
+    DashboardController,
   ],
   exports: []
 })
