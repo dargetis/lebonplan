@@ -49,7 +49,7 @@ export const en: Translation = {
         transporters: 'Transporters',
         deliveries: 'Deliveries',
         ads: 'Ads',
-        transactions: 'Transactions',
+        commandes: 'Orders',
         payments: 'Payments',
         depots: 'Depots / Relays',
         agencyPricings: 'Pricing',
@@ -139,8 +139,8 @@ export const en: Translation = {
         suspended: 'Suspended',
         inProgress: 'In Progress',
     },
-    transactions: {
-        title: 'Transactions Management',
+    commandes: {
+        title: 'Orders Management',
         all: 'All',
         inProgress: 'In Progress',
         inDelivery: 'In Delivery',

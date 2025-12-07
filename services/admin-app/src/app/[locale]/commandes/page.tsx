@@ -1,5 +1,5 @@
 // Version à copier
-// src/app/[locale]/transactions/page.tsx
+// src/app/[locale]/commandes/page.tsx
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -13,21 +13,9 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, FileEdit, ExternalLink } from 'lucide-react';
 import { currentLocale } from '@/utils/i18n/config.type';
+import { OrderSummaryResponse, OrderStatus } from '@/models';
 
-interface Transaction {
-    id: string;
-    announcementId: string;
-    announcementRef: string;
-    vendorId: number;
-    vendorName: string;
-    buyerId: number;
-    buyerName: string;
-    status: string;
-    amount: number;
-    startDate: string;
-}
-
-const TransactionsPage = () => {
+const CommandesPage = () => {
     const { locale = 'fr' } = useParams();
     const t = translations[locale as 'fr' | 'en'];
 
@@ -35,18 +23,19 @@ const TransactionsPage = () => {
     const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
-    const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+    const [selectedOrder, setSelectedOrder] = useState<OrderSummaryResponse | null>(null);
 
-    // Filtres basés sur le statut de transaction
+    // Filtres basés sur le statut de commande (correspondant aux statuts Order)
     const statusFilterOptions = [
-        { key: 'all', label: t.transactions.all },
-        { key: 'in_progress', label: t.transactions.inProgress },
-        { key: 'in_delivery', label: t.transactions.inDelivery },
-        { key: 'completed', label: t.transactions.completed },
-        { key: 'canceled', label: t.transactions.canceled },
+        { key: 'all', label: t.commandes.all },
+        { key: 'PENDING', label: 'En attente' },
+        { key: 'PAYMENT_REQUESTED', label: 'Paiement demandé' },
+        { key: 'PAYMENT_CONFIRMED', label: 'Paiement confirmé' },
+        { key: 'COMPLETED', label: t.commandes.completed },
+        { key: 'CANCELLED', label: t.commandes.canceled },
     ];
 
-    // Requête à l'API pour récupérer les transactions
+    // Requête à l'API pour récupérer les commandes
     const {
         result: data,
 
@@ -54,8 +43,8 @@ const TransactionsPage = () => {
             isLoading,
             refetch
         }
-    } = useList<Transaction>({
-        resource: "transactions",
+    } = useList<OrderSummaryResponse>({
+        resource: "commandes",
         pagination: {
             currentPage: page,
             pageSize,
@@ -74,17 +63,17 @@ const TransactionsPage = () => {
         refetch();
     }, [activeFilter, refetch]);
 
-    // Obtenir le badge de statut basé sur le statut de transaction
-    const getStatusBadge = (status: string) => {
+    // Obtenir le badge de statut basé sur le statut de commande (OrderStatus)
+    const getStatusBadge = (status: OrderStatus | string) => {
         const statusMap: Record<string, { className: string, label: string }> = {
-            'pending': { className: 'badge-warning', label: 'En attente' },
-            'in_progress': { className: 'badge-info', label: t.transactions.inProgress },
-            'in_delivery': { className: 'badge-primary', label: t.transactions.inDelivery },
-            'completed': { className: 'badge-success', label: t.transactions.completed },
-            'canceled': { className: 'badge-error', label: t.transactions.canceled },
+            'PENDING': { className: 'badge-warning', label: 'En attente' },
+            'PAYMENT_REQUESTED': { className: 'badge-info', label: 'Paiement demandé' },
+            'PAYMENT_CONFIRMED': { className: 'badge-primary', label: 'Paiement confirmé' },
+            'COMPLETED': { className: 'badge-success', label: t.commandes.completed },
+            'CANCELLED': { className: 'badge-error', label: t.commandes.canceled },
         };
 
-        const { className, label } = statusMap[status] || statusMap.pending;
+        const { className, label } = statusMap[status] || statusMap.PENDING;
 
         return (
             <span className={`badge ${className}`}>
@@ -94,61 +83,68 @@ const TransactionsPage = () => {
     };
 
     // Définition des colonnes du tableau
-    const columns: TableColumn<Transaction>[] = [
+    const columns: TableColumn<OrderSummaryResponse>[] = [
         {
-            key: 'id',
-            title: t.transactions.reference,
-            render: (record) => record.id,
+            key: 'orderId',
+            title: t.commandes.reference,
+            render: (record) => record.orderId,
         },
         {
-            key: 'announcementRef',
-            title: t.transactions.announcement,
+            key: 'buyerId',
+            title: t.commandes.buyer,
             render: (record) => (
                 <a
-                    href={`/${currentLocale}/announcements?id=${record.announcementId}`}
-                    className="link link-primary"
-                >
-                    {record.announcementRef}
-                </a>
-            ),
-        },
-        {
-            key: 'vendorName',
-            title: t.transactions.vendor,
-            render: (record) => (
-                <a
-                    href={`/${currentLocale}/users?id=${record.vendorId}`}
+                    href={`/${currentLocale}/users?id=${record.buyerId || ''}`}
                     className="link"
                 >
-                    {record.vendorName}
+                    {record.buyerId || 'N/A'}
                 </a>
             ),
         },
         {
-            key: 'buyerName',
-            title: t.transactions.buyer,
+            key: 'uniqueSellers',
+            title: 'Vendeurs',
             render: (record) => (
-                <a
-                    href={`/${currentLocale}/users?id=${record.buyerId}`}
-                    className="link"
-                >
-                    {record.buyerName}
-                </a>
+                <div className="text-sm">
+                    {record.uniqueSellers?.length || 0} vendeur(s)
+                    {record.uniqueSellers && record.uniqueSellers.length > 0 && (
+                        <div className="text-xs text-gray-500">
+                            {record.uniqueSellers.slice(0, 2).map((sellerId, idx) => (
+                                <a
+                                    key={idx}
+                                    href={`/${currentLocale}/users?id=${sellerId}`}
+                                    className="link link-primary mr-2"
+                                >
+                                    {sellerId.substring(0, 8)}...
+                                </a>
+                            ))}
+                            {record.uniqueSellers.length > 2 && ` +${record.uniqueSellers.length - 2}`}
+                        </div>
+                    )}
+                </div>
             ),
         },
         {
-            key: 'amount',
+            key: 'totalItems',
+            title: 'Articles',
+            render: (record) => record.totalItems || 0,
+        },
+        {
+            key: 'totalAmountInFCFA',
             title: t.payments.amount,
-            render: (record) => `${record.amount.toLocaleString()} FCFA`,
+            render: (record) => `${record.totalAmountInFCFA.toLocaleString()} FCFA`,
         },
         {
-            key: 'startDate',
-            title: t.transactions.started,
-            render: (record) => new Date(record.startDate).toLocaleDateString(),
+            key: 'createdAt',
+            title: t.commandes.started,
+            render: (record) => {
+                const date = record.createdAt instanceof Date ? record.createdAt : new Date(record.createdAt);
+                return date.toLocaleDateString();
+            },
         },
         {
             key: 'status',
-            title: t.transactions.status,
+            title: t.commandes.status,
             render: (record) => getStatusBadge(record.status),
         },
         {
@@ -169,7 +165,7 @@ const TransactionsPage = () => {
                         <FileEdit size={18} />
                     </button>
                     <a
-                        href={`/${currentLocale}/deliveries?transactionId=${record.id}`}
+                        href={`/${currentLocale}/deliveries?orderId=${record.orderId}`}
                         className="btn btn-square btn-sm btn-ghost"
                     >
                         <ExternalLink size={18} />
@@ -184,20 +180,20 @@ const TransactionsPage = () => {
         console.log("Searching for:", searchText);
     };
 
-    // Fonctions de gestion des transactions
-    const handleView = (transaction: Transaction) => {
-        setSelectedTransaction(transaction);
+    // Fonctions de gestion des commandes
+    const handleView = (order: OrderSummaryResponse) => {
+        setSelectedOrder(order);
 
         // Ouvrir la modale de vue
-        const modal = document.getElementById('view_transaction_modal') as HTMLDialogElement;
+        const modal = document.getElementById('view_commande_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
 
-    const handleEdit = (transaction: Transaction) => {
-        setSelectedTransaction(transaction);
+    const handleEdit = (order: OrderSummaryResponse) => {
+        setSelectedOrder(order);
 
         // Ouvrir la modale d'édition
-        const modal = document.getElementById('edit_transaction_modal') as HTMLDialogElement;
+        const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
 
@@ -206,12 +202,12 @@ const TransactionsPage = () => {
         const formData = new FormData(e.currentTarget);
         const newStatus = formData.get('status') as string;
 
-        if (selectedTransaction && newStatus) {
-            console.log(`Updating transaction ${selectedTransaction.id} status to: ${newStatus}`);
+        if (selectedOrder && newStatus) {
+            console.log(`Updating commande ${selectedOrder.orderId} status to: ${newStatus}`);
             // Ici, appel API pour mettre à jour le statut
 
             // Fermer la modale
-            const modal = document.getElementById('edit_transaction_modal') as HTMLDialogElement;
+            const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
             if (modal) modal.close();
 
             // Rafraîchir les données
@@ -222,7 +218,7 @@ const TransactionsPage = () => {
     return (
         <MainLayout translations={t}>
             <div className="flex flex-col space-y-6">
-                <h1 className="text-2xl font-bold">{t.transactions.title}</h1>
+                <h1 className="text-2xl font-bold">{t.commandes.title}</h1>
 
                 {/* Filtres et recherche */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -240,15 +236,15 @@ const TransactionsPage = () => {
                     />
                 </div>
 
-                {/* Tableau des transactions */}
+                {/* Tableau des commandes */}
                 <div className="card bg-base-100 shadow-xl">
                     <div className="card-body p-0">
-                        <Table<Transaction>
+                        <Table<OrderSummaryResponse>
                             columns={columns}
                             data={data?.data || []}
                             loading={isLoading}
-                            rowKey="id"
-                            emptyText="Aucune transaction trouvée"
+                            rowKey="orderId"
+                            emptyText="Aucune commande trouvée"
                         />
 
                         {/* Pagination */}
@@ -265,75 +261,88 @@ const TransactionsPage = () => {
             </div>
 
             {/* Modale de visualisation */}
-            <dialog id="view_transaction_modal" className="modal">
+            <dialog id="view_commande_modal" className="modal">
                 <div className="modal-box">
-                    <h3 className="font-bold text-lg">Détails de la transaction</h3>
-                    {selectedTransaction && (
+                    <h3 className="font-bold text-lg">Détails de la commande</h3>
+                    {selectedOrder && (
                         <div className="py-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-sm font-semibold">{t.transactions.reference}</p>
-                                    <p>{selectedTransaction.id}</p>
+                                    <p className="text-sm font-semibold">{t.commandes.reference}</p>
+                                    <p>{selectedOrder.orderId}</p>
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold">{t.transactions.announcement}</p>
-                                    <a
-                                        href={`/${currentLocale}/announcements?id=${selectedTransaction.announcementId}`}
-                                        className="link link-primary"
-                                    >
-                                        {selectedTransaction.announcementRef}
-                                    </a>
+                                    <p className="text-sm font-semibold">Vendeurs</p>
+                                    <p>{selectedOrder.uniqueSellers?.length || 0} vendeur(s)</p>
+                                    {selectedOrder.uniqueSellers && selectedOrder.uniqueSellers.length > 0 && (
+                                        <div className="text-xs text-gray-500 mt-1">
+                                            {selectedOrder.uniqueSellers.map((sellerId, idx) => (
+                                                <a
+                                                    key={idx}
+                                                    href={`/${currentLocale}/users?id=${sellerId}`}
+                                                    className="link link-primary mr-2"
+                                                >
+                                                    {sellerId.substring(0, 8)}...
+                                                </a>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold">{t.transactions.vendor}</p>
-                                    <p>{selectedTransaction.vendorName}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.transactions.buyer}</p>
-                                    <p>{selectedTransaction.buyerName}</p>
+                                    <p className="text-sm font-semibold">Articles</p>
+                                    <p>{selectedOrder.totalItems || 0}</p>
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">{t.payments.amount}</p>
-                                    <p>{selectedTransaction.amount.toLocaleString()} FCFA</p>
+                                    <p>{selectedOrder.totalAmountInFCFA.toLocaleString()} FCFA</p>
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold">{t.transactions.started}</p>
-                                    <p>{new Date(selectedTransaction.startDate).toLocaleDateString()}</p>
+                                    <p className="text-sm font-semibold">{t.commandes.started}</p>
+                                    <p>{
+                                        (() => {
+                                            const date = selectedOrder.createdAt instanceof Date
+                                                ? selectedOrder.createdAt
+                                                : new Date(selectedOrder.createdAt);
+                                            return date.toLocaleDateString();
+                                        })()
+                                    }</p>
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold">{t.transactions.status}</p>
-                                    <p>{getStatusBadge(selectedTransaction.status)}</p>
+                                    <p className="text-sm font-semibold">{t.commandes.status}</p>
+                                    <p>{getStatusBadge(selectedOrder.status)}</p>
                                 </div>
                             </div>
 
                             <div className="divider"></div>
 
-                            <h4 className="font-semibold">Suivi de la transaction</h4>
+                            <h4 className="font-semibold">Suivi de la commande</h4>
                             <ul className="steps steps-vertical">
-                                <li className="step step-primary">Transaction initiée</li>
-                                <li className={`step ${['in_progress', 'in_delivery', 'completed'].includes(selectedTransaction.status) ? 'step-primary' : ''}`}>
+                                <li className={`step ${['PENDING', 'PAYMENT_REQUESTED', 'PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
+                                    Commande créée
+                                </li>
+                                <li className={`step ${['PAYMENT_REQUESTED', 'PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
+                                    Paiement demandé
+                                </li>
+                                <li className={`step ${['PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
                                     Paiement confirmé
                                 </li>
-                                <li className={`step ${['in_delivery', 'completed'].includes(selectedTransaction.status) ? 'step-primary' : ''}`}>
-                                    En cours de livraison
+                                <li className={`step ${['COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
+                                    Commande terminée
                                 </li>
-                                <li className={`step ${['completed'].includes(selectedTransaction.status) ? 'step-primary' : ''}`}>
-                                    Transaction terminée
-                                </li>
-                                {selectedTransaction.status === 'canceled' && (
-                                    <li className="step step-error">Transaction annulée</li>
+                                {selectedOrder.status === 'CANCELLED' && (
+                                    <li className="step step-error">Commande annulée</li>
                                 )}
                             </ul>
 
                             <div className="flex justify-between mt-4">
                                 <a
-                                    href={`/${currentLocale}/payments?transactionId=${selectedTransaction.id}`}
+                                    href={`/${currentLocale}/payments?orderId=${selectedOrder.orderId}`}
                                     className="btn btn-sm btn-outline"
                                 >
                                     Voir les paiements
                                 </a>
                                 <a
-                                    href={`/${currentLocale}/deliveries?transactionId=${selectedTransaction.id}`}
+                                    href={`/${currentLocale}/deliveries?orderId=${selectedOrder.orderId}`}
                                     className="btn btn-sm btn-outline"
                                 >
                                     Voir les livraisons
@@ -350,16 +359,16 @@ const TransactionsPage = () => {
             </dialog>
 
             {/* Modale d'édition du statut */}
-            <dialog id="edit_transaction_modal" className="modal">
+            <dialog id="edit_commande_modal" className="modal">
                 <div className="modal-box">
-                    <h3 className="font-bold text-lg">Modifier le statut de la transaction</h3>
-                    {selectedTransaction && (
+                    <h3 className="font-bold text-lg">Modifier le statut de la commande</h3>
+                    {selectedOrder && (
                         <form onSubmit={handleUpdateStatus} className="py-4">
                             <div className="form-control">
                                 <label className="label">
                                     <span className="label-text">Statut actuel</span>
                                 </label>
-                                <div>{getStatusBadge(selectedTransaction.status)}</div>
+                                <div>{getStatusBadge(selectedOrder.status)}</div>
                             </div>
 
                             <div className="form-control mt-4">
@@ -369,13 +378,13 @@ const TransactionsPage = () => {
                                 <select
                                     name="status"
                                     className="select select-bordered"
-                                    defaultValue={selectedTransaction.status}
+                                    defaultValue={selectedOrder.status}
                                 >
-                                    <option value="pending">En attente</option>
-                                    <option value="in_progress">{t.transactions.inProgress}</option>
-                                    <option value="in_delivery">{t.transactions.inDelivery}</option>
-                                    <option value="completed">{t.transactions.completed}</option>
-                                    <option value="canceled">{t.transactions.canceled}</option>
+                                    <option value="PENDING">En attente</option>
+                                    <option value="PAYMENT_REQUESTED">Paiement demandé</option>
+                                    <option value="PAYMENT_CONFIRMED">Paiement confirmé</option>
+                                    <option value="COMPLETED">{t.commandes.completed}</option>
+                                    <option value="CANCELLED">{t.commandes.canceled}</option>
                                 </select>
                             </div>
 
@@ -398,7 +407,7 @@ const TransactionsPage = () => {
                                     type="button"
                                     className="btn btn-ghost"
                                     onClick={() => {
-                                        const modal = document.getElementById('edit_transaction_modal') as HTMLDialogElement;
+                                        const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
                                         if (modal) modal.close();
                                     }}
                                 >
@@ -413,4 +422,4 @@ const TransactionsPage = () => {
     );
 };
 
-export default TransactionsPage;
+export default CommandesPage;

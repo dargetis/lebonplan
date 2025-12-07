@@ -205,8 +205,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         canListRelayPoints,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/depots`}
-                                                className={isActive('/depots') ? 'active' : ''}
+                                                href={`/${currentLocale}/relay-points`}
+                                                className={isActive('/relay-points') ? 'active' : ''}
                                             >
                                                 <MapPin size={18} />
                                                 Tous les Points Relais
@@ -392,11 +392,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/transactions`}
-                                            className={isActive('/transactions') ? 'active' : ''}
+                                            href={`/${currentLocale}/commandes`}
+                                            className={isActive('/commandes') ? 'active' : ''}
                                         >
                                             <ShoppingCart size={18} />
-                                            {translations.sidebar.transactions}
+                                            {translations.sidebar.commandes}
                                         </Link>
                                     </li>
                                     <li>
@@ -417,6 +417,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                     )}
 
                     {/* === PUBLICITÉS (Admin) === */}
+                    {/* Commenté temporairement
                     {renderItem(
                         canManageAnnouncements,
                         <li>
@@ -432,6 +433,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                             <div className="h-4 bg-base-200 rounded w-1/2" />
                         </li>
                     )}
+                    */}
                 </ul>
             </nav>
         </div>
