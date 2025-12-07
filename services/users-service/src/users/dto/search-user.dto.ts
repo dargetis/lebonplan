@@ -7,6 +7,10 @@ export class SearchUserDto {
   q?: string; // Search query
 
   @IsOptional()
+  @IsString()
+  role?: string; // Filter by role name
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
