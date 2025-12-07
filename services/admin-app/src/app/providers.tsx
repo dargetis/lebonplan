@@ -55,8 +55,8 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                                 list: "/ads",
                             },
                             {
-                                name: "transactions",
-                                list: "/transactions",
+                                name: "commandes",
+                                list: "/commandes",
                             },
                             {
                                 name: "payments",
@@ -64,7 +64,7 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                             },
                             {
                                 name: "depots",
-                                list: "/depots",
+                                list: "/relay-points",
                             },
                         ]}
                         options={{

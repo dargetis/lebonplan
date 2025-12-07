@@ -60,6 +60,7 @@ const UsersPage = () => {
         pagination: {
             currentPage: page,
             pageSize,
+            mode: "server",
         },
         filters: activeFilter !== 'all' ? [
             {

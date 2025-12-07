@@ -13,15 +13,7 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, ExternalLink, FileEdit } from 'lucide-react';
 import { currentLocale } from '@/utils/i18n/config.type';
-
-interface Payment {
-    id: string;
-    reference: string;
-    amount: number;
-    initiatedAt: string;
-    receivedAt: string;
-    status: string;
-}
+import { PaymentResponse, PaymentStatus } from '@/models';
 
 const PaymentsPage = () => {
     const { locale = 'fr' } = useParams();
@@ -31,14 +23,16 @@ const PaymentsPage = () => {
     const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
-    const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+    const [selectedPayment, setSelectedPayment] = useState<PaymentResponse | null>(null);
 
-    // Filtres basés sur le statut de paiement
+    // Filtres basés sur le statut de paiement (correspond aux statuts backend)
     const statusFilterOptions = [
         { key: 'all', label: t.payments.all },
-        { key: 'successful', label: t.payments.successful },
+        { key: 'completed', label: t.payments.successful }, // 'completed' = 'successful' dans le backend
         { key: 'pending', label: t.payments.inProgress },
+        { key: 'processing', label: 'En traitement' },
         { key: 'failed', label: t.payments.failed },
+        { key: 'cancelled', label: 'Annulé' },
     ];
 
     // Requête à l'API pour récupérer les paiements
@@ -49,7 +43,7 @@ const PaymentsPage = () => {
             isLoading,
             refetch
         }
-    } = useList<Payment>({
+    } = useList<PaymentResponse>({
         resource: "payments",
         pagination: {
             currentPage: page,
@@ -69,13 +63,14 @@ const PaymentsPage = () => {
         refetch();
     }, [activeFilter, refetch]);
 
-    // Obtenir le badge de statut basé sur le statut de paiement
-    const getStatusBadge = (status: string) => {
+    // Obtenir le badge de statut basé sur le statut de paiement (correspond aux statuts backend)
+    const getStatusBadge = (status: PaymentStatus | string) => {
         const statusMap: Record<string, { className: string, label: string }> = {
-            'successful': { className: 'badge-success', label: t.payments.successful },
+            'completed': { className: 'badge-success', label: t.payments.successful },
             'pending': { className: 'badge-warning', label: t.payments.inProgress },
+            'processing': { className: 'badge-info', label: 'En traitement' },
             'failed': { className: 'badge-error', label: t.payments.failed },
-            'refunded': { className: 'badge-info', label: 'Remboursé' },
+            'cancelled': { className: 'badge-ghost', label: 'Annulé' },
         };
 
         const { className, label } = statusMap[status] || statusMap.pending;
@@ -88,13 +83,13 @@ const PaymentsPage = () => {
     };
 
     // Définition des colonnes du tableau
-    const columns: TableColumn<Payment>[] = [
+    const columns: TableColumn<PaymentResponse>[] = [
         {
             key: 'reference',
             title: t.payments.reference,
             render: (record) => (
                 <a
-                    href={`/${currentLocale}/transactions?id=${record.reference.replace('TRANS-', '')}`}
+                    href={`/${currentLocale}/commandes?id=${record.orderId}`}
                     className="link link-primary"
                 >
                     {record.reference}
@@ -104,19 +99,41 @@ const PaymentsPage = () => {
         {
             key: 'amount',
             title: t.payments.amount,
-            render: (record) => `${record.amount.toLocaleString()} FCFA`,
+            render: (record) => `${(record.amount / 100).toLocaleString()} ${record.currency || 'FCFA'}`,
         },
         {
-            key: 'initiatedAt',
+            key: 'paymentMethod',
+            title: 'Méthode',
+            render: (record) => {
+                const methodMap: Record<string, string> = {
+                    'orange_money': 'Orange Money',
+                    'mtn_momo': 'MTN MoMo',
+                };
+                return methodMap[record.paymentMethod] || record.paymentMethod;
+            },
+        },
+        {
+            key: 'createdAt',
             title: t.payments.initiated,
-            render: (record) => new Date(record.initiatedAt).toLocaleDateString(),
+            render: (record) => {
+                const date = record.createdAt instanceof Date
+                    ? record.createdAt
+                    : new Date(record.createdAt);
+                return date.toLocaleDateString();
+            },
         },
         {
-            key: 'receivedAt',
+            key: 'updatedAt',
             title: t.payments.received,
-            render: (record) => record.status === 'pending' ?
-                '—' :
-                new Date(record.receivedAt).toLocaleDateString(),
+            render: (record) => {
+                if (record.status === 'pending' || record.status === 'processing') {
+                    return '—';
+                }
+                const date = record.updatedAt instanceof Date
+                    ? record.updatedAt
+                    : new Date(record.updatedAt);
+                return date.toLocaleDateString();
+            },
         },
         {
             key: 'status',
@@ -141,7 +158,7 @@ const PaymentsPage = () => {
                         <FileEdit size={18} />
                     </button>
                     <a
-                        href={`/${currentLocale}/transactions?id=${record.reference.replace('TRANS-', '')}`}
+                        href={`/${currentLocale}/commandes?id=${record.orderId}`}
                         className="btn btn-square btn-sm btn-ghost"
                     >
                         <ExternalLink size={18} />
@@ -215,7 +232,7 @@ const PaymentsPage = () => {
                 {/* Tableau des paiements */}
                 <div className="card bg-base-100 shadow-xl">
                     <div className="card-body p-0">
-                        <Table<Payment>
+                        <Table<PaymentResponse>
                             columns={columns}
                             data={data?.data || []}
                             loading={isLoading}
@@ -250,26 +267,57 @@ const PaymentsPage = () => {
                                 <div>
                                     <p className="text-sm font-semibold">{t.payments.reference}</p>
                                     <a
-                                        href={`/${currentLocale}/transactions?id=${selectedPayment.reference.replace('TRANS-', '')}`}
+                                        href={`/${currentLocale}/commandes?id=${selectedPayment.orderId}`}
                                         className="link link-primary"
                                     >
                                         {selectedPayment.reference}
                                     </a>
                                 </div>
                                 <div>
+                                    <p className="text-sm font-semibold">Commande</p>
+                                    <a
+                                        href={`/${currentLocale}/commandes?id=${selectedPayment.orderId}`}
+                                        className="link link-primary"
+                                    >
+                                        {selectedPayment.orderId}
+                                    </a>
+                                </div>
+                                <div>
                                     <p className="text-sm font-semibold">{t.payments.amount}</p>
-                                    <p>{selectedPayment.amount.toLocaleString()} FCFA</p>
+                                    <p>{(selectedPayment.amount / 100).toLocaleString()} {selectedPayment.currency || 'FCFA'}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm font-semibold">Méthode</p>
+                                    <p>
+                                        {selectedPayment.paymentMethod === 'orange_money'
+                                            ? 'Orange Money'
+                                            : selectedPayment.paymentMethod === 'mtn_momo'
+                                                ? 'MTN MoMo'
+                                                : selectedPayment.paymentMethod}
+                                    </p>
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">{t.payments.initiated}</p>
-                                    <p>{new Date(selectedPayment.initiatedAt).toLocaleString()}</p>
+                                    <p>{
+                                        (() => {
+                                            const date = selectedPayment.createdAt instanceof Date
+                                                ? selectedPayment.createdAt
+                                                : new Date(selectedPayment.createdAt);
+                                            return date.toLocaleString();
+                                        })()
+                                    }</p>
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">{t.payments.received}</p>
                                     <p>
-                                        {selectedPayment.status === 'pending'
+                                        {selectedPayment.status === 'pending' || selectedPayment.status === 'processing'
                                             ? 'En attente'
-                                            : new Date(selectedPayment.receivedAt).toLocaleString()
+                                            : (() => {
+                                                const date = selectedPayment.updatedAt instanceof Date
+                                                    ? selectedPayment.updatedAt
+                                                    : new Date(selectedPayment.updatedAt);
+                                                return date.toLocaleString();
+                                            })()
                                         }
                                     </p>
                                 </div>
@@ -285,19 +333,38 @@ const PaymentsPage = () => {
                             <div className="flex items-center mt-2 p-3 bg-base-200 rounded-md">
                                 <div className="avatar placeholder mr-3">
                                     <div className="bg-neutral text-neutral-content w-12 rounded">
-                                        <span className="text-xl">M</span>
+                                        <span className="text-xl">
+                                            {selectedPayment.paymentMethod === 'orange_money' ? 'O' : 'M'}
+                                        </span>
                                     </div>
                                 </div>
                                 <div>
-                                    <p className="font-medium">Mobile Money</p>
-                                    <p className="text-sm text-gray-500">+237 **** 1234</p>
+                                    <p className="font-medium">
+                                        {selectedPayment.paymentMethod === 'orange_money'
+                                            ? 'Orange Money'
+                                            : selectedPayment.paymentMethod === 'mtn_momo'
+                                                ? 'MTN MoMo'
+                                                : selectedPayment.paymentMethod}
+                                    </p>
+                                    {selectedPayment.externalPaymentId && (
+                                        <p className="text-sm text-gray-500">{selectedPayment.externalPaymentId}</p>
+                                    )}
                                 </div>
                             </div>
 
-                            <div className="mt-4">
-                                <p className="font-semibold">Numéro de transaction</p>
-                                <p className="mt-1 font-mono">MM{Math.floor(Math.random() * 10000000000).toString().padStart(10, '0')}</p>
-                            </div>
+                            {selectedPayment.externalPaymentId && (
+                                <div className="mt-4">
+                                    <p className="font-semibold">ID Transaction externe</p>
+                                    <p className="mt-1 font-mono">{selectedPayment.externalPaymentId}</p>
+                                </div>
+                            )}
+
+                            {selectedPayment.description && (
+                                <div className="mt-4">
+                                    <p className="font-semibold">Description</p>
+                                    <p className="mt-1">{selectedPayment.description}</p>
+                                </div>
+                            )}
                         </div>
                     )}
                     <div className="modal-action">
@@ -331,9 +398,10 @@ const PaymentsPage = () => {
                                     defaultValue={selectedPayment.status}
                                 >
                                     <option value="pending">{t.payments.inProgress}</option>
-                                    <option value="successful">{t.payments.successful}</option>
+                                    <option value="processing">En traitement</option>
+                                    <option value="completed">{t.payments.successful}</option>
                                     <option value="failed">{t.payments.failed}</option>
-                                    <option value="refunded">Remboursé</option>
+                                    <option value="cancelled">Annulé</option>
                                 </select>
                             </div>
 

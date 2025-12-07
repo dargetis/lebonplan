@@ -10,6 +10,7 @@ const nextConfig = {
   images: {
     unoptimized: true
   },
+  transpilePackages: ['@lebonplan/shared-address-selector'],
   turbopack: {
     root: path.join(__dirname, '../..'),
   },

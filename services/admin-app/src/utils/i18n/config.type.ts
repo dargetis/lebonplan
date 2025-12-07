@@ -54,7 +54,7 @@ export interface Translation {
         transporters: string;
         deliveries: string;
         ads: string;
-        transactions: string;
+        commandes: string;
         payments: string;
         depots: string;
         agencyPricings: string;
@@ -144,7 +144,7 @@ export interface Translation {
         suspended: string;
         inProgress: string;
     };
-    transactions: {
+    commandes: {
         title: string;
         all: string;
         inProgress: string;
