@@ -51,12 +51,13 @@ model Announcement {
   weight             Float?
   length             Float?
   thickness          Float?
-  freeDelivery       Boolean  @default(false)
-  acceptHandDelivery Boolean  @default(false)
-  currency           String?  @default("XAF")
-  priceDisplayMode   String   @default("without_commission") // "without_commission" ou "with_commission"
+  freeDelivery       Boolean @default(false)
+  acceptHandDelivery Boolean @default(false)
+  currency           String? @default("XAF")
+  priceDisplayMode   String  @default("without_commission") // "without_commission" ou "with_commission"
 
-  sellerDepositRelayPointIds String[] @default([]) // Points de dépôt configurés par le vendeur
+  depositAddressId       String // ID de l'adresse de dépôt du vendeur (référence vers addresses table) - REQUIS
+  preferredRelayPointIds String[] @default([]) // Points relais préférés configurés par le vendeur - OPTIONNEL
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
