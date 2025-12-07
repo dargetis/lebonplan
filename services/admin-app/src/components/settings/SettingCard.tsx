@@ -103,16 +103,22 @@ export const SettingCard: React.FC<SettingCardProps> = ({
       );
     }
 
+    // Pour les clés API, utiliser un input de type password en mode lecture
+    const isApiKey = settingKey.includes('API_KEY') || settingKey.includes('SECRET') || settingKey.includes('TOKEN');
+
     return (
       <input
-        type="text"
-        value={value}
+        type={isApiKey && !isEditing ? "password" : "text"}
+        value={value || ''}
         onChange={(e) => setValue(e.target.value)}
         disabled={!isEditing}
         className="input input-bordered w-full"
+        placeholder={isApiKey && !value ? "Clé API non configurée" : ""}
       />
     );
   };
+
+  const isApiKey = settingKey.includes('API_KEY') || settingKey.includes('SECRET') || settingKey.includes('TOKEN');
 
   return (
     <div className="card bg-base-100 shadow-md">
@@ -121,6 +127,11 @@ export const SettingCard: React.FC<SettingCardProps> = ({
           <div className="flex-1">
             <h3 className="card-title text-lg">{formatSettingLabel(settingKey)}</h3>
             {description && <p className="text-sm text-base-content/70 mt-1">{description}</p>}
+            {isApiKey && !value && (
+              <div className="alert alert-warning mt-2 py-2">
+                <span className="text-xs">⚠️ Clé API non configurée. Veuillez la configurer pour activer cette fonctionnalité.</span>
+              </div>
+            )}
           </div>
           <SourceIndicator source={source} />
         </div>

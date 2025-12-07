@@ -183,8 +183,8 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
 
         {/* Preview */}
         <div className="mt-6 p-4 bg-base-200 rounded-lg">
-          <h4 className="font-semibold mb-2">Aperçu du calcul</h4>
-          <div className="flex gap-4 items-end">
+          <h4 className="font-semibold mb-4">Aperçu du calcul</h4>
+          <div className="flex gap-4">
             <div className="form-control">
               <label className="label">
                 <span className="label-text">Poids (kg)</span>
@@ -198,8 +198,8 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
                 step="0.1"
               />
             </div>
-            <div>
-              <div className="text-sm text-base-content/70">Prix par km</div>
+            <div className="flex flex-col justify-end">
+              <div className="text-sm text-base-content/70 mb-1">Prix par km</div>
               <div className="text-2xl font-bold">
                 {calculatePriceForWeight(previewWeight)?.toLocaleString() || 'N/A'} FCFA
               </div>
