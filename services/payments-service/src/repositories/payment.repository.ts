@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, desc, count, sql } from 'drizzle-orm';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
 import { payments, Payment, NewPayment } from '../database/schema/payments.schema';
@@ -11,7 +11,7 @@ export class PaymentRepository {
     @Inject(DrizzleAsyncProvider)
     private readonly db: NodePgDatabase,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   async create(paymentData: NewPayment): Promise<Payment> {
     try {
@@ -33,7 +33,7 @@ export class PaymentRepository {
 
       return payment;
     } catch (error) {
-      this.logger.error('Failed to create payment record', 
+      this.logger.error('Failed to create payment record',
         error instanceof Error ? error : new Error(String(error)),
         { paymentData: { ...paymentData, userId: '[REDACTED]' } }
       );
@@ -56,7 +56,7 @@ export class PaymentRepository {
 
       return payment || null;
     } catch (error) {
-      this.logger.error('Failed to find payment by ID', 
+      this.logger.error('Failed to find payment by ID',
         error instanceof Error ? error : new Error(String(error)),
         { paymentId: id }
       );
@@ -79,7 +79,7 @@ export class PaymentRepository {
 
       return payment || null;
     } catch (error) {
-      this.logger.error('Failed to find payment by reference', 
+      this.logger.error('Failed to find payment by reference',
         error instanceof Error ? error : new Error(String(error)),
         { reference }
       );
@@ -102,7 +102,7 @@ export class PaymentRepository {
 
       return payment || null;
     } catch (error) {
-      this.logger.error('Failed to find payment by order ID', 
+      this.logger.error('Failed to find payment by order ID',
         error instanceof Error ? error : new Error(String(error)),
         { orderId }
       );
@@ -125,7 +125,7 @@ export class PaymentRepository {
 
       return payment || null;
     } catch (error) {
-      this.logger.error('Failed to find payment by external ID', 
+      this.logger.error('Failed to find payment by external ID',
         error instanceof Error ? error : new Error(String(error)),
         { externalPaymentId }
       );
@@ -159,7 +159,7 @@ export class PaymentRepository {
 
       return payment;
     } catch (error) {
-      this.logger.error('Failed to update payment status', 
+      this.logger.error('Failed to update payment status',
         error instanceof Error ? error : new Error(String(error)),
         { paymentId: id, status, externalPaymentId }
       );
@@ -185,9 +185,69 @@ export class PaymentRepository {
 
       return userPayments;
     } catch (error) {
-      this.logger.error('Failed to find user payments by status', 
+      this.logger.error('Failed to find user payments by status',
         error instanceof Error ? error : new Error(String(error)),
         { userId: '[REDACTED]', status }
+      );
+      throw error;
+    }
+  }
+
+  async findAll(limit?: number, offset?: number, status?: Payment['status']): Promise<Payment[]> {
+    try {
+      const baseQuery = this.db
+        .select()
+        .from(payments);
+
+      const queryWithStatus = status
+        ? baseQuery.where(eq(payments.status, status))
+        : baseQuery;
+
+      const queryWithOrder = queryWithStatus.orderBy(desc(payments.createdAt));
+
+      const queryWithOffset = offset !== undefined
+        ? queryWithOrder.offset(offset)
+        : queryWithOrder;
+
+      const finalQuery = limit !== undefined
+        ? queryWithOffset.limit(limit)
+        : queryWithOffset;
+
+      const allPayments = await finalQuery;
+
+      this.logger.debug('All payments lookup', {
+        limit,
+        offset,
+        status,
+        count: allPayments.length
+      });
+
+      return allPayments;
+    } catch (error) {
+      this.logger.error('Failed to find all payments',
+        error instanceof Error ? error : new Error(String(error)),
+        { limit, offset, status }
+      );
+      throw error;
+    }
+  }
+
+  async count(status?: Payment['status']): Promise<number> {
+    try {
+      const baseQuery = this.db
+        .select({ count: sql<number>`count(*)` })
+        .from(payments);
+
+      const finalQuery = status
+        ? baseQuery.where(eq(payments.status, status))
+        : baseQuery;
+
+      const result = await finalQuery;
+      return Number(result[0]?.count || 0);
+    } catch (error) {
+      this.logger.error('Failed to count payments',
+        error instanceof Error ? error : new Error(String(error)),
+        { status }
       );
       throw error;
     }
