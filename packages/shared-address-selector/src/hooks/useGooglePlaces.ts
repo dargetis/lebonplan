@@ -80,7 +80,6 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
             },
             body: JSON.stringify({
               input: inputValue,
-              includedPrimaryTypes: ['street_address', 'premise', 'subpremise'],
               languageCode: 'fr',
             }),
             signal: abortController.signal,
@@ -151,6 +150,15 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
 
         const place = await response.json();
 
+        // Extraire city depuis addressComponents
+        const addressComponents = place.addressComponents || [];
+        const cityComponent = addressComponents.find((comp: any) =>
+          comp.types?.includes('locality')
+        ) || addressComponents.find((comp: any) =>
+          comp.types?.includes('administrative_area_level_1')
+        );
+        const city = cityComponent?.long_name || '';
+
         // Places API (New) response structure:
         // { id: "place_id", formattedAddress: "string", addressComponents: [...], location: { latitude, longitude } }
         const addressData: AddressSelectionData = {
@@ -162,6 +170,7 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
           formattedAddress: place.formattedAddress || '',
           displayAddress: place.formattedAddress || '',
           isCustomDisplayAddress: false,
+          city: city,
         };
 
         return addressData;
