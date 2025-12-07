@@ -187,23 +187,51 @@ export function ResourceSearchSelect<TData extends BaseRecord = BaseRecord>({
 
     // Charger l'option initiale si on a un value mais pas d'option trouvée
     const loadInitialOption = useCallback(async (id: string): Promise<TData | null> => {
-        if (!useCustomEndpoint || !customUrl) return null;
+        if (!useCustomEndpoint || !customUrl || !id) return null;
 
         try {
-            // Pour useCustomEndpoint, on peut essayer de charger depuis l'API
-            // Mais souvent on n'a pas d'endpoint pour charger un seul item
-            // On retourne null et on laisse l'utilisateur re-sélectionner
-            return null;
+            // Essayer de charger l'option via l'endpoint de recherche avec l'ID
+            // On fait une recherche avec l'ID comme terme de recherche
+            const url = new URL(customUrl);
+            url.searchParams.set(searchField, id);
+            url.searchParams.set('limit', '1');
+
+            const token = Cookies.get(TOKEN_KEY);
+            const response = await fetch(url.toString(), {
+                headers: {
+                    'Authorization': token ? `Bearer ${token}` : '',
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                return null;
+            }
+
+            const data = await response.json();
+            const records = (Array.isArray(data) ? data : (data.data || [])) as TData[];
+
+            // Chercher l'enregistrement avec l'ID exact
+            const found = records.find(record => getValue(record) === id);
+            return found || null;
         } catch (error) {
             console.error('Error loading initial option:', error);
             return null;
         }
-    }, [useCustomEndpoint, customUrl]);
+    }, [useCustomEndpoint, customUrl, searchField, getValue]);
 
     // Trouver l'option sélectionnée
     useEffect(() => {
         if (!value) {
-            setSelectedOption(null);
+            // Ne réinitialiser que si nécessaire
+            if (selectedOption !== null) {
+                setSelectedOption(null);
+            }
+            return;
+        }
+
+        // Si selectedOption est déjà défini avec le bon ID, ne rien faire
+        if (selectedOption && getValue(selectedOption) === value) {
             return;
         }
 
@@ -214,76 +242,118 @@ export function ResourceSearchSelect<TData extends BaseRecord = BaseRecord>({
             return;
         }
 
-        // Si pas trouvé et useCustomEndpoint, on ne peut pas charger facilement
-        // On laisse selectedOption à null, l'utilisateur devra re-sélectionner
+        // Si pas trouvé et useCustomEndpoint, essayer de charger l'option initiale
         if (useCustomEndpoint) {
-            setSelectedOption(null);
+            setIsLoadingInitial(true);
+            loadInitialOption(value)
+                .then((option) => {
+                    if (option) {
+                        setSelectedOption(option);
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading initial option:', error);
+                })
+                .finally(() => {
+                    setIsLoadingInitial(false);
+                });
             return;
         }
 
-        // Pour les ressources normales, on peut essayer de charger depuis useList avec un filtre
-        // Mais pour l'instant, on laisse null si pas trouvé
-        setSelectedOption(null);
-    }, [value, allOptions, getValue, useCustomEndpoint]);
+        // Pour les ressources normales, ne pas réinitialiser si on a déjà une valeur sélectionnée
+        // L'utilisateur vient peut-être de faire une sélection
+        if (!selectedOption) {
+            // Pas d'option trouvée et pas de custom endpoint
+            // On ne fait rien, l'utilisateur devra rechercher et sélectionner
+        }
+    }, [value, allOptions, getValue, useCustomEndpoint, loadInitialOption]);
 
     // Styles personnalisés pour react-select compatible avec DaisyUI
+    // Utilisation de couleurs RGB/hex solides pour éviter les problèmes de transparence
     const customStyles: StylesConfig<TData, false, any> = {
         control: (base: any, state: any) => ({
             ...base,
             minHeight: '3rem',
-            borderColor: state.isFocused ? 'hsl(var(--p))' : 'hsl(var(--bc) / 0.2)',
-            boxShadow: state.isFocused ? '0 0 0 2px hsl(var(--p) / 0.2)' : 'none',
-            backgroundColor: 'hsl(var(--b1))',
+            borderColor: state.isFocused ? '#570df8' : 'rgba(0, 0, 0, 0.2)',
+            boxShadow: state.isFocused ? '0 0 0 2px rgba(87, 13, 248, 0.2)' : 'none',
+            backgroundColor: '#ffffff',
             '&:hover': {
-                borderColor: 'hsl(var(--p))',
+                borderColor: '#570df8',
             },
         }),
         menu: (base: any) => ({
             ...base,
             zIndex: 9999,
-            backgroundColor: 'hsl(var(--b1))',
+            backgroundColor: '#ffffff',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3)',
+            border: '1px solid rgba(0, 0, 0, 0.15)',
+            borderRadius: '0.5rem',
         }),
         menuList: (base: any) => ({
             ...base,
-            backgroundColor: 'hsl(var(--b1))',
+            backgroundColor: '#ffffff',
             padding: '0.5rem',
+            borderRadius: '0.5rem',
         }),
         option: (base: any, state: any) => ({
             ...base,
             backgroundColor: state.isSelected
-                ? 'hsl(var(--p))'
+                ? '#570df8'
                 : state.isFocused
-                    ? 'hsl(var(--b2))'
-                    : 'hsl(var(--b1))',
-            color: state.isSelected ? 'hsl(var(--pc))' : 'hsl(var(--bc))',
+                    ? '#f3f4f6'
+                    : '#ffffff',
+            color: state.isSelected ? '#ffffff' : '#1f2937',
             cursor: 'pointer',
+            padding: '0.75rem 1rem',
+            borderRadius: '0.375rem',
+            margin: '0.125rem 0',
+            transition: 'all 0.15s ease',
+            fontWeight: state.isSelected ? '600' : '400',
             '&:active': {
-                backgroundColor: state.isSelected ? 'hsl(var(--p))' : 'hsl(var(--b3))',
+                backgroundColor: state.isSelected ? '#4506cb' : '#e5e7eb',
             },
         }),
         placeholder: (base: any) => ({
             ...base,
-            color: 'hsl(var(--bc) / 0.5)',
+            color: 'rgba(0, 0, 0, 0.4)',
         }),
         singleValue: (base: any) => ({
             ...base,
-            color: 'hsl(var(--bc))',
+            color: '#1f2937',
+            fontWeight: '500',
         }),
         input: (base: any) => ({
             ...base,
-            color: 'hsl(var(--bc))',
+            color: '#1f2937',
         }),
         valueContainer: (base: any) => ({
             ...base,
-            backgroundColor: 'hsl(var(--b1))',
+            backgroundColor: '#ffffff',
+            padding: '0.25rem 0.75rem',
         }),
         indicatorsContainer: (base: any) => ({
             ...base,
-            backgroundColor: 'hsl(var(--b1))',
+            backgroundColor: '#ffffff',
         }),
         indicatorSeparator: (base: any) => ({
             ...base,
-            backgroundColor: 'hsl(var(--bc) / 0.2)',
+            backgroundColor: 'rgba(0, 0, 0, 0.2)',
+        }),
+        loadingIndicator: (base: any) => ({
+            ...base,
+            color: '#570df8',
+        }),
+        noOptionsMessage: (base: any) => ({
+            ...base,
+            color: 'rgba(0, 0, 0, 0.5)',
+            padding: '1rem',
+            backgroundColor: '#ffffff',
+        }),
+        loadingMessage: (base: any) => ({
+            ...base,
+            color: 'rgba(0, 0, 0, 0.5)',
+            padding: '1rem',
+            backgroundColor: '#ffffff',
         }),
     };
 
@@ -305,15 +375,16 @@ export function ResourceSearchSelect<TData extends BaseRecord = BaseRecord>({
                 getOptionValue={getValue}
                 formatOptionLabel={formatOptionLabel}
                 placeholder={placeholder}
-                isDisabled={disabled}
-                defaultOptions={!useCustomEndpoint ? allOptions.slice(0, 10) : false}
+                isDisabled={disabled || isLoadingInitial}
+                defaultOptions={!useCustomEndpoint ? allOptions.slice(0, 10) : selectedOption ? [selectedOption] : false}
                 cacheOptions
                 noOptionsMessage={({ inputValue }) =>
                     inputValue.length < minSearchChars
                         ? `Saisissez au moins ${minSearchChars} caractères`
                         : 'Aucun résultat trouvé'
                 }
-                loadingMessage={() => 'Chargement...'}
+                loadingMessage={() => isLoadingInitial ? 'Chargement de la sélection...' : 'Chargement...'}
+                isLoading={isLoadingInitial}
                 className="react-select-container"
                 classNamePrefix="react-select"
                 styles={customStyles}
