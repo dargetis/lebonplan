@@ -254,7 +254,7 @@ const DeliveriesPage = () => {
             </div>
 
             {/* Modale de visualisation */}
-            <dialog id="view_delivery_modal" className="modal">
+            <dialog id="view_delivery_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">Détails de la livraison</h3>
                     {selectedDelivery && (
@@ -336,7 +336,7 @@ const DeliveriesPage = () => {
             </dialog>
 
             {/* Modale d'édition du statut */}
-            <dialog id="edit_delivery_modal" className="modal">
+            <dialog id="edit_delivery_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">Modifier le statut de la livraison</h3>
                     {selectedDelivery && (

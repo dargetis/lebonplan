@@ -284,7 +284,7 @@ const TransportersPage = () => {
             </div>
 
             {/* Modal Form */}
-            <dialog id="transporter_modal" className="modal">
+            <dialog id="transporter_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box max-w-3xl">
                     <h3 className="font-bold text-lg">
                         {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}

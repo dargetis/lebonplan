@@ -197,6 +197,7 @@ const PaymentsPage = () => {
         const formData = new FormData(e.currentTarget);
         const newStatus = formData.get('status') as string;
         const comment = formData.get('comment') as string;
+        const externalPaymentId = formData.get('externalPaymentId') as string;
 
         if (selectedPayment && newStatus) {
             updatePaymentStatus(
@@ -206,6 +207,7 @@ const PaymentsPage = () => {
                     values: {
                         status: newStatus,
                         comment: comment || undefined,
+                        externalPaymentId: externalPaymentId || undefined,
                     },
                 },
                 {
@@ -275,7 +277,7 @@ const PaymentsPage = () => {
             </div>
 
             {/* Modale de visualisation */}
-            <dialog id="view_payment_modal" className="modal">
+            <dialog id="view_payment_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">Détails du paiement</h3>
                     {selectedPayment && (
@@ -397,7 +399,7 @@ const PaymentsPage = () => {
             </dialog>
 
             {/* Modale d'édition du statut */}
-            <dialog id="edit_payment_modal" className="modal">
+            <dialog id="edit_payment_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">Modifier le statut du paiement</h3>
                     {selectedPayment && (
@@ -415,7 +417,7 @@ const PaymentsPage = () => {
                                 </label>
                                 <select
                                     name="status"
-                                    className="select select-bordered"
+                                    className="select select-bordered w-full"
                                     defaultValue={selectedPayment.status}
                                 >
                                     <option value="pending">{t.payments.inProgress}</option>
@@ -428,11 +430,29 @@ const PaymentsPage = () => {
 
                             <div className="form-control mt-4">
                                 <label className="label">
+                                    <span className="label-text">ID Paiement Externe (optionnel)</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="externalPaymentId"
+                                    className="input input-bordered w-full"
+                                    placeholder="Ex: YNOTE-123456789"
+                                    defaultValue={selectedPayment.externalPaymentId || ''}
+                                />
+                                <label className="label">
+                                    <span className="label-text-alt text-xs opacity-60">
+                                        Identifiant du paiement dans le système externe (Y-Note, etc.)
+                                    </span>
+                                </label>
+                            </div>
+
+                            <div className="form-control mt-4">
+                                <label className="label">
                                     <span className="label-text text-sm">Commentaire (optionnel)</span>
                                 </label>
                                 <textarea
                                     name="comment"
-                                    className="textarea textarea-bordered text-sm"
+                                    className="textarea textarea-bordered text-sm w-full"
                                     placeholder="Ajouter un commentaire sur le changement de statut..."
                                     rows={3}
                                 ></textarea>

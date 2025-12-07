@@ -301,7 +301,7 @@ const MyAgencyRelayPointsPage = () => {
             </div>
 
             {/* Modal CRUD Point Relais */}
-            <dialog id="relay_point_modal" className="modal">
+            <dialog id="relay_point_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box max-w-4xl w-full">
                     <h3 className="font-bold text-lg mb-4">
                         {selectedRelayPoint ? t.myAgency.editRelayPoint : t.myAgency.addRelayPoint}
