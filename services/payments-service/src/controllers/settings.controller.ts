@@ -23,13 +23,89 @@ export class SettingsController {
     const general = await this.configService.getByCategory('general');
     const service_status = await this.configService.getByCategory('service_status');
 
+    // Inclure les clés utilisées via configHierarchyService même si elles ne sont pas en DB
+    const ynoteConfig = await this.getYNoteConfig();
+    const otherConfig = await this.getOtherConfig();
+
     return {
-      payments,
-      webhooks,
-      general,
+      payments: { ...payments, ...ynoteConfig.payments },
+      webhooks: { ...webhooks, ...ynoteConfig.webhooks, ...otherConfig.webhooks },
+      general: { ...general, ...otherConfig.general },
       service_status,
       timestamp: new Date(),
     };
+  }
+
+  /**
+   * Récupère les configurations Y-Note (Orange Money et MTN MoMo) même si elles ne sont pas en DB
+   */
+  private async getYNoteConfig(): Promise<{ payments: Record<string, any>; webhooks: Record<string, any> }> {
+    const ynoteKeys = {
+      payments: [
+        'YNOTE_ORANGE_DIRECT_API_URL',
+        'YNOTE_ORANGE_CUSTOMER_KEY',
+        'YNOTE_ORANGE_CUSTOMER_SECRET',
+        'YNOTE_ORANGE_DIRECT_X_AUTH_TOKEN',
+        'YNOTE_ORANGE_DIRECT_CHANNEL_USER_MSISDN',
+        'YNOTE_ORANGE_DIRECT_PIN',
+        'YNOTE_ORANGE_CLIENT_ID',
+        'YNOTE_ORANGE_CLIENT_SECRET',
+        'YNOTE_MTN_API_URL',
+        'YNOTE_MTN_TOKEN_URL',
+        'YNOTE_MTN_CUSTOMER_KEY',
+        'YNOTE_MTN_CUSTOMER_SECRET',
+        'YNOTE_MTN_CLIENT_ID',
+        'YNOTE_MTN_CLIENT_SECRET',
+      ],
+      webhooks: []
+    };
+
+    const result: { payments: Record<string, any>; webhooks: Record<string, any> } = {
+      payments: {},
+      webhooks: {}
+    };
+
+    // Récupérer chaque clé via configHierarchyService (DB → ENV → undefined)
+    for (const key of ynoteKeys.payments) {
+      const value = await this.configService.get(key);
+      if (value !== undefined) {
+        result.payments[key] = value;
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Récupère les autres configurations utilisées même si elles ne sont pas en DB
+   */
+  private async getOtherConfig(): Promise<{ webhooks: Record<string, any>; general: Record<string, any> }> {
+    const otherKeys = {
+      webhooks: ['WEBHOOK_SECRET'],
+      general: ['API_PUBLIC_URL']
+    };
+
+    const result: { webhooks: Record<string, any>; general: Record<string, any> } = {
+      webhooks: {},
+      general: {}
+    };
+
+    // Récupérer chaque clé via configHierarchyService (DB → ENV → undefined)
+    for (const key of otherKeys.webhooks) {
+      const value = await this.configService.get(key);
+      if (value !== undefined) {
+        result.webhooks[key] = value;
+      }
+    }
+
+    for (const key of otherKeys.general) {
+      const value = await this.configService.get(key);
+      if (value !== undefined) {
+        result.general[key] = value;
+      }
+    }
+
+    return result;
   }
 
   @Get('payments')
