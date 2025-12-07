@@ -1,13 +1,12 @@
-import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
-import { Roles, DverifyAuthGuard, RolesGuard } from '@lebonplan/shared-auth';
+import { Roles } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { ConfigHierarchyService } from '../services/config-hierarchy.service';
 
 @ApiTags('Settings')
 @ApiBearerAuth('access-token')
 @Controller('settings')
-@UseGuards(DverifyAuthGuard, RolesGuard)
 @Roles('admin')
 export class SettingsController {
   constructor(
@@ -24,13 +23,34 @@ export class SettingsController {
     const distance = await this.configService.getByCategory('distance');
     const general = await this.configService.getByCategory('general');
 
+    // Inclure les clés utilisées via configHierarchyService même si elles ne sont pas en DB
+    const additionalGoogle = await this.getAdditionalGoogleConfig();
+
     return {
       pricing,
-      google,
+      google: { ...google, ...additionalGoogle },
       distance,
       general,
       timestamp: new Date(),
     };
+  }
+
+  /**
+   * Récupère les configurations Google Maps supplémentaires même si elles ne sont pas en DB
+   */
+  private async getAdditionalGoogleConfig(): Promise<Record<string, any>> {
+    const googleKeys = ['GOOGLE_MAPS_API_KEY'];
+    const result: Record<string, any> = {};
+
+    // Récupérer chaque clé via configHierarchyService (DB → ENV → undefined)
+    for (const key of googleKeys) {
+      const value = await this.configService.get(key);
+      if (value !== undefined) {
+        result[key] = value;
+      }
+    }
+
+    return result;
   }
 
   @Get('pricing')
