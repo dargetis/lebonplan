@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module } from '@nestjs/common';
 import { PrismaClient } from '@generated/prisma';
 import { AnnouncementsService } from './announcements.service';
 import { AnnouncementsController } from './announcements.controller';
+import { DashboardController } from './dashboard.controller';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { AnnouncementConsumer } from './events/announcement.consumer';
 import { MinioService } from '../common/minio/minio.service';
@@ -14,7 +15,7 @@ import { PriceDisplayService } from './price-display.service';
 
 @Module({
   imports: [PromotionsModule],
-  controllers: [AnnouncementsController, AnnouncementConsumer, UserUpdatedHandler],
+  controllers: [AnnouncementsController, DashboardController, AnnouncementConsumer, UserUpdatedHandler],
   providers: [
     AnnouncementsService,
     PrismaClient,

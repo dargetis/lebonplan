@@ -3,6 +3,7 @@
 import { AuthProvider } from "@refinedev/core";
 import axios from "axios";
 import Cookies from "js-cookie";
+import { axiosInstance } from "@/utils/axios-instance";
 import { USERS_SERVICE_URL, TOKEN_KEY, USER_KEY } from "@/config/services";
 import type { User } from "@/models";
 
@@ -109,6 +110,7 @@ export const authProvider: AuthProvider = {
 
     forgotPassword: async ({ email }: { email: string }) => {
         try {
+            // Utiliser axios directement car c'est un endpoint public (pas de token requis)
             const response = await axios.post(`${USERS_SERVICE_URL}/auth/forget-password/email`, {
                 email
             }, {

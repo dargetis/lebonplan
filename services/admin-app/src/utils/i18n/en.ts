@@ -1,5 +1,5 @@
 // src/utils/i18n/en.ts
-import { Translation } from './config.type';
+import { Translation } from './types';
 
 export const en: Translation = {
     common: {
@@ -70,6 +70,8 @@ export const en: Translation = {
         announcements: 'Announcements',
         salesEvolution: 'Sales evolution',
         usersEvolution: 'Users evolution',
+        revenueEncaisse: 'Collected Revenue',
+        revenueEnAttente: 'Pending Revenue',
     },
     users: {
         title: 'Users Management',

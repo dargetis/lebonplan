@@ -1,17 +1,19 @@
-import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
-import { Public } from '@lebonplan/shared-auth';
+import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import { Roles, DverifyAuthGuard, RolesGuard } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { ConfigHierarchyService } from '../services/config-hierarchy.service';
 
 @ApiTags('Settings')
+@ApiBearerAuth('access-token')
 @Controller('settings')
-@Public()
+@UseGuards(DverifyAuthGuard, RolesGuard)
+@Roles('admin')
 export class SettingsController {
   constructor(
     private readonly configService: ConfigHierarchyService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   @Get()
   @ApiOperation({ summary: 'Get all settings' })
