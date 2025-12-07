@@ -20,6 +20,7 @@ import { PaymentEventHandler } from '../infrastructure/event-handlers/payment.ev
 // Infrastructure Layer - Controllers
 import { OrderController } from '../infrastructure/controllers/order.controller';
 import { OrderAdminController } from '../infrastructure/controllers/order-admin.controller';
+import { DashboardController } from '../infrastructure/controllers/dashboard.controller';
 
 // Infrastructure Layer - Repositories
 import { PrismaOrderRepository } from '../infrastructure/repositories/prisma-order.repository';
@@ -39,6 +40,7 @@ import { ORDER_REPOSITORY } from '../application/common/injection-tokens';
     controllers: [
         OrderController,
         OrderAdminController,
+        DashboardController,
 
         // Event Handlers - Payment
         PaymentEventHandler
