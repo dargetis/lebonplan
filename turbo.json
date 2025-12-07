@@ -60,7 +60,8 @@
     "dev:notifications": {
       "cache": false,
       "dependsOn": [
-        "^build"
+        "^build",
+        "@lebonplan/shared-auth#build"
       ],
       "persistent": true
     },
@@ -147,11 +148,29 @@
     },
     "build:notifications": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "@lebonplan/shared-auth#build"
       ],
       "outputs": [
         "dist/**"
       ]
+    },
+    "notifications-service#build": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-auth#build"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "notifications-service#dev": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-auth#build"
+      ],
+      "cache": false,
+      "persistent": true
     },
     "build:announcements": {
       "dependsOn": [

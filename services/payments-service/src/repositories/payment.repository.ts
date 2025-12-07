@@ -167,6 +167,32 @@ export class PaymentRepository {
     }
   }
 
+  async update(id: string, updateData: Partial<Payment>): Promise<Payment> {
+    try {
+      const [payment] = await this.db
+        .update(payments)
+        .set({
+          ...updateData,
+          updatedAt: new Date()
+        })
+        .where(eq(payments.id, id))
+        .returning();
+
+      this.logger.info('Payment updated', {
+        paymentId: id,
+        updatedFields: Object.keys(updateData)
+      });
+
+      return payment;
+    } catch (error) {
+      this.logger.error('Failed to update payment',
+        error instanceof Error ? error : new Error(String(error)),
+        { paymentId: id, updateData }
+      );
+      throw error;
+    }
+  }
+
   async findByUserAndStatus(userId: string, status: Payment['status']): Promise<Payment[]> {
     try {
       const userPayments = await this.db
