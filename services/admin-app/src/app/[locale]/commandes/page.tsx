@@ -260,7 +260,7 @@ const CommandesPage = () => {
             </div>
 
             {/* Modale de visualisation */}
-            <dialog id="view_commande_modal" className="modal">
+            <dialog id="view_commande_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">Détails de la commande</h3>
                     {selectedOrder && (
@@ -358,7 +358,7 @@ const CommandesPage = () => {
             </dialog>
 
             {/* Modale d'édition du statut */}
-            <dialog id="edit_commande_modal" className="modal">
+            <dialog id="edit_commande_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">Modifier le statut de la commande</h3>
                     {selectedOrder && (

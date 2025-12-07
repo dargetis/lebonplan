@@ -273,7 +273,7 @@ const AdsPage = () => {
             </div>
 
             {/* Modale de visualisation */}
-            <dialog id="view_ad_modal" className="modal">
+            <dialog id="view_ad_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">Détails de la publicité</h3>
                     {selectedAd && (
@@ -341,7 +341,7 @@ const AdsPage = () => {
             </dialog>
 
             {/* Modale d'ajout/édition */}
-            <dialog id="ad_modal" className="modal">
+            <dialog id="ad_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="font-bold text-lg">
                         {selectedAd ? 'Modifier la publicité' : 'Ajouter une publicité'}

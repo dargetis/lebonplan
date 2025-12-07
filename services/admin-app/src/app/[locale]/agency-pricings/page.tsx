@@ -258,7 +258,7 @@ const AgencyPricingsPage = () => {
             </div>
 
             {/* Modal CRUD Pricing */}
-            <dialog id="pricing_modal" className="modal">
+            <dialog id="pricing_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box max-w-4xl w-full">
                     <h3 className="text-lg font-bold mb-4">
                         {selectedPricing ? 'Modifier le tarif' : 'Ajouter un tarif'}

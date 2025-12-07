@@ -234,7 +234,7 @@ const RolesPage = () => {
             </div>
 
             {/* Modal CRUD Role */}
-            <dialog id="role_modal" className="modal">
+            <dialog id="role_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <h3 className="text-lg font-bold">
                         {selectedRole ? 'Modifier le rôle' : 'Ajouter un rôle'}

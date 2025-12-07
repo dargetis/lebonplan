@@ -262,7 +262,7 @@ const AgenciesPage = () => {
             </div>
 
             {/* Modal CRUD Agence */}
-            <dialog id="agency_modal" className="modal">
+            <dialog id="agency_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box max-w-4xl w-full">
                     <h3 className="font-bold text-lg mb-4">
                         {selectedAgency ? t.agencies.editAgency : t.agencies.createAgency}

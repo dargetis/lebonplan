@@ -328,7 +328,7 @@ const DepotsPage = () => {
             </div>
 
             {/* Modal CRUD Point Relais */}
-            <dialog id="depot_modal" className="modal">
+            <dialog id="depot_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box max-w-4xl w-full">
                     <h3 className="font-bold text-lg mb-4">
                         {selectedRelayPoint ? 'Modifier le point relais' : 'Ajouter un point relais'}
@@ -339,19 +339,6 @@ const DepotsPage = () => {
                             <h4 className="font-semibold text-base border-b pb-2">Informations de base</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="form-control w-full">
-                                    <label className="label">
-                                        <span className="label-text">Nom du point relais *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="name"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedRelayPoint?.name || ''}
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
                                     <label className="label">
                                         <span className="label-text">Nom du point relais *</span>
                                     </label>
