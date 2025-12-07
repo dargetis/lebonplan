@@ -15,8 +15,8 @@ interface AnnouncementData {
     stockQuantity: number;
     categoryId: string;
     city?: string; // Ville de l'annonce
-    depositAddressId?: string; // Adresse de dépôt du vendeur
-    preferredRelayPointIds?: string[]; // Points relais préférés
+    depositAddressId: string; // Adresse de dépôt du vendeur (REQUIS)
+    preferredRelayPointIds?: string[]; // Points relais préférés configurés par le vendeur (optionnel)
     seller: AnnouncementSeller;
     weight?: number;        // en kilogrammes
     length?: number;        // en centimètres
@@ -27,6 +27,12 @@ interface AnnouncementApiResponse {
     statusCode: number;
     message: string;
     data: AnnouncementData;
+}
+
+interface BatchAnnouncementApiResponse {
+    statusCode: number;
+    message: string;
+    data: AnnouncementData[];
 }
 
 @Injectable()
@@ -62,8 +68,8 @@ export class HttpAnnounceService implements AnnounceService {
                 isAvailable: announcementData.stockQuantity > 0, // Basé sur stockQuantity
                 categoryId: announcementData.categoryId,
                 city: announcementData.city || '', // Ville (obligatoire, valeur par défaut si manquante)
-                depositAddressId: announcementData.depositAddressId || '', // Adresse de dépôt (obligatoire, valeur par défaut si manquante)
-                preferredRelayPointIds: announcementData.preferredRelayPointIds || [], // Points relais préférés (obligatoire)
+                depositAddressId: announcementData.depositAddressId || '', // Adresse de dépôt (REQUIS)
+                preferredRelayPointIds: announcementData.preferredRelayPointIds || [], // Points relais préférés (optionnel, tableau vide par défaut)
                 dimensions: {
                     weightKg: announcementData.weight,
                     lengthCm: announcementData.length,
@@ -90,61 +96,116 @@ export class HttpAnnounceService implements AnnounceService {
 
     async getMultipleAnnounces(announceIds: string[]): Promise<AnnounceInfo[]> {
         try {
-            this.logger.debug('Fetching multiple announces via HTTP', {
+            this.logger.debug('Fetching multiple announces via HTTP batch endpoint', {
                 announceIds,
                 count: announceIds.length,
                 serviceUrl: this.announceServiceUrl,
             });
 
-            // Fetch all announces in parallel
-            const promises = announceIds.map(async announceId => {
-                try {
-                    const response = await this.makeHttpRequest(`/announcements/${announceId}`);
-                    if (!response) return null;
+            // Utiliser le nouvel endpoint batch
+            const idsParam = announceIds.join(',');
+            const response = await this.makeBatchHttpRequest(`/announcements/batch?ids=${idsParam}`);
 
-                    const announcement = response.data;
-                    return {
-                        id: announcement.id,
-                        sellerId: announcement.seller.id.toString(),
-                        title: announcement.title,
-                        price: Math.round(announcement.price * 100),
-                        isAvailable: announcement.stockQuantity > 0,
-                        categoryId: announcement.categoryId,
-                        city: announcement.city || '',
-                        depositAddressId: announcement.depositAddressId || '',
-                        preferredRelayPointIds: announcement.preferredRelayPointIds || [],
-                        dimensions: {
-                            weightKg: announcement.weight,
-                            lengthCm: announcement.length,
-                            thicknessCm: announcement.thickness,
-                        },
-                    } as AnnounceInfo;
-                } catch (error) {
-                    this.logger.warn('Failed to fetch individual announcement', {
-                        announceId,
-                        error: error instanceof Error ? error : new Error(String(error)),
-                    });
-                    return null;
-                }
-            });
+            if (!response || !response.data || !Array.isArray(response.data)) {
+                this.logger.warn('Invalid batch response or empty data', {
+                    hasResponse: !!response,
+                    hasData: !!response?.data,
+                    isArray: Array.isArray(response?.data),
+                });
+                return [];
+            }
 
-            const results = await Promise.all(promises);
-            const announceInfos = results.filter(
-                (announce): announce is AnnounceInfo => announce !== null,
-            );
+            // Mapper les annonces retournées vers AnnounceInfo
+            const announceInfos: AnnounceInfo[] = response.data.map((announcement: AnnouncementData) => ({
+                id: announcement.id,
+                sellerId: announcement.seller.id.toString(),
+                title: announcement.title,
+                price: Math.round(announcement.price * 100), // Convert FCFA to cents
+                isAvailable: announcement.stockQuantity > 0,
+                categoryId: announcement.categoryId,
+                city: announcement.city || '',
+                depositAddressId: announcement.depositAddressId || '',
+                preferredRelayPointIds: announcement.preferredRelayPointIds || [],
+                dimensions: {
+                    weightKg: announcement.weight,
+                    lengthCm: announcement.length,
+                    thicknessCm: announcement.thickness,
+                },
+            }));
 
-            this.logger.debug('HTTP multiple announces fetched', {
+            this.logger.debug('HTTP batch announces fetched', {
                 requestedCount: announceIds.length,
                 foundCount: announceInfos.length,
             });
 
             return announceInfos;
         } catch (error) {
-            this.logger.error('HTTP error fetching multiple announces', error as Error, {
+            this.logger.error('HTTP error fetching batch announces', error as Error, {
                 announceIds,
                 count: announceIds.length,
             });
             return [];
+        }
+    }
+
+    private async makeBatchHttpRequest(
+        endpoint: string,
+    ): Promise<BatchAnnouncementApiResponse | null> {
+        const url = `${this.announceServiceUrl}${endpoint}`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                signal: AbortSignal.timeout(10000), // 10 second timeout pour batch
+            });
+
+            if (!response.ok) {
+                if (response.status === 404) {
+                    this.logger.debug('Batch announcements not found', {
+                        url,
+                        status: response.status,
+                        statusText: response.statusText,
+                    });
+                    return null;
+                }
+
+                this.logger.warn('HTTP batch request failed', {
+                    url,
+                    status: response.status,
+                    statusText: response.statusText,
+                });
+
+                if (response.status >= 500) {
+                    throw new Error(`Server error: ${response.status} ${response.statusText}`);
+                }
+
+                return null;
+            }
+
+            const data = (await response.json()) as BatchAnnouncementApiResponse;
+
+            if (data.statusCode !== 200) {
+                this.logger.warn('API returned error status', {
+                    url,
+                    statusCode: data.statusCode,
+                    message: data.message,
+                });
+                return null;
+            }
+
+            return data;
+        } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') {
+                this.logger.error('HTTP batch request timeout', error, { url });
+                throw new Error(`Request timeout for ${url}`);
+            }
+
+            this.logger.error('HTTP batch request failed', error as Error, { url });
+            throw error;
         }
     }
 
