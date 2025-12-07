@@ -16,10 +16,12 @@ import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
+import { GetBatchAnnouncementsDto } from './dtos/get-batch-announcements.dto';
 import {
   ApiCreateAnnouncement,
   ApiSearchAnnouncements,
   ApiGetAnnouncement,
+  ApiGetBatchAnnouncements,
   ApiUpdateAnnouncement,
   ApiDeleteAnnouncement,
   ApiListAnnouncements,
@@ -113,6 +115,14 @@ export class AnnouncementsController {
     @UploadedFiles() files?: Express.Multer.File[],
   ) {
     return this.service.create(dto, user, files);
+  }
+
+  // ─── Get batch by IDs ────────────────────────────────────
+  @Get('batch')
+  @Public()
+  @ApiGetBatchAnnouncements()
+  findManyByIds(@Query() dto: GetBatchAnnouncementsDto) {
+    return this.service.findManyByIds(dto.ids);
   }
 
   // ─── Get one ──────────────────────────────────────────────
