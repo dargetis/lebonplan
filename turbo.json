@@ -79,6 +79,24 @@
         "dist/**"
       ]
     },
+    "admin-app#build": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-address-selector#build"
+      ],
+      "outputs": [
+        ".next/**",
+        "out/**"
+      ]
+    },
+    "admin-app#dev": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-address-selector#build"
+      ],
+      "cache": false,
+      "persistent": true
+    },
     "build:shared": {
       "dependsOn": [
         "^build"
