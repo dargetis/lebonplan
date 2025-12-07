@@ -6,7 +6,9 @@ import { SettingsController } from './settings.controller';
 import { PaymentRequestsController } from './payment-requests.controller';
 import { PaymentsController } from './payments.controller';
 import { PaymentsAdminController } from './payments-admin.controller';
+import { DashboardController } from './dashboard.controller';
 import { GetPaymentsUseCase } from '../application/use-cases/get-payments.use-case';
+import { UpdatePaymentStatusUseCase } from '../application/use-cases/update-payment-status.use-case';
 
 @Module({
   imports: [ServicesModule, RepositoriesModule],
@@ -16,7 +18,8 @@ import { GetPaymentsUseCase } from '../application/use-cases/get-payments.use-ca
     PaymentRequestsController,
     PaymentsController,
     PaymentsAdminController,
+    DashboardController,
   ],
-  providers: [GetPaymentsUseCase],
+  providers: [GetPaymentsUseCase, UpdatePaymentStatusUseCase],
 })
 export class ControllersModule { }

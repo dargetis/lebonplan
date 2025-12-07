@@ -68,20 +68,38 @@ async function bootstrap() {
         exceptionFactory: (errors) => {
           // Grouper les erreurs par champ pour faciliter le traitement frontend
           const errorsByField: Record<string, string[]> = {};
-          
+          const unknownFields: string[] = [];
+
           errors.forEach((error) => {
             const field = error.property;
-            const constraints = error.constraints 
-              ? Object.values(error.constraints)
-              : [`${field} has invalid value`];
-            
-            errorsByField[field] = constraints;
+
+            // Si c'est une erreur de propriété non autorisée (forbidNonWhitelisted)
+            if (error.constraints && Object.keys(error.constraints).includes('whitelistValidation')) {
+              unknownFields.push(field);
+            } else {
+              const constraints = error.constraints
+                ? Object.values(error.constraints)
+                : [`${field} has invalid value`];
+
+              errorsByField[field] = constraints;
+            }
           });
+
+          // Construire un message plus explicite
+          let message = 'Erreur de validation';
+          if (unknownFields.length > 0) {
+            message = `Paramètres non autorisés : ${unknownFields.join(', ')}. `;
+            message += 'Veuillez consulter la documentation de l\'API pour les paramètres acceptés.';
+          } else if (Object.keys(errorsByField).length > 0) {
+            const fieldNames = Object.keys(errorsByField);
+            message = `Erreur de validation sur les champs : ${fieldNames.join(', ')}`;
+          }
 
           return new BadRequestException({
             statusCode: 400,
-            message: 'Erreur de validation',
+            message,
             errors: errorsByField,
+            unknownFields: unknownFields.length > 0 ? unknownFields : undefined,
           });
         },
       }),
