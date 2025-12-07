@@ -1,31 +1,16 @@
 "use client";
 
 import { DataProvider, GetListParams, GetListResponse, BaseRecord } from "@refinedev/core";
-import axios from "axios";
-import Cookies from "js-cookie";
 import { dataProvider as mockDataProvider } from "./index";
+import { axiosInstance } from "@/utils/axios-instance";
 import {
     USERS_SERVICE_URL,
     LOGISTICS_SERVICE_URL,
     ANNOUNCEMENTS_SERVICE_URL,
     ESCROW_SALES_SERVICE_URL,
     PAYMENTS_SERVICE_URL,
-    TOKEN_KEY
+    NOTIFICATIONS_SERVICE_URL,
 } from "@/config/services";
-
-// Configuration Axios avec authentification
-const axiosInstance = axios.create();
-
-axiosInstance.interceptors.request.use((config) => {
-    // Récupérer le token depuis les cookies
-    const token = Cookies.get(TOKEN_KEY);
-
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-
-    return config;
-});
 
 // Mapping des resources vers les services et leurs endpoints
 interface ResourceMapping {
@@ -35,14 +20,17 @@ interface ResourceMapping {
 
 const resourceToService: Record<string, ResourceMapping> = {
     roles: { serviceUrl: USERS_SERVICE_URL, endpoint: 'roles' },
-    users: { serviceUrl: USERS_SERVICE_URL, endpoint: 'users' },
-    agencies: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'agencies' },
-    transporters: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'transporters' },
+    users: { serviceUrl: USERS_SERVICE_URL, endpoint: 'users/search' }, // Utiliser l'endpoint search qui supporte pagination et filtres
+    // agencies pour admin utilise l'endpoint "admin/agencies" pour la gestion globale admin
+    agencies: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/agencies' },
+    // transporters pour admin utilise l'endpoint "admin/transporters" pour la gestion globale admin
+    transporters: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/transporters' },
     // relay-points pour les utilisateurs normaux (agency_owner, etc.)
     'relay-points': { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'relay-points' },
     // depots utilise l'endpoint "admin/relay-points" pour la gestion globale admin
     depots: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/relay-points' },
-    'agency-pricings': { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'agency-pricings' },
+    // agency-pricings pour admin utilise l'endpoint "admin/agency-pricings" pour la gestion globale admin
+    'agency-pricings': { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/agency-pricings' },
     announcements: { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'announcements' },
     // Commandes utilise l'endpoint "admin/orders" dans escrow-sales-service (pour admin)
     commandes: { serviceUrl: ESCROW_SALES_SERVICE_URL, endpoint: 'admin/orders' },
@@ -50,6 +38,8 @@ const resourceToService: Record<string, ResourceMapping> = {
     deliveries: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/deliveries' },
     // Payments utilise l'endpoint "admin/payments" dans payments-service (pour admin)
     payments: { serviceUrl: PAYMENTS_SERVICE_URL, endpoint: 'admin/payments' },
+    // Notifications utilise l'endpoint "notifications/me" dans notifications-service
+    notifications: { serviceUrl: NOTIFICATIONS_SERVICE_URL, endpoint: 'notifications/me' },
 };
 
 // Helper pour vérifier si une ressource est migrée vers une vraie API
@@ -75,10 +65,13 @@ const buildQueryParams = (
         }
 
         if (pagination.currentPage) {
-            // Commandes, deliveries et payments utilisent offset
-            if (resource === 'commandes' || resource === 'deliveries' || resource === 'payments') {
+            // Commandes, deliveries, payments et notifications utilisent offset
+            if (resource === 'commandes' || resource === 'deliveries' || resource === 'payments' || resource === 'notifications') {
                 const offset = (pagination.currentPage - 1) * (pagination.pageSize || 10);
                 params.append('offset', String(offset));
+            } else if (resource === 'announcements' || resource === 'users') {
+                // Les annonces et utilisateurs utilisent 'page' directement
+                params.append('page', String(pagination.currentPage));
             } else {
                 // Les autres ressources peuvent utiliser 'page' ou ne pas avoir de pagination
                 // On ne l'ajoute que si nécessaire (certaines APIs ne supportent pas la pagination)
@@ -91,17 +84,44 @@ const buildQueryParams = (
     if (filters && filters.length > 0) {
         filters.forEach(filter => {
             if ('field' in filter && 'operator' in filter && 'value' in filter) {
-                // Pour les filtres de statut, utiliser le paramètre status
-                if (filter.field === 'status' && filter.operator === 'eq') {
-                    params.append('status', String(filter.value));
+                // Pour les annonces, gérer les filtres spécifiques
+                // Note: L'API des annonces n'accepte pas le paramètre 'status'
+                // Les filtres supportés sont: keyword, categoryId, minPrice, maxPrice, city, district, sellerId
+                if (resource === 'announcements') {
+                    if (filter.field === 'keyword' && filter.operator === 'contains') {
+                        params.append('keyword', String(filter.value));
+                    } else if (filter.field === 'categoryId' && filter.operator === 'eq') {
+                        params.append('categoryId', String(filter.value));
+                    } else if (filter.field === 'price' && filter.operator === 'between' && Array.isArray(filter.value)) {
+                        if (filter.value[0] !== undefined) {
+                            params.append('minPrice', String(filter.value[0]));
+                        }
+                        if (filter.value[1] !== undefined) {
+                            params.append('maxPrice', String(filter.value[1]));
+                        }
+                    }
+                    // Ignorer les autres filtres non supportés (comme 'status')
+                } else if (resource === 'users') {
+                    // Pour les utilisateurs, gérer les filtres spécifiques
+                    if (filter.field === 'roles' && filter.operator === 'eq') {
+                        params.append('role', String(filter.value));
+                    } else if (filter.field === 'keyword' && filter.operator === 'contains') {
+                        params.append('q', String(filter.value));
+                    }
+                } else {
+                    // Pour les autres ressources, utiliser le paramètre status
+                    if (filter.field === 'status' && filter.operator === 'eq') {
+                        params.append('status', String(filter.value));
+                    }
                 }
-                // Ajouter d'autres filtres selon les besoins
             }
         });
     }
 
     // Sorters (si supporté par l'API)
-    if (sorters && sorters.length > 0) {
+    // Note: L'API des annonces ne supporte pas les paramètres order/sort
+    // Le tri est géré côté backend (par défaut par createdAt desc)
+    if (sorters && sorters.length > 0 && resource !== 'announcements') {
         const sorter = sorters[0];
         if (sorter.field) {
             params.append('order', sorter.field);
@@ -138,6 +158,16 @@ export const dataProvider: DataProvider = {
                 if (response.data.results && typeof response.data.total === 'number') {
                     return {
                         data: response.data.results,
+                        total: response.data.total,
+                    };
+                }
+            }
+
+            // Gestion spéciale pour les utilisateurs (structure { data, total, page, limit })
+            if (resource === 'users') {
+                if (response.data.data && Array.isArray(response.data.data) && typeof response.data.total === 'number') {
+                    return {
+                        data: response.data.data,
                         total: response.data.total,
                     };
                 }
@@ -211,6 +241,60 @@ export const dataProvider: DataProvider = {
                 }
             }
 
+            // Gestion spéciale pour agencies (admin/agencies)
+            // Logistics GET /admin/agencies retourne Agency[]
+            if (resource === 'agencies') {
+                if (Array.isArray(response.data)) {
+                    return {
+                        data: response.data,
+                        total: response.data.length,
+                    };
+                }
+                // Fallback si format différent
+                if (response.data.data && Array.isArray(response.data.data)) {
+                    return {
+                        data: response.data.data,
+                        total: response.data.total || response.data.data.length,
+                    };
+                }
+            }
+
+            // Gestion spéciale pour transporters (admin/transporters)
+            // Logistics GET /admin/transporters retourne Transporter[]
+            if (resource === 'transporters') {
+                if (Array.isArray(response.data)) {
+                    return {
+                        data: response.data,
+                        total: response.data.length,
+                    };
+                }
+                // Fallback si format différent
+                if (response.data.data && Array.isArray(response.data.data)) {
+                    return {
+                        data: response.data.data,
+                        total: response.data.total || response.data.data.length,
+                    };
+                }
+            }
+
+            // Gestion spéciale pour agency-pricings (admin/agency-pricings)
+            // Logistics GET /admin/agency-pricings retourne AgencyPricing[]
+            if (resource === 'agency-pricings') {
+                if (Array.isArray(response.data)) {
+                    return {
+                        data: response.data,
+                        total: response.data.length,
+                    };
+                }
+                // Fallback si format différent
+                if (response.data.data && Array.isArray(response.data.data)) {
+                    return {
+                        data: response.data.data,
+                        total: response.data.total || response.data.data.length,
+                    };
+                }
+            }
+
             // Gestion spéciale pour payments
             // Payments-service GET /payments retourne { payments: PaymentResponse[], pagination: { total, limit, offset, hasMore } }
             if (resource === 'payments') {
@@ -236,6 +320,24 @@ export const dataProvider: DataProvider = {
                 }
             }
 
+            // Gestion spéciale pour notifications
+            // Notifications-service GET /notifications/me retourne { notifications: Notification[], pagination: { total, limit, offset, hasMore } }
+            if (resource === 'notifications') {
+                if (response.data.notifications && Array.isArray(response.data.notifications)) {
+                    return {
+                        data: response.data.notifications,
+                        total: response.data.pagination?.total || response.data.notifications.length,
+                    };
+                }
+                // Fallback
+                if (Array.isArray(response.data)) {
+                    return {
+                        data: response.data,
+                        total: response.data.length,
+                    };
+                }
+            }
+
             // Format standard pour les autres ressources
             if (response.data.data && typeof response.data.total === 'number') {
                 return {
@@ -249,8 +351,13 @@ export const dataProvider: DataProvider = {
                 total: Array.isArray(response.data) ? response.data.length : 0,
             };
         } catch (error: any) {
+            // Si c'est une erreur 401, la laisser se propager pour déclencher la déconnexion
+            if (error.is401Error || error.response?.status === 401) {
+                throw error;
+            }
+
             console.error(`Error fetching ${resource}:`, error);
-            // En cas d'erreur, retourner un tableau vide plutôt que de planter
+            // En cas d'erreur autre que 401, retourner un tableau vide plutôt que de planter
             return {
                 data: [],
                 total: 0,
@@ -274,6 +381,10 @@ export const dataProvider: DataProvider = {
             const { data } = await axiosInstance.get(url);
             return { data };
         } catch (error: any) {
+            // Si c'est une erreur 401, la laisser se propager
+            if (error.is401Error || error.response?.status === 401) {
+                throw error;
+            }
             console.error(`Error fetching ${resource} ${id}:`, error);
             throw error;
         }
@@ -295,6 +406,10 @@ export const dataProvider: DataProvider = {
             const { data } = await axiosInstance.post(url, variables);
             return { data };
         } catch (error: any) {
+            // Si c'est une erreur 401, la laisser se propager
+            if (error.is401Error || error.response?.status === 401) {
+                throw error;
+            }
             console.error(`Error creating ${resource}:`, error);
             throw error;
         }
@@ -316,6 +431,10 @@ export const dataProvider: DataProvider = {
             const { data } = await axiosInstance.put(url, variables);
             return { data };
         } catch (error: any) {
+            // Si c'est une erreur 401, la laisser se propager
+            if (error.is401Error || error.response?.status === 401) {
+                throw error;
+            }
             console.error(`Error updating ${resource} ${id}:`, error);
             throw error;
         }
@@ -337,6 +456,10 @@ export const dataProvider: DataProvider = {
             const { data } = await axiosInstance.delete(url);
             return { data };
         } catch (error: any) {
+            // Si c'est une erreur 401, la laisser se propager
+            if (error.is401Error || error.response?.status === 401) {
+                throw error;
+            }
             console.error(`Error deleting ${resource} ${id}:`, error);
             throw error;
         }
@@ -347,10 +470,9 @@ export const dataProvider: DataProvider = {
     custom: async (params) => {
         const { url, method, payload, headers, query } = params;
 
-        const token = Cookies.get(TOKEN_KEY);
+        // Construire les headers - axiosInstance ajoutera automatiquement le token via l'intercepteur
         const requestHeaders = {
             ...headers,
-            Authorization: token ? `Bearer ${token}` : '',
         };
 
         // Construire l'URL avec query params si fournis
@@ -372,19 +494,19 @@ export const dataProvider: DataProvider = {
         try {
             switch (method) {
                 case 'get':
-                    response = await axios.get(finalUrl, { headers: requestHeaders });
+                    response = await axiosInstance.get(finalUrl, { headers: requestHeaders });
                     break;
                 case 'post':
-                    response = await axios.post(finalUrl, payload, { headers: requestHeaders });
+                    response = await axiosInstance.post(finalUrl, payload, { headers: requestHeaders });
                     break;
                 case 'put':
-                    response = await axios.put(finalUrl, payload, { headers: requestHeaders });
+                    response = await axiosInstance.put(finalUrl, payload, { headers: requestHeaders });
                     break;
                 case 'patch':
-                    response = await axios.patch(finalUrl, payload, { headers: requestHeaders });
+                    response = await axiosInstance.patch(finalUrl, payload, { headers: requestHeaders });
                     break;
                 case 'delete':
-                    response = await axios.delete(finalUrl, { headers: requestHeaders });
+                    response = await axiosInstance.delete(finalUrl, { headers: requestHeaders });
                     break;
                 default:
                     throw new Error(`Unsupported method: ${method}`);
@@ -392,6 +514,10 @@ export const dataProvider: DataProvider = {
 
             return { data: response.data };
         } catch (error: any) {
+            // Si c'est une erreur 401, la laisser se propager
+            if (error.is401Error || error.response?.status === 401) {
+                throw error;
+            }
             console.error(`Custom request error (${method} ${finalUrl}):`, error);
             throw error;
         }
