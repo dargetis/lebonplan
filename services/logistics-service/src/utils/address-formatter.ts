@@ -7,9 +7,11 @@
  */
 
 export interface AddressComponent {
-    long_name: string;
-    short_name: string;
-    types: string[];
+    long_name?: string; // Old API format
+    short_name?: string; // Old API format
+    longText?: string; // New API format
+    shortText?: string; // New API format
+    types?: string[];
     languageCode?: string;
 }
 
@@ -21,6 +23,17 @@ export interface AddressComponent {
  * @param formattedAddress Fallback formatted address from Google
  * @returns Human-readable address string
  */
+// Helper to get text from component (supports both old and new API formats)
+function getLongText(comp: AddressComponent | undefined): string | undefined {
+    if (!comp) return undefined;
+    return comp.longText || comp.long_name;
+}
+
+// Helper to safely check if types array includes a value
+function hasType(comp: AddressComponent, type: string): boolean {
+    return !!(comp.types && Array.isArray(comp.types) && comp.types.includes(type));
+}
+
 export function buildReadableAddress(
     addressComponents: AddressComponent[],
     formattedAddress: string
@@ -29,30 +42,30 @@ export function buildReadableAddress(
         return formattedAddress;
     }
 
-    // Extract key components (addressComponents use long_name even in new API)
-    const streetNumber = addressComponents.find(comp =>
-        comp.types.includes('street_number')
-    )?.long_name;
+    // Extract key components (supports both old and new API formats)
+    const streetNumber = getLongText(addressComponents.find(comp =>
+        hasType(comp, 'street_number')
+    ));
 
-    const route = addressComponents.find(comp =>
-        comp.types.includes('route')
-    )?.long_name;
+    const route = getLongText(addressComponents.find(comp =>
+        hasType(comp, 'route')
+    ));
 
-    const locality = addressComponents.find(comp =>
-        comp.types.includes('locality')
-    )?.long_name;
+    const locality = getLongText(addressComponents.find(comp =>
+        hasType(comp, 'locality')
+    ));
 
-    const administrativeAreaLevel1 = addressComponents.find(comp =>
-        comp.types.includes('administrative_area_level_1')
-    )?.long_name;
+    const administrativeAreaLevel1 = getLongText(addressComponents.find(comp =>
+        hasType(comp, 'administrative_area_level_1')
+    ));
 
-    const postalCode = addressComponents.find(comp =>
-        comp.types.includes('postal_code')
-    )?.long_name;
+    const postalCode = getLongText(addressComponents.find(comp =>
+        hasType(comp, 'postal_code')
+    ));
 
-    const country = addressComponents.find(comp =>
-        comp.types.includes('country')
-    )?.long_name;
+    const country = getLongText(addressComponents.find(comp =>
+        hasType(comp, 'country')
+    ));
 
     // Build address parts
     const parts: string[] = [];
