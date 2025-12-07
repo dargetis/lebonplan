@@ -1,17 +1,18 @@
 import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery } from '@nestjs/swagger';
-import { Public } from '@lebonplan/shared-auth';
+import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
+import { Roles } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { ConfigHierarchyService } from '../application/services/config-hierarchy.service';
 
 @ApiTags('Settings')
+@ApiBearerAuth('access-token')
 @Controller('settings')
-@Public()
+@Roles('admin')
 export class SettingsController {
   constructor(
     private readonly configService: ConfigHierarchyService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   @Get()
   @ApiOperation({ summary: 'Get all settings' })
@@ -49,10 +50,10 @@ export class SettingsController {
   @Post('initialize-defaults')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Initialize default settings' })
-  @ApiQuery({ 
-    name: 'erase', 
-    required: false, 
-    type: Boolean, 
+  @ApiQuery({
+    name: 'erase',
+    required: false,
+    type: Boolean,
     description: 'Force erase existing settings and reinitialize',
     example: false
   })
@@ -61,8 +62,8 @@ export class SettingsController {
   async initializeDefaults(@Query('erase') erase?: boolean) {
     try {
       await this.configService.initializeDefaults(erase === true);
-      
-      return { 
+
+      return {
         message: erase ? 'Settings erased and reinitialized successfully' : 'Default settings initialized successfully',
         timestamp: new Date()
       };
@@ -82,7 +83,7 @@ export class SettingsController {
   @Post(':key')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update setting value' })
-  @ApiBody({ 
+  @ApiBody({
     schema: {
       type: 'object',
       properties: {
@@ -103,15 +104,15 @@ export class SettingsController {
     }
 
     await this.configService.set(
-      key, 
-      body.value, 
-      body.category || 'general', 
+      key,
+      body.value,
+      body.category || 'general',
       body.description
     );
 
     this.logger.info(`Setting updated: ${key} = ${body.value}`, { key, value: body.value });
-    
-    return { 
+
+    return {
       message: 'Setting updated successfully',
       key,
       value: body.value
