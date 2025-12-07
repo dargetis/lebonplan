@@ -133,6 +133,40 @@ export function ApiGetAnnouncement() {
   );
 }
 
+export function ApiGetBatchAnnouncements() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Récupérer plusieurs annonces par leurs IDs (batch)' }),
+    ApiQuery({
+      name: 'ids',
+      required: true,
+      type: [String],
+      description: 'Liste des IDs des annonces (1 à 100 IDs). Peut être passé comme query string ?ids=id1,id2,id3',
+      example: ['60d0fe4f5311236168a109ca', '60d0fe4f5311236168a109cb'],
+    }),
+    ApiOkResponse({
+      description: 'Tableau des annonces trouvées',
+      schema: {
+        example: {
+          statusCode: 200,
+          message: 'Annonces récupérées avec succès',
+          data: [
+            {
+              id: '60d0fe4f5311236168a109ca',
+              title: 'iPhone 14 Pro',
+              description: 'Téléphone en excellent état...',
+              price: 1000,
+              depositAddressId: 'addr-uuid-123',
+              preferredRelayPointIds: ['rp-bessengue-uuid'],
+              hasActivePromotion: false,
+              activePromotionTypes: [],
+            },
+          ],
+        },
+      },
+    }),
+  );
+}
+
 export function ApiAddImages() {
   return applyDecorators(
     ApiOperation({ summary: 'Ajouter des images' }),

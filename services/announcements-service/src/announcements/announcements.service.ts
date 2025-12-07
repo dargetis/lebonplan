@@ -173,6 +173,34 @@ export class AnnouncementsService {
     });
   }
 
+  async findManyByIds(ids: string[]) {
+    const announcements = await this.prisma.announcement.findMany({
+      where: {
+        id: { in: ids },
+      },
+      include: { category: true },
+    });
+
+    // Calculer les prix d'affichage pour toutes les annonces
+    const announcementsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(announcements);
+
+    // Ajouter les promotions actives pour chaque annonce
+    const announcementsWithPromotions = await Promise.all(
+      announcementsWithPriceDisplay.map(async (announcement) => {
+        const activePromotionTypes = await this.getActivePromotionTypes(announcement.id);
+        return {
+          ...announcement,
+          hasActivePromotion: activePromotionTypes.length > 0,
+          activePromotionTypes,
+        };
+      }),
+    );
+
+    return apiResponse({
+      data: announcementsWithPromotions,
+    });
+  }
+
   async update(id: string, dto: UpdateAnnouncementDto) {
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
@@ -315,7 +343,7 @@ export class AnnouncementsService {
 
     // Optimisation : calculer les prix en lot pour toutes les annonces
     const resultsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(results);
-    
+
     const resultsWithFavorite = await Promise.all(
       resultsWithPriceDisplay.map(async (a) => {
         const types = await this.getActivePromotionTypes(a.id);
@@ -396,7 +424,7 @@ export class AnnouncementsService {
 
     // Optimisation : calculer les prix en lot pour toutes les annonces
     const announcementsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(announcements);
-    
+
     return Promise.all(
       announcementsWithPriceDisplay.map(async (a) => {
         const types = await this.getActivePromotionTypes(a.id);
