@@ -3,6 +3,7 @@ import React from 'react';
 type Option = {
     key: string;
     label: string;
+    title?: string; // Tooltip au survol
 };
 
 type TabFilterProps = {
@@ -27,6 +28,7 @@ export const TabFilter: React.FC<TabFilterProps> = ({
                     type="radio"
                     name="options"
                     aria-label={option.label}
+                    title={option.title || option.label}
                     onChange={() => onChange(option.key)}
                     checked={value === option.key}
                 />

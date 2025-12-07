@@ -12,7 +12,6 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Plus, Eye, Edit, Trash2 } from 'lucide-react';
-import { currentLocale } from '@/utils/i18n/config.type';
 
 interface Ad {
     id: string;
