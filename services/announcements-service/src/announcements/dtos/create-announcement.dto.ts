@@ -172,16 +172,24 @@ export class CreateAnnouncementDto {
   @VString({ message: validationMessages.isString('Mode d\'affichage du prix') })
   priceDisplayMode?: string;
 
+  @ApiProperty({
+    description: 'ID de l\'adresse de dépôt du vendeur (REQUIS)',
+    example: 'addr-uuid-123',
+  })
+  @IsNotEmpty({ message: validationMessages.isNotEmpty('ID adresse de dépôt') })
+  @VString({ message: validationMessages.isString('ID adresse de dépôt') })
+  depositAddressId: string;
+
   @ApiPropertyOptional({
-    description: 'IDs des points de dépôt/relais configurés par le vendeur',
+    description: 'IDs des points relais préférés configurés par le vendeur (optionnel, tableau vide par défaut)',
     type: [String],
     example: ['rp-bessengue-uuid', 'rp-akwa-uuid'],
   })
   @IsOptional()
-  @IsArray({ message: validationMessages.isArray('Points de dépôt') })
+  @IsArray({ message: validationMessages.isArray('Points relais préférés') })
   @Transform(({ value }) => parseToStringArray(value))
-  @VString({ each: true, message: validationMessages.isString('ID point de dépôt') })
-  sellerDepositRelayPointIds?: string[];
+  @VString({ each: true, message: validationMessages.isString('ID point relais') })
+  preferredRelayPointIds?: string[];
 
   @ApiPropertyOptional({
     type: 'array',

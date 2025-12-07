@@ -165,11 +165,19 @@ export class UpdateAnnouncementDto {
   priceDisplayMode?: string;
 
   @ApiPropertyOptional({
-    description: 'IDs des points de dépôt/relais configurés par le vendeur',
+    description: 'ID de l\'adresse de dépôt du vendeur',
+    example: 'addr-uuid-123',
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('ID adresse de dépôt') })
+  depositAddressId?: string;
+
+  @ApiPropertyOptional({
+    description: 'IDs des points relais préférés configurés par le vendeur (optionnel, tableau vide par défaut)',
     type: [String],
     example: ['rp-bessengue-uuid', 'rp-akwa-uuid'],
   })
   @IsOptional()
-  @IsArray({ message: validationMessages.isArray('Points de dépôt') })
-  sellerDepositRelayPointIds?: string[];
+  @IsArray({ message: validationMessages.isArray('Points relais préférés') })
+  preferredRelayPointIds?: string[];
 }
