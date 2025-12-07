@@ -329,11 +329,25 @@ const TransportersPage = () => {
                                     useCustomEndpoint={true}
                                     customUrl={`${USERS_SERVICE_URL}/users/search`}
                                     value={representantId}
+                                    initialDisplayValue={selectedTransporter ? `ID: ${selectedTransporter.representantId.substring(0, 8)}...` : undefined}
                                     onChange={(value) => setRepresentantId(value || '')}
                                     placeholder="Rechercher un utilisateur..."
-                                    formatOption={(user) => `${user.username || user.email} (${user.email})`}
-                                    formatSelected={(user) => user.username || user.email}
-                                    minSearchChars={3}
+                                    getOptionLabel={(user) => user.username || user.email}
+                                    formatOptionLabel={(user, { context }) => {
+                                        if (context === 'value') {
+                                            return <span>{user.username || user.email}</span>;
+                                        }
+                                        return (
+                                            <div className="flex flex-col py-1">
+                                                <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                {user.username && user.email && (
+                                                    <span className="text-xs text-base-content/60">{user.email}</span>
+                                                )}
+                                            </div>
+                                        );
+                                    }}
+                                    getOptionValue={(user) => String(user.id)}
+                                    minSearchChars={2}
                                     searchField="q"
                                     localFilter={false}
                                 />
