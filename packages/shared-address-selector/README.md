@@ -76,9 +76,22 @@ function MyComponent() {
   const [address, setAddress] = useState<AddressSelectionData | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  return <AddressDisplay address={address} onEdit={() => setIsModalOpen(true)} />;
+  return (
+    <AddressDisplay
+      address={address}
+      onEdit={() => setIsModalOpen(true)}
+      showFormattedAddress={true} // Afficher l'adresse Google formatée si personnalisée (défaut: true)
+    />
+  );
 }
 ```
+
+**Props disponibles :**
+
+- `address` : L'adresse à afficher (ou `null`)
+- `onEdit` : Callback appelé lors du clic sur le bouton d'édition
+- `className` : Classes CSS supplémentaires (optionnel)
+- `showFormattedAddress` : Afficher l'adresse Google formatée quand l'adresse est personnalisée (défaut: `true`)
 
 ### Hook : useAddressSelector
 
@@ -110,11 +123,13 @@ interface AddressSelectionData {
   formattedAddress: string;
   displayAddress: string;
   isCustomDisplayAddress: boolean;
+  city: string; // Ville extraite depuis Google Places (depuis v1.2.0)
 }
 ```
 
 - `type: 'gps'` : Adresse obtenue via géolocalisation GPS (accuracy = précision réelle de l'appareil)
 - `type: 'google_place'` : Adresse sélectionnée via recherche Google Places (accuracy = 50m par défaut)
+- `city` : Ville extraite automatiquement depuis les `addressComponents` de Google Places (locality ou administrative_area_level_1)
 
 ## Intégration avec le backend
 
@@ -128,15 +143,29 @@ const dto: CreateAddressDto = {
   accuracy: addressData.accuracy, // Toujours présent (GPS réel ou 50m pour Google Places)
   displayAddress: addressData.displayAddress,
   isCustomDisplayAddress: addressData.isCustomDisplayAddress,
+  city: addressData.city, // Disponible depuis v1.2.0 (extrait automatiquement)
   // label et isDefault peuvent être ajoutés par l'app
 };
 ```
 
+**Note** : Le champ `city` est maintenant automatiquement extrait depuis les `addressComponents` de Google Places lors de la sélection d'une adresse (via GPS ou recherche manuelle).
+
 ## Configuration
 
-### Props du composant
+### Props du composant AddressSelectorModal
 
+- `isOpen` : État d'ouverture du modal (requis)
+- `onClose` : Callback appelé lors de la fermeture (requis)
+- `onComplete` : Callback appelé avec `AddressSelectionData` lors de la confirmation (requis)
+- `apiKey` : Clé API Google Maps (requis)
 - `maxAccuracy` (optionnel, défaut: 50) : Précision maximale acceptée en mètres pour la géolocalisation GPS. Si la précision est supérieure, l'utilisateur devra réessayer ou rechercher manuellement.
+
+### Améliorations UX (v1.2.0+)
+
+- **Modal responsive** : Le modal s'adapte à différentes tailles d'écran avec un layout flex et scrollable
+- **Gestion améliorée du displayAddress** : L'adresse d'affichage peut être modifiée indépendamment de l'adresse formatée
+- **Meilleure lisibilité** : Amélioration des styles et de la hiérarchie visuelle dans tous les composants
+- **Extraction automatique de la ville** : Le champ `city` est maintenant automatiquement extrait depuis Google Places
 
 ### Variables d'environnement
 
@@ -152,17 +181,40 @@ Pour la géolocalisation GPS, l'utilisateur doit autoriser l'accès à sa positi
 packages/shared-address-selector/
 ├── src/
 │   ├── types/
-│   │   └── address-selection.types.ts
+│   │   └── address-selection.types.ts (contient AddressSelectionData avec champ city)
 │   ├── hooks/
 │   │   ├── useGeolocation.ts
-│   │   ├── useGooglePlaces.ts (utilise Places API New - REST)
+│   │   ├── useGooglePlaces.ts (utilise Places API New - REST, optimisé avec gestion d'erreurs)
 │   │   └── useAddressSelector.ts
 │   ├── components/
-│   │   ├── AddressSelectorModal.tsx (utilise Geocoding API New - REST)
-│   │   ├── AddressConfirmationScreen.tsx
-│   │   └── AddressDisplay.tsx
+│   │   ├── AddressSelectorModal.tsx (utilise Geocoding API New - REST, UX améliorée)
+│   │   ├── AddressConfirmationScreen.tsx (UX améliorée avec meilleure gestion du displayAddress)
+│   │   └── AddressDisplay.tsx (lisibilité améliorée, option showFormattedAddress)
 │   └── index.ts
 ```
+
+## Changelog
+
+### v1.3.0 (publié)
+
+- Publication sur npm
+
+### v1.2.0
+
+- ✨ **Nouveau champ `city`** : Extraction automatique de la ville depuis Google Places
+- 🎨 **Amélioration UX des composants** :
+  - Modal responsive avec layout flex et scrollable
+  - Meilleure gestion du `displayAddress` dans `AddressConfirmationScreen`
+  - Amélioration de la lisibilité dans `AddressDisplay` avec option `showFormattedAddress`
+  - Styles améliorés et hiérarchie visuelle optimisée
+- ⚡ **Optimisation `useGooglePlaces`** :
+  - Gestion améliorée des erreurs avec AbortController
+  - Optimisation des appels API avec annulation des requêtes précédentes
+  - Meilleure gestion des timeouts et erreurs réseau
+
+### v1.1.0
+
+- Version initiale avec fonctionnalités de base
 
 ## Développement
 
