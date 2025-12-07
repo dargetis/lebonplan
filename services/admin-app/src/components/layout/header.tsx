@@ -1,7 +1,7 @@
 // src/components/layout/header.tsx
 'use client'
 import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useLogout, useList } from '@refinedev/core';
 import { Translation } from '@/utils/i18n/config.type';
 import {
@@ -25,18 +25,21 @@ interface Notification {
 
 export const Header: React.FC<HeaderProps> = ({ translations }) => {
     const router = useRouter();
+    const { locale = 'fr' } = useParams();
     const { mutate: logout } = useLogout();
 
     // Récupérer les notifications depuis l'API
-    const { data: notificationsData, isLoading } = useList<Notification>({
+    const { result: notificationsResult, query: notificationsQuery } = useList<Notification>({
         resource: 'notifications',
         pagination: {
-            current: 1,
+            currentPage: 1,
             pageSize: 10,
+            mode: 'server',
         },
     });
 
-    const notifications = notificationsData?.data || [];
+    const notifications = (notificationsResult?.data || []) as Notification[];
+    const isLoading = notificationsQuery.isLoading;
     const unreadCount = notifications.filter((n: Notification) => !n.read).length;
 
     // Gérer le clic sur le bouton de déconnexion
@@ -87,17 +90,20 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
                                         <p className="text-sm">Aucune notification</p>
                                     </div>
                                 ) : (
-                                    notifications.map((notification: Notification) => (
-                                        <div
-                                            key={notification.id}
-                                            className={`py-2 border-b cursor-pointer border-base-200 hover:bg-base-200 ${!notification.read ? 'bg-base-200/50' : ''}`}
-                                        >
-                                            <p className="text-sm">{notification.message}</p>
-                                            <p className="mt-1 text-xs text-base-content/70">
-                                                {formatTimeAgo(notification.createdAt)}
-                                            </p>
-                                        </div>
-                                    ))
+                                    notifications.map((notification) => {
+                                        const notif = notification as Notification;
+                                        return (
+                                            <div
+                                                key={notification.id}
+                                                className={`py-2 border-b cursor-pointer border-base-200 hover:bg-base-200 ${!notification.read ? 'bg-base-200/50' : ''}`}
+                                            >
+                                                <p className="text-sm">{notification.message}</p>
+                                                <p className="mt-1 text-xs text-base-content/70">
+                                                    {formatTimeAgo(notif.createdAt)}
+                                                </p>
+                                            </div>
+                                        );
+                                    })
                                 )}
                             </div>
                             {notifications.length > 0 && (
@@ -120,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
                     </label>
                     <ul tabIndex={0} className="dropdown-content z-[1] menu menu-sm p-2 shadow bg-base-100 rounded-box w-52 mt-3">
                         <li>
-                            <a className="justify-between" onClick={() => router.push('/profile')}>
+                            <a className="justify-between" onClick={() => router.push(`/${locale}/profile`)}>
                                 <span className="flex items-center">
                                     <User size={16} className="mr-2" />
                                     {translations.header.profile}
