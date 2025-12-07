@@ -59,20 +59,36 @@ export class UsersService {
   /**
    * Rechercher des utilisateurs par nom d'utilisateur ou email
    * Accessible aux admins et agency_owners
+   * Supporte la pagination et le filtre par rôle
    */
-  async searchUsers(query: SearchUserDto): Promise<UserDto[]> {
+  async searchUsers(query: SearchUserDto): Promise<{ data: UserDto[]; total: number; page: number; limit: number }> {
     try {
-      const { q, limit = 20 } = query;
+      const { q, role, limit = 20, page = 1 } = query;
+      const skip = (page - 1) * limit;
 
-      const where = q
-        ? {
-            OR: [
-              { username: { contains: q, mode: 'insensitive' as any } },
-              { email: { contains: q, mode: 'insensitive' as any } },
-            ],
-          }
-        : {};
+      const where: any = {};
 
+      // Filtre par recherche textuelle
+      if (q) {
+        where.OR = [
+          { username: { contains: q, mode: 'insensitive' as any } },
+          { email: { contains: q, mode: 'insensitive' as any } },
+        ];
+      }
+
+      // Filtre par rôle
+      if (role) {
+        where.roles = {
+          some: {
+            roleName: role,
+          },
+        };
+      }
+
+      // Compter le total pour la pagination
+      const total = await this.prisma.user.count({ where });
+
+      // Récupérer les utilisateurs avec pagination
       const users = await this.prisma.user.findMany({
         where,
         select: {
@@ -85,11 +101,17 @@ export class UsersService {
           updatedAt: true,
           roles: true,
         },
+        skip,
         take: limit,
-        orderBy: { username: 'asc' },
+        orderBy: { createdAt: 'desc' },
       });
 
-      return plainToInstance(UserDto, users);
+      return {
+        data: plainToInstance(UserDto, users),
+        total,
+        page,
+        limit,
+      };
     } catch (error) {
       this.logger.error('Erreur lors de la recherche d\'utilisateurs', error);
       throw new BadRequestException('Impossible de rechercher les utilisateurs.');
