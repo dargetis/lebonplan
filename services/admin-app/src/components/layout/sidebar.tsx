@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { usePermissions } from "@refinedev/core";
 import { Translation } from '@/utils/i18n/config.type';
-import { currentLocale } from '@/utils/i18n/config.type';
 import {
     LayoutDashboard,
     Users,
@@ -31,6 +30,8 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const pathname = usePathname();
+    // Extraire la locale depuis le pathname (ex: /fr/dashboard -> fr)
+    const locale = pathname.split('/')[1] || 'fr';
     const isActive = (href: string) => `${pathname}`.endsWith(href);
 
     const { data: permissions, isLoading: permissionsLoading, error: permissionsError } =
@@ -116,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                         canSeeDashboard,
                         <li>
                             <Link
-                                href={`/${currentLocale}/dashboard`}
+                                href={`/${locale}/dashboard`}
                                 className={isActive('/dashboard') ? 'active' : ''}
                             >
                                 <LayoutDashboard size={20} />
@@ -136,10 +137,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                 </summary>
                                 <ul>
                                     {renderItem(
+                                        isAdmin,
+                                        <li>
+                                            <Link
+                                                href={`/${locale}/settings`}
+                                                className={isActive('/settings') || isActive('/settings/payments') || isActive('/settings/logistics') ? 'active' : ''}
+                                            >
+                                                <Settings size={18} />
+                                                Configuration Système
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
                                         canManageUsers,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/users`}
+                                                href={`/${locale}/users`}
                                                 className={isActive('/users') ? 'active' : ''}
                                             >
                                                 <Users size={18} />
@@ -151,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         canManageRoles,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/roles`}
+                                                href={`/${locale}/roles`}
                                                 className={isActive('/roles') ? 'active' : ''}
                                             >
                                                 <Shield size={18} />
@@ -181,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         canListAgencies,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/agencies`}
+                                                href={`/${locale}/agencies`}
                                                 className={isActive('/agencies') ? 'active' : ''}
                                             >
                                                 <Building2 size={18} />
@@ -193,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         canListTransporters,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/transporters`}
+                                                href={`/${locale}/transporters`}
                                                 className={isActive('/transporters') ? 'active' : ''}
                                             >
                                                 <Bike size={18} />
@@ -205,7 +218,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         canListRelayPoints,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/relay-points`}
+                                                href={`/${locale}/relay-points`}
                                                 className={isActive('/relay-points') ? 'active' : ''}
                                             >
                                                 <MapPin size={18} />
@@ -217,7 +230,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         canListAgencyPricingsGlobal,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/agency-pricings`}
+                                                href={`/${locale}/agency-pricings`}
                                                 className={isActive('/agency-pricings') ? 'active' : ''}
                                             >
                                                 <DollarSign size={18} />
@@ -229,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         canListDeliveriesGlobal,
                                         <li>
                                             <Link
-                                                href={`/${currentLocale}/deliveries`}
+                                                href={`/${locale}/deliveries`}
                                                 className={isActive('/deliveries') ? 'active' : ''}
                                             >
                                                 <Package size={18} />
@@ -257,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                 <ul>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/my-agency/profile`}
+                                            href={`/${locale}/my-agency/profile`}
                                             className={isActive('/my-agency/profile') ? 'active' : ''}
                                         >
                                             <Settings size={18} />
@@ -266,7 +279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/my-agency/transporters`}
+                                            href={`/${locale}/my-agency/transporters`}
                                             className={isActive('/my-agency/transporters') ? 'active' : ''}
                                         >
                                             <Bike size={18} />
@@ -275,7 +288,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/my-agency/relay-points`}
+                                            href={`/${locale}/my-agency/relay-points`}
                                             className={isActive('/my-agency/relay-points') ? 'active' : ''}
                                         >
                                             <MapPin size={18} />
@@ -284,7 +297,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/my-agency/pricing`}
+                                            href={`/${locale}/my-agency/pricing`}
                                             className={isActive('/my-agency/pricing') ? 'active' : ''}
                                         >
                                             <DollarSign size={18} />
@@ -311,7 +324,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                 <ul>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/my-deliveries`}
+                                            href={`/${locale}/my-deliveries`}
                                             className={isActive('/my-deliveries') ? 'active' : ''}
                                         >
                                             <Package size={18} />
@@ -320,7 +333,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/scan-qr`}
+                                            href={`/${locale}/scan-qr`}
                                             className={isActive('/scan-qr') ? 'active' : ''}
                                         >
                                             <QrCode size={18} />
@@ -347,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                 <ul>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/my-relay-point`}
+                                            href={`/${locale}/my-relay-point`}
                                             className={isActive('/my-relay-point') ? 'active' : ''}
                                         >
                                             <Package size={18} />
@@ -356,7 +369,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/scan-qr`}
+                                            href={`/${locale}/scan-qr`}
                                             className={isActive('/scan-qr') ? 'active' : ''}
                                         >
                                             <QrCode size={18} />
@@ -383,7 +396,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                 <ul>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/announcements`}
+                                            href={`/${locale}/announcements`}
                                             className={isActive('/announcements') ? 'active' : ''}
                                         >
                                             <Megaphone size={18} />
@@ -392,7 +405,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/commandes`}
+                                            href={`/${locale}/commandes`}
                                             className={isActive('/commandes') ? 'active' : ''}
                                         >
                                             <ShoppingCart size={18} />
@@ -401,7 +414,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
-                                            href={`/${currentLocale}/payments`}
+                                            href={`/${locale}/payments`}
                                             className={isActive('/payments') ? 'active' : ''}
                                         >
                                             <CreditCard size={18} />
@@ -422,7 +435,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                         canManageAnnouncements,
                         <li>
                             <Link
-                                href={`/${currentLocale}/ads`}
+                                href={`/${locale}/ads`}
                                 className={isActive('/ads') ? 'active' : ''}
                             >
                                 <LayoutPanelLeft size={20} />

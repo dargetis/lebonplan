@@ -2,7 +2,7 @@
 'use client'
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLogout } from '@refinedev/core';
+import { useLogout, useList } from '@refinedev/core';
 import { Translation } from '@/utils/i18n/config.type';
 import {
     Bell,
@@ -16,21 +16,45 @@ interface HeaderProps {
     translations: Translation;
 }
 
+interface Notification {
+    id: number;
+    message: string;
+    createdAt: string;
+    read: boolean;
+}
+
 export const Header: React.FC<HeaderProps> = ({ translations }) => {
     const router = useRouter();
     const { mutate: logout } = useLogout();
+
+    // Récupérer les notifications depuis l'API
+    const { data: notificationsData, isLoading } = useList<Notification>({
+        resource: 'notifications',
+        pagination: {
+            current: 1,
+            pageSize: 10,
+        },
+    });
+
+    const notifications = notificationsData?.data || [];
+    const unreadCount = notifications.filter((n: Notification) => !n.read).length;
 
     // Gérer le clic sur le bouton de déconnexion
     const handleLogout = () => {
         logout();
     };
 
-    // Données fictives pour les notifications
-    const notifications = [
-        { id: 1, text: 'Nouvelle annonce publiée', time: '2 min ago' },
-        { id: 2, text: 'Nouvelle transaction', time: '10 min ago' },
-        { id: 3, text: 'Problème de livraison signalé', time: '1 h ago' },
-    ];
+    // Formater la date relative
+    const formatTimeAgo = (dateString: string) => {
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+        if (diffInSeconds < 60) return `${diffInSeconds}s`;
+        if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} min`;
+        if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} h`;
+        return `${Math.floor(diffInSeconds / 86400)} j`;
+    };
 
     return (
         <header className="my-2 border-2 navbar bg-base-100 rounded-2xl dark:border-gray-500">
@@ -42,28 +66,47 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
 
             <div className="flex-none">
                 <ThemeToggle />
-                {/* Notifications dropdown - Fixed implementation */}
+                {/* Notifications dropdown */}
                 <div className="mr-2 dropdown dropdown-end">
                     <label tabIndex={0} className="btn btn-ghost btn-circle indicator">
                         <Bell size={20} />
-                        <span className="badge badge-sm badge-primary indicator-item">3</span>
+                        {unreadCount > 0 && (
+                            <span className="badge badge-sm badge-primary indicator-item">{unreadCount}</span>
+                        )}
                     </label>
                     <div tabIndex={0} className="dropdown-content z-[1] mt-3 card card-compact w-80 bg-base-100 shadow-lg">
                         <div className="card-body">
                             <div className="card-title">{translations.header.notifications}</div>
                             <div className="overflow-y-auto max-h-96">
-                                {notifications.map(notification => (
-                                    <div key={notification.id} className="py-2 border-b cursor-pointer border-base-200 hover:bg-base-200">
-                                        <p className="text-sm">{notification.text}</p>
-                                        <p className="mt-1 text-xs text-base-content/70">{notification.time}</p>
+                                {isLoading ? (
+                                    <div className="flex justify-center py-4">
+                                        <span className="loading loading-spinner loading-md"></span>
                                     </div>
-                                ))}
+                                ) : notifications.length === 0 ? (
+                                    <div className="py-4 text-center text-base-content/70">
+                                        <p className="text-sm">Aucune notification</p>
+                                    </div>
+                                ) : (
+                                    notifications.map((notification: Notification) => (
+                                        <div
+                                            key={notification.id}
+                                            className={`py-2 border-b cursor-pointer border-base-200 hover:bg-base-200 ${!notification.read ? 'bg-base-200/50' : ''}`}
+                                        >
+                                            <p className="text-sm">{notification.message}</p>
+                                            <p className="mt-1 text-xs text-base-content/70">
+                                                {formatTimeAgo(notification.createdAt)}
+                                            </p>
+                                        </div>
+                                    ))
+                                )}
                             </div>
-                            <div className="mt-2 card-actions">
-                                <button className="btn btn-primary btn-sm btn-block">
-                                    Voir toutes les notifications
-                                </button>
-                            </div>
+                            {notifications.length > 0 && (
+                                <div className="mt-2 card-actions">
+                                    <button className="btn btn-primary btn-sm btn-block">
+                                        Voir toutes les notifications
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
