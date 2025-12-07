@@ -13,6 +13,7 @@ export interface AddressSelectionData {
   formattedAddress: string;
   displayAddress: string;
   isCustomDisplayAddress: boolean;
+  city: string; // Ville extraite depuis Google Places
 }
 
 
