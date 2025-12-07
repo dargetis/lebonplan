@@ -24,12 +24,12 @@ import { PrismaMessageCouponRepository } from '../infrastructure/repositories/pr
 import { PrismaMessageNegotiationRepository } from '../infrastructure/repositories/prisma-message-negotiation.repository';
 
 // Infrastructure Layer - Services
-import { HttpAnnounceService } from '../infrastructure/services/http-announce.service';
-import { MicroserviceAnnounceService } from '../infrastructure/services/microservice-announce.service';
-import { MockAnnounceService } from '../infrastructure/services/mock-announce.service';
-import { MockPaymentService } from '../infrastructure/services/mock-payment.service';
-import { HttpPaymentService } from '../infrastructure/services/http-payment.service';
-import { HttpLogisticsService } from '../infrastructure/services/http-logistics.service';
+import { AnnounceHttpService } from '../infrastructure/services/announce.http.service';
+import { AnnounceKafkaService } from '../infrastructure/services/announce.kafka.service';
+import { AnnounceMockService } from '../infrastructure/services/announce.mock.service';
+import { PaymentMockService } from '../infrastructure/services/payment.mock.service';
+import { PaymentHttpService } from '../infrastructure/services/payment.http.service';
+import { LogisticsHttpService } from '../infrastructure/services/logistics.http.service';
 
 // Application Ports (interfaces)
 import { CartRepository } from '../application/ports/cart.repository';
@@ -135,21 +135,21 @@ import {
         // External Services (choisir l'implémentation)
         {
             provide: ANNOUNCE_SERVICE,
-            useClass: HttpAnnounceService // ✅ Vraie communication HTTP
-            // Alternatives: MockAnnounceService (dev) ou MicroserviceAnnounceService (microservice)
+            useClass: AnnounceHttpService // ✅ Vraie communication HTTP
+            // Alternatives: AnnounceMockService (dev) ou AnnounceKafkaService (Kafka)
         },
 
         // Payment Service (choisir l'implémentation)
         {
             provide: PAYMENT_SERVICE,
-            useClass: HttpPaymentService // ✅ Vraie communication HTTP
-            // Alternative: MockPaymentService pour développement
+            useClass: PaymentHttpService // ✅ Vraie communication HTTP
+            // Alternative: PaymentMockService pour développement
         },
 
         // Logistics Service
         {
             provide: LOGISTICS_SERVICE,
-            useClass: HttpLogisticsService // ✅ Vraie communication HTTP
+            useClass: LogisticsHttpService // ✅ Vraie communication HTTP
         }
     ],
 

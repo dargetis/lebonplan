@@ -17,7 +17,7 @@ import { PrismaEscrowRepository } from '../infrastructure/repositories/prisma-es
 import { PrismaOrderRepository } from '../infrastructure/repositories/prisma-order.repository';
 
 // Infrastructure Layer - Services
-import { MockPaymentService } from '../infrastructure/services/mock-payment.service';
+import { PaymentMockService } from '../infrastructure/services/payment.mock.service';
 
 // Application Ports
 
@@ -48,7 +48,7 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../applica
         // Services externes
         {
             provide: PAYMENT_SERVICE,
-            useClass: MockPaymentService
+            useClass: PaymentMockService
         },
 
         // Use Cases - Escrows
