@@ -200,6 +200,9 @@ importers:
       theme-change:
         specifier: ^2.5.0
         version: 2.5.0
+      zod:
+        specifier: ^4.1.13
+        version: 4.1.13
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.1.13
@@ -889,6 +892,9 @@ importers:
 
   services/notifications-service:
     dependencies:
+      '@lebonplan/shared-auth':
+        specifier: workspace:*
+        version: link:../../packages/shared-auth
       '@lebonplan/shared-kafka':
         specifier: workspace:*
         version: link:../../packages/shared-kafka
@@ -907,6 +913,9 @@ importers:
       '@nestjs/platform-express':
         specifier: ^11.0.1
         version: 11.1.6(@nestjs/common@11.1.6(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.6)
+      '@nestjs/swagger':
+        specifier: ^11.2.0
+        version: 11.2.0(@nestjs/common@11.1.6(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.6)(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)
       '@prisma/client':
         specifier: ^6.13.0
         version: 6.13.0(prisma@6.13.0(typescript@5.9.2))(typescript@5.9.2)
@@ -919,6 +928,9 @@ importers:
       consul:
         specifier: ^2.0.1
         version: 2.0.1
+      dverify:
+        specifier: ^3.0.0
+        version: 3.0.0
       handlebars:
         specifier: ^4.7.8
         version: 4.7.8
@@ -9997,6 +10009,9 @@ packages:
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
+  zod@4.1.13:
+    resolution: {integrity: sha512-AvvthqfqrAhNH9dnfmrfKzX5upOdjUVJYFqNSlkmGf64gRaTzlPwz99IHYnVs28qYAybvAlBV+H7pn0saFY4Ig==}
+
 snapshots:
 
   '@aliemir/dom-to-fiber-utils@0.4.1':
@@ -15412,8 +15427,8 @@ snapshots:
       '@babel/parser': 7.28.3
       eslint: 9.36.0(jiti@2.5.1)
       hermes-parser: 0.25.1
-      zod: 3.25.76
-      zod-validation-error: 4.0.2(zod@3.25.76)
+      zod: 4.1.13
+      zod-validation-error: 4.0.2(zod@4.1.13)
     transitivePeerDependencies:
       - supports-color
 
@@ -20245,8 +20260,10 @@ snapshots:
       compress-commons: 6.0.2
       readable-stream: 4.7.0
 
-  zod-validation-error@4.0.2(zod@3.25.76):
+  zod-validation-error@4.0.2(zod@4.1.13):
     dependencies:
-      zod: 3.25.76
+      zod: 4.1.13
 
   zod@3.25.76: {}
+
+  zod@4.1.13: {}
