@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, or, and, sql } from 'drizzle-orm';
+import { eq, desc, or, and, sql, count } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { deliveries, NewDelivery, Delivery, deliveryStatusEnum, deliverySteps, packages } from '../database/schema';
@@ -131,6 +131,48 @@ export class DeliveryRepository {
       .from(deliveries)
       .where(eq(deliveries.status, 'pending'))
       .orderBy(deliveries.createdAt);
+  }
+
+  /**
+   * Find all deliveries with pagination (for admin)
+   * @param limit Number of deliveries to return
+   * @param offset Number of deliveries to skip
+   * @param status Optional status filter
+   */
+  async findAll(
+    limit: number = 10,
+    offset: number = 0,
+    status?: typeof deliveryStatusEnum.enumValues[number]
+  ): Promise<Delivery[]> {
+    let query = this.db
+      .select()
+      .from(deliveries);
+
+    if (status) {
+      query = query.where(eq(deliveries.status, status)) as any;
+    }
+
+    return await query
+      .orderBy(desc(deliveries.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  /**
+   * Count all deliveries (for admin pagination)
+   * @param status Optional status filter
+   */
+  async count(status?: typeof deliveryStatusEnum.enumValues[number]): Promise<number> {
+    let query = this.db
+      .select({ count: count() })
+      .from(deliveries);
+
+    if (status) {
+      query = query.where(eq(deliveries.status, status)) as any;
+    }
+
+    const [result] = await query;
+    return result?.count || 0;
   }
 
   async findStepsByActorUserId(deliveryId: string, userId: string): Promise<any[]> {

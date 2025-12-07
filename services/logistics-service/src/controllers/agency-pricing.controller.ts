@@ -24,14 +24,7 @@ export class AgencyPricingController {
   constructor(
     private readonly agencyPricingService: AgencyPricingService,
     private readonly logger: LoggerService
-  ) {}
-
-  @Get()
-  @Roles('admin')
-  @ApiOperation({ summary: 'Lister tous les tarifs inter-ville (admin uniquement)' })
-  async findAll() {
-    return this.agencyPricingService.findAll();
-  }
+  ) { }
 
   @Get(':id')
   @Roles('admin', 'agency_owner')

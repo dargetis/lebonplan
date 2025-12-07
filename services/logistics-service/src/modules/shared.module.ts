@@ -11,7 +11,7 @@ import {
     RolesGuard
 } from '@lebonplan/shared-auth';
 
-import { HttpAnnounceService } from '../infrastructure/services/http-announce.service';
+import { AnnounceHttpService } from '../infrastructure/services/announce.http.service';
 import { AnnounceService } from '../application/ports/announce.service';
 
 // Token d'injection
@@ -52,7 +52,7 @@ export const ANNOUNCE_SERVICE = 'ANNOUNCE_SERVICE';
         // Service Announce
         {
             provide: ANNOUNCE_SERVICE,
-            useClass: HttpAnnounceService,
+            useClass: AnnounceHttpService,
         },
     ],
 

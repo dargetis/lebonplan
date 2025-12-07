@@ -21,14 +21,7 @@ import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.d
 @Controller('transporters')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class TransporterController {
-  constructor(private readonly transporterService: TransporterService) {}
-
-  @Get()
-  @Roles('admin')
-  @ApiOperation({ summary: 'Lister tous les transporteurs (admin uniquement)' })
-  async findAll() {
-    return this.transporterService.findAll();
-  }
+  constructor(private readonly transporterService: TransporterService) { }
 
   @Get('by-representant/:representantId')
   @Roles('transporter', 'admin')
@@ -60,37 +53,5 @@ export class TransporterController {
     }
 
     return this.transporterService.getTransportersByRepresentant(representantId);
-  }
-
-  @Get(':id')
-  @Roles('admin')
-  @ApiOperation({ summary: 'Obtenir un transporteur par ID (admin uniquement)' })
-  async findById(@Param('id') id: string) {
-    return this.transporterService.findById(id);
-  }
-
-  @Post()
-  @Roles('admin')
-  @ApiOperation({ summary: 'Créer un nouveau transporteur (admin uniquement)' })
-  async create(@Body() createDto: CreateTransporterDto) {
-    return this.transporterService.create(createDto);
-  }
-
-  @Put(':id')
-  @Roles('admin')
-  @ApiOperation({ summary: 'Mettre à jour un transporteur (admin uniquement)' })
-  async update(
-    @Param('id') id: string,
-    @Body() updateDto: UpdateTransporterDto,
-  ) {
-    return this.transporterService.update(id, updateDto);
-  }
-
-  @Delete(':id')
-  @Roles('admin')
-  @ApiOperation({ summary: 'Supprimer un transporteur (admin uniquement)' })
-  async delete(@Param('id') id: string) {
-    await this.transporterService.delete(id);
-    return { message: 'Transporter deleted successfully' };
   }
 }

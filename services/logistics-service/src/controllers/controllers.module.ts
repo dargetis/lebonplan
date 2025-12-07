@@ -8,6 +8,11 @@ import { PricingController } from './pricing.controller';
 import { TransporterController } from './transporter.controller';
 import { AgencyPricingController } from './agency-pricing.controller';
 import { AgencyController } from './agency.controller';
+import { AgencyAdminController } from './agency-admin.controller';
+import { TransporterAdminController } from './transporter-admin.controller';
+import { RelayPointAdminController } from './relay-point-admin.controller';
+import { AgencyPricingAdminController } from './agency-pricing-admin.controller';
+import { DeliveryAdminController } from './delivery-admin.controller';
 import { ServicesModule } from '../services/services.module';
 import { RepositoriesModule } from '../repositories/repositories.module';
 import { SharedModule } from '../modules/shared.module';
@@ -18,13 +23,18 @@ import { SharedModule } from '../modules/shared.module';
     PackageController,
     RelayPointController,
     DeliveryController,
+    DeliveryAdminController,
     SettingsController,
     AddressController,
     PricingController,
     TransporterController,
+    TransporterAdminController,
     AgencyPricingController,
+    AgencyPricingAdminController,
     AgencyController,
+    AgencyAdminController,
+    RelayPointAdminController,
   ],
   exports: []
 })
-export class ControllersModule {}
+export class ControllersModule { }

@@ -12,7 +12,7 @@ export class DeliveryService {
     private readonly packageRepo: PackageRepository,
     private readonly transporterRepo: TransporterRepository,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   async createDelivery(packageId: string): Promise<Delivery> {
     this.logger.info('Creating delivery', { packageId });
@@ -37,9 +37,9 @@ export class DeliveryService {
 
     const newDelivery = await this.deliveryRepo.create(deliveryData);
 
-    this.logger.info('Delivery created successfully', { 
-      deliveryId: newDelivery.id, 
-      packageId 
+    this.logger.info('Delivery created successfully', {
+      deliveryId: newDelivery.id,
+      packageId
     });
 
     return newDelivery;
@@ -84,9 +84,9 @@ export class DeliveryService {
       throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
     }
 
-    this.logger.info('Delivery status updated', { 
-      deliveryId, 
-      newStatus: status 
+    this.logger.info('Delivery status updated', {
+      deliveryId,
+      newStatus: status
     });
 
     return updatedDelivery;
@@ -94,7 +94,7 @@ export class DeliveryService {
 
   async startDelivery(deliveryId: string): Promise<Delivery> {
     const delivery = await this.getDeliveryById(deliveryId);
-    
+
     if (delivery.status !== 'pending') {
       throw new BadRequestException(`Cannot start delivery with status ${delivery.status}`);
     }
@@ -130,9 +130,9 @@ export class DeliveryService {
 
     // Note: Transporters are now managed through delivery steps
 
-    this.logger.info('Delivery completed', { 
-      deliveryId, 
-      packageId: delivery.packageId 
+    this.logger.info('Delivery completed', {
+      deliveryId,
+      packageId: delivery.packageId
     });
 
     return completedDelivery;
@@ -144,9 +144,9 @@ export class DeliveryService {
       throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
     }
 
-    this.logger.info('Delivery estimated time updated', { 
-      deliveryId, 
-      newEstimatedEnd 
+    this.logger.info('Delivery estimated time updated', {
+      deliveryId,
+      newEstimatedEnd
     });
 
     return updatedDelivery;
@@ -158,6 +158,19 @@ export class DeliveryService {
 
   async getPendingDeliveries(): Promise<Delivery[]> {
     return await this.deliveryRepo.findPendingDeliveries();
+  }
+
+  async getAllDeliveries(
+    limit: number = 10,
+    offset: number = 0,
+    status?: 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled'
+  ): Promise<Delivery[]> {
+    this.logger.info('Getting all deliveries (admin)', { limit, offset, status });
+    return await this.deliveryRepo.findAll(limit, offset, status);
+  }
+
+  async countDeliveries(status?: 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled'): Promise<number> {
+    return await this.deliveryRepo.count(status);
   }
 
   async failDelivery(deliveryId: string, reason: string): Promise<Delivery> {
@@ -174,9 +187,9 @@ export class DeliveryService {
 
     // Note: Transporters are now managed through delivery steps
 
-    this.logger.info('Delivery marked as failed', { 
-      deliveryId, 
-      reason 
+    this.logger.info('Delivery marked as failed', {
+      deliveryId,
+      reason
     });
 
     return failedDelivery;
@@ -191,7 +204,7 @@ export class DeliveryService {
 
   private calculateEstimatedDeliveryTimeWithTransporter(transporterType: string): Date {
     const estimatedDate = new Date();
-    
+
     // Adjust estimation based on transporter type
     switch (transporterType) {
       case 'MOTO':
