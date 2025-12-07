@@ -90,6 +90,14 @@ export class UpdateAnnouncementDto {
   tags?: string[];
 
   @ApiPropertyOptional({
+    example: ['https://example.com/image1.jpg', 'https://example.com/image2.jpg'],
+    description: 'Liste des URLs des images de l\'annonce',
+  })
+  @IsOptional()
+  @IsArray({ message: validationMessages.isArray('Images') })
+  images?: string[];
+
+  @ApiPropertyOptional({
     example: 'Paris',
     description: 'Ville',
   })
