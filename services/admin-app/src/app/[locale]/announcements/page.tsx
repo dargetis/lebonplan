@@ -16,35 +16,39 @@ import { Announcement } from '@/models';
 import { ANNOUNCEMENTS_SERVICE_URL } from '@/config/services';
 import { axiosInstance } from '@/utils/axios-instance';
 
-// Composant pour le formulaire de création d'annonce
+// Composant pour le formulaire de création/édition d'annonce
 interface CreateAnnouncementFormProps {
     onSuccess: () => void;
     onCancel: () => void;
     onOpenCreateCategory?: () => void;
+    announcement?: any; // Si présent, c'est une édition
 }
 
-const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, onOpenCreateCategory }) => {
+const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, onOpenCreateCategory, announcement }) => {
     const { locale = 'fr' } = useParams();
+    const isEditMode = !!announcement;
+    
     const [formData, setFormData] = useState({
-        title: '',
-        description: '',
-        fullDescription: '',
-        price: '',
-        discount: '',
-        condition: 'Neuf',
-        city: '',
-        district: '',
-        categoryId: '',
-        stockQuantity: '1',
-        brand: '',
-        currency: 'XAF',
-        priceDisplayMode: 'without_commission',
-        depositAddressId: '',
-        freeDelivery: false,
-        acceptHandDelivery: false,
-        tags: '',
+        title: announcement?.title || '',
+        description: announcement?.description || '',
+        fullDescription: announcement?.fullDescription || '',
+        price: announcement?.price?.toString() || '',
+        discount: announcement?.discount?.toString() || '',
+        condition: announcement?.condition || 'Neuf',
+        city: announcement?.city || '',
+        district: announcement?.district || '',
+        categoryId: announcement?.categoryId || (announcement?.category?.id || ''),
+        stockQuantity: announcement?.stockQuantity?.toString() || '1',
+        brand: announcement?.brand || '',
+        currency: announcement?.currency || 'XAF',
+        priceDisplayMode: announcement?.priceDisplayMode || 'without_commission',
+        depositAddressId: announcement?.depositAddressId || '',
+        freeDelivery: announcement?.freeDelivery || false,
+        acceptHandDelivery: announcement?.acceptHandDelivery || false,
+        tags: announcement?.tags?.join(', ') || '',
     });
     const [images, setImages] = useState<File[]>([]);
+    const [existingImages, setExistingImages] = useState<string[]>(announcement?.images || []);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Récupérer les catégories
@@ -98,21 +102,31 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                 tagsArray.forEach(tag => formDataToSend.append('tags[]', tag));
             }
 
-            // Ajouter les images
+            // Ajouter les nouvelles images
             images.forEach((image) => {
                 formDataToSend.append('images', image);
             });
 
-            await axiosInstance.post(`${ANNOUNCEMENTS_SERVICE_URL}/announcements`, formDataToSend, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-            });
+            if (isEditMode && announcement?.id) {
+                // Mode édition : utiliser PATCH
+                await axiosInstance.patch(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${announcement.id}`, formDataToSend, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                });
+            } else {
+                // Mode création : utiliser POST
+                await axiosInstance.post(`${ANNOUNCEMENTS_SERVICE_URL}/announcements`, formDataToSend, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                    },
+                });
+            }
 
             onSuccess();
         } catch (error: any) {
-            console.error('Erreur lors de la création:', error);
-            alert('Erreur lors de la création de l\'annonce');
+            console.error(`Erreur lors de la ${isEditMode ? 'modification' : 'création'}:`, error);
+            alert(`Erreur lors de la ${isEditMode ? 'modification' : 'création'} de l'annonce`);
         } finally {
             setIsSubmitting(false);
         }
