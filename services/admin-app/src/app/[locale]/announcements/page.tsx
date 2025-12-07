@@ -12,9 +12,10 @@ import { AnnouncementFilters, AnnouncementFilters as FiltersType } from '@/compo
 import { Pagination } from '@/components/ui/pagination';
 import { Pencil, Trash2, Eye, MoreVertical, Ban, AlertTriangle, Plus, FolderPlus, X } from 'lucide-react';
 import Image from 'next/image';
-import { Announcement } from '@/models';
-import { ANNOUNCEMENTS_SERVICE_URL } from '@/config/services';
+import { Announcement, User } from '@/models';
+import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import { axiosInstance } from '@/utils/axios-instance';
+import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 
 // Composant pour le formulaire de création/édition d'annonce
 interface CreateAnnouncementFormProps {
@@ -27,7 +28,10 @@ interface CreateAnnouncementFormProps {
 const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, onOpenCreateCategory, announcement }) => {
     const { locale = 'fr' } = useParams();
     const isEditMode = !!announcement;
-    
+
+    const [sellerUserId, setSellerUserId] = useState<string>(announcement?.seller?.id?.toString() || '');
+    const [selectedAddressId, setSelectedAddressId] = useState<string>(announcement?.depositAddressId || '');
+
     const [formData, setFormData] = useState({
         title: announcement?.title || '',
         description: announcement?.description || '',
@@ -58,6 +62,24 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     });
 
     const refetchCategories = categoriesQuery.refetch;
+
+    // Récupérer les adresses de l'utilisateur sélectionné
+    const { result: addressesResult } = useCustom<Array<{ id: string; label: string; displayAddress: string; city: string }>>({
+        url: sellerUserId ? `${LOGISTICS_SERVICE_URL}/addresses?userId=${sellerUserId}` : '',
+        method: 'get',
+        queryOptions: {
+            enabled: !!sellerUserId,
+        },
+    });
+
+    const userAddresses = Array.isArray(addressesResult?.data) ? addressesResult.data : [];
+
+    // Mettre à jour depositAddressId quand selectedAddressId change
+    useEffect(() => {
+        if (selectedAddressId) {
+            setFormData(prev => ({ ...prev, depositAddressId: selectedAddressId }));
+        }
+    }, [selectedAddressId]);
 
     const categoriesTree = Array.isArray(categoriesResult?.data) ? categoriesResult.data : [];
 
@@ -94,28 +116,81 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             if (formData.brand) formDataToSend.append('brand', formData.brand);
             formDataToSend.append('currency', formData.currency);
             formDataToSend.append('priceDisplayMode', formData.priceDisplayMode);
-            formDataToSend.append('depositAddressId', formData.depositAddressId);
+            formDataToSend.append('depositAddressId', selectedAddressId);
             formDataToSend.append('freeDelivery', String(formData.freeDelivery));
             formDataToSend.append('acceptHandDelivery', String(formData.acceptHandDelivery));
             if (formData.tags) {
-                const tagsArray = formData.tags.split(',').map(t => t.trim()).filter(t => t);
-                tagsArray.forEach(tag => formDataToSend.append('tags[]', tag));
+                const tagsArray = formData.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t);
+                tagsArray.forEach((tag: string) => formDataToSend.append('tags[]', tag));
             }
-
-            // Ajouter les nouvelles images
-            images.forEach((image) => {
-                formDataToSend.append('images', image);
-            });
 
             if (isEditMode && announcement?.id) {
                 // Mode édition : utiliser PATCH
-                await axiosInstance.patch(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${announcement.id}`, formDataToSend, {
-                    headers: {
-                        'Content-Type': 'multipart/form-data',
-                    },
+                // Le backend PATCH /:id n'accepte PAS les fichiers (pas de @UseInterceptors)
+                // Il faut utiliser l'endpoint séparé addImages pour uploader de nouveaux fichiers
+                // Puis mettre à jour la liste complète via le champ images du DTO
+
+                // 1. Si de nouvelles images ont été ajoutées, les uploader d'abord via addImages
+                let newImageUrls: string[] = [];
+                if (images.length > 0) {
+                    const imagesFormData = new FormData();
+                    images.forEach((image) => {
+                        imagesFormData.append('images', image);
+                    });
+                    const addImagesResponse = await axiosInstance.patch(
+                        `${ANNOUNCEMENTS_SERVICE_URL}/announcements/images/${announcement.id}`,
+                        imagesFormData,
+                        {
+                            headers: {
+                                'Content-Type': 'multipart/form-data',
+                            },
+                        }
+                    );
+                    // Récupérer les nouvelles URLs d'images depuis la réponse
+                    if (addImagesResponse.data?.data?.images) {
+                        const allImages = addImagesResponse.data.data.images;
+                        // Les nouvelles images sont celles qui ne sont pas dans existingImages
+                        newImageUrls = allImages.filter((url: string) => !existingImages.includes(url));
+                    }
+                }
+
+                // 2. Construire la liste finale des images (existantes restantes + nouvelles uploadées)
+                const finalImagesList = [...existingImages, ...newImageUrls];
+
+                // 3. Mettre à jour les données de l'annonce avec la liste complète des images
+                // Convertir FormData en JSON pour le PATCH (le backend attend JSON, pas multipart)
+                const updateData: any = {};
+                formDataToSend.forEach((value, key) => {
+                    if (key !== 'images') { // Exclure les images du FormData (on les gère séparément)
+                        if (key.endsWith('[]')) {
+                            // Gérer les tableaux
+                            const arrayKey = key.replace('[]', '');
+                            if (!updateData[arrayKey]) updateData[arrayKey] = [];
+                            updateData[arrayKey].push(value);
+                        } else {
+                            updateData[key] = value;
+                        }
+                    }
                 });
+
+                // Convertir les valeurs booléennes et numériques
+                if (updateData.freeDelivery !== undefined) updateData.freeDelivery = updateData.freeDelivery === 'true';
+                if (updateData.acceptHandDelivery !== undefined) updateData.acceptHandDelivery = updateData.acceptHandDelivery === 'true';
+                if (updateData.price) updateData.price = parseFloat(updateData.price);
+                if (updateData.discount) updateData.discount = parseFloat(updateData.discount);
+                if (updateData.stockQuantity) updateData.stockQuantity = parseInt(updateData.stockQuantity);
+
+                // Ajouter la liste complète des images (existantes restantes + nouvelles)
+                updateData.images = finalImagesList;
+
+                await axiosInstance.patch(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${announcement.id}`, updateData);
             } else {
                 // Mode création : utiliser POST
+                // Ajouter les images au FormData pour la création
+                images.forEach((image) => {
+                    formDataToSend.append('images', image);
+                });
+
                 await axiosInstance.post(`${ANNOUNCEMENTS_SERVICE_URL}/announcements`, formDataToSend, {
                     headers: {
                         'Content-Type': 'multipart/form-data',
@@ -295,20 +370,58 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
 
                     <div className="form-control w-full md:col-span-2">
                         <label className="label">
-                            <span className="label-text">ID Adresse de dépôt *</span>
+                            <span className="label-text">Vendeur (utilisateur) *</span>
                         </label>
-                        <input
-                            type="text"
-                            className="input input-bordered w-full"
-                            value={formData.depositAddressId}
-                            onChange={(e) => setFormData({ ...formData, depositAddressId: e.target.value })}
-                            required
-                            placeholder="Ex: addr-uuid-123"
+                        <ResourceSearchSelect<User>
+                            resource="users"
+                            value={sellerUserId || undefined}
+                            onChange={(userId) => {
+                                setSellerUserId(userId || '');
+                                setSelectedAddressId(''); // Réinitialiser l'adresse quand on change d'utilisateur
+                            }}
+                            searchField="q"
+                            placeholder="Rechercher un utilisateur..."
+                            getOptionLabel={(user) => `${user.username || user.email} (ID: ${user.id})`}
+                            getOptionValue={(user) => user.id?.toString() || ''}
                         />
                         <label className="label">
-                            <span className="label-text-alt">Identifiant de l'adresse de dépôt du vendeur</span>
+                            <span className="label-text-alt">Sélectionnez l'utilisateur vendeur pour afficher ses adresses</span>
                         </label>
                     </div>
+
+                    {sellerUserId && (
+                        <div className="form-control w-full md:col-span-2">
+                            <label className="label">
+                                <span className="label-text">Adresse de dépôt *</span>
+                            </label>
+                            {userAddresses.length > 0 ? (
+                                <select
+                                    className="select select-bordered w-full"
+                                    value={selectedAddressId}
+                                    onChange={(e) => {
+                                        const addressId = e.target.value;
+                                        setSelectedAddressId(addressId);
+                                        setFormData(prev => ({ ...prev, depositAddressId: addressId }));
+                                    }}
+                                    required
+                                >
+                                    <option value="">Sélectionner une adresse</option>
+                                    {userAddresses.map((address) => (
+                                        <option key={address.id} value={address.id}>
+                                            {address.label} - {address.displayAddress} ({address.city})
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <div className="alert alert-warning">
+                                    <span className="text-sm">Aucune adresse trouvée pour cet utilisateur</span>
+                                </div>
+                            )}
+                            <label className="label">
+                                <span className="label-text-alt">Sélectionnez l'adresse de dépôt du vendeur</span>
+                            </label>
+                        </div>
+                    )}
                 </div>
             </fieldset>
 
@@ -424,6 +537,38 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                 </div>
             </fieldset>
 
+            {/* Section Images existantes (mode édition) */}
+            {isEditMode && existingImages.length > 0 && (
+                <fieldset className="fieldset">
+                    <legend className="fieldset-legend">Images existantes</legend>
+                    <div className="grid grid-cols-3 gap-2">
+                        {existingImages.map((imageUrl, index) => (
+                            <div key={index} className="relative">
+                                <Image
+                                    src={imageUrl}
+                                    alt={`Image ${index + 1}`}
+                                    width={150}
+                                    height={150}
+                                    className="w-full h-32 object-cover rounded"
+                                />
+                                <button
+                                    type="button"
+                                    className="btn btn-xs btn-circle btn-error absolute top-1 right-1"
+                                    onClick={() => {
+                                        setExistingImages(existingImages.filter((_, i) => i !== index));
+                                    }}
+                                >
+                                    <X size={12} />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                    <label className="label">
+                        <span className="label-text-alt">Cliquez sur la croix pour supprimer une image</span>
+                    </label>
+                </fieldset>
+            )}
+
             {/* Actions */}
             <div className="flex justify-end gap-2 pt-4 border-t">
                 <button type="button" className="btn btn-ghost" onClick={onCancel}>
@@ -433,12 +578,12 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     {isSubmitting ? (
                         <>
                             <span className="loading loading-spinner"></span>
-                            Création...
+                            {isEditMode ? 'Modification...' : 'Création...'}
                         </>
                     ) : (
                         <>
-                            <Plus size={18} />
-                            Créer l'annonce
+                            {isEditMode ? <Pencil size={18} /> : <Plus size={18} />}
+                            {isEditMode ? 'Modifier l\'annonce' : 'Créer l\'annonce'}
                         </>
                     )}
                 </button>
@@ -458,6 +603,8 @@ const AnnouncementsPage = () => {
     const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [announcementToEdit, setAnnouncementToEdit] = useState<Announcement | null>(null);
     const [isCreateCategoryModalOpen, setIsCreateCategoryModalOpen] = useState(false);
     const [categoryFormData, setCategoryFormData] = useState({
         name: '',
@@ -572,8 +719,26 @@ const AnnouncementsPage = () => {
     };
 
     // Ouvrir la modale d'édition d'une annonce
-    const openEditModal = (id: string) => {
-        console.log("Edit announcement:", id);
+    const openEditModal = async (id: string) => {
+        try {
+            // Récupérer les détails de l'annonce
+            const response = await axiosInstance.get(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${id}`);
+            setAnnouncementToEdit(response.data?.data || response.data);
+            setIsEditModalOpen(true);
+            const modal = document.getElementById('edit_announcement_modal') as HTMLDialogElement;
+            if (modal) modal.showModal();
+        } catch (error: any) {
+            console.error('Erreur lors de la récupération de l\'annonce:', error);
+            alert('Erreur lors de la récupération de l\'annonce');
+        }
+    };
+
+    // Fermer la modale d'édition
+    const closeEditModal = () => {
+        setIsEditModalOpen(false);
+        setAnnouncementToEdit(null);
+        const modal = document.getElementById('edit_announcement_modal') as HTMLDialogElement;
+        if (modal) modal.close();
     };
 
     // Ouvrir la modale de création
@@ -910,7 +1075,7 @@ const AnnouncementsPage = () => {
             </div>
 
             {/* Modal pour voir les détails d'une annonce avec carousel d'images */}
-            <dialog id="view_announcement_modal" className="modal">
+            <dialog id="view_announcement_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box max-w-4xl">
                     <form method="dialog">
                         <button
@@ -1016,7 +1181,7 @@ const AnnouncementsPage = () => {
             </dialog>
 
             {/* Modal pour créer une annonce */}
-            <dialog id="create_announcement_modal" className="modal">
+            <dialog id="create_announcement_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box max-w-3xl max-h-[90vh] overflow-y-auto">
                     <form method="dialog">
                         <button
@@ -1038,8 +1203,34 @@ const AnnouncementsPage = () => {
                 </div>
             </dialog>
 
+            {/* Modal pour modifier une annonce */}
+            <dialog id="edit_announcement_modal" className="modal" style={{ zIndex: 50 }}>
+                <div className="modal-box max-w-3xl max-h-[90vh] overflow-y-auto">
+                    <form method="dialog">
+                        <button
+                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+                            onClick={closeEditModal}
+                        >
+                            <X size={18} />
+                        </button>
+                    </form>
+                    <h3 className="text-lg font-bold mb-4">Modifier l'annonce</h3>
+                    {announcementToEdit && (
+                        <CreateAnnouncementForm
+                            announcement={announcementToEdit}
+                            onSuccess={() => {
+                                closeEditModal();
+                                refetch();
+                            }}
+                            onCancel={closeEditModal}
+                            onOpenCreateCategory={openCreateCategoryModal}
+                        />
+                    )}
+                </div>
+            </dialog>
+
             {/* Modal de création de catégorie */}
-            <dialog id="create_category_modal" className="modal">
+            <dialog id="create_category_modal" className="modal" style={{ zIndex: 50 }}>
                 <div className="modal-box">
                     <form method="dialog">
                         <button
