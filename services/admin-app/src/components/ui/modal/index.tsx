@@ -33,7 +33,7 @@ export const Modal: React.FC<ModalProps> = ({
     };
 
     return (
-        <div className="modal modal-open">
+        <div className="modal modal-open" style={{ zIndex: 50 }}>
             <div className={`modal-box ${sizeClasses[size]} ${className}`}>
                 {/* En-tête */}
                 <div className="flex items-center justify-between mb-4">
