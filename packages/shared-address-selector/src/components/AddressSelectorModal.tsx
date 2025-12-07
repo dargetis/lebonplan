@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, MapPin, Search } from 'lucide-react';
 import { AddressSelectionData } from '../types/address-selection.types';
 import { useGeolocation } from '../hooks/useGeolocation';
@@ -200,8 +200,6 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   const sizeClasses: Record<string, string> = {
     sm: 'max-w-sm',
     md: 'max-w-md',
@@ -209,11 +207,40 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
     xl: 'max-w-xl',
   };
 
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Utiliser useEffect pour ouvrir/fermer la dialog avec l'API native
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!isOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  // Maintenir le focus sur l'input de recherche quand les suggestions changent
+  useEffect(() => {
+    if (step === 'search' && searchInputRef.current && document.activeElement !== searchInputRef.current) {
+      // Ne pas restaurer le focus si l'utilisateur a volontairement cliqué ailleurs
+      // Seulement si le focus est perdu à cause d'un re-render
+      const activeElement = document.activeElement;
+      if (!activeElement || activeElement === document.body) {
+        searchInputRef.current.focus();
+      }
+    }
+  }, [suggestions, step]);
+
   return (
-    <div className="modal modal-open">
-      <div className={`modal-box ${sizeClasses['lg']} max-w-2xl flex flex-col max-h-[90vh]`}>
+    <dialog ref={dialogRef} className="modal" onClose={onClose}>
+      <div
+        className={`modal-box ${sizeClasses['lg']} max-w-4xl w-full flex flex-col h-[85vh]`}
+      >
         {/* Header - Fixed */}
-        <div className="flex items-center justify-between mb-6 pb-4 border-b border-base-300 flex-shrink-0">
+        <div className="flex items-center justify-between mb-4 pb-4 border-b border-base-300 flex-shrink-0">
           <h3 className="text-xl font-semibold text-base-content">
             {step === 'gps_loading' && 'Localisation en cours...'}
             {step === 'gps_error' && 'Géolocalisation indisponible'}
@@ -230,8 +257,8 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
           </button>
         </div>
 
-        {/* Body - Scrollable */}
-        <div className="py-2 flex-1 overflow-y-auto min-h-0">
+        {/* Body - NO scroll here */}
+        <div className="flex-1 overflow-hidden flex flex-col">
           {step === 'gps_loading' && (
             <div className="flex flex-col items-center justify-center py-12 space-y-6">
               <div className="flex items-center space-x-4">
@@ -287,14 +314,15 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
           )}
 
           {step === 'search' && (
-            <div className="space-y-5">
-              <div className="form-control w-full">
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="form-control w-full flex-shrink-0 mb-4">
                 <label className="label pb-2">
                   <span className="label-text font-medium text-base">Rechercher une adresse</span>
                 </label>
                 <div className="relative">
                   <Search size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40" />
                   <input
+                    ref={searchInputRef}
                     type="text"
                     className="input input-bordered w-full pl-10 pr-4 h-12 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     value={inputValue}
@@ -321,29 +349,50 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
               </div>
 
               {suggestions.length > 0 && (
-                <div className="mt-2 border border-base-300 rounded-lg overflow-hidden shadow-sm bg-base-100">
-                  <div className="max-h-64 overflow-y-auto">
+                <div className="card bg-base-100 border border-base-300 shadow-md flex-shrink-0" style={{ height: '50vh' }}>
+                  <ul className="list overflow-y-auto h-full">
                     {suggestions.map((suggestion, index) => (
-                      <button
-                        key={suggestion.placeId}
-                        type="button"
-                        className="w-full text-left px-4 py-3.5 hover:bg-primary/10 active:bg-primary/20 border-b border-base-300 last:border-b-0 transition-all duration-200 cursor-pointer focus:outline-none focus:bg-primary/10 focus:ring-2 focus:ring-primary focus:ring-inset"
-                        onClick={() => handlePlaceSelect(suggestion.placeId)}
-                        onMouseEnter={(e) => e.currentTarget.focus()}
-                      >
-                        <div className="font-medium text-base text-base-content leading-relaxed">
-                          {suggestion.description}
-                        </div>
-                      </button>
+                      <li key={suggestion.placeId} className="list-row">
+                        <button
+                          type="button"
+                          className="w-full px-3 py-2.5 hover:bg-primary/5 active:bg-primary/10 transition-colors cursor-pointer text-left group relative"
+                          onMouseDown={(e) => {
+                            // Empêcher le blur de l'input pendant le clic
+                            e.preventDefault();
+                          }}
+                          onClick={() => handlePlaceSelect(suggestion.placeId)}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="flex-shrink-0">
+                              <MapPin size={18} className="text-primary group-hover:scale-110 transition-transform" />
+                            </div>
+                            <div className="flex-1 min-w-0 pr-6">
+                              <div className="text-sm text-base-content leading-snug break-words">
+                                {suggestion.description}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary" viewBox="0 0 20 20" fill="currentColor">
+                              <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                            </svg>
+                          </div>
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               )}
 
               {suggestions.length === 0 && inputValue.length >= 2 && !placesLoading && (
-                <div className="mt-2 text-sm text-base-content/50 text-center py-8 border border-dashed border-base-300 rounded-lg bg-base-50">
-                  <p className="mb-1">Aucune suggestion trouvée</p>
-                  <p className="text-xs">Continuez à taper pour rechercher</p>
+                <div className="alert alert-warning shadow-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <div>
+                    <div className="font-medium">Aucune adresse trouvée</div>
+                    <div className="text-xs">Essayez de reformuler votre recherche</div>
+                  </div>
                 </div>
               )}
 
@@ -395,12 +444,9 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
         )}
       </div>
 
-      {/* Backdrop */}
-      <div
-        className="modal-backdrop bg-black/50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-        aria-hidden="true"
-      ></div>
-    </div>
+      <form method="dialog" className="modal-backdrop">
+        <button onClick={onClose}>close</button>
+      </form>
+    </dialog>
   );
 };
