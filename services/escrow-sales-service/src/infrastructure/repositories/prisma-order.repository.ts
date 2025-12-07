@@ -66,6 +66,64 @@ export class PrismaOrderRepository implements OrderRepository {
         }
     }
 
+    async findAll(limit: number = 10, offset: number = 0, status?: string): Promise<Order[]> {
+        try {
+            this.logger.debug('Finding all orders (admin)', { limit, offset, status });
+
+            const where: any = {};
+            if (status) {
+                where.status = status as OrderStatus;
+            }
+
+            const ordersData = await this.prisma.order.findMany({
+                where,
+                include: {
+                    items: true,
+                    escrows: true
+                },
+                orderBy: { createdAt: 'desc' },
+                take: limit,
+                skip: offset
+            });
+
+            const orders = ordersData.map(orderData => this.mapToDomain(orderData));
+
+            this.logger.debug('All orders found (admin)', {
+                count: orders.length,
+                limit,
+                offset,
+                status
+            });
+
+            return orders;
+
+        } catch (error) {
+            this.logger.error('Error finding all orders', error as Error, { limit, offset, status });
+            throw error;
+        }
+    }
+
+    async count(status?: string): Promise<number> {
+        try {
+            this.logger.debug('Counting all orders (admin)', { status });
+
+            const where: any = {};
+            if (status) {
+                where.status = status as OrderStatus;
+            }
+
+            const count = await this.prisma.order.count({ where });
+
+            this.logger.debug('Orders counted (admin)', { count, status });
+
+            return count;
+
+        } catch (error) {
+            this.logger.error('Error counting orders', error as Error, { status });
+            throw error;
+        }
+    }
+
     async save(order: Order): Promise<Order> {
         try {
             this.logger.debug('Saving order', {
