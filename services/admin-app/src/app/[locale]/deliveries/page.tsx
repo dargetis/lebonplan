@@ -12,8 +12,10 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, Edit, FileEdit } from 'lucide-react';
-import { currentLocale } from '@/utils/i18n/config.type';
 import { Delivery, DeliveryStatus } from '@/models';
+
+// Statuts réels supportés par le backend (définis dans deliveryStatusEnum)
+const DELIVERY_STATUSES: DeliveryStatus[] = ['pending', 'in_progress', 'completed', 'failed', 'cancelled'];
 
 const DeliveriesPage = () => {
     const { locale = 'fr' } = useParams();
@@ -25,14 +27,23 @@ const DeliveriesPage = () => {
     const [pageSize] = useState(10);
     const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
 
-    // Filtres basés sur le statut de livraison (correspondant aux DeliveryStatus)
+    // Filtres basés sur les statuts réels du backend (définis dans deliveryStatusEnum)
+    // L'endpoint admin/deliveries supporte le paramètre 'status' pour filtrer
     const statusFilterOptions = [
         { key: 'all', label: t.deliveries.all },
-        { key: 'pending', label: 'En attente' },
-        { key: 'in_progress', label: t.deliveries.inProgress },
-        { key: 'completed', label: t.deliveries.delivered },
-        { key: 'failed', label: 'Échouée' },
-        { key: 'cancelled', label: t.deliveries.canceled },
+        ...DELIVERY_STATUSES.map(status => {
+            const labels: Record<DeliveryStatus, string> = {
+                'pending': 'En attente',
+                'in_progress': t.deliveries.inProgress,
+                'completed': t.deliveries.delivered,
+                'failed': 'Échouée',
+                'cancelled': t.deliveries.canceled,
+            };
+            return {
+                key: status,
+                label: labels[status],
+            };
+        }),
     ];
 
     // Requête à l'API pour récupérer les livraisons
@@ -94,7 +105,7 @@ const DeliveriesPage = () => {
             title: 'Package',
             render: (record) => (
                 <a
-                    href={`/${currentLocale}/packages?id=${record.packageId}`}
+                    href={`/${locale}/packages?id=${record.packageId}`}
                     className="link link-primary"
                 >
                     {record.packageId.substring(0, 8)}...
@@ -256,7 +267,7 @@ const DeliveriesPage = () => {
                                 <div>
                                     <p className="text-sm font-semibold">Package ID</p>
                                     <a
-                                        href={`/${currentLocale}/packages?id=${selectedDelivery.packageId}`}
+                                        href={`/${locale}/packages?id=${selectedDelivery.packageId}`}
                                         className="link link-primary"
                                     >
                                         {selectedDelivery.packageId}

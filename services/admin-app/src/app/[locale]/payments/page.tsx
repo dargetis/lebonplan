@@ -4,7 +4,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { useList } from '@refinedev/core';
+import { useList, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { TabFilter } from '@/components/ui/tab-filter';
@@ -12,8 +12,8 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Eye, ExternalLink, FileEdit } from 'lucide-react';
-import { currentLocale } from '@/utils/i18n/config.type';
 import { PaymentResponse, PaymentStatus } from '@/models';
+import { PAYMENTS_SERVICE_URL } from '@/config/services';
 
 const PaymentsPage = () => {
     const { locale = 'fr' } = useParams();
@@ -89,7 +89,7 @@ const PaymentsPage = () => {
             title: t.payments.reference,
             render: (record) => (
                 <a
-                    href={`/${currentLocale}/commandes?id=${record.orderId}`}
+                    href={`/${locale}/commandes?id=${record.orderId}`}
                     className="link link-primary"
                 >
                     {record.reference}
@@ -158,7 +158,7 @@ const PaymentsPage = () => {
                         <FileEdit size={18} />
                     </button>
                     <a
-                        href={`/${currentLocale}/commandes?id=${record.orderId}`}
+                        href={`/${locale}/commandes?id=${record.orderId}`}
                         className="btn btn-square btn-sm btn-ghost"
                     >
                         <ExternalLink size={18} />
@@ -174,7 +174,7 @@ const PaymentsPage = () => {
     };
 
     // Fonctions de gestion des paiements
-    const handleView = (payment: Payment) => {
+    const handleView = (payment: PaymentResponse) => {
         setSelectedPayment(payment);
 
         // Ouvrir la modale de vue
@@ -182,7 +182,7 @@ const PaymentsPage = () => {
         if (modal) modal.showModal();
     };
 
-    const handleEdit = (payment: Payment) => {
+    const handleEdit = (payment: PaymentResponse) => {
         setSelectedPayment(payment);
 
         // Ouvrir la modale d'édition
@@ -190,21 +190,42 @@ const PaymentsPage = () => {
         if (modal) modal.showModal();
     };
 
-    const handleUpdateStatus = (e: React.FormEvent<HTMLFormElement>) => {
+    const { mutate: updatePaymentStatus } = useCustomMutation();
+
+    const handleUpdateStatus = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
         const newStatus = formData.get('status') as string;
+        const comment = formData.get('comment') as string;
 
         if (selectedPayment && newStatus) {
-            console.log(`Updating payment ${selectedPayment.id} status to: ${newStatus}`);
-            // Ici, appel API pour mettre à jour le statut
+            updatePaymentStatus(
+                {
+                    url: `${PAYMENTS_SERVICE_URL}/admin/payments/${selectedPayment.id}/status`,
+                    method: 'patch',
+                    values: {
+                        status: newStatus,
+                        comment: comment || undefined,
+                    },
+                },
+                {
+                    onSuccess: () => {
+                        // Fermer la modale
+                        const modal = document.getElementById('edit_payment_modal') as HTMLDialogElement;
+                        if (modal) modal.close();
 
-            // Fermer la modale
-            const modal = document.getElementById('edit_payment_modal') as HTMLDialogElement;
-            if (modal) modal.close();
-
-            // Rafraîchir les données
-            refetch();
+                        // Rafraîchir les données
+                        refetch();
+                    },
+                    onError: (error: any) => {
+                        // Les erreurs 401 seront gérées par l'intercepteur axios
+                        if (!error.is401Error) {
+                            console.error('Failed to update payment status:', error);
+                            alert('Erreur lors de la mise à jour du statut');
+                        }
+                    },
+                }
+            );
         }
     };
 
@@ -267,7 +288,7 @@ const PaymentsPage = () => {
                                 <div>
                                     <p className="text-sm font-semibold">{t.payments.reference}</p>
                                     <a
-                                        href={`/${currentLocale}/commandes?id=${selectedPayment.orderId}`}
+                                        href={`/${locale}/commandes?id=${selectedPayment.orderId}`}
                                         className="link link-primary"
                                     >
                                         {selectedPayment.reference}
@@ -276,7 +297,7 @@ const PaymentsPage = () => {
                                 <div>
                                     <p className="text-sm font-semibold">Commande</p>
                                     <a
-                                        href={`/${currentLocale}/commandes?id=${selectedPayment.orderId}`}
+                                        href={`/${locale}/commandes?id=${selectedPayment.orderId}`}
                                         className="link link-primary"
                                     >
                                         {selectedPayment.orderId}
@@ -407,13 +428,19 @@ const PaymentsPage = () => {
 
                             <div className="form-control mt-4">
                                 <label className="label">
-                                    <span className="label-text">Commentaire (optionnel)</span>
+                                    <span className="label-text text-sm">Commentaire (optionnel)</span>
                                 </label>
                                 <textarea
                                     name="comment"
-                                    className="textarea textarea-bordered"
-                                    placeholder="Commentaire sur le changement de statut"
+                                    className="textarea textarea-bordered text-sm"
+                                    placeholder="Ajouter un commentaire sur le changement de statut..."
+                                    rows={3}
                                 ></textarea>
+                                <label className="label">
+                                    <span className="label-text-alt text-xs opacity-60">
+                                        Le commentaire sera ajouté à la description du paiement avec un horodatage
+                                    </span>
+                                </label>
                             </div>
 
                             <div className="modal-action">
