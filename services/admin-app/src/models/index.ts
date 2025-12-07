@@ -183,7 +183,8 @@ export interface Announcement {
     acceptHandDelivery: boolean;
     currency?: string;
     priceDisplayMode: string; // 'without_commission' | 'with_commission'
-    sellerDepositRelayPointIds: string[];
+    depositAddressId: string; // ID de l'adresse de dépôt du vendeur (REQUIS)
+    preferredRelayPointIds: string[]; // Points relais préférés (optionnel, tableau vide par défaut)
     createdAt: string;
     updatedAt: string;
 }
@@ -196,6 +197,110 @@ export interface Category {
     parentId?: string;
     createdAt: string;
     updatedAt: string;
+}
+
+// ============================================
+// ORDERS/COMMANDES (escrow-sales-service)
+// Basé sur les DTOs EXACTS du backend (OrderSummaryResponse, GetOrderResponse)
+// ============================================
+
+export type OrderStatus =
+    | 'PENDING'
+    | 'PAYMENT_REQUESTED'
+    | 'PAYMENT_CONFIRMED'
+    | 'COMPLETED'
+    | 'CANCELLED';
+
+// OrderItemResponse - DTO exact du backend (GetOrderResponse.items)
+export interface OrderItemResponse {
+    itemId: string;
+    announceId: string;
+    sellerId: string;
+    name: string;
+    quantity: number;
+    unitPrice: number; // En centimes FCFA
+    unitPriceInFCFA: number;
+    originalUnitPrice: number;
+    originalUnitPriceInFCFA: number;
+    totalPrice: number; // En centimes FCFA
+    totalPriceInFCFA: number;
+    discountAmount: number;
+    discountPercentage: number;
+    hasCoupon: boolean;
+    couponId?: string;
+}
+
+// OrderSummaryResponse - DTO exact du backend (GET /orders - liste)
+// Correspond EXACTEMENT à OrderSummaryResponse dans get-my-orders.usecase.ts
+export interface OrderSummaryResponse {
+    orderId: string;
+    status: string;
+    totalAmount: number; // En centimes FCFA
+    totalAmountInFCFA: number;
+    totalItems: number;
+    uniqueSellers: string[];
+    sellerItemsCount: Record<string, number>;
+    createdAt: Date | string;
+    updatedAt: Date | string;
+}
+
+// GetOrderResponse - DTO exact du backend (GET /orders/:id - détails)
+// Correspond EXACTEMENT à GetOrderResponse dans get-order.usecase.ts
+export interface GetOrderResponse {
+    orderId: string;
+    buyerId: string;
+    status: string;
+    totalAmount: number; // En centimes FCFA
+    totalAmountInFCFA: number;
+    totalItems: number;
+    uniqueSellers: string[];
+    buyerPhone: string;
+    buyerEmail: string;
+    relayPointId: string;
+    createdAt: Date | string;
+    updatedAt: Date | string;
+    items: OrderItemResponse[];
+}
+
+// Alias pour compatibilité avec le code existant
+export type Transaction = OrderSummaryResponse;
+export type OrderItem = OrderItemResponse;
+
+// ============================================
+// PAYMENTS (payments-service)
+// Basé sur les DTOs EXACTS du backend (PaymentResponse, GetPaymentsResponse)
+// ============================================
+
+export type PaymentStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+export type PaymentMethod = 'orange_money' | 'mtn_momo';
+
+// PaymentResponse - DTO exact du backend (GET /payments)
+// Correspond EXACTEMENT à PaymentResponse dans get-payments.use-case.ts
+export interface PaymentResponse {
+    id: string;
+    reference: string;
+    orderId: string;
+    userId: string;
+    amount: number; // En centimes FCFA
+    currency: string; // 'XAF' par défaut
+    paymentMethod: PaymentMethod;
+    externalPaymentId?: string;
+    status: PaymentStatus;
+    description?: string;
+    createdAt: Date | string;
+    updatedAt: Date | string;
+}
+
+// GetPaymentsResponse - DTO exact du backend (GET /payments)
+// Correspond EXACTEMENT à GetPaymentsResponse dans get-payments.use-case.ts
+export interface GetPaymentsResponse {
+    payments: PaymentResponse[];
+    pagination: {
+        total: number;
+        limit: number;
+        offset: number;
+        hasMore: boolean;
+    };
 }
 
 // ============================================
@@ -225,15 +330,17 @@ export interface Package {
     updatedAt: string;
 }
 
+// Delivery - Basé sur le schema EXACT (deliveries.schema.ts)
+// Correspond EXACTEMENT au type Delivery du schema Drizzle
 export interface Delivery {
     id: string;
     packageId: string;
-    status: DeliveryStatus;
-    createdAt: string;
-    startedAt?: string;
-    estimatedEnd?: string;
-    completedAt?: string;
-    updatedAt: string;
+    status: DeliveryStatus; // 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled'
+    createdAt: Date | string;
+    startedAt?: Date | string | null;
+    estimatedEnd?: Date | string | null;
+    completedAt?: Date | string | null;
+    updatedAt: Date | string;
 }
 
 export interface DeliveryStep {
