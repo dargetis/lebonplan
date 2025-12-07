@@ -37,8 +37,9 @@ export class AddressService {
             await this.addressRepo.updateIsDefaultForUser(userId, false);
         }
 
-        // Determine source based on accuracy (GPS if <= 50m, Google Places otherwise)
-        const source = dto.accuracy <= 50 ? 'gps' : 'google_place';
+        // Determine source: if accuracy is exactly 50, it's likely a manual search via Google Places
+        // GPS typically has accuracy < 50m, manual searches via Google Places use 50m as default
+        const source = dto.accuracy < 50 ? 'gps' : 'google_place';
 
         // Prepare address data
         const addressData: NewAddress = {

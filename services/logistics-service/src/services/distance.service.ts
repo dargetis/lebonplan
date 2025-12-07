@@ -1,6 +1,7 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { ConfigHierarchyService } from './config-hierarchy.service';
 import axios from 'axios';
 
 export interface DistanceResult {
@@ -21,8 +22,9 @@ export class DistanceService {
 
   constructor(
     private readonly configService: ConfigService,
+    private readonly configHierarchyService: ConfigHierarchyService,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   /**
    * Calculer distance entre deux points (coords)
@@ -43,16 +45,17 @@ export class DistanceService {
       return cached;
     }
 
-    const apiKey = this.configService.get<string>('GOOGLE_MAPS_API_KEY');
-    const useHaversineFallback = this.configService.get<boolean>('USE_HAVERSINE_FALLBACK', true);
+    // Récupérer la clé API depuis la base de données (settings) ou les variables d'environnement
+    const apiKey = await this.configHierarchyService.get<string>('GOOGLE_MAPS_API_KEY');
+    const useHaversineFallback = await this.configHierarchyService.get<boolean>('USE_HAVERSINE_FALLBACK', true);
 
     // Try Google Distance Matrix first if API key available
-    if (apiKey) {
+    if (apiKey && apiKey !== 'YOUR_GOOGLE_MAPS_API_KEY_HERE' && apiKey.trim() !== '') {
       try {
         const googleResult = await this.calculateDistanceGoogle(fromLat, fromLng, toLat, toLng, apiKey);
 
         // Cache
-        const ttlDays = this.configService.get<number>('GOOGLE_DISTANCE_MATRIX_CACHE_TTL_DAYS', 7);
+        const ttlDays = await this.configHierarchyService.get<number>('GOOGLE_DISTANCE_MATRIX_CACHE_TTL_DAYS', 7);
         this.setCache(cacheKey, googleResult, ttlDays);
 
         return googleResult;
@@ -152,9 +155,9 @@ export class DistanceService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.deg2rad(lat1)) *
-        Math.cos(this.deg2rad(lat2)) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos(this.deg2rad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
 
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     const distanceKm = Math.round(R * c * 10) / 10; // 1 decimal
