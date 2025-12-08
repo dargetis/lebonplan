@@ -106,7 +106,7 @@ Before({ tags: '@cart and @critical' }, async function () {
 // Clean up before edge case tests that use negotiations and coupons
 Before({ tags: '@edge-case' }, async function () {
   console.log('🧹 Cleaning up for edge case test...');
-  
+
   try {
     // Clean up negotiations and related data
     await prisma.negotiationCoupon.deleteMany({});
@@ -127,7 +127,7 @@ Before({ tags: '@edge-case' }, async function () {
 // Clean up before order tests
 Before({ tags: '@order' }, async function () {
   console.log('🧹 Cleaning up for order test...');
-  
+
   try {
     // Clean up order data
     await prisma.orderItem.deleteMany({});

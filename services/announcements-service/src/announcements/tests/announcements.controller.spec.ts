@@ -8,6 +8,8 @@ import { Readable } from 'stream';
 import { createMock } from '@golevelup/ts-jest';
 import { Announcement, PromotionType } from '@generated/prisma';
 import { PromotionsService } from '../promotions/promotions.service';
+import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
+import { CommissionService } from '../commission.service';
 
 describe('AnnouncementsController', () => {
   let controller: AnnouncementsController;
@@ -26,19 +28,40 @@ describe('AnnouncementsController', () => {
     id: '1',
     title: 'Test Announcement',
     description: 'A detailed description of the announcement',
+    fullDescription: 'A detailed description of the announcement',
     price: 500,
+    discount: 0,
     condition: 'new',
-    location: 'Paris',
+    conditionRate: null,
     city: 'Paris',
     district: 'Montmartre',
     brand: 'BrandName',
     stockQuantity: 10,
-    userId: 123,
-    about: [],
+    tags: [],
     images: [],
+    rate: 0,
+    rateCount: 0,
     viewCount: 0,
     interactionCount: 0,
+    cartCount: 0,
     categoryId: 'validCategoryId',
+    depositAddressId: '000000000000000000000001',
+    preferredRelayPointIds: [],
+    weight: null,
+    length: null,
+    thickness: null,
+    freeDelivery: false,
+    acceptHandDelivery: false,
+    currency: 'XAF',
+    priceDisplayMode: 'without_commission',
+    seller: {
+      id: 123,
+      username: 'testuser',
+      email: 'test@example.com',
+      rate: 0,
+      rateCount: 0,
+      profilePicture: null,
+    },
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -55,6 +78,10 @@ describe('AnnouncementsController', () => {
           provide: PromotionsService,
           useValue: createMock<PromotionsService>(),
         },
+        {
+          provide: CommissionService,
+          useValue: createMock<CommissionService>(),
+        },
       ],
     }).compile();
 
@@ -63,7 +90,7 @@ describe('AnnouncementsController', () => {
     promotionsService = module.get<PromotionsService>(PromotionsService);
   });
 
-  describe('searchAnnouncements (GET /announcements/search)', () => {
+  describe('searchKeyword (GET /announcements/search)', () => {
     it('should call service.search with query, page and limit', async () => {
       const query = 'test';
       const page = 1;
@@ -78,7 +105,7 @@ describe('AnnouncementsController', () => {
 
       jest.spyOn(service, 'search').mockResolvedValue(expectedResult);
 
-      const result = await controller.searchAnnouncements(query, page, limit);
+      const result = await controller.searchKeyword(query, page, limit);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(service.search).toHaveBeenCalledWith(query, page, limit);
@@ -94,13 +121,11 @@ describe('AnnouncementsController', () => {
         description: 'A detailed description of the announcement',
         price: 500,
         condition: 'new',
-        location: 'Paris',
         city: 'Paris',
         district: 'Montmartre',
         brand: 'BrandName',
         stockQuantity: 10,
-        userId: 123,
-        about: [],
+        depositAddressId: '000000000000000000000001',
       };
 
       // Simuler des fichiers uploadés (les valeurs ici ne sont que pour le test)
@@ -119,26 +144,52 @@ describe('AnnouncementsController', () => {
         },
       ];
 
-      // On définit l'objet attendu renvoyé par le service, qui est une entité complète (Announcement)
+      const mockUser = {
+        id: 123,
+        username: 'testuser',
+        email: 'test@example.com',
+        rate: 0,
+        rateCount: 0,
+        profilePicture: null,
+      };
+
+      // On définit l'objet attendu renvoyé par le service, qui est une ApiResponse
       const expectedResult = {
-        id: '1',
-        ...dto,
-        images: ['uploadedImageUrl'],
-        viewCount: 0,
-        interactionCount: 0,
-        // Ces champs sont ajoutés par le service lors de la création
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        stockQuantity: dto.stockQuantity ?? 0,
-        about: [],
+        statusCode: 201,
+        message: 'Annonce créée avec succès',
+        data: {
+          id: '1',
+          ...dto,
+          images: ['uploadedImageUrl'],
+          viewCount: 0,
+          interactionCount: 0,
+          cartCount: 0,
+          rate: 0,
+          rateCount: 0,
+          discount: 0,
+          fullDescription: dto.fullDescription || '',
+          conditionRate: null,
+          tags: dto.tags || [],
+          weight: dto.weight || null,
+          length: dto.length || null,
+          thickness: dto.thickness || null,
+          freeDelivery: dto.freeDelivery || false,
+          acceptHandDelivery: dto.acceptHandDelivery || false,
+          currency: dto.currency || 'XAF',
+          priceDisplayMode: dto.priceDisplayMode || 'without_commission',
+          preferredRelayPointIds: dto.preferredRelayPointIds || [],
+          seller: mockUser,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
       };
 
       jest.spyOn(service, 'create').mockResolvedValue(expectedResult);
 
-      const result = await controller.create(dto, files);
+      const result = await controller.create(dto, mockUser, files);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(service.create).toHaveBeenCalledWith(dto, files);
+      expect(service.create).toHaveBeenCalledWith(dto, mockUser, files);
       expect(result).toEqual(expectedResult);
     });
   });
@@ -178,10 +229,18 @@ describe('AnnouncementsController', () => {
         },
       ];
       const expectedResult = {
-        ...mockAnnouncement,
-        id,
-        category: mockCategory,
-        images: ['newImageUrl'],
+        statusCode: 200,
+        message: 'Images ajoutées avec succès',
+        data: {
+          ...mockAnnouncement,
+          id,
+          category: {
+            ...mockCategory,
+            description: null,
+            image: null,
+          },
+          images: ['newImageUrl'],
+        },
       };
 
       jest.spyOn(service, 'addImages').mockResolvedValue(expectedResult);
@@ -198,7 +257,11 @@ describe('AnnouncementsController', () => {
     it('should call service.update with id and dto', async () => {
       const id = '1';
       const dto: UpdateAnnouncementDto = { title: 'Updated Title' };
-      const expectedResult = { ...mockAnnouncement, title: 'Updated Title' };
+      const expectedResult = {
+        statusCode: 200,
+        message: 'Annonce mise à jour avec succès',
+        data: { ...mockAnnouncement, title: 'Updated Title' },
+      };
 
       jest.spyOn(service, 'update').mockResolvedValue(expectedResult);
 
@@ -207,19 +270,23 @@ describe('AnnouncementsController', () => {
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(service.update).toHaveBeenCalledWith(id, dto);
       expect(result).toEqual(expectedResult);
-      expect(result.title).toEqual(dto.title);
-      expect(result.id).toEqual(id);
+      expect(result.data?.title).toEqual(dto.title);
+      expect(result.data?.id).toEqual(id);
     });
   });
 
-  describe('delete (DELETE /announcements/:id)', () => {
+  describe('remove (DELETE /announcements/:id)', () => {
     it('should call service.remove with id', async () => {
       const id = '1';
-      const expectedResult = true;
+      const expectedResult = {
+        statusCode: 200,
+        message: 'Annonce supprimée avec succès',
+        data: { id },
+      };
 
       jest.spyOn(service, 'remove').mockResolvedValue(expectedResult);
 
-      const result = await controller.delete(id);
+      const result = await controller.remove(id);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(service.remove).toHaveBeenCalledWith(id);
@@ -244,29 +311,30 @@ describe('AnnouncementsController', () => {
 
       jest.spyOn(service, 'list').mockResolvedValue(expectedResult);
 
-      const result = await controller.search(query);
+      const result = await controller.list(query);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(service.list).toHaveBeenCalledWith(query);
+      expect(service.list).toHaveBeenCalledWith(query, undefined);
       expect(result).toEqual(expectedResult);
     });
   });
 
-  describe('updatePrice (PATCH /announcements/:id/price)', () => {
-    it('should call service.updatePrice with id and newPrice', async () => {
-      const id = '1';
-      const newPrice = 600;
-      const expectedResult = { ...mockAnnouncement, id, price: newPrice };
+  // updatePrice endpoint is commented out in controller
+  // describe('updatePrice (PATCH /announcements/:id/price)', () => {
+  //   it('should call service.updatePrice with id and newPrice', async () => {
+  //     const id = '1';
+  //     const newPrice = 600;
+  //     const expectedResult = { ...mockAnnouncement, id, price: newPrice };
 
-      jest.spyOn(service, 'updatePrice').mockResolvedValue(expectedResult);
+  //     jest.spyOn(service, 'updatePrice').mockResolvedValue(expectedResult);
 
-      const result = await controller.updatePrice(id, newPrice);
+  //     const result = await controller.updatePrice(id, newPrice);
 
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(service.updatePrice).toHaveBeenCalledWith(id, newPrice);
-      expect(result).toEqual(expectedResult);
-    });
-  });
+  //     // eslint-disable-next-line @typescript-eslint/unbound-method
+  //     expect(service.updatePrice).toHaveBeenCalledWith(id, newPrice);
+  //     expect(result).toEqual(expectedResult);
+  //   });
+  // });
 
   describe('incrementView (PATCH /announcements/:id/view)', () => {
     it('should call service.incrementViewCount with id', async () => {
@@ -305,13 +373,13 @@ describe('AnnouncementsController', () => {
   describe('recommended (GET /announcements/recommended)', () => {
     it('should call service.recommended with limit', async () => {
       const limit = 10;
-      const expectedResult: Announcement[] = [];
+      const expectedResult: any[] = [];
 
       jest.spyOn(service, 'recommended').mockResolvedValue(expectedResult);
 
       const result = await controller.recommended(limit);
 
-      expect(service.recommended).toHaveBeenCalledWith(limit);
+      expect(service.recommended).toHaveBeenCalledWith(limit, undefined);
       expect(result).toEqual(expectedResult);
     });
   });
