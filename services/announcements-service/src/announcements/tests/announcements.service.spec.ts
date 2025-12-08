@@ -160,7 +160,7 @@ describe('AnnouncementsService', () => {
     const result = await service.create(createDto, mockUser);
 
     expect(result.data).toEqual(mockAnnouncement);
-     
+
     expect(kafkaProducer.emit).toHaveBeenCalled();
   });
 
@@ -195,7 +195,7 @@ describe('AnnouncementsService', () => {
     const result = await service.update(mockAnnouncement.id, dto);
 
     expect(result.data).toEqual(updatedAnnouncement);
-     
+
     expect(kafkaProducer.emit).toHaveBeenCalled();
   });
 
@@ -213,7 +213,7 @@ describe('AnnouncementsService', () => {
     const result = await service.remove(mockAnnouncement.id);
 
     expect(result.data).toEqual({ id: mockAnnouncement.id });
-     
+
     expect(kafkaProducer.emit).toHaveBeenCalled();
   });
 

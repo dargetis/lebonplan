@@ -392,7 +392,7 @@ describe('AnnouncementsController', () => {
         .spyOn(promotionsService, 'findActiveAnnouncements')
         .mockResolvedValue(expected);
 
-       
+
       const result = await controller.promoted(type);
 
       expect(promotionsService.findActiveAnnouncements).toHaveBeenCalledWith(type);
