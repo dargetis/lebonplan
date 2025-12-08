@@ -181,6 +181,7 @@ export class OrderController {
     @ApiError(403, 'Not authorized to pay for this order')
     @ApiError(404, 'Order not found')
     @ApiError(409, 'Cannot start payment for order in current status', 'Order status conflict')
+    @ApiError(422, 'Payment business error (e.g., insufficient balance, invalid account)', 'Unprocessable payment request')
     async startPaymentRequest(
         @Param('orderId') orderId: string,
         @CurrentUser() user: AuthPayload,
@@ -204,6 +205,11 @@ export class OrderController {
                     orderId,
                     buyerId
                 });
+
+                // Erreurs métier de paiement Y-Note (solde insuffisant, compte invalide, etc.)
+                if (this.isPaymentBusinessError(result.error)) {
+                    throw new HttpException(result.error, HttpStatus.UNPROCESSABLE_ENTITY);
+                }
 
                 if (result.error.includes('not found')) {
                     throw new HttpException(result.error, HttpStatus.NOT_FOUND);
@@ -537,5 +543,28 @@ export class OrderController {
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
+    }
+
+    /**
+     * Détecte si l'erreur est une erreur métier de paiement Y-Note
+     * (ex: solde insuffisant, compte invalide, etc.)
+     */
+    private isPaymentBusinessError(errorMessage: string): boolean {
+        const paymentBusinessErrorPatterns = [
+            'solde',
+            'insuffisant',
+            'compte',
+            'payeur',
+            'invalid',
+            'insufficient',
+            'balance',
+            'account',
+            'payer'
+        ];
+
+        const lowerError = errorMessage.toLowerCase();
+        return paymentBusinessErrorPatterns.some(pattern =>
+            lowerError.includes(pattern)
+        );
     }
 }
