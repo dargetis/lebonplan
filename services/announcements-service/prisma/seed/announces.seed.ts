@@ -21,6 +21,7 @@ async function main() {
         brand: 'Apple',
         categoryId: '67d16f0a588d4e035bfc7e0a',
         tags: ['ordinateur', 'portable', 'mac'],
+        depositAddressId: '000000000000000000000001', // Placeholder address ID - doit être remplacé par une vraie adresse
         seller: {
           id: 52,
           username: 'user_8j8ibu9m6k',
@@ -46,6 +47,7 @@ async function main() {
         brand: 'Samsung',
         categoryId: '67d1722b2da9d1d54b04bad5',
         tags: ['smartphone', 'android', 'galaxy'],
+        depositAddressId: '000000000000000000000002', // Placeholder address ID - doit être remplacé par une vraie adresse
         seller: {
           id: 52,
           username: 'user_8j8ibu9m6k',
