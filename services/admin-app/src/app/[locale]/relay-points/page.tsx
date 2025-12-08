@@ -108,7 +108,7 @@ const DepotsPage = () => {
             title: t.depots.coordinates,
             render: (record) => (
                 <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${record.latitude},${record.longitude}`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${Number(record.latitude)},${Number(record.longitude)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="link link-primary flex items-center"
