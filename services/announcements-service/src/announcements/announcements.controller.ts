@@ -36,6 +36,7 @@ import {
 } from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { CurrentUser, AuthPayload, Public } from '@lebonplan/shared-auth';
+import { ExtendedAuthPayload } from './common/interfaces/extended-auth-payload.interface';
 import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
 import { PromotionsService } from './promotions/promotions.service';
 import { PromotionType } from '@generated/prisma';
@@ -106,7 +107,7 @@ export class AnnouncementsController {
   @UseInterceptors(ImageFilesInterceptor())
   create(
     @Body() dto: CreateAnnouncementDto,
-    @CurrentUser() user: AuthPayload,
+    @CurrentUser() user: ExtendedAuthPayload,
     @UploadedFiles() files?: Express.Multer.File[],
   ) {
     return this.service.create(dto, user, files);

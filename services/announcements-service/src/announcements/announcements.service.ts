@@ -16,6 +16,7 @@ import { MinioService } from '../common/minio/minio.service';
 import { PromotionsService } from './promotions/promotions.service';
 import { PriceDisplayService } from './price-display.service';
 import { AuthPayload } from '@lebonplan/shared-auth';
+import { ExtendedAuthPayload } from './common/interfaces/extended-auth-payload.interface';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
 
@@ -50,7 +51,7 @@ export class AnnouncementsService {
 
   async create(
     dto: CreateAnnouncementDto,
-    user: AuthPayload,
+    user: ExtendedAuthPayload,
     files?: Express.Multer.File[],
   ) {
     if (!Types.ObjectId.isValid(dto.categoryId)) {
