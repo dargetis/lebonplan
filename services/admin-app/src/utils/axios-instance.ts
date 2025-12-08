@@ -35,7 +35,8 @@ axiosInstance.interceptors.response.use(
             isHandling401 = false;
         }
 
-        // Gérer les erreurs 401 (token invalide ou expiré)
+        // Gérer UNIQUEMENT les erreurs 401 (token invalide ou expiré)
+        // Ne PAS gérer les 404, 403, 500, etc.
         if (error.response?.status === 401 && !isHandling401) {
             isHandling401 = true;
 
