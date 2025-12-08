@@ -5,14 +5,12 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
 import { PrismaClient, PromotionStatus, PromotionType } from '@generated/prisma';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth('access-token')
 @Controller('admin/dashboard')
-@UseGuards(DverifyAuthGuard)
 export class DashboardController {
   constructor(private readonly prisma: PrismaClient) { }
 
@@ -22,7 +20,7 @@ export class DashboardController {
   @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Number of data points' })
   @ApiResponse({ status: 200, description: 'Dashboard statistics retrieved successfully' })
   async getStats(
-    @CurrentUser() user: AuthPayload,
+    @CurrentUser() user: ExtendedAuthPayload,
     @Req() req: any,
     @Query('period') period: 'day' | 'week' | 'month' | 'year' = 'day',
     @Query('limit') limit?: string,
