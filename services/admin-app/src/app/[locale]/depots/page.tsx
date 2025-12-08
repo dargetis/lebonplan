@@ -114,7 +114,7 @@ const DepotsPage = () => {
                     className="link link-primary flex items-center"
                 >
                     <MapPin size={16} className="mr-1" />
-                    {record.latitude.toFixed(4)}, {record.longitude.toFixed(4)}
+                    {Number(record.latitude).toFixed(4)}, {Number(record.longitude).toFixed(4)}
                 </a>
             ),
         },
