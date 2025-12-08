@@ -13,16 +13,16 @@ export class PaymentRequestsController {
   constructor(
     private readonly createPaymentRequestUseCase: CreatePaymentRequestUseCase,
     private readonly logger: LoggerService
-  ) {}
+  ) { }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Créer une demande de paiement mobile',
-    description: 'Détecte automatiquement l\'opérateur (Orange Money ou MTN MoMo) et crée une demande de paiement via Y-Note' 
+    description: 'Détecte automatiquement l\'opérateur (Orange Money ou MTN MoMo) et crée une demande de paiement via Y-Note'
   })
-  @ApiResponse({ 
-    status: 201, 
+  @ApiResponse({
+    status: 201,
     description: 'Demande de paiement créée avec succès',
     type: PaymentRequestResponseDto,
     schema: {
@@ -34,8 +34,8 @@ export class PaymentRequestsController {
       }
     }
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Données de requête invalides',
     schema: {
       example: {
@@ -45,8 +45,8 @@ export class PaymentRequestsController {
       }
     }
   })
-  @ApiResponse({ 
-    status: 409, 
+  @ApiResponse({
+    status: 409,
     description: 'Une demande de paiement existe déjà pour cette commande',
     schema: {
       example: {
@@ -56,8 +56,19 @@ export class PaymentRequestsController {
       }
     }
   })
-  @ApiResponse({ 
-    status: 503, 
+  @ApiResponse({
+    status: 422,
+    description: 'Erreur métier Y-Note (ex: solde insuffisant, compte invalide, etc.)',
+    schema: {
+      example: {
+        statusCode: 422,
+        message: 'Le solde du compte du payeur est insuffisant',
+        error: 'Unprocessable Entity'
+      }
+    }
+  })
+  @ApiResponse({
+    status: 503,
     description: 'Service indisponible (opérateur désactivé ou API Y-Note inaccessible)',
     schema: {
       example: {

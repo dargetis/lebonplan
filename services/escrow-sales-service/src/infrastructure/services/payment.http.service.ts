@@ -113,6 +113,7 @@ export class PaymentHttpService implements PaymentService {
             if (!response.ok) {
                 const errorText = await response.text();
                 let errorMessage = errorText;
+                let errorCode: string | undefined;
 
                 // Essayer d'extraire le message d'erreur du JSON
                 try {
@@ -120,10 +121,20 @@ export class PaymentHttpService implements PaymentService {
                     if (errorJson.message) {
                         errorMessage = errorJson.message;
                     }
+                    if (errorJson.statusCode) {
+                        errorCode = String(errorJson.statusCode);
+                    }
                 } catch (parseError) {
                     // Si ce n'est pas du JSON, utiliser le texte tel quel
                 }
 
+                // Pour les erreurs métier (422), propager directement le message explicite
+                if (response.status === 422) {
+                    // Le message métier de Y-Note est déjà dans errorMessage
+                    throw new Error(errorMessage);
+                }
+
+                // Pour les autres erreurs, inclure le code HTTP dans le message
                 throw new Error(
                     `Payment Service HTTP error: ${response.status} - ${errorMessage}`,
                 );

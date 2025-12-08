@@ -7,7 +7,7 @@ import { ConfigHierarchyService } from '../services/config-hierarchy.service';
 import { CreatePaymentRequestDto, PaymentRequestResponseDto } from '../dto/payment-request.dto';
 import { PaymentMethod } from '../../domain/enums/payment-method.enum';
 import { ConfigService } from '@nestjs/config';
-import { OMPaymentClient, MoMoPaymentClient, PaymentResponse } from '@lebonplan/shared-ynote';
+import { OMPaymentClient, MoMoPaymentClient, PaymentResponse, YNoteException } from '@lebonplan/shared-ynote';
 import * as crypto from 'crypto';
 
 export interface CreatePaymentRequestInput {
@@ -164,11 +164,32 @@ export class CreatePaymentRequestUseCase {
         }
       );
 
-      // Re-throw HttpExceptions as-is, wrap others
+      // Re-throw HttpExceptions as-is
       if (error instanceof HttpException) {
         throw error;
       }
 
+      // Gérer les erreurs Y-Note et propager les messages métier explicites
+      if (error instanceof YNoteException) {
+        const ynoteError = error.error;
+        const businessMessage = this.extractBusinessMessage(ynoteError);
+        const httpStatus = this.mapYNoteStatusToHttpStatus(ynoteError.statusCode);
+
+        logger.warn('Y-Note business error detected', {
+          ynoteCode: ynoteError.code,
+          ynoteMessage: ynoteError.message,
+          businessMessage,
+          httpStatus,
+          orderId: input.orderId
+        });
+
+        throw new HttpException(
+          businessMessage,
+          httpStatus
+        );
+      }
+
+      // Pour les autres erreurs, utiliser un message générique
       throw new HttpException(
         'Failed to create payment request',
         HttpStatus.INTERNAL_SERVER_ERROR
@@ -390,5 +411,77 @@ export class CreatePaymentRequestUseCase {
     const uniqueCode = Math.random().toString(36).substring(2, 11).toUpperCase(); // 9 chars
 
     return `LBP-${day}${month}${year}-${uniqueCode}`; // Ex: LBP-140925-A1B2C3D4E (18 chars)
+  }
+
+  /**
+   * Extrait le message métier explicite d'une erreur Y-Note
+   * Priorise les messages dans details.data (inittxnmessage, confirmtxnmessage)
+   * Sinon utilise le message de l'erreur Y-Note
+   */
+  private extractBusinessMessage(ynoteError: { message?: string; details?: { data?: { inittxnmessage?: string; confirmtxnmessage?: string; message?: string } } }): string {
+    // Essayer d'extraire le message métier depuis details.data
+    if (ynoteError.details?.data) {
+      const data = ynoteError.details.data;
+
+      // Orange Money utilise inittxnmessage ou confirmtxnmessage
+      if (data.inittxnmessage) {
+        return data.inittxnmessage;
+      }
+      if (data.confirmtxnmessage) {
+        return data.confirmtxnmessage;
+      }
+
+      // MTN MoMo pourrait utiliser d'autres champs
+      if (data.message) {
+        return data.message;
+      }
+    }
+
+    // Si le message Y-Note contient déjà le format "CODE :: MESSAGE", l'utiliser tel quel
+    // Sinon utiliser le message de base
+    return ynoteError.message || 'Erreur lors du traitement du paiement';
+  }
+
+  /**
+   * Mappe le statusCode HTTP de Y-Note vers un HttpStatus NestJS approprié
+   * Les erreurs métier (4xx) sont mappées vers des codes HTTP correspondants
+   * Les erreurs serveur (5xx) sont mappées vers SERVICE_UNAVAILABLE
+   */
+  private mapYNoteStatusToHttpStatus(ynoteStatusCode?: number): HttpStatus {
+    if (!ynoteStatusCode) {
+      return HttpStatus.INTERNAL_SERVER_ERROR;
+    }
+
+    // Mapper les codes HTTP standards
+    switch (ynoteStatusCode) {
+      case 400:
+        return HttpStatus.BAD_REQUEST;
+      case 401:
+        return HttpStatus.UNAUTHORIZED;
+      case 403:
+        return HttpStatus.FORBIDDEN;
+      case 404:
+        return HttpStatus.NOT_FOUND;
+      case 409:
+        return HttpStatus.CONFLICT;
+      case 417: // Expectation Failed - souvent utilisé pour erreurs métier (solde insuffisant, etc.)
+        return HttpStatus.UNPROCESSABLE_ENTITY; // 422 Unprocessable Entity pour erreurs métier de paiement
+      case 422:
+        return HttpStatus.UNPROCESSABLE_ENTITY;
+      case 429:
+        return HttpStatus.TOO_MANY_REQUESTS;
+      case 500:
+      case 502:
+      case 503:
+      case 504:
+        return HttpStatus.SERVICE_UNAVAILABLE;
+      default:
+        // Pour les autres codes 4xx, utiliser BAD_REQUEST
+        if (ynoteStatusCode >= 400 && ynoteStatusCode < 500) {
+          return HttpStatus.BAD_REQUEST;
+        }
+        // Pour les autres codes 5xx, utiliser SERVICE_UNAVAILABLE
+        return HttpStatus.SERVICE_UNAVAILABLE;
+    }
   }
 }
