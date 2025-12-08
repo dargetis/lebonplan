@@ -1,13 +1,20 @@
 // Version à copier
 // src/app/page.tsx
-import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+"use client";
 
-export default async function HomePage() {
-    // Récupérer la locale depuis les cookies ou utiliser 'fr' par défaut
-    const cookieStore = await cookies();
-    const locale = cookieStore.get("APP_LOCALE")?.value || 'fr';
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Cookies from "js-cookie";
 
-    // Redirection vers la page d'accueil avec la locale
-    redirect(`/${locale}/login`);
+export default function HomePage() {
+    const router = useRouter();
+
+    useEffect(() => {
+        // Récupérer la locale depuis les cookies ou utiliser 'fr' par défaut
+        const locale = Cookies.get("APP_LOCALE") || 'fr';
+        // Redirection vers la page d'accueil avec la locale
+        router.push(`/${locale}/login`);
+    }, [router]);
+
+    return null;
 }
