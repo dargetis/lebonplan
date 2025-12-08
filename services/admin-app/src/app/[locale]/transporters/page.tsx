@@ -329,7 +329,6 @@ const TransportersPage = () => {
                                     useCustomEndpoint={true}
                                     customUrl={`${USERS_SERVICE_URL}/users/search`}
                                     value={representantId}
-                                    initialDisplayValue={selectedTransporter ? `ID: ${selectedTransporter.representantId.substring(0, 8)}...` : undefined}
                                     onChange={(value) => setRepresentantId(value || '')}
                                     placeholder="Rechercher un utilisateur..."
                                     getOptionLabel={(user) => user.username || user.email}

@@ -7,7 +7,8 @@ import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
-import { User, Plus, Pencil, Trash2, Save, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Save, X } from 'lucide-react';
+import { User } from '@/models';
 import { USERS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
 import { axiosInstance } from '@/utils/axios-instance';
 import Cookies from 'js-cookie';
@@ -73,6 +74,7 @@ const ProfilePage = () => {
                 setProfileData({
                     username: user.username || '',
                     phone: user.phone || '',
+                    profilePicture: user.profilePicture || '',
                 });
                 setIsProfileDataInitialized(true);
             } catch (e) {
@@ -86,6 +88,7 @@ const ProfilePage = () => {
             setProfileData({
                 username: user.username || '',
                 phone: user.phone || '',
+                profilePicture: user.profilePicture || '',
             });
             setIsProfileDataInitialized(true);
         }

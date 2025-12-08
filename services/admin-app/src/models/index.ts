@@ -234,6 +234,7 @@ export interface OrderItemResponse {
 // Correspond EXACTEMENT à OrderSummaryResponse dans get-my-orders.usecase.ts
 export interface OrderSummaryResponse {
     orderId: string;
+    buyerId?: string; // Disponible dans admin controller (optionnel pour compatibilité)
     status: string;
     totalAmount: number; // En centimes FCFA
     totalAmountInFCFA: number;

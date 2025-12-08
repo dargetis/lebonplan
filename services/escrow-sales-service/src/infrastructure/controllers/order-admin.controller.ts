@@ -120,6 +120,7 @@ export class OrderAdminController {
 
                 return {
                     orderId: order.id,
+                    buyerId: order.buyerId,
                     status: order.status,
                     totalAmount: order.totalAmount,
                     totalAmountInFCFA: order.totalAmountInFCFA,

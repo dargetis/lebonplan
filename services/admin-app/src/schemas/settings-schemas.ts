@@ -102,7 +102,7 @@ export const validateSetting = (
     return { valid: true }; // Si pas de schema, on accepte
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { valid: false, error: error.errors[0].message };
+      return { valid: false, error: error.issues[0]?.message || 'Validation error' };
     }
     return { valid: false, error: 'Validation error' };
   }

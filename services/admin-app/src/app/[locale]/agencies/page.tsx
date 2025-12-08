@@ -327,7 +327,7 @@ const AgenciesPage = () => {
                                         minSearchChars={2}
                                         searchField="q"
                                         localFilter={false}
-                                        disabled={!!selectedAgency}
+                                        isDisabled={!!selectedAgency}
                                     />
                                     {selectedAgency && (
                                         <label className="label">
