@@ -7,6 +7,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { PrismaClient, PromotionStatus, PromotionType } from '@generated/prisma';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { ExtendedAuthPayload } from '../common/interfaces/extended-auth-payload.interface';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth('access-token')
