@@ -2,14 +2,14 @@ import { Before, After } from '@cucumber/cucumber';
 
 Before({ tags: '@service-status' }, async function () {
   console.log('💊 Setting up service status test environment...');
-  
+
   // Variables dynamiques pour les tests de statut de service
   this.testData = {
     ...this.testData,
     timestamp: Date.now().toString(),
     originalProviderStates: {}
   };
-  
+
   // Stocker les états originaux des providers pour restauration
   try {
     const healthResponse = await this.request.get('/health');
@@ -20,13 +20,13 @@ Before({ tags: '@service-status' }, async function () {
         mtn_payment_enabled: healthResponse.body.providers?.find(p => p.name === 'mtn_payment')?.enabled,
         mtn_cashout_enabled: healthResponse.body.providers?.find(p => p.name === 'mtn_cashout')?.enabled
       };
-      
+
       console.log('📊 Original provider states captured:', this.testData.originalProviderStates);
     }
   } catch (error) {
     console.warn('⚠️ Could not capture original provider states:', error.message);
   }
-  
+
   console.log('✅ Service status test data initialized');
 });
 
@@ -49,11 +49,11 @@ Before({ tags: '@all-providers-disabled' }, async function () {
 
 After({ tags: '@service-status' }, async function () {
   console.log('🧹 Cleaning up service status test data...');
-  
+
   // Restaurer les états originaux des providers si nécessaire
   if (this.testData.needsProviderRestore && this.testData.originalProviderStates) {
     console.log('🔄 Restoring original provider states...');
-    
+
     for (const [key, value] of Object.entries(this.testData.originalProviderStates)) {
       if (value !== undefined && value !== null) {
         try {
@@ -65,7 +65,7 @@ After({ tags: '@service-status' }, async function () {
               category: 'service_status',
               description: 'Restored after test'
             });
-          
+
           console.log(`✅ Restored ${key} to ${value}`);
         } catch (error) {
           console.warn(`⚠️ Could not restore ${key}:`, error.message);
@@ -73,20 +73,20 @@ After({ tags: '@service-status' }, async function () {
       }
     }
   }
-  
+
   // Nettoyage des variables de test
   if (this.testData) {
     delete this.testData.originalProviderStates;
     delete this.testData.configChanges;
     delete this.testData.needsProviderRestore;
   }
-  
+
   console.log('✅ Service status cleanup completed');
 });
 
 After({ tags: '@provider-configuration-change' }, async function () {
   console.log('🔄 Cleaning up provider configuration changes...');
-  
+
   // Restaurer les configurations modifiées pendant le test
   if (this.testData.configChanges && this.testData.configChanges.length > 0) {
     for (const change of this.testData.configChanges) {
@@ -113,7 +113,7 @@ After({ tags: '@provider-configuration-change' }, async function () {
 Before({ tags: '@service-status' }, async function () {
   let retries = 3;
   let serviceReady = false;
-  
+
   while (retries > 0 && !serviceReady) {
     try {
       const response = await this.request.get('/health');

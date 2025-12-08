@@ -1,5 +1,5 @@
 // prisma/announces.seed.ts
-import { PrismaClient } from '../client';
+import { PrismaClient } from '../client/client';
 
 const prisma = new PrismaClient();
 
