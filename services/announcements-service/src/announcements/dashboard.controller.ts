@@ -2,14 +2,12 @@ import {
   Controller,
   Get,
   Query,
-  UseGuards,
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
 import { PrismaClient, PromotionStatus, PromotionType } from '@generated/prisma';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { AuthPayload } from '../common/interfaces/auth-payload.interface';
+import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth('access-token')

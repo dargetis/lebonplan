@@ -15,7 +15,7 @@ import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.serv
 import { MinioService } from '../common/minio/minio.service';
 import { PromotionsService } from './promotions/promotions.service';
 import { PriceDisplayService } from './price-display.service';
-import { AuthPayload } from '../common/interfaces/auth-payload.interface';
+import { AuthPayload } from '@lebonplan/shared-auth';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
 
