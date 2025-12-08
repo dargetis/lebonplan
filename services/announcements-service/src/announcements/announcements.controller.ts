@@ -35,18 +35,13 @@ import {
   ApiCalculatePriceDisplay,
 } from './decorators/announcements-swagger.decorators';
 import { ApiBearerAuth } from '@nestjs/swagger';
-import { DverifyAuthGuard } from '../common/guards/dverify-auth.guard';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { JwtPayload } from '../common/interfaces/jwt-payload.interface';
-import { Public } from '../common/decorators/public.decorator';
-import { AuthPayload } from '../common/interfaces/auth-payload.interface';
+import { CurrentUser, AuthPayload, Public } from '@lebonplan/shared-auth';
 import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
 import { PromotionsService } from './promotions/promotions.service';
 import { PromotionType } from '@generated/prisma';
 import { CommissionService } from './commission.service';
 import { CalculateCommissionDto } from './dtos/calculate-commission.dto';
 
-@UseGuards(DverifyAuthGuard)
 @ApiBearerAuth('access-token')
 @Controller('announcements')
 export class AnnouncementsController {
@@ -93,7 +88,7 @@ export class AnnouncementsController {
   @Get('recommended')
   @Public()
   @ApiRecommendedAnnouncements()
-  recommended(@Query('limit') limit = 10, @CurrentUser() user?: JwtPayload) {
+  recommended(@Query('limit') limit = 10, @CurrentUser() user?: AuthPayload) {
     return this.service.recommended(Number(limit), user?.id);
   }
 
@@ -164,7 +159,7 @@ export class AnnouncementsController {
   @ApiListAnnouncements()
   list(
     @Query() query: SearchAnnouncementDto,
-    @CurrentUser() user?: JwtPayload,
+    @CurrentUser() user?: AuthPayload,
   ) {
     return this.service.list(query, user?.id);
   }

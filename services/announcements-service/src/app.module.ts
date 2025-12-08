@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { KafkaModule } from '@lebonplan/shared-kafka';
+import { SharedModule } from './common/shared.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { CategoriesModule } from './categories/categories.module';
 import { AttributesModule } from './attributes/attributes.module';
@@ -12,11 +12,7 @@ import { PromotionsModule } from './announcements/promotions/promotions.module';
 
 @Module({
   imports: [
-    KafkaModule.forProducer({
-      clientId: 'announcements-service',
-      brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
-      groupId: process.env.KAFKA_GROUP || 'announcements-consumer'
-    }),
+    SharedModule,
     AnnouncementsModule,
     CategoriesModule,
     AttributesModule,
