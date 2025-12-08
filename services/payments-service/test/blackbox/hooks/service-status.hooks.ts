@@ -55,7 +55,7 @@ After({ tags: '@service-status' }, async function () {
     console.log('🔄 Restoring original provider states...');
     
     for (const [key, value] of Object.entries(this.testData.originalProviderStates)) {
-      if (value !== undefined) {
+      if (value !== undefined && value !== null) {
         try {
           await this.request
             .post(`/settings/${key}`)
@@ -92,7 +92,7 @@ After({ tags: '@provider-configuration-change' }, async function () {
     for (const change of this.testData.configChanges) {
       try {
         const originalValue = this.testData.originalProviderStates[change.key];
-        if (originalValue !== undefined) {
+        if (originalValue !== undefined && originalValue !== null) {
           await this.request
             .post(`/settings/${change.key}`)
             .send({

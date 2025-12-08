@@ -1,5 +1,5 @@
 import { Before, After, BeforeAll, AfterAll, setDefaultTimeout } from '@cucumber/cucumber';
-import { PrismaClient } from '../../../generated/prisma';
+import { PrismaClient } from '@generated/prisma';
 
 // Set default timeout for all steps
 setDefaultTimeout(30000);
