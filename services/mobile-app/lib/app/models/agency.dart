@@ -14,12 +14,15 @@ class Agency {
     this.email,
     this.website,
     this.logoUrl,
-    required this.isActive,
+    this.city,
+    this.licenseNumber,
+    this.isActive = true,
     this.createdAt,
     this.updatedAt,
   });
 
   final String id;
+  @JsonKey(fromJson: _stringFromDynamic)
   final String ownerId;
   final String name;
   final String? description;
@@ -28,15 +31,19 @@ class Agency {
   final String? email;
   final String? website;
   final String? logoUrl;
+  final String? city;
+  final String? licenseNumber;
   final bool isActive;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
   factory Agency.fromJson(Map<String, dynamic> json) => _$AgencyFromJson(json);
   Map<String, dynamic> toJson() => _$AgencyToJson(this);
+  
+  static String _stringFromDynamic(dynamic value) => value?.toString() ?? '';
 }
 
-@JsonSerializable(createFactory: false)
+@JsonSerializable()
 class RegisterAgencyRequest {
   const RegisterAgencyRequest({
     required this.name,
@@ -57,7 +64,7 @@ class RegisterAgencyRequest {
   Map<String, dynamic> toJson() => _$RegisterAgencyRequestToJson(this);
 }
 
-@JsonSerializable(createFactory: false)
+@JsonSerializable()
 class UpdateAgencyRequest {
   const UpdateAgencyRequest({
     this.name,
@@ -77,4 +84,3 @@ class UpdateAgencyRequest {
 
   Map<String, dynamic> toJson() => _$UpdateAgencyRequestToJson(this);
 }
-

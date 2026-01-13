@@ -8,7 +8,7 @@ part of 'agency.dart';
 
 Agency _$AgencyFromJson(Map<String, dynamic> json) => Agency(
   id: json['id'] as String,
-  ownerId: json['ownerId'] as String,
+  ownerId: Agency._stringFromDynamic(json['ownerId']),
   name: json['name'] as String,
   description: json['description'] as String?,
   address: json['address'] as String?,
@@ -16,7 +16,9 @@ Agency _$AgencyFromJson(Map<String, dynamic> json) => Agency(
   email: json['email'] as String?,
   website: json['website'] as String?,
   logoUrl: json['logoUrl'] as String?,
-  isActive: json['isActive'] as bool,
+  city: json['city'] as String?,
+  licenseNumber: json['licenseNumber'] as String?,
+  isActive: json['isActive'] as bool? ?? true,
   createdAt: json['createdAt'] == null
       ? null
       : DateTime.parse(json['createdAt'] as String),
@@ -35,10 +37,23 @@ Map<String, dynamic> _$AgencyToJson(Agency instance) => <String, dynamic>{
   'email': instance.email,
   'website': instance.website,
   'logoUrl': instance.logoUrl,
+  'city': instance.city,
+  'licenseNumber': instance.licenseNumber,
   'isActive': instance.isActive,
   'createdAt': instance.createdAt?.toIso8601String(),
   'updatedAt': instance.updatedAt?.toIso8601String(),
 };
+
+RegisterAgencyRequest _$RegisterAgencyRequestFromJson(
+  Map<String, dynamic> json,
+) => RegisterAgencyRequest(
+  name: json['name'] as String,
+  description: json['description'] as String?,
+  address: json['address'] as String?,
+  phoneNumber: json['phoneNumber'] as String?,
+  email: json['email'] as String?,
+  website: json['website'] as String?,
+);
 
 Map<String, dynamic> _$RegisterAgencyRequestToJson(
   RegisterAgencyRequest instance,
@@ -50,6 +65,16 @@ Map<String, dynamic> _$RegisterAgencyRequestToJson(
   'email': instance.email,
   'website': instance.website,
 };
+
+UpdateAgencyRequest _$UpdateAgencyRequestFromJson(Map<String, dynamic> json) =>
+    UpdateAgencyRequest(
+      name: json['name'] as String?,
+      description: json['description'] as String?,
+      address: json['address'] as String?,
+      phoneNumber: json['phoneNumber'] as String?,
+      email: json['email'] as String?,
+      website: json['website'] as String?,
+    );
 
 Map<String, dynamic> _$UpdateAgencyRequestToJson(
   UpdateAgencyRequest instance,

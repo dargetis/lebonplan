@@ -90,6 +90,31 @@ class AuthRepository {
 
   /// Get stored token
   Future<String?> getToken() => _secureStorage.readToken();
+
+  /// Search users by username or email
+  /// Only accessible by admin and agency_owner
+  Future<List<User>> searchUsers({
+    required String query,
+    String? role,
+    int limit = 20,
+    int page = 1,
+  }) async {
+    final response = await _dio.get(
+      '/users/search',
+      queryParameters: {
+        'q': query,
+        if (role != null) 'role': role,
+        'limit': limit,
+        'page': page,
+      },
+    );
+    
+    final data = response.data as Map<String, dynamic>;
+    final users = (data['data'] as List<dynamic>)
+        .map((e) => User.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return users;
+  }
 }
 
 /// Provider for AuthRepository

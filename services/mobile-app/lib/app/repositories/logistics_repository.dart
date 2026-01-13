@@ -12,8 +12,14 @@ class LogisticsRepository {
 
   /// Get my agency (for agency_owner)
   Future<Agency> getMyAgency() async {
-    final response = await _dio.get('/agencies/me');
-    return Agency.fromJson(response.data as Map<String, dynamic>);
+    try {
+      final response = await _dio.get('/agencies/me');
+      print('Agency response: ${response.data}');
+      return Agency.fromJson(response.data as Map<String, dynamic>);
+    } catch (e) {
+      print('Error fetching my agency: $e');
+      rethrow;
+    }
   }
 
   /// Register a new agency
@@ -32,9 +38,25 @@ class LogisticsRepository {
 
   /// Get transporters for an agency
   Future<List<Transporter>> getAgencyTransporters(String agencyId) async {
-    final response = await _dio.get('/agencies/$agencyId/transporters');
-    final list = response.data as List;
-    return list.map((e) => Transporter.fromJson(e as Map<String, dynamic>)).toList();
+    try {
+      final response = await _dio.get('/agencies/$agencyId/transporters');
+      final data = response.data;
+      
+      // Handle different response formats
+      List<dynamic> list;
+      if (data is List) {
+        list = data;
+      } else if (data is Map && data.containsKey('data')) {
+        list = data['data'] as List;
+      } else {
+        return [];
+      }
+      
+      return list.map((e) => Transporter.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (e) {
+      print('Error fetching agency transporters: $e');
+      rethrow;
+    }
   }
 
   /// Create transporter for agency
@@ -62,9 +84,25 @@ class LogisticsRepository {
 
   /// Get relay points for an agency
   Future<List<RelayPoint>> getAgencyRelayPoints(String agencyId) async {
-    final response = await _dio.get('/agencies/$agencyId/relay-points');
-    final list = response.data as List;
-    return list.map((e) => RelayPoint.fromJson(e as Map<String, dynamic>)).toList();
+    try {
+      final response = await _dio.get('/agencies/$agencyId/relay-points');
+      final data = response.data;
+      
+      // Handle different response formats
+      List<dynamic> list;
+      if (data is List) {
+        list = data;
+      } else if (data is Map && data.containsKey('data')) {
+        list = data['data'] as List;
+      } else {
+        return [];
+      }
+      
+      return list.map((e) => RelayPoint.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (e) {
+      print('Error fetching agency relay points: $e');
+      rethrow;
+    }
   }
 
   /// Create relay point for agency

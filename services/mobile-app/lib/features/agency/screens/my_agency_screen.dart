@@ -5,6 +5,8 @@ import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/agency.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/router/router.dart';
+import '../../../app/widgets/app_scaffold.dart';
+import '../../../app/widgets/app_drawer.dart';
 
 /// Provider for user's agency
 final myAgencyProvider = FutureProvider<Agency?>((ref) async {
@@ -26,26 +28,19 @@ class MyAgencyScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mon agence'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
         ),
       ),
+      drawer: const AppDrawer(),
       body: agencyAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: AppTheme.errorColor),
-              const SizedBox(height: 16),
-              const Text('Erreur de chargement'),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(myAgencyProvider),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => ErrorStateWidget(
+          message: 'Impossible de charger l\'agence',
+          onRetry: () => ref.invalidate(myAgencyProvider),
         ),
         data: (agency) {
           if (agency == null) {
@@ -67,28 +62,36 @@ class _NoAgencyView extends ConsumerWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.business_outlined, size: 80, color: AppTheme.textSecondary),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.business_outlined,
+                size: 64,
+                color: AppTheme.primaryLight,
+              ),
+            ),
             const SizedBox(height: 24),
-            Text(
+            const Text(
               'Pas encore d\'agence',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textLight,
+              ),
             ),
             const SizedBox(height: 8),
-            Text(
+            const Text(
               'Créez votre agence de transport pour commencer à gérer vos transporteurs et points relais.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
+              style: TextStyle(color: AppTheme.textLightSecondary),
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
-              onPressed: () {
-                // Show create agency dialog
-                _showCreateAgencyDialog(context, ref);
-              },
+              onPressed: () => _showCreateAgencyDialog(context, ref),
               icon: const Icon(Icons.add),
               label: const Text('Créer mon agence'),
             ),
@@ -105,18 +108,21 @@ class _NoAgencyView extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Créer mon agence'),
+        backgroundColor: AppTheme.surfaceDark,
+        title: const Text('Créer mon agence', style: TextStyle(color: AppTheme.textLight)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameController,
+                style: const TextStyle(color: AppTheme.textLight),
                 decoration: const InputDecoration(labelText: 'Nom de l\'agence *'),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: descriptionController,
+                style: const TextStyle(color: AppTheme.textLight),
                 decoration: const InputDecoration(labelText: 'Description'),
                 maxLines: 3,
               ),
@@ -191,10 +197,10 @@ class _AgencyView extends StatelessWidget {
                         width: 60,
                         height: 60,
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryColor.withOpacity(0.1),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.business, color: AppTheme.primaryColor, size: 32),
+                        child: const Icon(Icons.business, color: AppTheme.primaryLight, size: 32),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -203,17 +209,17 @@ class _AgencyView extends StatelessWidget {
                           children: [
                             Text(
                               agency.name,
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textLight,
+                              ),
                             ),
                             if (agency.description != null) ...[
                               const SizedBox(height: 4),
                               Text(
                                 agency.description!,
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: AppTheme.textSecondary,
-                                    ),
+                                style: const TextStyle(color: AppTheme.textLightSecondary),
                               ),
                             ],
                           ],
@@ -222,7 +228,7 @@ class _AgencyView extends StatelessWidget {
                     ],
                   ),
                   if (agency.address != null || agency.email != null || agency.phoneNumber != null) ...[
-                    const Divider(height: 32),
+                    const Divider(height: 32, color: AppTheme.dividerDark),
                     if (agency.address != null)
                       _InfoRow(icon: Icons.location_on, value: agency.address!),
                     if (agency.email != null)
@@ -240,6 +246,7 @@ class _AgencyView extends StatelessWidget {
             icon: Icons.local_shipping,
             title: 'Transporteurs',
             subtitle: 'Gérer les transporteurs de l\'agence',
+            color: AppTheme.primaryLight,
             onTap: () => context.push(AppRoutes.agencyTransporters),
           ),
           const SizedBox(height: 12),
@@ -247,6 +254,7 @@ class _AgencyView extends StatelessWidget {
             icon: Icons.store,
             title: 'Points relais',
             subtitle: 'Gérer les points relais de l\'agence',
+            color: AppTheme.successColor,
             onTap: () => context.push(AppRoutes.agencyRelayPoints),
           ),
           const SizedBox(height: 12),
@@ -254,6 +262,7 @@ class _AgencyView extends StatelessWidget {
             icon: Icons.share,
             title: 'Inviter',
             subtitle: 'Générer un lien d\'invitation',
+            color: AppTheme.warningColor,
             onTap: () => context.push('${AppRoutes.invitation}?agencyName=${Uri.encodeComponent(agency.name)}'),
           ),
         ],
@@ -274,9 +283,11 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppTheme.textSecondary),
+          Icon(icon, size: 18, color: AppTheme.textLightSecondary),
           const SizedBox(width: 8),
-          Expanded(child: Text(value)),
+          Expanded(
+            child: Text(value, style: const TextStyle(color: AppTheme.textLight)),
+          ),
         ],
       ),
     );
@@ -289,32 +300,39 @@ class _MenuCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.color,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final iconColor = color ?? AppTheme.primaryLight;
+    
     return Card(
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Container(
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(0.1),
+            color: iconColor.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, color: AppTheme.primaryColor),
+          child: Icon(icon, color: iconColor),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w600, color: AppTheme.textLight),
+        ),
+        subtitle: Text(subtitle, style: const TextStyle(color: AppTheme.textLightSecondary)),
+        trailing: const Icon(Icons.chevron_right, color: AppTheme.textLightSecondary),
         onTap: onTap,
       ),
     );
   }
 }
-

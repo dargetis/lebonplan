@@ -12,13 +12,13 @@ class RelayPoint {
     this.city,
     this.latitude,
     this.longitude,
-    required this.capacityWeightGrams,
-    required this.capacityHeightCm,
-    required this.capacityWidthCm,
+    this.capacityWeightGrams = 0,
+    this.capacityHeightCm = 0,
+    this.capacityWidthCm = 0,
     this.contactPerson,
     this.contactPhone,
     this.contactEmail,
-    required this.status,
+    this.status = 'active',
     this.openingHours,
     this.specialInstructions,
     this.createdAt,
@@ -26,18 +26,25 @@ class RelayPoint {
   });
 
   final String id;
+  @JsonKey(fromJson: _stringFromDynamic)
   final String representantId;
   final String name;
   final String address;
   final String? city;
+  @JsonKey(fromJson: _doubleFromDynamic)
   final double? latitude;
+  @JsonKey(fromJson: _doubleFromDynamic)
   final double? longitude;
+  @JsonKey(defaultValue: 0)
   final int capacityWeightGrams;
+  @JsonKey(defaultValue: 0)
   final int capacityHeightCm;
+  @JsonKey(defaultValue: 0)
   final int capacityWidthCm;
   final String? contactPerson;
   final String? contactPhone;
   final String? contactEmail;
+  @JsonKey(defaultValue: 'active')
   final String status;
   final String? openingHours;
   final String? specialInstructions;
@@ -46,9 +53,18 @@ class RelayPoint {
 
   factory RelayPoint.fromJson(Map<String, dynamic> json) => _$RelayPointFromJson(json);
   Map<String, dynamic> toJson() => _$RelayPointToJson(this);
+  
+  static String _stringFromDynamic(dynamic value) => value?.toString() ?? '';
+  static double? _doubleFromDynamic(dynamic value) {
+    if (value == null) return null;
+    if (value is double) return value;
+    if (value is int) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
 }
 
-@JsonSerializable(createFactory: false)
+@JsonSerializable()
 class CreateRelayPointRequest {
   const CreateRelayPointRequest({
     required this.representantId,
@@ -86,4 +102,3 @@ class CreateRelayPointRequest {
 
   Map<String, dynamic> toJson() => _$CreateRelayPointRequestToJson(this);
 }
-

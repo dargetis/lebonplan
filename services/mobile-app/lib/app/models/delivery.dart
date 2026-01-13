@@ -94,4 +94,3 @@ class PackageAtRelayPoint {
       _$PackageAtRelayPointFromJson(json);
   Map<String, dynamic> toJson() => _$PackageAtRelayPointToJson(this);
 }
-

@@ -5,6 +5,8 @@ import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/delivery.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/router/router.dart';
+import '../../../app/widgets/app_drawer.dart';
+import '../../../app/widgets/app_scaffold.dart';
 
 /// Provider for delivery steps
 final deliveryStepsProvider = FutureProvider.family<List<DeliveryStep>, String>((ref, status) async {
@@ -43,11 +45,19 @@ class _MyDeliveriesScreenState extends ConsumerState<MyDeliveriesScreen>
         title: const Text('Mes livraisons'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.white,
+          indicatorColor: AppTheme.accentColor,
+          labelColor: AppTheme.textLight,
+          unselectedLabelColor: AppTheme.textLightSecondary,
           tabs: const [
             Tab(text: 'En cours'),
             Tab(text: 'Historique'),
@@ -55,6 +65,7 @@ class _MyDeliveriesScreenState extends ConsumerState<MyDeliveriesScreen>
           ],
         ),
       ),
+      drawer: const AppDrawer(),
       body: TabBarView(
         controller: _tabController,
         children: _tabs.map((status) => _DeliveryList(status: status)).toList(),
@@ -79,41 +90,21 @@ class _DeliveryList extends ConsumerWidget {
 
     return stepsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: AppTheme.errorColor),
-            const SizedBox(height: 16),
-            Text('Erreur de chargement', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: () => ref.invalidate(deliveryStepsProvider(status)),
-              child: const Text('Réessayer'),
-            ),
-          ],
-        ),
+      error: (error, _) => ErrorStateWidget(
+        message: 'Impossible de charger les livraisons',
+        onRetry: () => ref.invalidate(deliveryStepsProvider(status)),
       ),
       data: (steps) {
         if (steps.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.inbox_outlined, size: 64, color: AppTheme.textSecondary),
-                const SizedBox(height: 16),
-                Text(
-                  status == 'current'
-                      ? 'Aucune livraison en cours'
-                      : status == 'history'
-                          ? 'Aucun historique'
-                          : 'Aucune livraison',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
-                ),
-              ],
-            ),
+          return EmptyStateWidget(
+            icon: Icons.inbox_outlined,
+            title: status == 'current'
+                ? 'Aucune livraison en cours'
+                : status == 'history'
+                    ? 'Aucun historique'
+                    : 'Aucune livraison',
+            subtitle: 'Scannez un colis pour commencer',
+            color: AppTheme.primaryLight,
           );
         }
 
@@ -156,6 +147,7 @@ class _DeliveryCard extends StatelessWidget {
                     step.packageCode,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
+                          color: AppTheme.textLight,
                         ),
                   ),
                 ),
@@ -167,7 +159,7 @@ class _DeliveryCard extends StatelessWidget {
               Text(
                 step.stepDescription!,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.textSecondary,
+                      color: AppTheme.textLightSecondary,
                     ),
               ),
             ],
@@ -189,12 +181,12 @@ class _DeliveryCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.store, size: 16, color: AppTheme.textSecondary),
+                  const Icon(Icons.store, size: 16, color: AppTheme.textLightSecondary),
                   const SizedBox(width: 4),
                   Text(
                     '${step.relayPointName} - ${step.relayPointCity ?? ''}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textSecondary,
+                          color: AppTheme.textLightSecondary,
                         ),
                   ),
                 ],
@@ -204,12 +196,12 @@ class _DeliveryCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.schedule, size: 16, color: AppTheme.textSecondary),
+                  const Icon(Icons.schedule, size: 16, color: AppTheme.textLightSecondary),
                   const SizedBox(width: 4),
                   Text(
                     'Livraison estimée: ${_formatDate(step.deliveryEstimatedEnd!)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textSecondary,
+                          color: AppTheme.textLightSecondary,
                         ),
                   ),
                 ],
@@ -238,7 +230,7 @@ class _StatusBadge extends StatelessWidget {
 
     switch (status) {
       case 'pending':
-        color = AppTheme.textSecondary;
+        color = AppTheme.textLightSecondary;
         label = 'En attente';
         break;
       case 'active':
@@ -254,14 +246,14 @@ class _StatusBadge extends StatelessWidget {
         label = 'Échoué';
         break;
       default:
-        color = AppTheme.textSecondary;
+        color = AppTheme.textLightSecondary;
         label = status;
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -287,21 +279,20 @@ class _InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundLight,
+        color: AppTheme.primaryColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.textSecondary),
+          Icon(icon, size: 14, color: AppTheme.textLightSecondary),
           const SizedBox(width: 4),
           Text(
             label,
-            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+            style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary),
           ),
         ],
       ),
     );
   }
 }
-

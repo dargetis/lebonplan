@@ -9,7 +9,7 @@ class Transporter {
     required this.representantId,
     required this.name,
     required this.type,
-    required this.capacityWeight,
+    this.capacityWeight = 0,
     this.capacityHeight,
     this.capacityWidth,
     this.zones,
@@ -23,9 +23,11 @@ class Transporter {
   });
 
   final String id;
+  @JsonKey(fromJson: _stringFromDynamic)
   final String representantId;
   final String name;
   final String type;
+  @JsonKey(defaultValue: 0)
   final int capacityWeight;
   final String? capacityHeight;
   final String? capacityWidth;
@@ -40,9 +42,11 @@ class Transporter {
 
   factory Transporter.fromJson(Map<String, dynamic> json) => _$TransporterFromJson(json);
   Map<String, dynamic> toJson() => _$TransporterToJson(this);
+  
+  static String _stringFromDynamic(dynamic value) => value?.toString() ?? '';
 }
 
-@JsonSerializable(createFactory: false)
+@JsonSerializable()
 class CreateTransporterRequest {
   const CreateTransporterRequest({
     required this.representantId,
@@ -72,4 +76,3 @@ class CreateTransporterRequest {
 
   Map<String, dynamic> toJson() => _$CreateTransporterRequestToJson(this);
 }
-

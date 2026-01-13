@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/tracking.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../app/router/router.dart';
+import '../../../app/widgets/app_drawer.dart';
 
 class TrackingScreen extends ConsumerStatefulWidget {
   const TrackingScreen({super.key, this.initialCode});
@@ -67,9 +69,16 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
         title: const Text('Suivi de colis'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
         ),
       ),
+      drawer: const AppDrawer(),
       body: Column(
         children: [
           // Search bar
@@ -80,6 +89,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 Expanded(
                   child: TextField(
                     controller: _codeController,
+                    style: const TextStyle(color: AppTheme.textLight),
                     decoration: const InputDecoration(
                       hintText: 'Entrez le code de suivi',
                       prefixIcon: Icon(Icons.search),
@@ -109,12 +119,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.search_off, size: 64, color: AppTheme.textSecondary),
+                        const Icon(Icons.search_off, size: 64, color: AppTheme.textLightSecondary),
                         const SizedBox(height: 16),
                         Text(
                           _error!,
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: AppTheme.textSecondary,
+                                color: AppTheme.textLightSecondary,
                               ),
                         ),
                       ],
@@ -126,12 +136,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Icon(Icons.local_shipping_outlined,
-                                size: 64, color: AppTheme.textSecondary),
+                                size: 64, color: AppTheme.textLightSecondary),
                             const SizedBox(height: 16),
                             Text(
                               'Entrez un code de suivi',
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: AppTheme.textSecondary,
+                                    color: AppTheme.textLightSecondary,
                                   ),
                             ),
                           ],
@@ -159,7 +169,7 @@ class _TrackingDetails extends StatelessWidget {
         children: [
           // Status card
           Card(
-            color: _getStatusColor(tracking.currentStatus).withOpacity(0.1),
+            color: _getStatusColor(tracking.currentStatus).withValues(alpha: 0.15),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -178,6 +188,7 @@ class _TrackingDetails extends StatelessWidget {
                           tracking.trackingCode,
                           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
+                                color: AppTheme.textLight,
                               ),
                         ),
                         const SizedBox(height: 4),
@@ -193,7 +204,7 @@ class _TrackingDetails extends StatelessWidget {
                           Text(
                             tracking.currentLocation!,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppTheme.textSecondary,
+                                  color: AppTheme.textLightSecondary,
                                 ),
                           ),
                         ],
@@ -210,6 +221,7 @@ class _TrackingDetails extends StatelessWidget {
             'Historique',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
+                  color: AppTheme.textLight,
                 ),
           ),
           const SizedBox(height: 16),
@@ -231,7 +243,7 @@ class _TrackingDetails extends StatelessWidget {
   Color _getStatusColor(String status) {
     switch (status) {
       case 'CREATED':
-        return AppTheme.textSecondary;
+        return AppTheme.textLightSecondary;
       case 'DEPOSITED':
         return AppTheme.infoColor;
       case 'IN_TRANSIT':
@@ -241,7 +253,7 @@ class _TrackingDetails extends StatelessWidget {
       case 'RETURNED':
         return AppTheme.errorColor;
       default:
-        return AppTheme.textSecondary;
+        return AppTheme.textLightSecondary;
     }
   }
 
@@ -304,7 +316,7 @@ class _TimelineItem extends StatelessWidget {
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color: isCompleted ? AppTheme.successColor : AppTheme.textSecondary,
+                color: isCompleted ? AppTheme.successColor : AppTheme.textLightSecondary,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -317,7 +329,7 @@ class _TimelineItem extends StatelessWidget {
               Container(
                 width: 2,
                 height: 60,
-                color: isCompleted ? AppTheme.successColor : AppTheme.textSecondary.withOpacity(0.3),
+                color: isCompleted ? AppTheme.successColor : AppTheme.textLightSecondary.withValues(alpha: 0.3),
               ),
           ],
         ),
@@ -332,19 +344,22 @@ class _TimelineItem extends StatelessWidget {
                   'Étape ${event.step}',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
+                        color: AppTheme.textLight,
                       ),
                 ),
                 const SizedBox(height: 4),
                 if (event.location != null)
                   Text(
                     event.location!,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.textLight,
+                        ),
                   ),
                 const SizedBox(height: 4),
                 Text(
                   _formatDateTime(event.timestamp),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
+                        color: AppTheme.textLightSecondary,
                       ),
                 ),
               ],
@@ -359,4 +374,3 @@ class _TimelineItem extends StatelessWidget {
     return '${dt.day}/${dt.month}/${dt.year} à ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 }
-

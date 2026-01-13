@@ -4,20 +4,32 @@ import 'package:go_router/go_router.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../app/router/router.dart';
+import '../../../app/widgets/user_search_field.dart';
+import '../../../app/widgets/app_dropdown_field.dart';
+import '../../../app/widgets/form_bottom_sheet.dart';
+import '../../../app/widgets/app_scaffold.dart';
+import '../../../app/widgets/app_drawer.dart';
 import 'my_agency_screen.dart';
 
-/// Provider for agency relay points
+/// Provider for agency relay points with proper error handling
 final agencyRelayPointsProvider = FutureProvider<List<RelayPoint>>((ref) async {
-  final agencyAsync = ref.watch(myAgencyProvider);
-  final agency = agencyAsync.valueOrNull;
-  if (agency == null) return [];
-
+  // Wait for agency to load first
+  final agencyAsync = await ref.watch(myAgencyProvider.future);
+  if (agencyAsync == null) {
+    throw Exception('Aucune agence trouvée');
+  }
+  
   final repository = ref.watch(logisticsRepositoryProvider);
-  return repository.getAgencyRelayPoints(agency.id);
+  return repository.getAgencyRelayPoints(agencyAsync.id);
 });
 
-/// Statuts disponibles pour les points relais
-const List<String> _relayPointStatuses = ['active', 'maintenance', 'full'];
+/// Statuts disponibles pour les points relais avec couleurs
+final List<AppDropdownItem<String>> _statusItems = [
+  AppDropdownItem(value: 'active', label: 'Actif', color: AppTheme.successColor),
+  AppDropdownItem(value: 'maintenance', label: 'En maintenance', color: AppTheme.warningColor),
+  AppDropdownItem(value: 'full', label: 'Plein', color: AppTheme.errorColor),
+];
 
 class AgencyRelayPointsScreen extends ConsumerWidget {
   const AgencyRelayPointsScreen({super.key});
@@ -31,46 +43,32 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
         title: const Text('Points relais'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              context.go(AppRoutes.myAgency);
+            }
+          },
         ),
       ),
+      drawer: const AppDrawer(),
       body: relayPointsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: AppTheme.errorColor),
-              const SizedBox(height: 16),
-              const Text('Erreur de chargement'),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(agencyRelayPointsProvider),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => ErrorStateWidget(
+          message: 'Impossible de charger les points relais',
+          onRetry: () {
+            ref.invalidate(myAgencyProvider);
+            ref.invalidate(agencyRelayPointsProvider);
+          },
         ),
         data: (relayPoints) {
           if (relayPoints.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.store_outlined, size: 64, color: AppTheme.textSecondary),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Aucun point relais',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Ajoutez votre premier point relais',
-                    style: TextStyle(color: AppTheme.textSecondary),
-                  ),
-                ],
-              ),
+            return EmptyStateWidget(
+              icon: Icons.store_outlined,
+              title: 'Aucun point relais',
+              subtitle: 'Ajoutez votre premier point relais\npour commencer',
+              color: AppTheme.successColor,
             );
           }
 
@@ -119,8 +117,7 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
         onSave: (data) async {
           try {
             final repository = ref.read(logisticsRepositoryProvider);
-            final agencyAsync = ref.read(myAgencyProvider);
-            final agency = agencyAsync.valueOrNull;
+            final agency = await ref.read(myAgencyProvider.future);
             if (agency == null) return;
 
             if (relayPoint == null) {
@@ -150,8 +147,26 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Supprimer'),
-        content: Text('Voulez-vous vraiment supprimer "${relayPoint.name}" ?'),
+        backgroundColor: AppTheme.surfaceDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.errorColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.delete_outline, color: AppTheme.errorColor, size: 20),
+            ),
+            const SizedBox(width: 12),
+            const Text('Supprimer', style: TextStyle(color: AppTheme.textLight)),
+          ],
+        ),
+        content: Text(
+          'Voulez-vous vraiment supprimer "${relayPoint.name}" ?',
+          style: const TextStyle(color: AppTheme.textLightSecondary),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -162,8 +177,7 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
             onPressed: () async {
               try {
                 final repository = ref.read(logisticsRepositoryProvider);
-                final agencyAsync = ref.read(myAgencyProvider);
-                final agency = agencyAsync.valueOrNull;
+                final agency = await ref.read(myAgencyProvider.future);
                 if (agency == null) return;
 
                 await repository.deleteRelayPoint(agency.id, relayPoint.id);
@@ -188,7 +202,7 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
   }
 }
 
-/// Formulaire de création/édition de point relais
+/// Formulaire de création/édition de point relais (simplifié pour éviter la lenteur)
 class _RelayPointFormSheet extends StatefulWidget {
   const _RelayPointFormSheet({
     required this.relayPoint,
@@ -208,7 +222,6 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
 
   // Controllers
   late final TextEditingController _nameController;
-  late final TextEditingController _representantIdController;
   late final TextEditingController _addressController;
   late final TextEditingController _cityController;
   late final TextEditingController _latitudeController;
@@ -223,13 +236,14 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
   late final TextEditingController _specialInstructionsController;
 
   String _selectedStatus = 'active';
+  User? _selectedRepresentant;
+  String? _initialRepresentantId;
 
   @override
   void initState() {
     super.initState();
     final rp = widget.relayPoint;
     _nameController = TextEditingController(text: rp?.name ?? '');
-    _representantIdController = TextEditingController(text: rp?.representantId ?? '');
     _addressController = TextEditingController(text: rp?.address ?? '');
     _cityController = TextEditingController(text: rp?.city ?? '');
     _latitudeController = TextEditingController(text: rp?.latitude?.toString() ?? '');
@@ -243,12 +257,12 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
     _openingHoursController = TextEditingController(text: rp?.openingHours ?? '');
     _specialInstructionsController = TextEditingController(text: rp?.specialInstructions ?? '');
     _selectedStatus = rp?.status ?? 'active';
+    _initialRepresentantId = rp?.representantId;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _representantIdController.dispose();
     _addressController.dispose();
     _cityController.dispose();
     _latitudeController.dispose();
@@ -267,10 +281,21 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final representantId = _selectedRepresentant?.id.toString() ?? _initialRepresentantId;
+    if (representantId == null || representantId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez sélectionner un représentant'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     final data = CreateRelayPointRequest(
-      representantId: _representantIdController.text.trim(),
+      representantId: representantId,
       name: _nameController.text.trim(),
       address: _addressController.text.trim(),
       city: _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : null,
@@ -294,319 +319,271 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.92,
       ),
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.9,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (context, scrollController) {
-          return Column(
-            children: [
-              // Handle bar
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
+      decoration: const BoxDecoration(
+        color: AppTheme.surfaceDark,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle bar
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppTheme.dividerDark,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          // Header
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppTheme.dividerDark)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.successColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.store, color: AppTheme.successColor, size: 24),
                 ),
-              ),
-              // Title
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Text(
-                      widget.relayPoint == null ? 'Ajouter un point relais' : 'Modifier le point relais',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(),
-              // Form
-              Expanded(
-                child: Form(
-                  key: _formKey,
-                  child: ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.all(16),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Section: Informations de base
-                      _SectionHeader(title: 'Informations de base'),
-                      const SizedBox(height: 12),
-                      TextFormField(
+                      Text(
+                        widget.relayPoint == null ? 'Nouveau point relais' : 'Modifier',
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textLight),
+                      ),
+                      if (widget.relayPoint != null)
+                        Text(
+                          widget.relayPoint!.name,
+                          style: const TextStyle(fontSize: 14, color: AppTheme.textLightSecondary),
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close, color: AppTheme.textLightSecondary),
+                ),
+              ],
+            ),
+          ),
+          // Form - use Expanded with ListView for better keyboard handling
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  // Section: Informations de base
+                  FormSection(
+                    title: 'Informations de base',
+                    icon: Icons.info_outline,
+                    children: [
+                      FormTextField(
                         controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nom *',
-                          hintText: 'Ex: Point Relais Akwa',
-                        ),
-                        validator: (v) => v?.trim().isEmpty == true ? 'Nom requis' : null,
+                        labelText: 'Nom',
+                        hintText: 'Ex: Point Relais Akwa',
+                        prefixIcon: Icons.store_outlined,
+                        isRequired: true,
                         textCapitalization: TextCapitalization.words,
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _representantIdController,
-                        decoration: const InputDecoration(
-                          labelText: 'ID du représentant *',
-                          hintText: 'ID de l\'utilisateur responsable',
-                          helperText: 'L\'utilisateur doit avoir le rôle "relay_point_representative"',
-                        ),
-                        validator: (v) => v?.trim().isEmpty == true ? 'ID requis' : null,
+                      UserSearchField(
+                        labelText: 'Représentant',
+                        hintText: 'Rechercher par email ou username...',
+                        helperText: 'L\'utilisateur doit avoir le rôle "relay_point_representative"',
+                        roleFilter: 'relay_point_representative',
+                        isRequired: true,
+                        initialUserId: _initialRepresentantId,
+                        onSelected: (user) => setState(() => _selectedRepresentant = user),
                       ),
+                    ],
+                  ),
 
-                      const SizedBox(height: 24),
-                      // Section: Adresse
-                      _SectionHeader(title: 'Adresse'),
-                      const SizedBox(height: 12),
-                      TextFormField(
+                  // Section: Adresse
+                  FormSection(
+                    title: 'Adresse',
+                    icon: Icons.location_on_outlined,
+                    children: [
+                      FormTextField(
                         controller: _addressController,
-                        decoration: const InputDecoration(
-                          labelText: 'Adresse *',
-                          hintText: 'Ex: 123 Rue de la Liberté',
-                        ),
-                        validator: (v) => v?.trim().isEmpty == true ? 'Adresse requise' : null,
+                        labelText: 'Adresse',
+                        hintText: 'Ex: 123 Rue de la Liberté',
+                        prefixIcon: Icons.home_outlined,
                         maxLines: 2,
+                        isRequired: true,
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
+                      FormTextField(
                         controller: _cityController,
-                        decoration: const InputDecoration(
-                          labelText: 'Ville *',
-                          hintText: 'Ex: Douala',
-                        ),
-                        validator: (v) => v?.trim().isEmpty == true ? 'Ville requise' : null,
+                        labelText: 'Ville',
+                        hintText: 'Ex: Douala',
+                        prefixIcon: Icons.location_city_outlined,
+                        isRequired: true,
                         textCapitalization: TextCapitalization.words,
                       ),
                       const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _latitudeController,
-                              decoration: const InputDecoration(
-                                labelText: 'Latitude',
-                                hintText: 'Ex: 4.0511',
-                              ),
+                              labelText: 'Latitude',
+                              hintText: 'Ex: 4.0511',
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _longitudeController,
-                              decoration: const InputDecoration(
-                                labelText: 'Longitude',
-                                hintText: 'Ex: 9.7679',
-                              ),
+                              labelText: 'Longitude',
+                              hintText: 'Ex: 9.7679',
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             ),
                           ),
                         ],
                       ),
+                    ],
+                  ),
 
-                      const SizedBox(height: 24),
-                      // Section: Capacité et Statut
-                      _SectionHeader(title: 'Capacité et Statut'),
-                      const SizedBox(height: 12),
-                      TextFormField(
+                  // Section: Capacité et Statut
+                  FormSection(
+                    title: 'Capacité et Statut',
+                    icon: Icons.straighten,
+                    children: [
+                      FormTextField(
                         controller: _capacityWeightController,
-                        decoration: const InputDecoration(
-                          labelText: 'Capacité poids (g) *',
-                          hintText: 'Ex: 50000',
-                        ),
+                        labelText: 'Capacité poids (g)',
+                        hintText: 'Ex: 50000',
+                        prefixIcon: Icons.scale,
                         keyboardType: TextInputType.number,
-                        validator: (v) => v?.trim().isEmpty == true ? 'Requis' : null,
+                        isRequired: true,
                       ),
                       const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _capacityHeightController,
-                              decoration: const InputDecoration(
-                                labelText: 'Hauteur (cm) *',
-                                hintText: 'Ex: 100',
-                              ),
+                              labelText: 'Hauteur (cm)',
+                              hintText: 'Ex: 100',
                               keyboardType: TextInputType.number,
-                              validator: (v) => v?.trim().isEmpty == true ? 'Requis' : null,
+                              isRequired: true,
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _capacityWidthController,
-                              decoration: const InputDecoration(
-                                labelText: 'Largeur (cm) *',
-                                hintText: 'Ex: 100',
-                              ),
+                              labelText: 'Largeur (cm)',
+                              hintText: 'Ex: 100',
                               keyboardType: TextInputType.number,
-                              validator: (v) => v?.trim().isEmpty == true ? 'Requis' : null,
+                              isRequired: true,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
+                      AppDropdownField<String>(
                         value: _selectedStatus,
-                        decoration: const InputDecoration(
-                          labelText: 'Statut *',
-                        ),
-                        items: _relayPointStatuses.map((s) {
-                          String label;
-                          Color color;
-                          switch (s) {
-                            case 'active':
-                              label = 'Actif';
-                              color = AppTheme.successColor;
-                              break;
-                            case 'maintenance':
-                              label = 'En maintenance';
-                              color = AppTheme.warningColor;
-                              break;
-                            case 'full':
-                              label = 'Plein';
-                              color = AppTheme.errorColor;
-                              break;
-                            default:
-                              label = s;
-                              color = AppTheme.textSecondary;
-                          }
-                          return DropdownMenuItem(
-                            value: s,
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(label),
-                              ],
-                            ),
-                          );
-                        }).toList(),
+                        labelText: 'Statut',
+                        hintText: 'Sélectionner un statut',
+                        isRequired: true,
+                        items: _statusItems,
                         onChanged: (v) => setState(() => _selectedStatus = v ?? 'active'),
                       ),
+                    ],
+                  ),
 
-                      const SizedBox(height: 24),
-                      // Section: Contact
-                      _SectionHeader(title: 'Contact'),
-                      const SizedBox(height: 12),
-                      TextFormField(
+                  // Section: Contact
+                  FormSection(
+                    title: 'Contact',
+                    icon: Icons.contact_phone_outlined,
+                    children: [
+                      FormTextField(
                         controller: _contactPersonController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nom du contact',
-                          hintText: 'Ex: Jean Dupont',
-                        ),
+                        labelText: 'Nom du contact',
+                        hintText: 'Ex: Jean Dupont',
+                        prefixIcon: Icons.person_outline,
                         textCapitalization: TextCapitalization.words,
                       ),
                       const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _contactPhoneController,
-                              decoration: const InputDecoration(
-                                labelText: 'Téléphone',
-                                hintText: '+237 6XX XXX XXX',
-                              ),
+                              labelText: 'Téléphone',
+                              hintText: '+237 6XX XXX XXX',
+                              prefixIcon: Icons.phone_outlined,
                               keyboardType: TextInputType.phone,
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _contactEmailController,
-                              decoration: const InputDecoration(
-                                labelText: 'Email',
-                                hintText: 'contact@example.com',
-                              ),
+                              labelText: 'Email',
+                              hintText: 'contact@example.com',
+                              prefixIcon: Icons.email_outlined,
                               keyboardType: TextInputType.emailAddress,
                             ),
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 24),
-                      // Section: Informations supplémentaires
-                      _SectionHeader(title: 'Informations supplémentaires'),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _openingHoursController,
-                        decoration: const InputDecoration(
-                          labelText: 'Horaires d\'ouverture',
-                          hintText: 'Ex: Lun-Ven: 8h-18h, Sam: 8h-13h',
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _specialInstructionsController,
-                        decoration: const InputDecoration(
-                          labelText: 'Instructions spéciales',
-                          hintText: 'Ex: Sonner au portail, parking disponible...',
-                        ),
-                        maxLines: 3,
-                      ),
-
-                      const SizedBox(height: 32),
-                      // Submit button
-                      ElevatedButton(
-                        onPressed: _isLoading ? null : _submit,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : Text(widget.relayPoint == null ? 'Ajouter' : 'Modifier'),
-                      ),
-                      const SizedBox(height: 32),
                     ],
                   ),
-                ),
+
+                  // Section: Informations supplémentaires
+                  FormSection(
+                    title: 'Informations supplémentaires',
+                    icon: Icons.more_horiz,
+                    children: [
+                      FormTextField(
+                        controller: _openingHoursController,
+                        labelText: 'Horaires d\'ouverture',
+                        hintText: 'Ex: Lun-Ven: 8h-18h, Sam: 8h-13h',
+                        prefixIcon: Icons.schedule_outlined,
+                      ),
+                      const SizedBox(height: 16),
+                      FormTextField(
+                        controller: _specialInstructionsController,
+                        labelText: 'Instructions spéciales',
+                        hintText: 'Ex: Sonner au portail, parking disponible...',
+                        prefixIcon: Icons.notes_outlined,
+                        maxLines: 3,
+                      ),
+                    ],
+                  ),
+
+                  // Submit button
+                  const SizedBox(height: 8),
+                  FormSubmitButton(
+                    onPressed: _submit,
+                    label: widget.relayPoint == null ? 'Ajouter le point relais' : 'Enregistrer',
+                    isLoading: _isLoading,
+                    icon: widget.relayPoint == null ? Icons.add : Icons.save,
+                  ),
+                  const SizedBox(height: 32),
+                ],
               ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppTheme.dividerColor)),
-      ),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: AppTheme.primaryColor,
             ),
+          ),
+        ],
       ),
     );
   }
@@ -638,7 +615,7 @@ class _RelayPointCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppTheme.successColor.withValues(alpha: 0.1),
+                    color: AppTheme.successColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(Icons.store, color: AppTheme.successColor),
@@ -650,21 +627,47 @@ class _RelayPointCard extends StatelessWidget {
                     children: [
                       Text(
                         relayPoint.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                          color: AppTheme.textLight,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         relayPoint.city ?? relayPoint.address,
-                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                        style: const TextStyle(color: AppTheme.textLightSecondary, fontSize: 13),
                       ),
                     ],
                   ),
                 ),
                 _StatusBadge(status: relayPoint.status),
+                const SizedBox(width: 4),
                 PopupMenuButton(
+                  icon: const Icon(Icons.more_vert, color: AppTheme.textLightSecondary),
+                  color: AppTheme.surfaceDark,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   itemBuilder: (context) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Modifier')),
-                    const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 20, color: AppTheme.textLight),
+                          const SizedBox(width: 12),
+                          const Text('Modifier', style: TextStyle(color: AppTheme.textLight)),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.delete_outline, size: 20, color: AppTheme.errorColor),
+                          const SizedBox(width: 12),
+                          const Text('Supprimer', style: TextStyle(color: AppTheme.errorColor)),
+                        ],
+                      ),
+                    ),
                   ],
                   onSelected: (value) {
                     if (value == 'edit') onEdit();
@@ -673,16 +676,16 @@ class _RelayPointCard extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: 24),
+            const Divider(height: 24, color: AppTheme.dividerDark),
             // Address
             Row(
               children: [
-                const Icon(Icons.location_on, size: 16, color: AppTheme.textSecondary),
+                const Icon(Icons.location_on, size: 16, color: AppTheme.textLightSecondary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     relayPoint.address,
-                    style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                    style: const TextStyle(fontSize: 13, color: AppTheme.textLightSecondary),
                   ),
                 ),
               ],
@@ -690,7 +693,7 @@ class _RelayPointCard extends StatelessWidget {
             const SizedBox(height: 12),
             // Capacity
             Wrap(
-              spacing: 16,
+              spacing: 12,
               runSpacing: 8,
               children: [
                 _DetailChip(icon: Icons.scale, label: '${(relayPoint.capacityWeightGrams / 1000).toStringAsFixed(1)} kg'),
@@ -704,20 +707,20 @@ class _RelayPointCard extends StatelessWidget {
               Row(
                 children: [
                   if (relayPoint.contactPerson != null) ...[
-                    const Icon(Icons.person, size: 14, color: AppTheme.textSecondary),
+                    const Icon(Icons.person, size: 14, color: AppTheme.textLightSecondary),
                     const SizedBox(width: 4),
                     Text(
                       relayPoint.contactPerson!,
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary),
                     ),
                     const SizedBox(width: 16),
                   ],
                   if (relayPoint.contactPhone != null) ...[
-                    const Icon(Icons.phone, size: 14, color: AppTheme.textSecondary),
+                    const Icon(Icons.phone, size: 14, color: AppTheme.textLightSecondary),
                     const SizedBox(width: 4),
                     Text(
                       relayPoint.contactPhone!,
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary),
                     ),
                   ],
                 ],
@@ -752,20 +755,33 @@ class _StatusBadge extends StatelessWidget {
         label = 'Plein';
         break;
       default:
-        color = AppTheme.textSecondary;
+        color = AppTheme.textLightSecondary;
         label = status;
     }
 
     return Container(
-      margin: const EdgeInsets.only(right: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w500),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w500),
+          ),
+        ],
       ),
     );
   }
@@ -781,18 +797,18 @@ class _DetailChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundLight,
+        color: AppTheme.primaryColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.textSecondary),
+          Icon(icon, size: 14, color: AppTheme.textLightSecondary),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary),
               overflow: TextOverflow.ellipsis,
             ),
           ),

@@ -6,12 +6,16 @@ import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/router/router.dart';
+import '../../../app/widgets/app_drawer.dart';
+import '../../../app/widgets/app_scaffold.dart';
 
 /// Provider for user's relay points
 final myRelayPointsProvider = FutureProvider<List<RelayPoint>>((ref) async {
   final authState = ref.watch(authProvider);
   final userId = authState.user?.id.toString();
-  if (userId == null) return [];
+  if (userId == null) {
+    throw Exception('Non authentifié');
+  }
   
   final repository = ref.watch(logisticsRepositoryProvider);
   return repository.getRelayPointsByRepresentant(userId);
@@ -62,11 +66,19 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
         title: const Text('Mon point relais'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
         ),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.white,
+          indicatorColor: AppTheme.accentColor,
+          labelColor: AppTheme.textLight,
+          unselectedLabelColor: AppTheme.textLightSecondary,
           tabs: const [
             Tab(text: 'Actuels'),
             Tab(text: 'Historique'),
@@ -74,38 +86,20 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
           ],
         ),
       ),
+      drawer: const AppDrawer(),
       body: relayPointsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: AppTheme.errorColor),
-              const SizedBox(height: 16),
-              const Text('Erreur de chargement'),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(myRelayPointsProvider),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => ErrorStateWidget(
+          message: 'Impossible de charger vos points relais',
+          onRetry: () => ref.invalidate(myRelayPointsProvider),
         ),
         data: (relayPoints) {
           if (relayPoints.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.store_outlined, size: 64, color: AppTheme.textSecondary),
-                  SizedBox(height: 16),
-                  Text('Aucun point relais'),
-                  SizedBox(height: 8),
-                  Text(
-                    'Vous n\'êtes responsable d\'aucun point relais',
-                    style: TextStyle(color: AppTheme.textSecondary),
-                  ),
-                ],
-              ),
+            return EmptyStateWidget(
+              icon: Icons.store_outlined,
+              title: 'Aucun point relais',
+              subtitle: 'Vous n\'êtes responsable d\'aucun point relais',
+              color: AppTheme.successColor,
             );
           }
 
@@ -124,6 +118,8 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
                 padding: const EdgeInsets.all(16),
                 child: DropdownButtonFormField<String>(
                   value: effectiveSelectedId,
+                  style: const TextStyle(color: AppTheme.textLight),
+                  dropdownColor: AppTheme.surfaceDark,
                   decoration: const InputDecoration(
                     labelText: 'Point relais',
                     prefixIcon: Icon(Icons.store),
@@ -131,7 +127,10 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
                   items: relayPoints.map((rp) {
                     return DropdownMenuItem(
                       value: rp.id,
-                      child: Text('${rp.name} - ${rp.city ?? rp.address}'),
+                      child: Text(
+                        '${rp.name} - ${rp.city ?? rp.address}',
+                        style: const TextStyle(color: AppTheme.textLight),
+                      ),
                     );
                   }).toList(),
                   onChanged: (value) {
@@ -176,40 +175,21 @@ class _PackagesList extends ConsumerWidget {
 
     return packagesAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: AppTheme.errorColor),
-            const SizedBox(height: 16),
-            const Text('Erreur de chargement'),
-            ElevatedButton(
-              onPressed: () => ref.invalidate(packagesAtRelayPointProvider((relayPointId, status))),
-              child: const Text('Réessayer'),
-            ),
-          ],
-        ),
+      error: (error, _) => ErrorStateWidget(
+        message: 'Impossible de charger les colis',
+        onRetry: () => ref.invalidate(packagesAtRelayPointProvider((relayPointId, status))),
       ),
       data: (packages) {
         if (packages.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.inbox_outlined, size: 64, color: AppTheme.textSecondary),
-                const SizedBox(height: 16),
-                Text(
-                  status == 'current'
-                      ? 'Aucun colis actuellement'
-                      : status == 'history'
-                          ? 'Aucun historique'
-                          : 'Aucun colis',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
-                ),
-              ],
-            ),
+          return EmptyStateWidget(
+            icon: Icons.inbox_outlined,
+            title: status == 'current'
+                ? 'Aucun colis actuellement'
+                : status == 'history'
+                    ? 'Aucun historique'
+                    : 'Aucun colis',
+            subtitle: 'Scannez un colis pour commencer',
+            color: AppTheme.successColor,
           );
         }
 
@@ -252,6 +232,7 @@ class _PackageCard extends StatelessWidget {
                     package.packageCode,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
+                          color: AppTheme.textLight,
                         ),
                   ),
                 ),
@@ -263,7 +244,7 @@ class _PackageCard extends StatelessWidget {
               Text(
                 package.packageDescription!,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.textSecondary,
+                      color: AppTheme.textLightSecondary,
                     ),
               ),
             ],
@@ -284,12 +265,12 @@ class _PackageCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.swap_horiz, size: 16, color: AppTheme.textSecondary),
+                const Icon(Icons.swap_horiz, size: 16, color: AppTheme.textLightSecondary),
                 const SizedBox(width: 4),
                 Text(
                   '${package.stepHandlerType ?? 'N/A'} → ${package.stepRecipientType ?? 'N/A'}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
+                        color: AppTheme.textLightSecondary,
                       ),
                 ),
               ],
@@ -313,7 +294,7 @@ class _StatusBadge extends StatelessWidget {
 
     switch (status) {
       case 'pending':
-        color = AppTheme.textSecondary;
+        color = AppTheme.textLightSecondary;
         label = 'En attente';
         break;
       case 'active':
@@ -329,14 +310,14 @@ class _StatusBadge extends StatelessWidget {
         label = 'Échoué';
         break;
       default:
-        color = AppTheme.textSecondary;
+        color = AppTheme.textLightSecondary;
         label = status;
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
@@ -358,18 +339,17 @@ class _InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundLight,
+        color: AppTheme.successColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.textSecondary),
+          Icon(icon, size: 14, color: AppTheme.textLightSecondary),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+          Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary)),
         ],
       ),
     );
   }
 }
-

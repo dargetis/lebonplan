@@ -8,19 +8,19 @@ part of 'relay_point.dart';
 
 RelayPoint _$RelayPointFromJson(Map<String, dynamic> json) => RelayPoint(
   id: json['id'] as String,
-  representantId: json['representantId'] as String,
+  representantId: RelayPoint._stringFromDynamic(json['representantId']),
   name: json['name'] as String,
   address: json['address'] as String,
   city: json['city'] as String?,
-  latitude: (json['latitude'] as num?)?.toDouble(),
-  longitude: (json['longitude'] as num?)?.toDouble(),
-  capacityWeightGrams: (json['capacityWeightGrams'] as num).toInt(),
-  capacityHeightCm: (json['capacityHeightCm'] as num).toInt(),
-  capacityWidthCm: (json['capacityWidthCm'] as num).toInt(),
+  latitude: RelayPoint._doubleFromDynamic(json['latitude']),
+  longitude: RelayPoint._doubleFromDynamic(json['longitude']),
+  capacityWeightGrams: (json['capacityWeightGrams'] as num?)?.toInt() ?? 0,
+  capacityHeightCm: (json['capacityHeightCm'] as num?)?.toInt() ?? 0,
+  capacityWidthCm: (json['capacityWidthCm'] as num?)?.toInt() ?? 0,
   contactPerson: json['contactPerson'] as String?,
   contactPhone: json['contactPhone'] as String?,
   contactEmail: json['contactEmail'] as String?,
-  status: json['status'] as String,
+  status: json['status'] as String? ?? 'active',
   openingHours: json['openingHours'] as String?,
   specialInstructions: json['specialInstructions'] as String?,
   createdAt: json['createdAt'] == null
@@ -52,6 +52,26 @@ Map<String, dynamic> _$RelayPointToJson(RelayPoint instance) =>
       'createdAt': instance.createdAt?.toIso8601String(),
       'updatedAt': instance.updatedAt?.toIso8601String(),
     };
+
+CreateRelayPointRequest _$CreateRelayPointRequestFromJson(
+  Map<String, dynamic> json,
+) => CreateRelayPointRequest(
+  representantId: json['representantId'] as String,
+  name: json['name'] as String,
+  address: json['address'] as String,
+  city: json['city'] as String?,
+  latitude: (json['latitude'] as num?)?.toDouble(),
+  longitude: (json['longitude'] as num?)?.toDouble(),
+  capacityWeightGrams: (json['capacityWeightGrams'] as num).toInt(),
+  capacityHeightCm: (json['capacityHeightCm'] as num).toInt(),
+  capacityWidthCm: (json['capacityWidthCm'] as num).toInt(),
+  contactPerson: json['contactPerson'] as String?,
+  contactPhone: json['contactPhone'] as String?,
+  contactEmail: json['contactEmail'] as String?,
+  status: json['status'] as String,
+  openingHours: json['openingHours'] as String?,
+  specialInstructions: json['specialInstructions'] as String?,
+);
 
 Map<String, dynamic> _$CreateRelayPointRequestToJson(
   CreateRelayPointRequest instance,

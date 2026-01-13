@@ -22,9 +22,9 @@ class LeBonPlanApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'LeBonPlan',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.darkTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.dark, // Force dark theme
       routerConfig: router,
     );
   }

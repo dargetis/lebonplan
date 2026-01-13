@@ -4,20 +4,35 @@ import 'package:go_router/go_router.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../app/router/router.dart';
+import '../../../app/widgets/user_search_field.dart';
+import '../../../app/widgets/app_dropdown_field.dart';
+import '../../../app/widgets/form_bottom_sheet.dart';
+import '../../../app/widgets/app_scaffold.dart';
+import '../../../app/widgets/app_drawer.dart';
 import 'my_agency_screen.dart';
 
-/// Provider for agency transporters
+/// Provider for agency transporters with proper error handling
 final agencyTransportersProvider = FutureProvider<List<Transporter>>((ref) async {
-  final agencyAsync = ref.watch(myAgencyProvider);
-  final agency = agencyAsync.valueOrNull;
-  if (agency == null) return [];
+  // Wait for agency to load first
+  final agency = await ref.watch(myAgencyProvider.future);
+  if (agency == null) {
+    throw Exception('Aucune agence trouvée');
+  }
 
   final repository = ref.watch(logisticsRepositoryProvider);
   return repository.getAgencyTransporters(agency.id);
 });
 
-/// Types de transporteurs disponibles
-const List<String> _transporterTypes = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
+/// Types de transporteurs disponibles avec icônes
+final List<AppDropdownItem<String>> _transporterTypeItems = [
+  AppDropdownItem(value: 'TAXI', label: 'Taxi', icon: Icons.local_taxi),
+  AppDropdownItem(value: 'MOTO', label: 'Moto', icon: Icons.two_wheeler),
+  AppDropdownItem(value: 'VELO', label: 'Vélo', icon: Icons.pedal_bike),
+  AppDropdownItem(value: 'CARGO', label: 'Cargo', icon: Icons.inventory_2),
+  AppDropdownItem(value: 'BUS', label: 'Bus', icon: Icons.directions_bus),
+  AppDropdownItem(value: 'CAMION', label: 'Camion', icon: Icons.local_shipping),
+];
 
 class AgencyTransportersScreen extends ConsumerWidget {
   const AgencyTransportersScreen({super.key});
@@ -31,47 +46,32 @@ class AgencyTransportersScreen extends ConsumerWidget {
         title: const Text('Transporteurs'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              context.go(AppRoutes.myAgency);
+            }
+          },
         ),
       ),
+      drawer: const AppDrawer(),
       body: transportersAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: AppTheme.errorColor),
-              const SizedBox(height: 16),
-              const Text('Erreur de chargement'),
-              ElevatedButton(
-                onPressed: () => ref.invalidate(agencyTransportersProvider),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+        error: (error, _) => ErrorStateWidget(
+          message: 'Impossible de charger les transporteurs',
+          onRetry: () {
+            ref.invalidate(myAgencyProvider);
+            ref.invalidate(agencyTransportersProvider);
+          },
         ),
         data: (transporters) {
           if (transporters.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.local_shipping_outlined,
-                      size: 64, color: AppTheme.textSecondary),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Aucun transporteur',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Ajoutez votre premier transporteur',
-                    style: TextStyle(color: AppTheme.textSecondary),
-                  ),
-                ],
-              ),
+            return EmptyStateWidget(
+              icon: Icons.local_shipping_outlined,
+              title: 'Aucun transporteur',
+              subtitle: 'Ajoutez votre premier transporteur\npour commencer',
+              color: AppTheme.primaryLight,
             );
           }
 
@@ -120,8 +120,7 @@ class AgencyTransportersScreen extends ConsumerWidget {
         onSave: (data) async {
           try {
             final repository = ref.read(logisticsRepositoryProvider);
-            final agencyAsync = ref.read(myAgencyProvider);
-            final agency = agencyAsync.valueOrNull;
+            final agency = await ref.read(myAgencyProvider.future);
             if (agency == null) return;
 
             if (transporter == null) {
@@ -151,8 +150,26 @@ class AgencyTransportersScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Supprimer'),
-        content: Text('Voulez-vous vraiment supprimer "${transporter.name}" ?'),
+        backgroundColor: AppTheme.surfaceDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.errorColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.delete_outline, color: AppTheme.errorColor, size: 20),
+            ),
+            const SizedBox(width: 12),
+            const Text('Supprimer', style: TextStyle(color: AppTheme.textLight)),
+          ],
+        ),
+        content: Text(
+          'Voulez-vous vraiment supprimer "${transporter.name}" ?',
+          style: const TextStyle(color: AppTheme.textLightSecondary),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -163,8 +180,7 @@ class AgencyTransportersScreen extends ConsumerWidget {
             onPressed: () async {
               try {
                 final repository = ref.read(logisticsRepositoryProvider);
-                final agencyAsync = ref.read(myAgencyProvider);
-                final agency = agencyAsync.valueOrNull;
+                final agency = await ref.read(myAgencyProvider.future);
                 if (agency == null) return;
 
                 await repository.deleteTransporter(agency.id, transporter.id);
@@ -189,7 +205,7 @@ class AgencyTransportersScreen extends ConsumerWidget {
   }
 }
 
-/// Formulaire de création/édition de transporteur
+/// Formulaire de création/édition de transporteur (simplifié pour éviter la lenteur)
 class _TransporterFormSheet extends StatefulWidget {
   const _TransporterFormSheet({
     required this.transporter,
@@ -209,7 +225,6 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
 
   // Controllers
   late final TextEditingController _nameController;
-  late final TextEditingController _representantIdController;
   late final TextEditingController _capacityWeightController;
   late final TextEditingController _capacityHeightController;
   late final TextEditingController _capacityWidthController;
@@ -220,14 +235,15 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
   late final TextEditingController _vehicleInfoController;
 
   String _selectedType = 'TAXI';
+  User? _selectedRepresentant;
+  String? _initialRepresentantId;
 
   @override
   void initState() {
     super.initState();
     final t = widget.transporter;
     _nameController = TextEditingController(text: t?.name ?? '');
-    _representantIdController = TextEditingController(text: t?.representantId ?? '');
-    _capacityWeightController = TextEditingController(text: t?.capacityWeight?.toString() ?? '');
+    _capacityWeightController = TextEditingController(text: t?.capacityWeight.toString() ?? '');
     _capacityHeightController = TextEditingController(text: t?.capacityHeight ?? '');
     _capacityWidthController = TextEditingController(text: t?.capacityWidth ?? '');
     _zonesController = TextEditingController(text: t?.zones ?? '');
@@ -236,12 +252,12 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
     _licenseController = TextEditingController(text: t?.licenseNumber ?? '');
     _vehicleInfoController = TextEditingController(text: t?.vehicleInfo ?? '');
     _selectedType = t?.type ?? 'TAXI';
+    _initialRepresentantId = t?.representantId;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _representantIdController.dispose();
     _capacityWeightController.dispose();
     _capacityHeightController.dispose();
     _capacityWidthController.dispose();
@@ -256,10 +272,21 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final representantId = _selectedRepresentant?.id.toString() ?? _initialRepresentantId;
+    if (representantId == null || representantId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Veuillez sélectionner un représentant'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     final data = CreateTransporterRequest(
-      representantId: _representantIdController.text.trim(),
+      representantId: representantId,
       name: _nameController.text.trim(),
       type: _selectedType,
       capacityWeight: int.tryParse(_capacityWeightController.text) ?? 0,
@@ -279,244 +306,225 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.92,
       ),
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.9,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (context, scrollController) {
-          return Column(
-            children: [
-              // Handle bar
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
+      decoration: const BoxDecoration(
+        color: AppTheme.surfaceDark,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle bar
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppTheme.dividerDark,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          // Header
+          Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppTheme.dividerDark)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.local_shipping, color: AppTheme.primaryLight, size: 24),
                 ),
-              ),
-              // Title
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Text(
-                      widget.transporter == null ? 'Ajouter un transporteur' : 'Modifier le transporteur',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(),
-              // Form
-              Expanded(
-                child: Form(
-                  key: _formKey,
-                  child: ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.all(16),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Section: Informations de base
-                      _SectionHeader(title: 'Informations de base'),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nom *',
-                          hintText: 'Ex: Taxi Express Douala',
+                      Text(
+                        widget.transporter == null ? 'Nouveau transporteur' : 'Modifier',
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textLight),
+                      ),
+                      if (widget.transporter != null)
+                        Text(
+                          widget.transporter!.name,
+                          style: const TextStyle(fontSize: 14, color: AppTheme.textLightSecondary),
                         ),
-                        validator: (v) => v?.trim().isEmpty == true ? 'Nom requis' : null,
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close, color: AppTheme.textLightSecondary),
+                ),
+              ],
+            ),
+          ),
+          // Form - use Expanded with ListView for better keyboard handling
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  // Section: Informations de base
+                  FormSection(
+                    title: 'Informations de base',
+                    icon: Icons.info_outline,
+                    children: [
+                      FormTextField(
+                        controller: _nameController,
+                        labelText: 'Nom',
+                        hintText: 'Ex: Taxi Express Douala',
+                        prefixIcon: Icons.badge_outlined,
+                        isRequired: true,
                         textCapitalization: TextCapitalization.words,
                       ),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
+                      AppDropdownField<String>(
                         value: _selectedType,
-                        decoration: const InputDecoration(
-                          labelText: 'Type *',
-                        ),
-                        items: _transporterTypes
-                            .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                            .toList(),
+                        labelText: 'Type de véhicule',
+                        hintText: 'Sélectionner un type',
+                        isRequired: true,
+                        items: _transporterTypeItems,
                         onChanged: (v) => setState(() => _selectedType = v ?? 'TAXI'),
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _representantIdController,
-                        decoration: const InputDecoration(
-                          labelText: 'ID du représentant *',
-                          hintText: 'ID de l\'utilisateur responsable',
-                          helperText: 'L\'utilisateur doit avoir le rôle "transporter"',
-                        ),
-                        validator: (v) => v?.trim().isEmpty == true ? 'ID requis' : null,
+                      UserSearchField(
+                        labelText: 'Représentant',
+                        hintText: 'Rechercher par email ou username...',
+                        helperText: 'L\'utilisateur doit avoir le rôle "transporter"',
+                        roleFilter: 'transporter',
+                        isRequired: true,
+                        initialUserId: _initialRepresentantId,
+                        onSelected: (user) => setState(() => _selectedRepresentant = user),
                       ),
+                    ],
+                  ),
 
-                      const SizedBox(height: 24),
-                      // Section: Capacité
-                      _SectionHeader(title: 'Capacité'),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _capacityWeightController,
-                              decoration: const InputDecoration(
-                                labelText: 'Poids max (g) *',
-                                hintText: 'Ex: 50000',
-                              ),
-                              keyboardType: TextInputType.number,
-                              validator: (v) => v?.trim().isEmpty == true ? 'Requis' : null,
-                            ),
-                          ),
-                        ],
+                  // Section: Capacité
+                  FormSection(
+                    title: 'Capacité',
+                    icon: Icons.straighten,
+                    children: [
+                      FormTextField(
+                        controller: _capacityWeightController,
+                        labelText: 'Poids max (g)',
+                        hintText: 'Ex: 50000',
+                        prefixIcon: Icons.scale,
+                        keyboardType: TextInputType.number,
+                        isRequired: true,
                       ),
                       const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _capacityHeightController,
-                              decoration: const InputDecoration(
-                                labelText: 'Hauteur max (cm) *',
-                                hintText: 'Ex: 100',
-                              ),
+                              labelText: 'Hauteur max (cm)',
+                              hintText: 'Ex: 100',
                               keyboardType: TextInputType.number,
-                              validator: (v) => v?.trim().isEmpty == true ? 'Requis' : null,
+                              isRequired: true,
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _capacityWidthController,
-                              decoration: const InputDecoration(
-                                labelText: 'Largeur max (cm) *',
-                                hintText: 'Ex: 100',
-                              ),
+                              labelText: 'Largeur max (cm)',
+                              hintText: 'Ex: 100',
                               keyboardType: TextInputType.number,
-                              validator: (v) => v?.trim().isEmpty == true ? 'Requis' : null,
+                              isRequired: true,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
+                      FormTextField(
                         controller: _zonesController,
-                        decoration: const InputDecoration(
-                          labelText: 'Zones desservies *',
-                          hintText: 'Ex: Douala, Yaoundé, Bafoussam',
-                        ),
+                        labelText: 'Zones desservies',
+                        hintText: 'Ex: Douala, Yaoundé, Bafoussam',
+                        prefixIcon: Icons.location_on_outlined,
                         maxLines: 2,
-                        validator: (v) => v?.trim().isEmpty == true ? 'Zones requises' : null,
+                        isRequired: true,
                       ),
+                    ],
+                  ),
 
-                      const SizedBox(height: 24),
-                      // Section: Contact
-                      _SectionHeader(title: 'Contact'),
-                      const SizedBox(height: 12),
+                  // Section: Contact
+                  FormSection(
+                    title: 'Contact',
+                    icon: Icons.contact_phone_outlined,
+                    children: [
                       Row(
                         children: [
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _phoneController,
-                              decoration: const InputDecoration(
-                                labelText: 'Téléphone',
-                                hintText: 'Ex: +237 6XX XXX XXX',
-                              ),
+                              labelText: 'Téléphone',
+                              hintText: '+237 6XX XXX XXX',
+                              prefixIcon: Icons.phone_outlined,
                               keyboardType: TextInputType.phone,
                             ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
-                            child: TextFormField(
+                            child: FormTextField(
                               controller: _emailController,
-                              decoration: const InputDecoration(
-                                labelText: 'Email',
-                                hintText: 'contact@example.com',
-                              ),
+                              labelText: 'Email',
+                              hintText: 'contact@example.com',
+                              prefixIcon: Icons.email_outlined,
                               keyboardType: TextInputType.emailAddress,
                             ),
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 24),
-                      // Section: Véhicule
-                      _SectionHeader(title: 'Informations véhicule'),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _licenseController,
-                        decoration: const InputDecoration(
-                          labelText: 'Numéro de licence',
-                          hintText: 'Ex: LIC-2025-001',
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _vehicleInfoController,
-                        decoration: const InputDecoration(
-                          labelText: 'Informations véhicule',
-                          hintText: 'Ex: Toyota Hiace 2020, Plaque CE 123 AA',
-                        ),
-                        maxLines: 2,
-                      ),
-
-                      const SizedBox(height: 32),
-                      // Submit button
-                      ElevatedButton(
-                        onPressed: _isLoading ? null : _submit,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : Text(widget.transporter == null ? 'Ajouter' : 'Modifier'),
-                      ),
-                      const SizedBox(height: 32),
                     ],
                   ),
-                ),
+
+                  // Section: Véhicule
+                  FormSection(
+                    title: 'Informations véhicule',
+                    icon: Icons.directions_car_outlined,
+                    children: [
+                      FormTextField(
+                        controller: _licenseController,
+                        labelText: 'Numéro de licence',
+                        hintText: 'Ex: LIC-2025-001',
+                        prefixIcon: Icons.credit_card_outlined,
+                      ),
+                      const SizedBox(height: 16),
+                      FormTextField(
+                        controller: _vehicleInfoController,
+                        labelText: 'Informations véhicule',
+                        hintText: 'Ex: Toyota Hiace 2020, Plaque CE 123 AA',
+                        prefixIcon: Icons.description_outlined,
+                        maxLines: 2,
+                      ),
+                    ],
+                  ),
+
+                  // Submit button
+                  const SizedBox(height: 8),
+                  FormSubmitButton(
+                    onPressed: _submit,
+                    label: widget.transporter == null ? 'Ajouter le transporteur' : 'Enregistrer',
+                    isLoading: _isLoading,
+                    icon: widget.transporter == null ? Icons.add : Icons.save,
+                  ),
+                  const SizedBox(height: 32),
+                ],
               ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppTheme.dividerColor)),
-      ),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: AppTheme.primaryColor,
             ),
+          ),
+        ],
       ),
     );
   }
@@ -533,6 +541,25 @@ class _TransporterCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
+  IconData _getTypeIcon(String type) {
+    switch (type) {
+      case 'TAXI':
+        return Icons.local_taxi;
+      case 'MOTO':
+        return Icons.two_wheeler;
+      case 'VELO':
+        return Icons.pedal_bike;
+      case 'CARGO':
+        return Icons.inventory_2;
+      case 'BUS':
+        return Icons.directions_bus;
+      case 'CAMION':
+        return Icons.local_shipping;
+      default:
+        return Icons.local_shipping;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -548,10 +575,10 @@ class _TransporterCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppTheme.infoColor.withValues(alpha: 0.1),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.local_shipping, color: AppTheme.infoColor),
+                  child: Icon(_getTypeIcon(transporter.type), color: AppTheme.primaryLight),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -560,20 +587,56 @@ class _TransporterCard extends StatelessWidget {
                     children: [
                       Text(
                         transporter.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 16,
+                          color: AppTheme.textLight,
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        transporter.type,
-                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppTheme.infoColor.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          transporter.type,
+                          style: const TextStyle(
+                            color: AppTheme.infoColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
                 PopupMenuButton(
+                  icon: const Icon(Icons.more_vert, color: AppTheme.textLightSecondary),
+                  color: AppTheme.surfaceDark,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   itemBuilder: (context) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Modifier')),
-                    const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 20, color: AppTheme.textLight),
+                          const SizedBox(width: 12),
+                          const Text('Modifier', style: TextStyle(color: AppTheme.textLight)),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.delete_outline, size: 20, color: AppTheme.errorColor),
+                          const SizedBox(width: 12),
+                          const Text('Supprimer', style: TextStyle(color: AppTheme.errorColor)),
+                        ],
+                      ),
+                    ),
                   ],
                   onSelected: (value) {
                     if (value == 'edit') onEdit();
@@ -582,16 +645,16 @@ class _TransporterCard extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: 24),
+            const Divider(height: 24, color: AppTheme.dividerDark),
             // Details
             Wrap(
-              spacing: 16,
+              spacing: 12,
               runSpacing: 8,
               children: [
-                _DetailChip(icon: Icons.scale, label: '${transporter.capacityWeight ?? 0}g'),
+                _DetailChip(icon: Icons.scale, label: '${transporter.capacityWeight}g'),
                 _DetailChip(
                   icon: Icons.straighten,
-                  label: '${transporter.capacityHeight ?? 0}x${transporter.capacityWidth ?? 0}cm',
+                  label: '${transporter.capacityHeight ?? '-'}x${transporter.capacityWidth ?? '-'}cm',
                 ),
                 if (transporter.zones != null && transporter.zones!.isNotEmpty)
                   _DetailChip(icon: Icons.location_on, label: transporter.zones!),
@@ -602,21 +665,21 @@ class _TransporterCard extends StatelessWidget {
               Row(
                 children: [
                   if (transporter.phoneNumber != null) ...[
-                    const Icon(Icons.phone, size: 14, color: AppTheme.textSecondary),
+                    const Icon(Icons.phone, size: 14, color: AppTheme.textLightSecondary),
                     const SizedBox(width: 4),
                     Text(
                       transporter.phoneNumber!,
-                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary),
                     ),
                     const SizedBox(width: 16),
                   ],
                   if (transporter.email != null) ...[
-                    const Icon(Icons.email, size: 14, color: AppTheme.textSecondary),
+                    const Icon(Icons.email, size: 14, color: AppTheme.textLightSecondary),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
                         transporter.email!,
-                        style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                        style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -641,18 +704,18 @@ class _DetailChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundLight,
+        color: AppTheme.primaryColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.textSecondary),
+          Icon(icon, size: 14, color: AppTheme.textLightSecondary),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary),
               overflow: TextOverflow.ellipsis,
             ),
           ),

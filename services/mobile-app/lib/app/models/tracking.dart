@@ -50,4 +50,3 @@ class TrackingEvent {
   factory TrackingEvent.fromJson(Map<String, dynamic> json) => _$TrackingEventFromJson(json);
   Map<String, dynamic> toJson() => _$TrackingEventToJson(this);
 }
-

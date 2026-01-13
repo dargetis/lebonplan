@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/providers/auth_provider.dart';
 import '../../../app/router/router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../app/widgets/app_drawer.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -20,6 +21,12 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('LeBonPlan'),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.person_outline),
@@ -27,6 +34,7 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
+      drawer: const AppDrawer(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -35,8 +43,18 @@ class HomeScreen extends ConsumerWidget {
             children: [
               // Welcome card
               Card(
-                color: AppTheme.secondaryColor,
-                child: Padding(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.primaryColor,
+                        AppTheme.primaryDark,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,19 +74,24 @@ class HomeScreen extends ConsumerWidget {
                             ),
                       ),
                       if (userRoles.isNotEmpty) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
                           children: userRoles.map((role) {
-                            return Chip(
-                              label: Text(
-                                _formatRole(role),
-                                style: const TextStyle(fontSize: 12),
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppTheme.accentColor,
+                                borderRadius: BorderRadius.circular(6),
                               ),
-                              backgroundColor: Colors.white24,
-                              labelStyle: const TextStyle(color: Colors.white),
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
+                              child: Text(
+                                _formatRole(role),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.secondaryColor,
+                                ),
+                              ),
                             );
                           }).toList(),
                         ),
@@ -95,7 +118,7 @@ class HomeScreen extends ConsumerWidget {
                   icon: Icons.local_shipping,
                   title: 'Mes livraisons',
                   subtitle: 'Voir mes colis à transporter',
-                  color: AppTheme.primaryColor,
+                  color: AppTheme.primaryLight,
                   onTap: () => context.push(AppRoutes.myDeliveries),
                 ),
                 const SizedBox(height: 16),
@@ -117,7 +140,7 @@ class HomeScreen extends ConsumerWidget {
                   icon: Icons.business,
                   title: 'Mon agence',
                   subtitle: 'Gérer mon agence de transport',
-                  color: AppTheme.secondaryColor,
+                  color: AppTheme.primaryColor,
                   onTap: () => context.push(AppRoutes.myAgency),
                 ),
                 const SizedBox(height: 16),
@@ -184,7 +207,7 @@ class _ActionCard extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: color, size: 28),
@@ -204,13 +227,13 @@ class _ActionCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.textSecondary,
+                            color: AppTheme.textLightSecondary,
                           ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+              Icon(Icons.chevron_right, color: AppTheme.textLightSecondary),
             ],
           ),
         ),
@@ -218,4 +241,3 @@ class _ActionCard extends StatelessWidget {
     );
   }
 }
-

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import '../../features/splash/screens/splash_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
 import '../../features/auth/screens/verify_email_screen.dart';
@@ -19,6 +20,7 @@ import '../../features/profile/screens/profile_screen.dart';
 
 /// Route names for easy navigation
 class AppRoutes {
+  static const splash = '/splash';
   static const login = '/login';
   static const register = '/register';
   static const verifyEmail = '/verify-email';
@@ -58,7 +60,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final authListenable = ref.watch(authListenableProvider);
 
   return GoRouter(
-    initialLocation: AppRoutes.login,
+    initialLocation: AppRoutes.splash,
     debugLogDiagnostics: true,
     refreshListenable: authListenable,
     redirect: (context, state) {
@@ -69,6 +71,9 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Don't redirect while loading initial auth check
       if (isLoading) return null;
+
+      // Don't redirect from splash screen (it handles its own navigation)
+      if (currentPath == AppRoutes.splash) return null;
 
       // Auth routes (accessible without auth)
       final isAuthRoute = currentPath == AppRoutes.login ||
@@ -90,6 +95,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      // Splash screen
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
       // Auth routes
       GoRoute(
         path: AppRoutes.login,
