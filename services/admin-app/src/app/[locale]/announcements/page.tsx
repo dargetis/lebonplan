@@ -13,9 +13,12 @@ import { Pagination } from '@/components/ui/pagination';
 import { Pencil, Trash2, Eye, MoreVertical, Ban, AlertTriangle, Plus, FolderPlus, X } from 'lucide-react';
 import Image from 'next/image';
 import { Announcement, User } from '@/models';
-import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
+import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
 import { axiosInstance } from '@/utils/axios-instance';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { AddressSelectorField } from '@/components/ui/address-selector-field';
+import { AddressSelectionData } from '@lebonplan/shared-address-selector';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 
 // Composant pour le formulaire de création/édition d'annonce
 interface CreateAnnouncementFormProps {
@@ -30,6 +33,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     const isEditMode = !!announcement;
 
     const [sellerUserId, setSellerUserId] = useState<string>(announcement?.seller?.id?.toString() || '');
+    const [selectedSeller, setSelectedSeller] = useState<User | null>(null);
     const [selectedAddressId, setSelectedAddressId] = useState<string>(announcement?.depositAddressId || '');
 
     const [formData, setFormData] = useState({
@@ -47,13 +51,23 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         currency: announcement?.currency || 'XAF',
         priceDisplayMode: announcement?.priceDisplayMode || 'without_commission',
         depositAddressId: announcement?.depositAddressId || '',
-        freeDelivery: announcement?.freeDelivery || false,
-        acceptHandDelivery: announcement?.acceptHandDelivery || false,
+        freeDelivery: announcement?.freeDelivery ?? false,
+        acceptHandDelivery: announcement?.acceptHandDelivery ?? false,
         tags: announcement?.tags?.join(', ') || '',
+        weight: announcement?.weight != null ? String(announcement.weight) : '',
+        length: announcement?.length != null ? String(announcement.length) : '',
+        thickness: announcement?.thickness != null ? String(announcement.thickness) : '',
     });
     const [images, setImages] = useState<File[]>([]);
     const [existingImages, setExistingImages] = useState<string[]>(announcement?.images || []);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Modal création d'adresse pour le vendeur (admin peut créer une adresse pour l'utilisateur sélectionné)
+    const [isCreateAddressModalOpen, setIsCreateAddressModalOpen] = useState(false);
+    const [newAddress, setNewAddress] = useState<AddressSelectionData | null>(null);
+    const [addressLabel, setAddressLabel] = useState('');
+    const [addressIsDefault, setAddressIsDefault] = useState(false);
+    const [isCreatingAddress, setIsCreatingAddress] = useState(false);
 
     // Récupérer les catégories
     const { result: categoriesResult, query: categoriesQuery } = useCustom<Array<{ id: string; name: string; children?: any[] }>>({
@@ -64,7 +78,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     const refetchCategories = categoriesQuery.refetch;
 
     // Récupérer les adresses de l'utilisateur sélectionné
-    const { result: addressesResult } = useCustom<Array<{ id: string; label: string; displayAddress: string; city: string }>>({
+    const { result: addressesResult, query: addressesQuery } = useCustom<Array<{ id: string; label: string; displayAddress: string; city: string }>>({
         url: sellerUserId ? `${LOGISTICS_SERVICE_URL}/addresses?userId=${sellerUserId}` : '',
         method: 'get',
         queryOptions: {
@@ -73,6 +87,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     });
 
     const userAddresses = Array.isArray(addressesResult?.data) ? addressesResult.data : [];
+    const refetchAddresses = addressesQuery?.refetch ?? (() => Promise.resolve());
 
     // Mettre à jour depositAddressId quand selectedAddressId change
     useEffect(() => {
@@ -80,6 +95,53 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             setFormData(prev => ({ ...prev, depositAddressId: selectedAddressId }));
         }
     }, [selectedAddressId]);
+
+    // En édition, initialiser le vendeur sélectionné pour l'affichage
+    useEffect(() => {
+        if (isEditMode && announcement?.seller && !selectedSeller) {
+            setSelectedSeller(announcement.seller as User);
+        }
+    }, [isEditMode, announcement?.seller]);
+
+    // Créer une adresse pour le vendeur sélectionné (admin)
+    const handleCreateAddressForSeller = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newAddress || !sellerUserId) {
+            alert('Veuillez sélectionner une adresse et un vendeur');
+            return;
+        }
+        setIsCreatingAddress(true);
+        try {
+            const response = await axiosInstance.post(
+                `${LOGISTICS_SERVICE_URL}/addresses?userId=${encodeURIComponent(sellerUserId)}`,
+                {
+                    placeId: newAddress.googlePlaceId,
+                    latitude: newAddress.latitude,
+                    longitude: newAddress.longitude,
+                    accuracy: newAddress.accuracy ?? 50,
+                    displayAddress: newAddress.displayAddress,
+                    isCustomDisplayAddress: newAddress.isCustomDisplayAddress ?? false,
+                    label: addressLabel || undefined,
+                    isDefault: addressIsDefault,
+                }
+            );
+            if (response.data?.id) {
+                await refetchAddresses();
+                setSelectedAddressId(response.data.id);
+                setFormData(prev => ({ ...prev, depositAddressId: response.data.id }));
+            }
+            setIsCreateAddressModalOpen(false);
+            setNewAddress(null);
+            setAddressLabel('');
+            setAddressIsDefault(false);
+            alert('Adresse créée avec succès');
+        } catch (error: any) {
+            console.error('Erreur lors de la création de l\'adresse:', error);
+            alert(error.response?.data?.message || error.message || 'Erreur lors de la création de l\'adresse');
+        } finally {
+            setIsCreatingAddress(false);
+        }
+    };
 
     const categoriesTree = Array.isArray(categoriesResult?.data) ? categoriesResult.data : [];
 
@@ -99,6 +161,10 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (sellerUserId && !selectedAddressId) {
+            alert('Veuillez sélectionner une adresse de dépôt ou en créer une pour le vendeur.');
+            return;
+        }
         setIsSubmitting(true);
 
         try {
@@ -119,6 +185,20 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             formDataToSend.append('depositAddressId', selectedAddressId);
             formDataToSend.append('freeDelivery', String(formData.freeDelivery));
             formDataToSend.append('acceptHandDelivery', String(formData.acceptHandDelivery));
+            if (formData.weight) formDataToSend.append('weight', formData.weight);
+            if (formData.length) formDataToSend.append('length', formData.length);
+            if (formData.thickness) formDataToSend.append('thickness', formData.thickness);
+            if (!isEditMode && sellerUserId && selectedSeller) {
+                const sellerPayload = {
+                    id: selectedSeller.id,
+                    username: selectedSeller.username ?? selectedSeller.email ?? '',
+                    email: selectedSeller.email ?? '',
+                    rate: selectedSeller.rate ?? 0,
+                    rateCount: selectedSeller.rateCount ?? 0,
+                    profilePicture: selectedSeller.profilePicture ?? null,
+                };
+                formDataToSend.append('seller', JSON.stringify(sellerPayload));
+            }
             if (formData.tags) {
                 const tagsArray = formData.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t);
                 tagsArray.forEach((tag: string) => formDataToSend.append('tags[]', tag));
@@ -178,7 +258,10 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                 if (updateData.acceptHandDelivery !== undefined) updateData.acceptHandDelivery = updateData.acceptHandDelivery === 'true';
                 if (updateData.price) updateData.price = parseFloat(updateData.price);
                 if (updateData.discount) updateData.discount = parseFloat(updateData.discount);
-                if (updateData.stockQuantity) updateData.stockQuantity = parseInt(updateData.stockQuantity);
+                if (updateData.stockQuantity) updateData.stockQuantity = parseInt(updateData.stockQuantity, 10);
+                if (updateData.weight !== undefined && updateData.weight !== '') updateData.weight = Number.parseFloat(updateData.weight as string);
+                if (updateData.length !== undefined && updateData.length !== '') updateData.length = Number.parseFloat(updateData.length as string);
+                if (updateData.thickness !== undefined && updateData.thickness !== '') updateData.thickness = Number.parseFloat(updateData.thickness as string);
 
                 // Ajouter la liste complète des images (existantes restantes + nouvelles)
                 updateData.images = finalImagesList;
@@ -208,6 +291,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     };
 
     return (
+        <>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
             <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
             {/* Section Informations principales */}
@@ -272,15 +356,12 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     </div>
 
                     <div className="form-control w-full md:col-span-2">
-                        <label className="label">
-                            <span className="label-text">Description complète</span>
-                        </label>
-                        <textarea
-                            className="textarea textarea-bordered w-full"
+                        <RichTextEditor
+                            label="Description complète"
                             value={formData.fullDescription}
-                            onChange={(e) => setFormData({ ...formData, fullDescription: e.target.value })}
-                            rows={4}
-                            placeholder="Description détaillée avec tous les détails du produit"
+                            onChange={(html) => setFormData(prev => ({ ...prev, fullDescription: html }))}
+                            placeholder="Description détaillée avec tous les détails du produit (texte enrichi, listes, liens…)"
+                            minHeight="200px"
                         />
                     </div>
                 </div>
@@ -376,11 +457,11 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         <ResourceSearchSelect<User>
                             resource="users"
                             value={sellerUserId || undefined}
-                            onChange={(userId) => {
+                            onChange={(userId, user) => {
                                 setSellerUserId(userId || '');
+                                setSelectedSeller(user ?? null);
                                 setSelectedAddressId(''); // Réinitialiser l'adresse quand on change d'utilisateur
                             }}
-                            searchField="q"
                             placeholder="Rechercher un utilisateur..."
                             getOptionLabel={(user) => `${user.email || user.username} (ID: ${user.id})`}
                             getOptionValue={(user) => user.id?.toString() || ''}
@@ -396,30 +477,50 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                                 <span className="label-text">Adresse de dépôt *</span>
                             </label>
                             {userAddresses.length > 0 ? (
-                                <select
-                                    className="select select-bordered w-full"
-                                    value={selectedAddressId}
-                                    onChange={(e) => {
-                                        const addressId = e.target.value;
-                                        setSelectedAddressId(addressId);
-                                        setFormData(prev => ({ ...prev, depositAddressId: addressId }));
-                                    }}
-                                    required
-                                >
-                                    <option value="">Sélectionner une adresse</option>
-                                    {userAddresses.map((address) => (
-                                        <option key={address.id} value={address.id}>
-                                            {address.label} - {address.displayAddress} ({address.city})
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="flex flex-col gap-2">
+                                    <select
+                                        className="select select-bordered w-full"
+                                        value={selectedAddressId}
+                                        onChange={(e) => {
+                                            const addressId = e.target.value;
+                                            setSelectedAddressId(addressId);
+                                            setFormData(prev => ({ ...prev, depositAddressId: addressId }));
+                                        }}
+                                        required
+                                    >
+                                        <option value="">Sélectionner une adresse</option>
+                                        {userAddresses.map((address) => (
+                                            <option key={address.id} value={address.id}>
+                                                {address.label} - {address.displayAddress} ({address.city})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        type="button"
+                                        className="btn btn-outline btn-sm gap-1"
+                                        onClick={() => setIsCreateAddressModalOpen(true)}
+                                    >
+                                        <Plus size={16} />
+                                        Créer une adresse pour ce vendeur
+                                    </button>
+                                </div>
                             ) : (
-                                <div className="alert alert-warning">
-                                    <span className="text-sm">Aucune adresse trouvée pour cet utilisateur</span>
+                                <div className="flex flex-col gap-2">
+                                    <div className="alert alert-warning">
+                                        <span className="text-sm">Aucune adresse trouvée pour cet utilisateur. Créez-en une pour continuer.</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary btn-sm gap-1"
+                                        onClick={() => setIsCreateAddressModalOpen(true)}
+                                    >
+                                        <Plus size={16} />
+                                        Créer une adresse pour ce vendeur
+                                    </button>
                                 </div>
                             )}
                             <label className="label">
-                                <span className="label-text-alt">Sélectionnez l'adresse de dépôt du vendeur</span>
+                                <span className="label-text-alt">Sélectionnez l'adresse de dépôt du vendeur ou créez-en une</span>
                             </label>
                         </div>
                     )}
@@ -473,6 +574,49 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         <label className="label">
                             <span className="label-text-alt">Mots-clés pour faciliter la recherche</span>
                         </label>
+                    </div>
+
+                    <div className="form-control w-full">
+                        <label className="label">
+                            <span className="label-text">Poids (kg)</span>
+                        </label>
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            className="input input-bordered w-full"
+                            value={formData.weight}
+                            onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                            placeholder="Ex: 0.5"
+                        />
+                    </div>
+                    <div className="form-control w-full">
+                        <label className="label">
+                            <span className="label-text">Longueur (cm)</span>
+                        </label>
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            className="input input-bordered w-full"
+                            value={formData.length}
+                            onChange={(e) => setFormData({ ...formData, length: e.target.value })}
+                            placeholder="Ex: 15"
+                        />
+                    </div>
+                    <div className="form-control w-full">
+                        <label className="label">
+                            <span className="label-text">Épaisseur (cm)</span>
+                        </label>
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            className="input input-bordered w-full"
+                            value={formData.thickness}
+                            onChange={(e) => setFormData({ ...formData, thickness: e.target.value })}
+                            placeholder="Ex: 0.7"
+                        />
                     </div>
                 </div>
             </fieldset>
@@ -593,6 +737,111 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                 </div>
             </div>
         </form>
+
+            {/* Modal création d'adresse pour le vendeur */}
+            <dialog id="create_address_announcement_modal" className={`modal ${isCreateAddressModalOpen ? 'modal-open' : ''}`} style={{ zIndex: 60 }}>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">Créer une adresse pour le vendeur</h3>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-circle btn-ghost"
+                            onClick={() => {
+                                setIsCreateAddressModalOpen(false);
+                                setNewAddress(null);
+                                setAddressLabel('');
+                                setAddressIsDefault(false);
+                            }}
+                            aria-label="Fermer"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+                    <form onSubmit={handleCreateAddressForSeller} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
+                            <AddressSelectorField
+                                value={newAddress}
+                                onChange={setNewAddress}
+                                label="Adresse"
+                                required
+                                apiKey={GOOGLE_MAPS_API_KEY}
+                                showLabel={true}
+                            />
+                            {newAddress && (
+                                <>
+                                    <div className="form-control w-full">
+                                        <label className="label">
+                                            <span className="label-text">Libellé</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="input input-bordered w-full"
+                                            value={addressLabel}
+                                            onChange={(e) => setAddressLabel(e.target.value)}
+                                            placeholder="Ex: Maison, Bureau, Dépôt"
+                                        />
+                                    </div>
+                                    <div className="form-control">
+                                        <label className="label cursor-pointer justify-start gap-4">
+                                            <input
+                                                type="checkbox"
+                                                className="checkbox checkbox-primary"
+                                                checked={addressIsDefault}
+                                                onChange={(e) => setAddressIsDefault(e.target.checked)}
+                                            />
+                                            <span className="label-text">Définir comme adresse par défaut</span>
+                                        </label>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        setIsCreateAddressModalOpen(false);
+                                        setNewAddress(null);
+                                        setAddressLabel('');
+                                        setAddressIsDefault(false);
+                                    }}
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={!newAddress || isCreatingAddress}
+                                >
+                                    {isCreatingAddress ? (
+                                        <>
+                                            <span className="loading loading-spinner"></span>
+                                            Création...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Plus size={18} />
+                                            Créer l'adresse
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div
+                    role="presentation"
+                    className="modal-backdrop"
+                    onClick={() => {
+                        setIsCreateAddressModalOpen(false);
+                        setNewAddress(null);
+                        setAddressLabel('');
+                        setAddressIsDefault(false);
+                    }}
+                />
+            </dialog>
+    </>
     );
 };
 
@@ -1170,7 +1419,10 @@ const AnnouncementsPage = () => {
                             {selectedAnnouncement.fullDescription && (
                                 <div className="mt-4">
                                     <p className="text-sm font-semibold mb-2">Description complète</p>
-                                    <p className="text-sm">{selectedAnnouncement.fullDescription}</p>
+                                    <div
+                                        className="text-sm [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:link [&_strong]:font-bold"
+                                        dangerouslySetInnerHTML={{ __html: selectedAnnouncement.fullDescription }}
+                                    />
                                 </div>
                             )}
                             </div>
