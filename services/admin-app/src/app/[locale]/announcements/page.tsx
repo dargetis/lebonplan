@@ -208,7 +208,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
             {/* Section Informations principales */}
             <fieldset className="fieldset">
                 <legend className="fieldset-legend">Informations principales</legend>
@@ -568,25 +569,28 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     </label>
                 </fieldset>
             )}
+            </div>
 
-            {/* Actions */}
-            <div className="flex justify-end gap-2 pt-4 border-t">
-                <button type="button" className="btn btn-ghost" onClick={onCancel}>
-                    Annuler
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-                    {isSubmitting ? (
-                        <>
-                            <span className="loading loading-spinner"></span>
-                            {isEditMode ? 'Modification...' : 'Création...'}
-                        </>
-                    ) : (
-                        <>
-                            {isEditMode ? <Pencil size={18} /> : <Plus size={18} />}
-                            {isEditMode ? 'Modifier l\'annonce' : 'Créer l\'annonce'}
-                        </>
-                    )}
-                </button>
+            {/* Footer fixe (comme modale catégorie) */}
+            <div className="flex-none border-t border-base-300 px-6 py-4">
+                <div className="modal-action">
+                    <button type="button" className="btn btn-ghost" onClick={onCancel}>
+                        Annuler
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                        {isSubmitting ? (
+                            <>
+                                <span className="loading loading-spinner"></span>
+                                {isEditMode ? 'Modification...' : 'Création...'}
+                            </>
+                        ) : (
+                            <>
+                                {isEditMode ? <Pencil size={18} /> : <Plus size={18} />}
+                                {isEditMode ? 'Modifier l\'annonce' : 'Créer l\'annonce'}
+                            </>
+                        )}
+                    </button>
+                </div>
             </div>
         </form>
     );
@@ -1191,7 +1195,7 @@ const AnnouncementsPage = () => {
                             </button>
                         </form>
                     </div>
-                    <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
+                    <div className="flex-1 min-h-0 flex flex-col">
                     <CreateAnnouncementForm
                         onSuccess={() => {
                             closeCreateModal();
@@ -1215,7 +1219,7 @@ const AnnouncementsPage = () => {
                             </button>
                         </form>
                     </div>
-                    <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
+                    <div className="flex-1 min-h-0 flex flex-col">
                     {announcementToEdit && (
                         <CreateAnnouncementForm
                             announcement={announcementToEdit}

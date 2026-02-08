@@ -50,6 +50,7 @@ type ResourceTypes =
 // Type pour les noms de ressources supportées
 type ResourceNames =
     | "users"
+    | "users-search"
     | "announcements"
     | "transactions"
     | "deliveries"
@@ -73,6 +74,7 @@ const mockDataProvider = (): DataProvider => ({
 
         switch (resource as ResourceNames) {
             case "users":
+            case "users-search":
                 data = [...mockData.users];
                 break;
             case "announcements":

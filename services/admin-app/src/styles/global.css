@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 /* Enable only your two custom themes */
 @plugin "daisyui";
+@plugin "tailwind-scrollbar";
 
 /* ─── Light Theme ───────────────────────────────────────────── */
 @plugin "daisyui/theme" {
