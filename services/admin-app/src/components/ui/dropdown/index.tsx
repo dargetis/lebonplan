@@ -78,7 +78,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
             </button>
 
             {isOpen && (
-                <div className="absolute z-10 w-full mt-1 overflow-auto bg-white rounded-md shadow-lg max-h-60 ring-1 ring-black ring-opacity-5">
+                <div className="absolute z-10 w-full mt-1 overflow-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 bg-white rounded-md shadow-lg max-h-60 ring-1 ring-black ring-opacity-5">
                     <ul
                         className="py-1 text-sm text-gray-700"
                         role="listbox"

@@ -1,9 +1,7 @@
-// Version à copier
 // src/app/[locale]/layout.tsx
+// Providers (Refine, Devtools, etc.) est déjà dans app/layout.tsx — ne pas envelopper une 2e fois.
 import React from "react";
-import { Providers } from "../providers";
 import { locales } from "@/utils/i18n/config.type";
-import Cookies from "js-cookie";
 
 interface LocaleLayoutProps {
     children: React.ReactNode;
@@ -16,18 +14,9 @@ export function generateStaticParams() {
     return locales.map((locale) => ({ locale }));
 }
 
-const LocaleLayout: React.FC<LocaleLayoutProps> = async props => {
-    const params = await props.params;
-
-    const {
-        locale
-    } = params;
-
-    const {
-        children
-    } = props;
-
-    return <Providers>{children}</Providers>;
+const LocaleLayout: React.FC<LocaleLayoutProps> = async (props) => {
+    const { children } = props;
+    return <>{children}</>;
 };
 
 export default LocaleLayout;

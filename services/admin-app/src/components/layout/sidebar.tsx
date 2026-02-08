@@ -110,7 +110,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
             </div>
             <hr className='w-full mb-4 flex-shrink-0' />
 
-            <nav className="overflow-y-auto flex-1">
+            <nav className="overflow-y-auto flex-1 scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
                 <ul className="menu bg-base-100 rounded-box w-full p-0">
                     {/* Dashboard - Admin only */}
                     {renderItem(

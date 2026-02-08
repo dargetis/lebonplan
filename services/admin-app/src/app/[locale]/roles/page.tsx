@@ -235,11 +235,14 @@ const RolesPage = () => {
 
             {/* Modal CRUD Role */}
             <dialog id="role_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box">
-                    <h3 className="text-lg font-bold">
-                        {selectedRole ? 'Modifier le rôle' : 'Ajouter un rôle'}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="mt-4">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold">
+                            {selectedRole ? 'Modifier le rôle' : 'Ajouter un rôle'}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                         <div className="form-control w-full mb-4">
                             <label className="label">
                                 <span className="label-text">Nom du rôle *</span>
@@ -266,21 +269,24 @@ const RolesPage = () => {
                                 rows={3}
                             />
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedRole ? t.common?.save || 'Enregistrer' : t.common?.add || 'Ajouter'}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('role_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common?.cancel || 'Annuler'}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedRole ? t.common?.save || 'Enregistrer' : t.common?.add || 'Ajouter'}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('role_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common?.cancel || 'Annuler'}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

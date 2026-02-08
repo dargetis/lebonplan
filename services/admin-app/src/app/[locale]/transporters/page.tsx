@@ -12,7 +12,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { Plus, Edit, Trash2, Truck } from 'lucide-react';
 import { Transporter, TransporterType, User } from '@/models';
-import { USERS_SERVICE_URL } from '@/config/services';
+import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 
 const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
@@ -285,11 +285,14 @@ const TransportersPage = () => {
 
             {/* Modal Form */}
             <dialog id="transporter_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-3xl">
-                    <h3 className="font-bold text-lg">
-                        {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="mt-4">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-3xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="form-control w-full">
                                 <label className="label">
@@ -326,29 +329,26 @@ const TransportersPage = () => {
                                     <span className="label-text">Représentant *</span>
                                 </label>
                                 <ResourceSearchSelect<User>
-                                    useCustomEndpoint={true}
-                                    customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                    customFetchers={userSearchGetOneFetchers()}
                                     value={representantId}
-                                    onChange={(value) => setRepresentantId(value || '')}
+                                    onChange={(v) => setRepresentantId(v ?? '')}
                                     placeholder="Rechercher un utilisateur..."
-                                    getOptionLabel={(user) => user.username || user.email}
+                                    getOptionLabel={(user) => (user.email || user.username) ?? ''}
                                     formatOptionLabel={(user, { context }) => {
                                         if (context === 'value') {
-                                            return <span>{user.username || user.email}</span>;
+                                            return <span>{user.email || user.username}</span>;
                                         }
                                         return (
                                             <div className="flex flex-col py-1">
-                                                <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                <span className="font-medium text-sm">{user.email || user.username}</span>
                                                 {user.username && user.email && (
-                                                    <span className="text-xs text-base-content/60">{user.email}</span>
+                                                    <span className="text-xs text-base-content/60">{user.username}</span>
                                                 )}
                                             </div>
                                         );
                                     }}
                                     getOptionValue={(user) => String(user.id)}
                                     minSearchChars={2}
-                                    searchField="q"
-                                    localFilter={false}
                                 />
                             </div>
 
@@ -460,21 +460,24 @@ const TransportersPage = () => {
                                 />
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedTransporter ? t.common.update : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel || 'Annuler'}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedTransporter ? t.common.update : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel || 'Annuler'}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

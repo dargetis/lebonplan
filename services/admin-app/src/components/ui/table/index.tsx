@@ -35,7 +35,7 @@ export const Table = <T extends Record<string, any>>({
     };
 
     return (
-        <div className={`overflow-x-auto ${className}`}>
+        <div className={`overflow-x-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 ${className}`}>
             <table className="table w-full table-zebra">
                 <thead>
                     <tr>

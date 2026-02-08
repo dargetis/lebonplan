@@ -26,7 +26,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, translations }
                 </div>
 
                 {/* Contenu principal défilant */}
-                <main className="flex-1 p-4 overflow-y-auto">
+                <main className="flex-1 p-4 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
                     {children}
                 </main>
             </div>

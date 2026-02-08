@@ -221,7 +221,7 @@ export const AnnouncementFilters: React.FC<AnnouncementFiltersProps> = ({
 
                 {/* Catégories - Arbre collapsible avec DaisyUI collapse */}
                 <div className="divider text-xs">Catégories</div>
-                <div className="form-control gap-2 max-h-48 overflow-y-auto">
+                <div className="form-control gap-2 max-h-48 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
                     {categoriesTree.map((category) => (
                         <CategoryTreeItem
                             key={category.id}

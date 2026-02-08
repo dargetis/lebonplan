@@ -9,6 +9,7 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { Plus, Edit, Trash2, DollarSign } from 'lucide-react';
 import { LOGISTICS_SERVICE_URL } from '@/config/services';
+import { agencyRelayPointsFetchers } from '@/utils/resource-select-fetchers';
 import { AgencyPricing, RelayPoint } from '@/models';
 
 const MyAgencyPricingPage = () => {
@@ -253,11 +254,14 @@ const MyAgencyPricingPage = () => {
 
             {/* Modal CRUD Pricing */}
             <dialog id="pricing_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="font-bold text-lg mb-4">
-                        {selectedPricing ? t.myAgency.editPricing : t.myAgency.addPricing}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedPricing ? t.myAgency.editPricing : t.myAgency.addPricing}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Itinéraire */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Itinéraire</h4>
@@ -267,15 +271,13 @@ const MyAgencyPricingPage = () => {
                                         <span className="label-text">Point de départ *</span>
                                     </label>
                                     <ResourceSearchSelect<RelayPoint>
-                                        useCustomEndpoint={true}
-                                        customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                        customFetchers={agencyRelayPointsFetchers(agencyId)}
                                         value={fromRelayPointId}
-                                        onChange={(value) => setFromRelayPointId(value || '')}
+                                        onChange={(v) => setFromRelayPointId(v ?? '')}
                                         placeholder="Sélectionner un point relais..."
-                                        getOptionLabel={(rp) => rp.name}
+                                        getOptionLabel={(rp) => rp.name ?? ''}
                                         getOptionValue={(rp) => String(rp.id)}
                                         minSearchChars={2}
-                                        localFilter={true}
                                         className="w-full"
                                     />
                                 </div>
@@ -285,15 +287,13 @@ const MyAgencyPricingPage = () => {
                                         <span className="label-text">Point d'arrivée *</span>
                                     </label>
                                     <ResourceSearchSelect<RelayPoint>
-                                        useCustomEndpoint={true}
-                                        customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                        customFetchers={agencyRelayPointsFetchers(agencyId)}
                                         value={toRelayPointId}
-                                        onChange={(value) => setToRelayPointId(value || '')}
+                                        onChange={(v) => setToRelayPointId(v ?? '')}
                                         placeholder="Sélectionner un point relais..."
-                                        getOptionLabel={(rp) => rp.name}
+                                        getOptionLabel={(rp) => rp.name ?? ''}
                                         getOptionValue={(rp) => String(rp.id)}
                                         minSearchChars={2}
-                                        localFilter={true}
                                         className="w-full"
                                     />
                                 </div>
@@ -362,21 +362,24 @@ const MyAgencyPricingPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedPricing ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedPricing ? t.common.save : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

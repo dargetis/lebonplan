@@ -381,7 +381,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                             }}
                             searchField="q"
                             placeholder="Rechercher un utilisateur..."
-                            getOptionLabel={(user) => `${user.username || user.email} (ID: ${user.id})`}
+                            getOptionLabel={(user) => `${user.email || user.username} (ID: ${user.id})`}
                             getOptionValue={(user) => user.id?.toString() || ''}
                         />
                         <label className="label">
@@ -1076,19 +1076,18 @@ const AnnouncementsPage = () => {
 
             {/* Modal pour voir les détails d'une annonce avec carousel d'images */}
             <dialog id="view_announcement_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeViewModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold truncate pr-10">{selectedAnnouncement?.title ?? 'Détail annonce'}</h3>
+                        <form method="dialog">
+                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeViewModal}>
+                                <X size={18} />
+                            </button>
+                        </form>
+                    </div>
                     {selectedAnnouncement && (
                         <>
-                            <h3 className="text-lg font-bold mb-4">{selectedAnnouncement.title}</h3>
-
+                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                             {/* Carousel d'images avec DaisyUI */}
                             {selectedAnnouncement.images && selectedAnnouncement.images.length > 0 ? (
                                 <>
@@ -1170,11 +1169,12 @@ const AnnouncementsPage = () => {
                                     <p className="text-sm">{selectedAnnouncement.fullDescription}</p>
                                 </div>
                             )}
+                            </div>
                         </>
                     )}
-                    <div className="modal-action">
+                    <div className="flex-none border-t border-base-300 px-6 py-4">
                         <form method="dialog">
-                            <button className="btn" onClick={closeViewModal}>Fermer</button>
+                            <button type="button" className="btn" onClick={closeViewModal}>Fermer</button>
                         </form>
                     </div>
                 </div>
@@ -1182,16 +1182,16 @@ const AnnouncementsPage = () => {
 
             {/* Modal pour créer une annonce */}
             <dialog id="create_announcement_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeCreateModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
-                    <h3 className="text-lg font-bold mb-4">Créer une annonce</h3>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-3xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold">Créer une annonce</h3>
+                        <form method="dialog">
+                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeCreateModal}>
+                                <X size={18} />
+                            </button>
+                        </form>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                     <CreateAnnouncementForm
                         onSuccess={() => {
                             closeCreateModal();
@@ -1200,21 +1200,22 @@ const AnnouncementsPage = () => {
                         onCancel={closeCreateModal}
                         onOpenCreateCategory={openCreateCategoryModal}
                     />
+                    </div>
                 </div>
             </dialog>
 
             {/* Modal pour modifier une annonce */}
             <dialog id="edit_announcement_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeEditModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
-                    <h3 className="text-lg font-bold mb-4">Modifier l'annonce</h3>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-3xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold">Modifier l'annonce</h3>
+                        <form method="dialog">
+                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeEditModal}>
+                                <X size={18} />
+                            </button>
+                        </form>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                     {announcementToEdit && (
                         <CreateAnnouncementForm
                             announcement={announcementToEdit}
@@ -1226,22 +1227,23 @@ const AnnouncementsPage = () => {
                             onOpenCreateCategory={openCreateCategoryModal}
                         />
                     )}
+                    </div>
                 </div>
             </dialog>
 
             {/* Modal de création de catégorie */}
             <dialog id="create_category_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeCreateCategoryModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
-                    <h3 className="font-bold text-lg mb-4">Créer une nouvelle catégorie</h3>
-                    <form onSubmit={handleCreateCategory} className="space-y-4">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">Créer une nouvelle catégorie</h3>
+                        <form method="dialog">
+                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeCreateCategoryModal}>
+                                <X size={18} />
+                            </button>
+                        </form>
+                    </div>
+                    <form onSubmit={handleCreateCategory} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-4">
                         <div className="form-control w-full">
                             <label className="label">
                                 <span className="label-text">Nom de la catégorie *</span>
@@ -1307,28 +1309,31 @@ const AnnouncementsPage = () => {
                                 <span className="label-text-alt">Image représentative (optionnel)</span>
                             </label>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={closeCreateCategoryModal}
-                            >
-                                Annuler
-                            </button>
-                            <button type="submit" className="btn btn-primary" disabled={isCreatingCategory}>
-                                {isCreatingCategory ? (
-                                    <>
-                                        <span className="loading loading-spinner"></span>
-                                        Création...
-                                    </>
-                                ) : (
-                                    <>
-                                        <FolderPlus size={18} />
-                                        Créer la catégorie
-                                    </>
-                                )}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={closeCreateCategoryModal}
+                                >
+                                    Annuler
+                                </button>
+                                <button type="submit" className="btn btn-primary" disabled={isCreatingCategory}>
+                                    {isCreatingCategory ? (
+                                        <>
+                                            <span className="loading loading-spinner"></span>
+                                            Création...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <FolderPlus size={18} />
+                                            Créer la catégorie
+                                        </>
+                                    )}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
