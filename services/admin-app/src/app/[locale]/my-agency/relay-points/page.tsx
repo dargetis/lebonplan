@@ -9,11 +9,29 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
 import { LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 import { RelayPoint, RelayPointStatus, User } from '@/models';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
+
+const MASS_G_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
+    units: [
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+    ],
+};
+const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'cm',
+    units: [
+        { id: 'm', shortLabel: 'm', longLabel: 'mètre(s)', factorToBase: 100 },
+        { id: 'dm', shortLabel: 'dm', longLabel: 'décimètre(s)', factorToBase: 10 },
+        { id: 'cm', shortLabel: 'cm', longLabel: 'centimètre(s)', factorToBase: 1 },
+        { id: 'mm', shortLabel: 'mm', longLabel: 'millimètre(s)', factorToBase: 0.1 },
+    ],
+};
 
 const RELAY_POINT_STATUSES: RelayPointStatus[] = ['active', 'maintenance', 'full'];
 
@@ -25,6 +43,21 @@ const MyAgencyRelayPointsPage = () => {
     const [selectedRelayPoint, setSelectedRelayPoint] = useState<RelayPoint | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
     const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
+    const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
+    const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
+    const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (selectedRelayPoint) {
+            setCapacityWeightGrams(selectedRelayPoint.capacityWeightGrams ?? null);
+            setCapacityHeightCm(selectedRelayPoint.capacityHeightCm ?? null);
+            setCapacityWidthCm(selectedRelayPoint.capacityWidthCm ?? null);
+        } else {
+            setCapacityWeightGrams(null);
+            setCapacityHeightCm(null);
+            setCapacityWidthCm(null);
+        }
+    }, [selectedRelayPoint]);
 
     // Initialiser l'adresse depuis le point relais sélectionné
     useEffect(() => {
@@ -379,47 +412,36 @@ const MyAgencyRelayPointsPage = () => {
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Capacité et Statut</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Capacité poids (g) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacityWeightGrams"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedRelayPoint?.capacityWeightGrams || ''}
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Hauteur (cm) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacityHeightCm"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedRelayPoint?.capacityHeightCm || ''}
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Largeur (cm) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacityWidthCm"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedRelayPoint?.capacityWidthCm || ''}
-                                        min="0"
-                                        required
-                                    />
-                                </div>
+                                <QuantityWithUnitInput
+                                    config={MASS_G_CONFIG}
+                                    label="Capacité poids"
+                                    name="capacityWeightGrams"
+                                    value={capacityWeightGrams}
+                                    onChange={setCapacityWeightGrams}
+                                    min={0}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
+                                />
+                                <QuantityWithUnitInput
+                                    config={LENGTH_CM_CONFIG}
+                                    label="Hauteur"
+                                    name="capacityHeightCm"
+                                    value={capacityHeightCm}
+                                    onChange={setCapacityHeightCm}
+                                    min={0}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Hauteur en {longLabel}</>}
+                                />
+                                <QuantityWithUnitInput
+                                    config={LENGTH_CM_CONFIG}
+                                    label="Largeur"
+                                    name="capacityWidthCm"
+                                    value={capacityWidthCm}
+                                    onChange={setCapacityWidthCm}
+                                    min={0}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Largeur en {longLabel}</>}
+                                />
 
                                 <div className="form-control">
                                     <label className="label">

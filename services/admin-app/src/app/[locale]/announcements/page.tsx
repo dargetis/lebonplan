@@ -19,6 +19,7 @@ import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 
 // Composant pour le formulaire de création/édition d'annonce
 interface CreateAnnouncementFormProps {
@@ -27,6 +28,24 @@ interface CreateAnnouncementFormProps {
     onOpenCreateCategory?: () => void;
     announcement?: any; // Si présent, c'est une édition
 }
+
+const MASS_KG_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'kg',
+    units: [
+        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000 },
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 0.001 },
+    ],
+};
+const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'cm',
+    units: [
+        { id: 'm', shortLabel: 'm', longLabel: 'mètre(s)', factorToBase: 100 },
+        { id: 'dm', shortLabel: 'dm', longLabel: 'décimètre(s)', factorToBase: 10 },
+        { id: 'cm', shortLabel: 'cm', longLabel: 'centimètre(s)', factorToBase: 1 },
+        { id: 'mm', shortLabel: 'mm', longLabel: 'millimètre(s)', factorToBase: 0.1 },
+    ],
+};
 
 const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, onOpenCreateCategory, announcement }) => {
     const { locale = 'fr' } = useParams();
@@ -576,46 +595,40 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         </label>
                     </div>
 
-                    <div className="form-control w-full">
-                        <label className="label">
-                            <span className="label-text">Poids (kg)</span>
-                        </label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            className="input input-bordered w-full"
-                            value={formData.weight}
-                            onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                    <div className="w-full">
+                        <QuantityWithUnitInput
+                            config={MASS_KG_CONFIG}
+                            label="Poids"
+                            value={formData.weight === '' ? null : Number(formData.weight)}
+                            onChange={(v) => setFormData((prev) => ({ ...prev, weight: v == null ? '' : String(v) }))}
+                            min={0}
+                            step={0.01}
                             placeholder="Ex: 0.5"
+                            renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
                         />
                     </div>
-                    <div className="form-control w-full">
-                        <label className="label">
-                            <span className="label-text">Longueur (cm)</span>
-                        </label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            className="input input-bordered w-full"
-                            value={formData.length}
-                            onChange={(e) => setFormData({ ...formData, length: e.target.value })}
+                    <div className="w-full">
+                        <QuantityWithUnitInput
+                            config={LENGTH_CM_CONFIG}
+                            label="Longueur"
+                            value={formData.length === '' ? null : Number(formData.length)}
+                            onChange={(v) => setFormData((prev) => ({ ...prev, length: v == null ? '' : String(v) }))}
+                            min={0}
+                            step={0.01}
                             placeholder="Ex: 15"
+                            renderBelowLabel={({ longLabel }) => <>Longueur en {longLabel}</>}
                         />
                     </div>
-                    <div className="form-control w-full">
-                        <label className="label">
-                            <span className="label-text">Épaisseur (cm)</span>
-                        </label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            className="input input-bordered w-full"
-                            value={formData.thickness}
-                            onChange={(e) => setFormData({ ...formData, thickness: e.target.value })}
+                    <div className="w-full">
+                        <QuantityWithUnitInput
+                            config={LENGTH_CM_CONFIG}
+                            label="Épaisseur"
+                            value={formData.thickness === '' ? null : Number(formData.thickness)}
+                            onChange={(v) => setFormData((prev) => ({ ...prev, thickness: v == null ? '' : String(v) }))}
+                            min={0}
+                            step={0.01}
                             placeholder="Ex: 0.7"
+                            renderBelowLabel={({ longLabel }) => <>Épaisseur en {longLabel}</>}
                         />
                     </div>
                 </div>

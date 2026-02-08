@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
@@ -10,9 +10,27 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, Truck } from 'lucide-react';
 import { Transporter, TransporterType, User } from '@/models';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
+
+const MASS_G_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
+    units: [
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+    ],
+};
+const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'cm',
+    units: [
+        { id: 'm', shortLabel: 'm', longLabel: 'mètre(s)', factorToBase: 100 },
+        { id: 'dm', shortLabel: 'dm', longLabel: 'décimètre(s)', factorToBase: 10 },
+        { id: 'cm', shortLabel: 'cm', longLabel: 'centimètre(s)', factorToBase: 1 },
+        { id: 'mm', shortLabel: 'mm', longLabel: 'millimètre(s)', factorToBase: 0.1 },
+    ],
+};
 
 const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
@@ -25,6 +43,23 @@ const TransportersPage = () => {
     const [pageSize] = useState(10);
     const [selectedTransporter, setSelectedTransporter] = useState<Transporter | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
+    const [capacityWeight, setCapacityWeight] = useState<number | null>(null);
+    const [capacityHeight, setCapacityHeight] = useState<number | null>(null);
+    const [capacityWidth, setCapacityWidth] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (selectedTransporter) {
+            setCapacityWeight(selectedTransporter.capacityWeight ?? null);
+            const h = selectedTransporter.capacityHeight;
+            setCapacityHeight(h != null && h !== '' ? Number(h) : null);
+            const w = selectedTransporter.capacityWidth;
+            setCapacityWidth(w != null && w !== '' ? Number(w) : null);
+        } else {
+            setCapacityWeight(null);
+            setCapacityHeight(null);
+            setCapacityWidth(null);
+        }
+    }, [selectedTransporter]);
 
     // Hooks Refine
     const { result: transportersResult, query: transportersQuery } = useList<Transporter>({
@@ -352,47 +387,39 @@ const TransportersPage = () => {
                                 />
                             </div>
 
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Capacité poids (grammes) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="capacityWeight"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.capacityWeight || ''}
-                                    placeholder="50000"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Hauteur max *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="capacityHeight"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.capacityHeight || ''}
-                                    placeholder="200cm"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Largeur max *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="capacityWidth"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.capacityWidth || ''}
-                                    placeholder="150cm"
-                                    required
-                                />
-                            </div>
+                            <QuantityWithUnitInput
+                                config={MASS_G_CONFIG}
+                                label="Capacité poids"
+                                name="capacityWeight"
+                                value={capacityWeight}
+                                onChange={setCapacityWeight}
+                                min={0}
+                                required
+                                placeholder="50000"
+                                renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
+                            />
+                            <QuantityWithUnitInput
+                                config={LENGTH_CM_CONFIG}
+                                label="Hauteur max"
+                                name="capacityHeight"
+                                value={capacityHeight}
+                                onChange={setCapacityHeight}
+                                min={0}
+                                required
+                                placeholder="200"
+                                renderBelowLabel={({ longLabel }) => <>Hauteur en {longLabel}</>}
+                            />
+                            <QuantityWithUnitInput
+                                config={LENGTH_CM_CONFIG}
+                                label="Largeur max"
+                                name="capacityWidth"
+                                value={capacityWidth}
+                                onChange={setCapacityWidth}
+                                min={0}
+                                required
+                                placeholder="150"
+                                renderBelowLabel={({ longLabel }) => <>Largeur en {longLabel}</>}
+                            />
 
                             <div className="form-control w-full">
                                 <label className="label">

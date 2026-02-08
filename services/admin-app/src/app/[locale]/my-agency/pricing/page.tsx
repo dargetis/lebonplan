@@ -1,16 +1,26 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useCustom, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { Table, TableColumn } from '@/components/ui/table';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, DollarSign } from 'lucide-react';
 import { LOGISTICS_SERVICE_URL } from '@/config/services';
 import { agencyRelayPointsFetchers } from '@/utils/resource-select-fetchers';
 import { AgencyPricing, RelayPoint } from '@/models';
+
+const MASS_KG_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'kg',
+    units: [
+        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000 },
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 0.001 },
+    ],
+};
 
 const MyAgencyPricingPage = () => {
     const { locale = 'fr' } = useParams();
@@ -19,6 +29,15 @@ const MyAgencyPricingPage = () => {
     const [selectedPricing, setSelectedPricing] = useState<AgencyPricing | null>(null);
     const [fromRelayPointId, setFromRelayPointId] = useState<string>('');
     const [toRelayPointId, setToRelayPointId] = useState<string>('');
+    const [maxWeightKg, setMaxWeightKg] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (selectedPricing != null) {
+            setMaxWeightKg(selectedPricing.maxWeightKg ?? null);
+        } else {
+            setMaxWeightKg(null);
+        }
+    }, [selectedPricing]);
 
     // ✅ Récupérer l'agence
     const { result: agencyResult } = useCustom({
@@ -318,19 +337,16 @@ const MyAgencyPricingPage = () => {
                                     />
                                 </div>
 
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Poids max (kg) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="maxWeightKg"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedPricing?.maxWeightKg || ''}
-                                        min="1"
-                                        required
-                                    />
-                                </div>
+                                <QuantityWithUnitInput
+                                    config={MASS_KG_CONFIG}
+                                    label="Poids max"
+                                    name="maxWeightKg"
+                                    value={maxWeightKg}
+                                    onChange={setMaxWeightKg}
+                                    min={1}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Poids max en {longLabel}</>}
+                                />
 
                                 <div className="form-control">
                                     <label className="label">
