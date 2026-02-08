@@ -81,6 +81,12 @@ export class UserDto {
   @Expose()
   roles: RoleDto[];
 
+  @ApiProperty({ example: 'active', description: 'Statut du compte : active, blocked, restricted' })
+  @IsOptional()
+  @IsString()
+  @Expose()
+  status?: string;
+
   @Exclude()
   passwordHash: string;
 }

@@ -3,6 +3,7 @@ import {
   Get,
   Param,
   Put,
+  Patch,
   Body,
   UseGuards,
   ParseIntPipe,
@@ -16,6 +17,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { DverifyAuthGuard } from '../auth/guards/dverify-auth.guard';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { RoleDto } from '../roles/dto/role.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
@@ -27,7 +29,7 @@ import { SearchUserDto } from './dto/search-user.dto';
 @Controller('users')
 @UseGuards(DverifyAuthGuard, RolesGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) { }
 
   @Get()
   @Roles('admin')
@@ -51,6 +53,15 @@ export class UsersController {
   @Roles('admin')
   async findById(@Param('id', ParseIntPipe) id: number) {
     return this.usersService.findById(id);
+  }
+
+  @Patch(':id')
+  @Roles('admin')
+  updateStatus(
+    @Param('id', ParseIntPipe) userId: number,
+    @Body() body: UpdateUserStatusDto,
+  ) {
+    return this.usersService.updateStatus(userId, body);
   }
 
   @Put()

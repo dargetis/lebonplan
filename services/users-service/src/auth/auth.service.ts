@@ -6,6 +6,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { UserStatus } from '@generated/prisma';
 import { PrismaService } from '../prisma.service';
 import * as bcrypt from 'bcryptjs';
 import { RegisterDto } from './dto/register.dto';
@@ -84,6 +85,10 @@ export class AuthService {
 
     if (!user.emailVerified) {
       throw new UnauthorizedException('Email non vérifié !');
+    }
+
+    if (user.status !== UserStatus.active) {
+      throw new UnauthorizedException('Compte désactivé. Contactez l’administrateur.');
     }
 
     const payload = {
