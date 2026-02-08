@@ -264,9 +264,14 @@ export class AgencyService {
   }
 
   /**
-   * Lister les points relais d'une agence avec détails complets
+   * Lister les points relais d'une agence avec détails complets.
+   * Filtre et limite en BD. Optionnel: q (recherche par nom, ILIKE), limit (max résultats).
    */
-  async getRelayPointsWithDetails(agencyId: string, ownerId: string) {
+  async getRelayPointsWithDetails(
+    agencyId: string,
+    ownerId: string,
+    options?: { q?: string; limit?: number }
+  ): Promise<RelayPoint[]> {
     const agency = await this.findById(agencyId);
 
     // Vérifier ownership
@@ -274,15 +279,7 @@ export class AgencyService {
       throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
     }
 
-    const relayPointIds = await this.agencyRepo.findRelayPointsByAgencyId(agencyId);
-
-    if (!relayPointIds || relayPointIds.length === 0) {
-      return [];
-    }
-
-    // Récupérer tous les points relais en une seule requête (évite N+1)
-    const relayPoints = await this.relayPointRepo.findByIds(relayPointIds);
-    return relayPoints || [];
+    return this.agencyRepo.findRelayPointsByAgencyIdWithSearch(agencyId, options);
   }
 
   /**
