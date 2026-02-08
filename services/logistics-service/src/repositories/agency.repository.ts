@@ -1,9 +1,9 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, and } from 'drizzle-orm';
+import { eq, desc, and, ilike } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
-import { agencies, NewAgency, Agency, agencyTransporter, agencyRelayPoint } from '../database/schema';
+import { agencies, NewAgency, Agency, agencyTransporter, agencyRelayPoint, relayPoints, RelayPoint } from '../database/schema';
 
 @Injectable()
 export class AgencyRepository {
@@ -194,6 +194,31 @@ export class AgencyRepository {
       .from(agencyRelayPoint)
       .where(eq(agencyRelayPoint.agencyId, agencyId));
     return results.map(r => r.relayPointId);
+  }
+
+  /**
+   * Lister les points relais d'une agence avec recherche par nom et limite (en BD).
+   */
+  async findRelayPointsByAgencyIdWithSearch(
+    agencyId: string,
+    options?: { q?: string; limit?: number }
+  ): Promise<RelayPoint[]> {
+    const conditions = [eq(agencyRelayPoint.agencyId, agencyId)];
+    const qTrimmed = options?.q?.trim();
+    if (qTrimmed) {
+      conditions.push(ilike(relayPoints.name, `%${qTrimmed}%`));
+    }
+
+    const query = this.db
+      .select()
+      .from(agencyRelayPoint)
+      .innerJoin(relayPoints, eq(agencyRelayPoint.relayPointId, relayPoints.id))
+      .where(and(...conditions))
+      .orderBy(relayPoints.name);
+
+    const limit = options?.limit;
+    const rows = limit != null && limit > 0 ? await query.limit(limit) : await query;
+    return rows.map((r) => r.relay_points);
   }
 
   /**

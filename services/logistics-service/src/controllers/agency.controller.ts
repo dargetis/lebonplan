@@ -6,6 +6,7 @@ import {
   Delete,
   Param,
   Body,
+  Query,
   ValidationPipe,
   UsePipes,
   Req
@@ -297,26 +298,29 @@ export class AgencyController {
   }
 
   /**
-   * Lister les points relais d'une agence (agency_owner uniquement)
+   * Lister les points relais d'une agence (agency_owner uniquement).
+   * Optionnel: q (recherche sur le nom), limit (nombre max, défaut 20 pour search).
    */
   @Get(':id/relay-points')
   @Roles('agency_owner')
   @ApiOperation({
-    summary: 'Lister les points relais d\'une agence',
-    description: 'Récupère la liste complète des points relais associés à une agence'
+    summary: 'Lister / rechercher les points relais d\'une agence',
+    description: 'Récupère les points relais associés à une agence. Paramètres optionnels: q (recherche par nom), limit (max résultats).'
   })
   @ApiParam({ name: 'id', description: 'ID de l\'agence' })
   @ApiResponse({ status: 200, description: 'Liste des points relais', type: [Object] })
   async getRelayPoints(
     @Param('id') id: string,
+    @Query('q') q: string | undefined,
+    @Query('limit') limit: number | undefined,
     @CurrentUser() user: AuthPayload,
     @Req() req: any
   ) {
     const logger = req.logger || this.logger;
     const ownerId = String(user.id);
-    logger.info('Getting relay points for agency', { agencyId: id, userId: user.id });
+    logger.info('Getting relay points for agency', { agencyId: id, userId: user.id, q, limit });
 
-    const relayPoints = await this.agencyService.getRelayPointsWithDetails(id, ownerId);
+    const relayPoints = await this.agencyService.getRelayPointsWithDetails(id, ownerId, { q, limit });
 
     logger.info('Relay points retrieved for agency', { agencyId: id, count: relayPoints.length });
     return relayPoints || [];
