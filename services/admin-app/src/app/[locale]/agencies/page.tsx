@@ -12,7 +12,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { Plus, Edit, Trash2, Building2 } from 'lucide-react';
 import { Agency, User } from '@/models';
-import { USERS_SERVICE_URL } from '@/config/services';
+import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 
 const AgenciesPage = () => {
     const { locale = 'fr' } = useParams();
@@ -263,11 +263,14 @@ const AgenciesPage = () => {
 
             {/* Modal CRUD Agence */}
             <dialog id="agency_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="font-bold text-lg mb-4">
-                        {selectedAgency ? t.agencies.editAgency : t.agencies.createAgency}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedAgency ? t.agencies.editAgency : t.agencies.createAgency}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Informations générales */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Informations générales</h4>
@@ -304,29 +307,26 @@ const AgenciesPage = () => {
                                         <span className="label-text">{t.agencies.owner} *</span>
                                     </label>
                                     <ResourceSearchSelect<User>
-                                        useCustomEndpoint={true}
-                                        customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                        customFetchers={userSearchGetOneFetchers()}
                                         value={ownerId}
-                                        onChange={(value) => setOwnerId(value || '')}
+                                        onChange={(v) => setOwnerId(v ?? '')}
                                         placeholder="Rechercher un propriétaire..."
-                                        getOptionLabel={(user) => user.username || user.email}
+                                        getOptionLabel={(user) => (user.email || user.username) ?? ''}
                                         formatOptionLabel={(user, { context }) => {
                                             if (context === 'value') {
-                                                return <span>{user.username || user.email}</span>;
+                                                return <span>{user.email || user.username}</span>;
                                             }
                                             return (
                                                 <div className="flex flex-col py-1">
-                                                    <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                    <span className="font-medium text-sm">{user.email || user.username}</span>
                                                     {user.username && user.email && (
-                                                        <span className="text-xs text-base-content/60">{user.email}</span>
+                                                        <span className="text-xs text-base-content/60">{user.username}</span>
                                                     )}
                                                 </div>
                                             );
                                         }}
                                         getOptionValue={(user) => String(user.id)}
                                         minSearchChars={2}
-                                        searchField="q"
-                                        localFilter={false}
                                         isDisabled={!!selectedAgency}
                                     />
                                     {selectedAgency && (
@@ -436,21 +436,24 @@ const AgenciesPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedAgency ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('agency_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedAgency ? t.common.save : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('agency_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

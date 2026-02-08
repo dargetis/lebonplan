@@ -406,22 +406,26 @@ const ProfilePage = () => {
 
                 {/* Modal de création d'adresse */}
                 <dialog id="create_address_modal" className={`modal ${isCreateAddressModalOpen ? 'modal-open' : ''}`} style={{ zIndex: 50 }}>
-                    <div className="modal-box max-w-4xl w-full max-h-[95vh] overflow-y-auto">
-                        <form method="dialog">
-                            <button
-                                className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                                onClick={() => {
-                                    setIsCreateAddressModalOpen(false);
-                                    setNewAddress(null);
-                                    setAddressLabel('');
-                                    setAddressIsDefault(false);
-                                }}
-                            >
-                                <X size={18} />
-                            </button>
-                        </form>
-                        <h3 className="font-bold text-lg mb-4">Ajouter une adresse</h3>
-                        <form onSubmit={handleCreateAddress} className="space-y-4">
+                    <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                        <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                            <h3 className="font-bold text-lg">Ajouter une adresse</h3>
+                            <form method="dialog">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-circle btn-ghost"
+                                    onClick={() => {
+                                        setIsCreateAddressModalOpen(false);
+                                        setNewAddress(null);
+                                        setAddressLabel('');
+                                        setAddressIsDefault(false);
+                                    }}
+                                >
+                                    <X size={18} />
+                                </button>
+                            </form>
+                        </div>
+                        <form onSubmit={handleCreateAddress} className="contents">
+                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-4">
                             <AddressSelectorField
                                 value={newAddress}
                                 onChange={setNewAddress}
@@ -462,37 +466,40 @@ const ProfilePage = () => {
                                     </div>
                                 </>
                             )}
+                            </div>
 
-                            <div className="modal-action">
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost"
-                                    onClick={() => {
-                                        setIsCreateAddressModalOpen(false);
-                                        setNewAddress(null);
-                                        setAddressLabel('');
-                                        setAddressIsDefault(false);
-                                    }}
-                                >
-                                    Annuler
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="btn btn-primary"
-                                    disabled={!newAddress || isCreatingAddress}
-                                >
-                                    {isCreatingAddress ? (
-                                        <>
-                                            <span className="loading loading-spinner"></span>
-                                            Création...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Plus size={18} />
-                                            Créer l'adresse
-                                        </>
-                                    )}
-                                </button>
+                            <div className="flex-none border-t border-base-300 px-6 py-4">
+                                <div className="modal-action">
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost"
+                                        onClick={() => {
+                                            setIsCreateAddressModalOpen(false);
+                                            setNewAddress(null);
+                                            setAddressLabel('');
+                                            setAddressIsDefault(false);
+                                        }}
+                                    >
+                                        Annuler
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary"
+                                        disabled={!newAddress || isCreatingAddress}
+                                    >
+                                        {isCreatingAddress ? (
+                                            <>
+                                                <span className="loading loading-spinner"></span>
+                                                Création...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Plus size={18} />
+                                                Créer l'adresse
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -512,24 +519,28 @@ const ProfilePage = () => {
 
                 {/* Modal d'édition d'adresse */}
                 <dialog id="edit_address_modal" className={`modal ${isEditAddressModalOpen ? 'modal-open' : ''}`} style={{ zIndex: 50 }}>
-                    <div className="modal-box max-w-4xl w-full max-h-[95vh] overflow-y-auto">
-                        <form method="dialog">
-                            <button
-                                className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                                onClick={() => {
-                                    setIsEditAddressModalOpen(false);
-                                    setSelectedAddress(null);
-                                    setEditAddress(null);
-                                    setAddressLabel('');
-                                    setAddressIsDefault(false);
-                                }}
-                            >
-                                <X size={18} />
-                            </button>
-                        </form>
-                        <h3 className="font-bold text-lg mb-4">Modifier l'adresse</h3>
+                    <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                        <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                            <h3 className="font-bold text-lg">Modifier l'adresse</h3>
+                            <form method="dialog">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-circle btn-ghost"
+                                    onClick={() => {
+                                        setIsEditAddressModalOpen(false);
+                                        setSelectedAddress(null);
+                                        setEditAddress(null);
+                                        setAddressLabel('');
+                                        setAddressIsDefault(false);
+                                    }}
+                                >
+                                    <X size={18} />
+                                </button>
+                            </form>
+                        </div>
                         {selectedAddress && editAddress && (
-                            <form onSubmit={handleUpdateAddress} className="space-y-4">
+                            <form onSubmit={handleUpdateAddress} className="contents">
+                                <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-4">
                                 <AddressSelectorField
                                     value={editAddress}
                                     onChange={setEditAddress}
@@ -563,38 +574,41 @@ const ProfilePage = () => {
                                         <span className="label-text">Définir comme adresse par défaut</span>
                                     </label>
                                 </div>
+                                </div>
 
-                                <div className="modal-action">
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost"
-                                        onClick={() => {
-                                            setIsEditAddressModalOpen(false);
-                                            setSelectedAddress(null);
-                                            setEditAddress(null);
-                                            setAddressLabel('');
-                                            setAddressIsDefault(false);
-                                        }}
-                                    >
-                                        Annuler
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        className="btn btn-primary"
-                                        disabled={isUpdatingAddress}
-                                    >
-                                        {isUpdatingAddress ? (
-                                            <>
-                                                <span className="loading loading-spinner"></span>
-                                                Mise à jour...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Save size={18} />
-                                                Enregistrer
-                                            </>
-                                        )}
-                                    </button>
+                                <div className="flex-none border-t border-base-300 px-6 py-4">
+                                    <div className="modal-action">
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost"
+                                            onClick={() => {
+                                                setIsEditAddressModalOpen(false);
+                                                setSelectedAddress(null);
+                                                setEditAddress(null);
+                                                setAddressLabel('');
+                                                setAddressIsDefault(false);
+                                            }}
+                                        >
+                                            Annuler
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="btn btn-primary"
+                                            disabled={isUpdatingAddress}
+                                        >
+                                            {isUpdatingAddress ? (
+                                                <>
+                                                    <span className="loading loading-spinner"></span>
+                                                    Mise à jour...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Save size={18} />
+                                                    Enregistrer
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
                                 </div>
                             </form>
                         )}

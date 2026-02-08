@@ -34,24 +34,20 @@ export const Modal: React.FC<ModalProps> = ({
 
     return (
         <div className="modal modal-open" style={{ zIndex: 50 }}>
-            <div className={`modal-box ${sizeClasses[size]} ${className}`}>
-                {/* En-tête */}
-                <div className="flex items-center justify-between mb-4">
+            <div className={`modal-box flex flex-col max-h-[90vh] p-0 ${sizeClasses[size]} ${className}`}>
+                <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
                     <h3 className="text-lg font-bold">{title}</h3>
-                    <button
-                        className="btn btn-sm btn-circle btn-ghost"
-                        onClick={onClose}
-                    >
+                    <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={onClose}>
                         <X size={18} />
                     </button>
                 </div>
-
-                {/* Corps */}
-                <div className="my-4">{children}</div>
-
-                {/* Pied */}
+                <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
+                    {children}
+                </div>
                 {footer && (
-                    <div className="modal-action">{footer}</div>
+                    <div className="flex-none border-t border-base-300 px-6 py-4">
+                        <div className="modal-action mt-0">{footer}</div>
+                    </div>
                 )}
             </div>
 

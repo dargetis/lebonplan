@@ -10,7 +10,8 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
-import { LOGISTICS_SERVICE_URL, USERS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 import { RelayPoint, RelayPointStatus, User } from '@/models';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
 
@@ -302,11 +303,14 @@ const MyAgencyRelayPointsPage = () => {
 
             {/* Modal CRUD Point Relais */}
             <dialog id="relay_point_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="font-bold text-lg mb-4">
-                        {selectedRelayPoint ? t.myAgency.editRelayPoint : t.myAgency.addRelayPoint}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedRelayPoint ? t.myAgency.editRelayPoint : t.myAgency.addRelayPoint}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Informations de base */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Informations de base</h4>
@@ -329,29 +333,26 @@ const MyAgencyRelayPointsPage = () => {
                                         <span className="label-text">Représentant *</span>
                                     </label>
                                     <ResourceSearchSelect<User>
-                                        useCustomEndpoint={true}
-                                        customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                        customFetchers={userSearchGetOneFetchers()}
                                         value={representantId}
-                                        onChange={(value) => setRepresentantId(value || '')}
+                                        onChange={(v) => setRepresentantId(v ?? '')}
                                         placeholder="Rechercher un utilisateur..."
-                                        getOptionLabel={(user) => user.username || user.email}
+                                        getOptionLabel={(user) => (user.email || user.username) ?? ''}
                                         formatOptionLabel={(user, { context }) => {
                                             if (context === 'value') {
-                                                return <span>{user.username || user.email}</span>;
+                                                return <span>{user.email || user.username}</span>;
                                             }
                                             return (
                                                 <div className="flex flex-col py-1">
-                                                    <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                    <span className="font-medium text-sm">{user.email || user.username}</span>
                                                     {user.username && user.email && (
-                                                        <span className="text-xs text-base-content/60">{user.email}</span>
+                                                        <span className="text-xs text-base-content/60">{user.username}</span>
                                                     )}
                                                 </div>
                                             );
                                         }}
                                         getOptionValue={(user) => String(user.id)}
                                         minSearchChars={2}
-                                        searchField="q"
-                                        localFilter={false}
                                         className="w-full"
                                     />
                                 </div>
@@ -510,21 +511,24 @@ const MyAgencyRelayPointsPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedRelayPoint ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('relay_point_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedRelayPoint ? t.common.save : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('relay_point_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

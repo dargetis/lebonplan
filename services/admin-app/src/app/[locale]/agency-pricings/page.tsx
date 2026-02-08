@@ -259,11 +259,14 @@ const AgencyPricingsPage = () => {
 
             {/* Modal CRUD Pricing */}
             <dialog id="pricing_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="text-lg font-bold mb-4">
-                        {selectedPricing ? 'Modifier le tarif' : 'Ajouter un tarif'}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold">
+                            {selectedPricing ? 'Modifier le tarif' : 'Ajouter un tarif'}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Informations générales */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Informations générales</h4>
@@ -394,21 +397,24 @@ const AgencyPricingsPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedPricing ? t.common?.save || 'Enregistrer' : t.common?.add || 'Ajouter'}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common?.cancel || 'Annuler'}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedPricing ? t.common?.save || 'Enregistrer' : t.common?.add || 'Ajouter'}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common?.cancel || 'Annuler'}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

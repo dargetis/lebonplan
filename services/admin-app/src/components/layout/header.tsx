@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
                     <div tabIndex={0} className="dropdown-content z-[1] mt-3 card card-compact w-80 bg-base-100 shadow-lg">
                         <div className="card-body">
                             <div className="card-title">{translations.header.notifications}</div>
-                            <div className="overflow-y-auto max-h-96">
+                            <div className="overflow-y-auto max-h-96 scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
                                 {isLoading ? (
                                     <div className="flex justify-center py-4">
                                         <span className="loading loading-spinner loading-md"></span>

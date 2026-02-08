@@ -274,9 +274,12 @@ const AdsPage = () => {
 
             {/* Modale de visualisation */}
             <dialog id="view_ad_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box">
-                    <h3 className="font-bold text-lg">Détails de la publicité</h3>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">Détails de la publicité</h3>
+                    </div>
                     {selectedAd && (
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                         <div className="py-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
@@ -331,10 +334,11 @@ const AdsPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
                     )}
-                    <div className="modal-action">
+                    <div className="flex-none border-t border-base-300 px-6 py-4">
                         <form method="dialog">
-                            <button className="btn">{t.common.cancel}</button>
+                            <button type="button" className="btn">{t.common.cancel}</button>
                         </form>
                     </div>
                 </div>
@@ -342,11 +346,14 @@ const AdsPage = () => {
 
             {/* Modale d'ajout/édition */}
             <dialog id="ad_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box">
-                    <h3 className="font-bold text-lg">
-                        {selectedAd ? 'Modifier la publicité' : 'Ajouter une publicité'}
-                    </h3>
-                    <form onSubmit={handleSubmitAd} className="py-4">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedAd ? 'Modifier la publicité' : 'Ajouter une publicité'}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmitAd} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                         <div className="form-control">
                             <label className="label">
                                 <span className="label-text">{t.ads.type}</span>
@@ -412,21 +419,24 @@ const AdsPage = () => {
                                 <option value="pending">En attente</option>
                             </select>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedAd ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('ad_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedAd ? t.common.save : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('ad_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
