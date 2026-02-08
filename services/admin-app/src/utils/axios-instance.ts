@@ -7,8 +7,10 @@ import { TOKEN_KEY, USER_KEY } from "@/config/services";
 // Flag pour éviter les redirections multiples en cas d'erreurs 401 en cascade
 let isHandling401 = false;
 
-// Configuration Axios avec authentification
-const axiosInstance: AxiosInstance = axios.create();
+// Configuration Axios avec authentification + adapter fetch natif (aligné navigateur/Node 18+)
+const axiosInstance: AxiosInstance = axios.create({
+    adapter: "fetch",
+});
 
 // Intercepteur de requête : ajoute automatiquement le token
 axiosInstance.interceptors.request.use((config) => {

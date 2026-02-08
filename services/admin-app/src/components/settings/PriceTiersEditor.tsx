@@ -105,7 +105,7 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
           Configurez les tarifs par kilomètre selon le poids de la livraison
         </p>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
           <table className="table table-zebra">
             <thead>
               <tr>

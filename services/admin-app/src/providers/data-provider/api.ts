@@ -20,7 +20,8 @@ interface ResourceMapping {
 
 const resourceToService: Record<string, ResourceMapping> = {
     roles: { serviceUrl: USERS_SERVICE_URL, endpoint: 'roles' },
-    users: { serviceUrl: USERS_SERVICE_URL, endpoint: 'users/search' }, // Utiliser l'endpoint search qui supporte pagination et filtres
+    'users-search': { serviceUrl: USERS_SERVICE_URL, endpoint: 'users/search' },
+    users: { serviceUrl: USERS_SERVICE_URL, endpoint: 'users' },
     // agencies pour admin utilise l'endpoint "admin/agencies" pour la gestion globale admin
     agencies: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/agencies' },
     // transporters pour admin utilise l'endpoint "admin/transporters" pour la gestion globale admin
@@ -69,8 +70,8 @@ const buildQueryParams = (
             if (resource === 'commandes' || resource === 'deliveries' || resource === 'payments' || resource === 'notifications') {
                 const offset = (pagination.currentPage - 1) * (pagination.pageSize || 10);
                 params.append('offset', String(offset));
-            } else if (resource === 'announcements' || resource === 'users') {
-                // Les annonces et utilisateurs utilisent 'page' directement
+            } else if (resource === 'announcements' || resource === 'users-search') {
+                // Les annonces et recherche utilisateurs utilisent 'page' directement
                 params.append('page', String(pagination.currentPage));
             } else {
                 // Les autres ressources peuvent utiliser 'page' ou ne pas avoir de pagination
@@ -101,8 +102,7 @@ const buildQueryParams = (
                         }
                     }
                     // Ignorer les autres filtres non supportés (comme 'status')
-                } else if (resource === 'users') {
-                    // Pour les utilisateurs, gérer les filtres spécifiques
+                } else if (resource === 'users-search') {
                     if (filter.field === 'roles' && filter.operator === 'eq') {
                         params.append('role', String(filter.value));
                     } else if (filter.field === 'keyword' && filter.operator === 'contains') {
@@ -163,8 +163,8 @@ export const dataProvider: DataProvider = {
                 }
             }
 
-            // Gestion spéciale pour les utilisateurs (structure { data, total, page, limit })
-            if (resource === 'users') {
+            // Gestion spéciale pour users-search (structure { data, total, page, limit })
+            if (resource === 'users-search') {
                 if (response.data.data && Array.isArray(response.data.data) && typeof response.data.total === 'number') {
                     return {
                         data: response.data.data,
@@ -427,8 +427,12 @@ export const dataProvider: DataProvider = {
         const endpoint = mapping.endpoint;
         const url = `${baseURL}/${endpoint}/${id}`;
 
+        // users-service expose PATCH /users/:id pour mise à jour (ex. statut) par l'admin
+        const method = resource === 'users' ? 'patch' as const : 'put';
         try {
-            const { data } = await axiosInstance.put(url, variables);
+            const { data } = method === 'patch'
+                ? await axiosInstance.patch(url, variables)
+                : await axiosInstance.put(url, variables);
             return { data };
         } catch (error: any) {
             // Si c'est une erreur 401, la laisser se propager
