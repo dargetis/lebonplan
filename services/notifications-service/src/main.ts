@@ -25,10 +25,11 @@ async function bootstrap() {
 
     app.useGlobalFilters(new AllExceptionsFilter());
 
+    // whitelist supprime les champs non définis ; forbidNonWhitelisted: false évite 500 sur champs en trop
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
-        forbidNonWhitelisted: true,
+        forbidNonWhitelisted: false,
         transform: true,
         transformOptions: { enableImplicitConversion: true },
         stopAtFirstError: false,
