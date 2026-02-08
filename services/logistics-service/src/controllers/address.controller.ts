@@ -33,18 +33,27 @@ export class AddressController {
   @Post()
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Créer une adresse normalisée à partir d\'un Google Place ID' })
+  @ApiQuery({ name: 'userId', required: false, description: 'ID utilisateur cible (admin uniquement). Si fourni, l\'adresse est créée pour cet utilisateur.' })
   @ApiResponse({
     status: 201,
     description: 'Adresse créée avec succès',
     type: Object
   })
   @ApiResponse({ status: 400, description: 'Place ID invalide ou échec de création de l\'adresse' })
+  @ApiResponse({ status: 403, description: 'Interdit - Seuls les admins peuvent créer une adresse pour un autre utilisateur' })
   async createAddress(
     @Body() dto: CreateAddressDto,
-    @CurrentUser() user: AuthPayload
+    @CurrentUser() user: AuthPayload,
+    @Query('userId') targetUserId?: string
   ): Promise<Address> {
-    const userId = String(user.id);
-    this.logger.info('Creating address', { placeId: dto.placeId, userId });
+    const currentUserId = String(user.id);
+    const userIsAdmin = isAdmin(user);
+    // Admin peut créer une adresse pour un autre user via ?userId=...
+    const userId = userIsAdmin && targetUserId ? targetUserId : currentUserId;
+    if (targetUserId && !userIsAdmin) {
+      throw new ForbiddenException('Seuls les administrateurs peuvent créer une adresse pour un autre utilisateur');
+    }
+    this.logger.info('Creating address', { placeId: dto.placeId, userId, forAnotherUser: !!targetUserId });
 
     return await this.addressService.createAddress(dto, userId);
   }
