@@ -8,11 +8,20 @@ import {
   IsString as VString,
   IsMongoId,
   IsBoolean,
+  ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
+import { SellerDto } from './seller.dto';
+
+function toBoolean(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0' || value === '') return false;
+  return false;
+}
 import { IsFileArray } from '../../common/utils/is-file-array.util';
 
 export class CreateAnnouncementDto {
@@ -30,8 +39,8 @@ export class CreateAnnouncementDto {
   description: string;
 
   @ApiPropertyOptional({
-    example: 'Téléphone en excellent état, vendu avec accessoires.',
-    description: 'Description détaillée de l\'annonce (optionnel)',
+    example: '<p>Description détaillée avec <strong>HTML</strong>.</p>',
+    description: 'Description complète en HTML (WYSIWYG, optionnel)',
   })
   @IsOptional()
   @VString({ message: validationMessages.isString('fullDescription') })
@@ -43,6 +52,7 @@ export class CreateAnnouncementDto {
     minimum: 0,
   })
   @IsNotEmpty({ message: validationMessages.isNotEmpty('Prix') })
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Prix') })
   @Min(0, { message: validationMessages.min('Prix', 0) })
   price: number;
@@ -52,6 +62,7 @@ export class CreateAnnouncementDto {
     description: 'Remise en pourcentage (nombre ≥ 0)',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Remise') })
   @Min(0, { message: validationMessages.min('Remise', 0) })
   discount?: number;
@@ -92,6 +103,7 @@ export class CreateAnnouncementDto {
     description: 'Quantité disponible en stock (entier ≥ 1)',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsInt({ message: validationMessages.isInt('Quantité en stock') })
   @Min(1, { message: validationMessages.min('Quantité en stock', 1) })
   stockQuantity?: number;
@@ -120,6 +132,7 @@ export class CreateAnnouncementDto {
     description: 'Poids du produit en kilogrammes',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
   weight?: number;
 
@@ -128,6 +141,7 @@ export class CreateAnnouncementDto {
     description: 'Longueur du produit en centimètres',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
   length?: number;
 
@@ -136,6 +150,7 @@ export class CreateAnnouncementDto {
     description: 'Épaisseur du produit en centimètres',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
   thickness?: number;
 
@@ -144,6 +159,7 @@ export class CreateAnnouncementDto {
     description: 'Livraison gratuite disponible',
   })
   @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
   @IsBoolean({ message: validationMessages.isBoolean('Livraison gratuite') })
   freeDelivery?: boolean;
 
@@ -152,6 +168,7 @@ export class CreateAnnouncementDto {
     description: 'Accepte la remise en main propre',
   })
   @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
   @IsBoolean({ message: validationMessages.isBoolean('Remise en main propre') })
   acceptHandDelivery?: boolean;
 
@@ -171,6 +188,25 @@ export class CreateAnnouncementDto {
   @IsOptional()
   @VString({ message: validationMessages.isString('Mode d\'affichage du prix') })
   priceDisplayMode?: string;
+
+  /** Quand l’admin crée une annonce pour un autre utilisateur : objet vendeur (id, username, email, rate, rateCount, profilePicture). En FormData envoyer la clé "seller" en JSON stringifié. */
+  @ApiPropertyOptional({
+    type: SellerDto,
+    description: 'Vendeur (contexte admin). En multipart, envoyer seller comme chaîne JSON.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value == null || value === '') return undefined;
+    if (typeof value === 'object' && value !== null) return value;
+    try {
+      return typeof value === 'string' ? JSON.parse(value) : undefined;
+    } catch {
+      return undefined;
+    }
+  })
+  @ValidateNested()
+  @Type(() => SellerDto)
+  seller?: SellerDto;
 
   @ApiProperty({
     description: 'ID de l\'adresse de dépôt du vendeur (REQUIS)',

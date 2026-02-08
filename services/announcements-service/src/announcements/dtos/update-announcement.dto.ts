@@ -6,9 +6,18 @@ import {
   Min,
   IsMongoId,
   IsArray,
+  IsBoolean,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
+import { Transform, Type } from 'class-transformer';
+
+function toBoolean(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0' || value === '') return false;
+  return false;
+}
 
 export class UpdateAnnouncementDto {
   @ApiPropertyOptional({
@@ -188,4 +197,34 @@ export class UpdateAnnouncementDto {
   @IsOptional()
   @IsArray({ message: validationMessages.isArray('Points relais préférés') })
   preferredRelayPointIds?: string[];
+
+  @ApiPropertyOptional({ example: 0.5, description: 'Poids en kg' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Poids') })
+  weight?: number;
+
+  @ApiPropertyOptional({ example: 15, description: 'Longueur en cm' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
+  length?: number;
+
+  @ApiPropertyOptional({ example: 0.7, description: 'Épaisseur en cm' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
+  thickness?: number;
+
+  @ApiPropertyOptional({ example: false, description: 'Livraison gratuite' })
+  @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean({ message: validationMessages.isBoolean('Livraison gratuite') })
+  freeDelivery?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Remise en main propre' })
+  @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean({ message: validationMessages.isBoolean('Remise en main propre') })
+  acceptHandDelivery?: boolean;
 }
