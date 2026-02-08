@@ -15,6 +15,7 @@ import { firstValueFrom } from 'rxjs';
 import { customAlphabet } from 'nanoid';
 import { PrismaService } from '../prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
 import { SearchUserDto } from './dto/search-user.dto';
 
@@ -39,6 +40,7 @@ export class UsersService {
           email: true,
           phone: true,
           profilePicture: true,
+          status: true,
           createdAt: true,
           updatedAt: true,
           roles: true,
@@ -97,6 +99,7 @@ export class UsersService {
           username: true,
           phone: true,
           profilePicture: true,
+          status: true,
           createdAt: true,
           updatedAt: true,
           roles: true,
@@ -208,6 +211,19 @@ export class UsersService {
       include: { roles: true },
     });
     if (!user) throw new NotFoundException('Utilisateur non trouvé');
+    return plainToInstance(UserDto, user);
+  }
+
+  /**
+   * Mettre à jour le statut d'un utilisateur (admin)
+   * active = peut se connecter, blocked/restricted = connexion refusée
+   */
+  async updateStatus(userId: number, dto: UpdateUserStatusDto): Promise<UserDto> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { status: dto.status },
+      include: { roles: true },
+    });
     return plainToInstance(UserDto, user);
   }
 
