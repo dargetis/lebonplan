@@ -9,7 +9,8 @@ import {
   Patch,
   Delete,
   UploadedFile,
-  UseInterceptors, Query,
+  UseInterceptors,
+  Query,
 } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dtos/create-category.dto';
@@ -20,12 +21,13 @@ import {
   ApiDeleteCategory,
   ApiGetAllCategories,
   ApiGetCategory,
-  ApiGetSubcategories, ApiSelectCategories,
+  ApiGetSubcategories,
+  ApiSelectCategories,
 } from './decorators/swagger.decorators';
 
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly categoriesService: CategoriesService) { }
+  constructor(private readonly categoriesService: CategoriesService) {}
 
   @Post()
   @UseInterceptors(FileInterceptor('image'))

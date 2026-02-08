@@ -51,11 +51,13 @@ async function bootstrap() {
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
 
-    // Validation
+    // Validation : whitelist supprime les champs non définis dans les DTO.
+    // forbidNonWhitelisted: false pour ne pas rejeter la requête (éviter 500 quand
+    // des champs en trop arrivent, ex. multipart avec image).
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
-        forbidNonWhitelisted: true,
+        forbidNonWhitelisted: false,
         transform: true,
         transformOptions: { enableImplicitConversion: true },
         stopAtFirstError: false,

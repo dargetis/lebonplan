@@ -39,12 +39,12 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // Validation globale
+  // whitelist supprime les champs non définis ; forbidNonWhitelisted: false évite 500 sur champs en trop
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
       whitelist: true,
-      forbidNonWhitelisted: true,
+      forbidNonWhitelisted: false,
       disableErrorMessages: false,
       // Structure d'erreur exploitable côté frontend
       exceptionFactory: (errors) => {
