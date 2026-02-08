@@ -14,16 +14,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
+    const isProd = process.env.NODE_ENV === 'production';
     const status =
       exception instanceof HttpException ? exception.getStatus() : 500;
 
-    // Log complet
     this.logger.error(
       '[EXCEPTION FILTER]',
       exception instanceof Error ? exception.stack : JSON.stringify(exception),
     );
 
-    // Extraction du message
     let message: string | string[] = 'Erreur interne du serveur';
 
     if (exception instanceof HttpException) {
@@ -34,12 +33,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
         const resObj = res as { message?: string | string[] };
         message = resObj.message ?? message;
       }
+    } else if (exception instanceof Error) {
+      // Ne pas masquer la cause réelle : renvoyer le message (et stack en dev)
+      message = exception.message || message;
     }
 
-    response.status(status).json({
+    const body: Record<string, unknown> = {
       statusCode: status,
       message,
       date: new Date().toISOString(),
-    });
+    };
+
+    if (!isProd && exception instanceof Error && exception.stack) {
+      body.error = exception.stack;
+    }
+
+    response.status(status).json(body);
   }
 }
