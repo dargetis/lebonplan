@@ -4,6 +4,24 @@ import React, { useState, useEffect } from 'react';
 import { useCustom } from '@refinedev/core';
 import { ANNOUNCEMENTS_SERVICE_URL } from '@/config/services';
 
+/**
+ * Formate un montant : plein pour les petits, K/M seulement pour les gros (précision conservée).
+ * - < 100 000 : affichage complet (ex. 50 000)
+ * - ≥ 100 000 et < 1 M : en K (ex. 870 K)
+ * - ≥ 1 M : en M (ex. 1 M, 1.5 M)
+ */
+function formatCompactPrice(value: number): string {
+    if (value >= 1_000_000) {
+        const m = value / 1_000_000;
+        return m % 1 === 0 ? `${m} M` : `${m.toFixed(1)} M`;
+    }
+    if (value >= 100_000) {
+        const k = value / 1_000;
+        return k % 1 === 0 ? `${k} K` : `${k.toFixed(1)} K`;
+    }
+    return value.toLocaleString('fr-FR');
+}
+
 export interface AnnouncementFilters {
     keyword?: string;
     categoryIds?: string[];
@@ -268,8 +286,8 @@ export const AnnouncementFilters: React.FC<AnnouncementFiltersProps> = ({
                 <div className="divider text-xs">Prix</div>
                 <div className="form-control">
                     <label className="label py-1">
-                        <span className="label-text text-xs">Min: {filters.minPrice?.toLocaleString()} FCFA</span>
-                        <span className="label-text text-xs">Max: {filters.maxPrice?.toLocaleString()} FCFA</span>
+                        <span className="label-text text-xs">Min: {formatCompactPrice(filters.minPrice ?? 0)} FCFA</span>
+                        <span className="label-text text-xs">Max: {formatCompactPrice(filters.maxPrice ?? 1000000)} FCFA</span>
                     </label>
                     <input
                         type="range"
