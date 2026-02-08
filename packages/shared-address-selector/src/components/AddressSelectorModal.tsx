@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, MapPin, Search } from 'lucide-react';
 import { AddressSelectionData } from '../types/address-selection.types';
 import { useGeolocation } from '../hooks/useGeolocation';
@@ -234,7 +235,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
     }
   }, [suggestions, step]);
 
-  return (
+  const modalContent = (
     <dialog ref={dialogRef} className="modal" onClose={onClose}>
       <div
         className={`modal-box ${sizeClasses['lg']} max-w-4xl w-full flex flex-col h-[85vh]`}
@@ -444,9 +445,10 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
         )}
       </div>
 
-      <form method="dialog" className="modal-backdrop">
-        <button onClick={onClose}>close</button>
-      </form>
+      <div role="button" tabIndex={0} aria-label="Fermer" className="modal-backdrop" onClick={onClose} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose(); } }} />
     </dialog>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(modalContent, document.body);
 };

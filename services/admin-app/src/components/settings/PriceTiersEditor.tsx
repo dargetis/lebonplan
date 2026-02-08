@@ -3,6 +3,16 @@
 import React, { useState, useEffect } from 'react';
 import { PriceTier, priceTiersSchema } from '@/schemas/settings-schemas';
 import { updateSetting } from '@/services/settings-service';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
+
+const MASS_KG_CONFIG: QuantityWithUnitConfig = {
+  returnUnit: 'kg',
+  units: [
+    { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000 },
+    { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1 },
+    { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 0.001 },
+  ],
+};
 
 interface PriceTiersEditorProps {
   initialTiers: PriceTier[];
@@ -109,8 +119,8 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
           <table className="table table-zebra">
             <thead>
               <tr>
-                <th>Poids Min (kg)</th>
-                <th>Poids Max (kg)</th>
+                <th>Poids Min</th>
+                <th>Poids Max</th>
                 <th>Prix/km (FCFA)</th>
                 <th>Actions</th>
               </tr>
@@ -118,26 +128,26 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
             <tbody>
               {tiers.map((tier, index) => (
                 <tr key={index}>
-                  <td>
-                    <input
-                      type="number"
+                  <td className="min-w-[140px]">
+                    <QuantityWithUnitInput
+                      config={MASS_KG_CONFIG}
                       value={tier.minKg}
-                      onChange={(e) => handleTierChange(index, 'minKg', e.target.value)}
-                      className="input input-bordered input-sm w-24"
-                      min="0"
-                      step="0.1"
+                      onChange={(v) => handleTierChange(index, 'minKg', v ?? 0)}
+                      min={0}
+                      step={0.1}
+                      className="!mb-0"
                     />
                   </td>
-                  <td>
-                    <input
-                      type="number"
-                      value={tier.maxKg === null ? '' : tier.maxKg}
-                      onChange={(e) => handleTierChange(index, 'maxKg', e.target.value)}
-                      className="input input-bordered input-sm w-24"
+                  <td className="min-w-[140px]">
+                    <QuantityWithUnitInput
+                      config={MASS_KG_CONFIG}
+                      value={tier.maxKg}
+                      onChange={(v) => handleTierChange(index, 'maxKg', v)}
                       min={tier.minKg}
-                      step="0.1"
-                      placeholder="∞"
+                      step={0.1}
+                      placeholder={index === tiers.length - 1 ? '∞' : undefined}
                       disabled={index === tiers.length - 1}
+                      className="!mb-0"
                     />
                     {index === tiers.length - 1 && (
                       <span className="text-xs text-base-content/50 ml-2">(illimité)</span>
@@ -184,18 +194,16 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
         {/* Preview */}
         <div className="mt-6 p-4 bg-base-200 rounded-lg">
           <h4 className="font-semibold mb-4">Aperçu du calcul</h4>
-          <div className="flex gap-4">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Poids (kg)</span>
-              </label>
-              <input
-                type="number"
+          <div className="flex gap-4 flex-wrap items-end">
+            <div className="min-w-[180px]">
+              <QuantityWithUnitInput
+                config={MASS_KG_CONFIG}
+                label="Poids"
                 value={previewWeight}
-                onChange={(e) => setPreviewWeight(Number(e.target.value))}
-                className="input input-bordered w-32"
-                min="0"
-                step="0.1"
+                onChange={(v) => setPreviewWeight(v ?? 0)}
+                min={0}
+                step={0.1}
+                renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
               />
             </div>
             <div className="flex flex-col justify-end">
