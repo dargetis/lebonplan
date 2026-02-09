@@ -1,5 +1,6 @@
 // src/components/layout/header.tsx
-'use client'
+'use client';
+
 import React, { useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useLogout, useList } from '@refinedev/core';
@@ -10,7 +11,7 @@ import {
     User,
     LogOut,
 } from 'lucide-react';
-import ThemeToggle from '@components/ui/theme-toggle';
+import ThemeToggle from '@/components/ui/theme-toggle';
 
 interface HeaderProps {
     translations: Translation;
@@ -23,7 +24,7 @@ interface Notification {
     read: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ translations }) => {
+const Header: React.FC<HeaderProps> = ({ translations }) => {
     const router = useRouter();
     const { locale = 'fr' } = useParams();
     const { mutate: logout } = useLogout();
@@ -145,3 +146,5 @@ export const Header: React.FC<HeaderProps> = ({ translations }) => {
         </header>
     );
 };
+
+export { Header };
