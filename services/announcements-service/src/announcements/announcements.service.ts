@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { PrismaClient, PromotionStatus, Prisma } from '@generated/prisma';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
-import { SellerDto } from './dtos/seller.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
@@ -100,40 +99,45 @@ export class AnnouncementsService {
     // Vendeur : si l’admin envoie l’objet seller, on l’utilise ; sinon l’utilisateur connecté
     type SellerShape = { id: number; username: string; email: string; rate: number; rateCount: number; profilePicture: string | null };
     let seller: SellerShape;
-    // DTO validé par NestJS ; seller peut être une chaîne JSON parsée (Transform)
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DTO validé, type SellerDto au runtime
-    const sellerFromDto: SellerDto | undefined = dto.seller;
-    if (sellerFromDto == null) {
+    const hasSellerFields = dto.sellerId != null || (dto.sellerUsername != null && dto.sellerUsername !== '') || (dto.sellerEmail != null && dto.sellerEmail !== '');
+    if (!hasSellerFields) {
       seller = {
         id: user.id,
-        username: user.username,
-        email: user.email,
-        rate: user.rate,
-        rateCount: user.rateCount,
-        profilePicture: user.profilePicture,
+        username: user.username ?? '',
+        email: user.email ?? '',
+        rate: (user as { rate?: number }).rate ?? 0,
+        rateCount: (user as { rateCount?: number }).rateCount ?? 0,
+        profilePicture: (user as { profilePicture?: string | null }).profilePicture ?? null,
       };
     } else {
-      const s = sellerFromDto;
+      const id = dto.sellerId != null ? Number(dto.sellerId) : undefined;
+      const username = dto.sellerUsername != null && dto.sellerUsername !== '' ? String(dto.sellerUsername) : undefined;
+      const email = dto.sellerEmail != null && dto.sellerEmail !== '' ? String(dto.sellerEmail) : undefined;
+      if (id === undefined || username === undefined || email === undefined) {
+        throw new BadRequestException(
+          'Vendeur invalide : lorsque vous envoyez un vendeur, sellerId, sellerUsername et sellerEmail sont requis.',
+        );
+      }
       seller = {
-        id: s.id,
-        username: s.username,
-        email: s.email,
-        rate: s.rate ?? 0,
-        rateCount: s.rateCount ?? 0,
-        profilePicture: s.profilePicture ?? null,
+        id,
+        username,
+        email,
+        rate: dto.sellerRate ?? 0,
+        rateCount: dto.sellerRateCount ?? 0,
+        profilePicture: dto.sellerProfilePicture ?? null,
       };
     }
 
     // Exclure seller et images du spread (on utilise les variables construites ci-dessus)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructuring pour omit
-    const { seller: _omitSeller, images: _omitImages, ...restDto } = dto;
+    const { sellerId: _si, sellerUsername: _su, sellerEmail: _se, sellerRate: _sr, sellerRateCount: _src, sellerProfilePicture: _sp, images: _omitImages, ...restDto } = dto;
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
         ...restDto,
         priceDisplayMode: dto.priceDisplayMode || 'without_commission',
         freeDelivery: dto.freeDelivery ?? false,
         acceptHandDelivery: dto.acceptHandDelivery ?? false,
-        seller,
+        seller: { set: seller },
         images,
       },
     });
@@ -255,7 +259,7 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
 
-    const { sellerId, sellerUsername, sellerRate, ...restDto } = dto;
+    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, ...restDto } = dto;
     const data: Prisma.AnnouncementUpdateInput = { ...restDto } as Prisma.AnnouncementUpdateInput;
 
     if (dto.freeDelivery !== undefined) {
@@ -266,13 +270,17 @@ export class AnnouncementsService {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DTO validé (Transform toBoolean)
       data.acceptHandDelivery = dto.acceptHandDelivery;
     }
-    if (sellerId !== undefined || sellerUsername !== undefined || sellerRate !== undefined) {
-      data.seller = {
-        ...announcement.seller,
-        ...(sellerId !== undefined && { id: sellerId }),
-        ...(sellerUsername !== undefined && { username: sellerUsername }),
-        ...(sellerRate !== undefined && { rate: sellerRate }),
+    if (sellerId !== undefined || sellerUsername !== undefined || sellerEmail !== undefined || sellerRate !== undefined || sellerRateCount !== undefined || sellerProfilePicture !== undefined) {
+      const current = announcement.seller;
+      const sellerData = {
+        id: sellerId ?? current.id,
+        username: sellerUsername ?? current.username,
+        email: sellerEmail ?? current.email,
+        rate: sellerRate ?? current.rate ?? 0,
+        rateCount: sellerRateCount ?? current.rateCount ?? 0,
+        profilePicture: sellerProfilePicture === undefined ? (current.profilePicture ?? null) : sellerProfilePicture,
       };
+      data.seller = { set: sellerData };
     }
 
     const updatedAnnouncement = await this.prisma.announcement.update({

@@ -208,15 +208,12 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             if (formData.length) formDataToSend.append('length', formData.length);
             if (formData.thickness) formDataToSend.append('thickness', formData.thickness);
             if (!isEditMode && sellerUserId && selectedSeller) {
-                const sellerPayload = {
-                    id: selectedSeller.id,
-                    username: selectedSeller.username ?? selectedSeller.email ?? '',
-                    email: selectedSeller.email ?? '',
-                    rate: selectedSeller.rate ?? 0,
-                    rateCount: selectedSeller.rateCount ?? 0,
-                    profilePicture: selectedSeller.profilePicture ?? null,
-                };
-                formDataToSend.append('seller', JSON.stringify(sellerPayload));
+                formDataToSend.append('sellerId', String(selectedSeller.id));
+                formDataToSend.append('sellerUsername', selectedSeller.username ?? selectedSeller.email ?? '');
+                formDataToSend.append('sellerEmail', selectedSeller.email ?? '');
+                formDataToSend.append('sellerRate', String(selectedSeller.rate ?? 0));
+                formDataToSend.append('sellerRateCount', String(selectedSeller.rateCount ?? 0));
+                if (selectedSeller.profilePicture != null) formDataToSend.append('sellerProfilePicture', selectedSeller.profilePicture);
             }
             if (formData.tags) {
                 const tagsArray = formData.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t);
@@ -284,6 +281,16 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
 
                 // Ajouter la liste complète des images (existantes restantes + nouvelles)
                 updateData.images = finalImagesList;
+
+                // En édition : envoyer le vendeur sélectionné si l'admin a changé le vendeur (champs éclatés seller*)
+                if (sellerUserId && selectedSeller) {
+                    updateData.sellerId = selectedSeller.id;
+                    updateData.sellerUsername = selectedSeller.username ?? selectedSeller.email ?? '';
+                    updateData.sellerEmail = selectedSeller.email ?? '';
+                    updateData.sellerRate = selectedSeller.rate ?? 0;
+                    updateData.sellerRateCount = selectedSeller.rateCount ?? 0;
+                    if (selectedSeller.profilePicture != null) updateData.sellerProfilePicture = selectedSeller.profilePicture;
+                }
 
                 await axiosInstance.patch(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${announcement.id}`, updateData);
             } else {
@@ -906,7 +913,7 @@ const AnnouncementsPage = () => {
             filterList.push({
                 field: 'price',
                 operator: 'between',
-                value: [filters.minPrice || 0, filters.maxPrice || 1000000],
+                value: [filters.minPrice ?? 0, filters.maxPrice ?? 10_000_000],
             });
         }
 
@@ -966,6 +973,11 @@ const AnnouncementsPage = () => {
     const handleFiltersChange = (newFilters: Partial<FiltersType>) => {
         setFilters(prev => ({ ...prev, ...newFilters }));
         setPage(1); // Reset à la première page lors du changement de filtre
+    };
+
+    // Après un reset des filtres, refetch explicite pour que useList recharge avec les nouveaux filtres (state déjà mis à jour)
+    const handleFiltersReset = () => {
+        setTimeout(() => refetch(), 0);
     };
 
     // Hooks pour les mutations
@@ -1126,6 +1138,7 @@ const AnnouncementsPage = () => {
                     <AnnouncementFilters
                         onFiltersChange={handleFiltersChange}
                         initialFilters={filters}
+                        onReset={handleFiltersReset}
                     />
 
                     {/* Grille d'annonces */}

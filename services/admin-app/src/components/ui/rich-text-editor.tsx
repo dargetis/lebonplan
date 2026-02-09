@@ -48,8 +48,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   }, [onChange]);
 
   const exec = useCallback((command: string, value?: string) => {
-    document.execCommand(command, false, value);
     editorRef.current?.focus();
+    document.execCommand(command, false, value);
     handleInput();
   }, [handleInput]);
 
@@ -59,8 +59,11 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   }, [exec]);
 
   const formatBlock = useCallback((tagName: string) => {
-    document.execCommand('formatBlock', false, tagName);
-    editorRef.current?.focus();
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    const value = tagName.startsWith('<') ? tagName : `<${tagName}>`;
+    document.execCommand('formatBlock', false, value);
     handleInput();
   }, [handleInput]);
 
