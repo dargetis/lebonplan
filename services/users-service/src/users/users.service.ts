@@ -233,12 +233,54 @@ export class UsersService {
   }
 
   /**
+   * Vérifier si un nom d'utilisateur est disponible (non pris par un autre utilisateur).
+   * Le username du currentUser est considéré comme disponible.
+   */
+  async checkUsernameAvailability(
+    username: string,
+    currentUserId: number,
+  ): Promise<{ available: boolean }> {
+    if (!username?.trim()) {
+      return { available: false };
+    }
+    const existing = await this.prisma.user.findFirst({
+      where: {
+        username: { equals: username.trim(), mode: 'insensitive' },
+      },
+      select: { id: true },
+    });
+    if (!existing) return { available: true };
+    if (existing.id === currentUserId) return { available: true };
+    return { available: false };
+  }
+
+  /**
    * Mettre à jour le profil utilisateur
    */
   async updateProfile(
     id: number,
     updateProfileDto: UpdateProfileDto,
   ): Promise<UserDto> {
+    const current = await this.prisma.user.findUnique({
+      where: { id },
+      select: { username: true },
+    });
+    if (!current) throw new NotFoundException('Utilisateur non trouvé');
+
+    if (
+      updateProfileDto.username != null &&
+      updateProfileDto.username.trim() !== '' &&
+      updateProfileDto.username.trim().toLowerCase() !== current.username?.toLowerCase()
+    ) {
+      const { available } = await this.checkUsernameAvailability(
+        updateProfileDto.username.trim(),
+        id,
+      );
+      if (!available) {
+        throw new ConflictException('Ce nom d\'utilisateur est déjà pris.');
+      }
+    }
+
     const user = await this.prisma.$transaction(async (tx) => {
       const updatedUser = await tx.user.update({
         where: { id },

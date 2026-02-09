@@ -49,6 +49,17 @@ export class UsersController {
     return this.usersService.findById(userId);
   }
 
+  @Get('check-username')
+  async checkUsername(
+    @Req() req: RequestWithUser,
+    @Query('username') username: string,
+  ) {
+    return this.usersService.checkUsernameAvailability(
+      username ?? '',
+      req.user.id,
+    );
+  }
+
   @Get(':id')
   @Roles('admin')
   async findById(@Param('id', ParseIntPipe) id: number) {
