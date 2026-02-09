@@ -4,6 +4,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { CrudFilters, useList, useCustom, useDelete, useUpdate, useCreate, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
@@ -25,7 +26,6 @@ import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components
 interface CreateAnnouncementFormProps {
     onSuccess: () => void;
     onCancel: () => void;
-    onOpenCreateCategory?: () => void;
     announcement?: any; // Si présent, c'est une édition
 }
 
@@ -47,7 +47,7 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
     ],
 };
 
-const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, onOpenCreateCategory, announcement }) => {
+const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, announcement }) => {
     const { locale = 'fr' } = useParams();
     const isEditMode = !!announcement;
 
@@ -349,14 +349,15 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                                     </option>
                                 ))}
                             </select>
-                            <button
-                                type="button"
+                            <Link
+                                href={`/${locale}/announcement-categories`}
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 className="btn btn-outline btn-primary"
-                                onClick={() => onOpenCreateCategory?.()}
-                                title="Créer une nouvelle catégorie"
+                                title="Gérer les catégories"
                             >
                                 <FolderPlus size={18} />
-                            </button>
+                            </Link>
                         </div>
                     </div>
 
@@ -871,15 +872,6 @@ const AnnouncementsPage = () => {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [announcementToEdit, setAnnouncementToEdit] = useState<Announcement | null>(null);
-    const [isCreateCategoryModalOpen, setIsCreateCategoryModalOpen] = useState(false);
-    const [categoryFormData, setCategoryFormData] = useState({
-        name: '',
-        description: '',
-        parentId: '',
-    });
-    const [categoryImage, setCategoryImage] = useState<File | null>(null);
-    const [isCreatingCategory, setIsCreatingCategory] = useState(false);
-    const [selectedCategoryIdAfterCreation, setSelectedCategoryIdAfterCreation] = useState<string | null>(null);
 
     // Note: Les tabs filters de statut ne sont pas pertinents car le modèle Announcement
     // n'a pas de champs isArchived, isSuspended, isBanned dans le backend
@@ -1045,71 +1037,6 @@ const AnnouncementsPage = () => {
 
     const allCategories = flattenCategories(categoriesTree);
 
-    // Ouvrir la modale de création de catégorie
-    const openCreateCategoryModal = () => {
-        setIsCreateCategoryModalOpen(true);
-        const modal = document.getElementById('create_category_modal') as HTMLDialogElement;
-        if (modal) modal.showModal();
-    };
-
-    // Fermer la modale de création de catégorie
-    const closeCreateCategoryModal = () => {
-        setIsCreateCategoryModalOpen(false);
-        setCategoryFormData({ name: '', description: '', parentId: '' });
-        setCategoryImage(null);
-        setSelectedCategoryIdAfterCreation(null);
-        const modal = document.getElementById('create_category_modal') as HTMLDialogElement;
-        if (modal) modal.close();
-    };
-
-    // Créer une catégorie
-    const handleCreateCategory = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsCreatingCategory(true);
-
-        try {
-            const formDataToSend = new FormData();
-            formDataToSend.append('name', categoryFormData.name);
-            if (categoryFormData.description) {
-                formDataToSend.append('description', categoryFormData.description);
-            }
-            if (categoryFormData.parentId) {
-                formDataToSend.append('parentId', categoryFormData.parentId);
-            }
-            if (categoryImage) {
-                formDataToSend.append('image', categoryImage);
-            }
-
-            const response = await axiosInstance.post(
-                `${ANNOUNCEMENTS_SERVICE_URL}/categories`,
-                formDataToSend,
-                {
-                    headers: {
-                        'Content-Type': 'multipart/form-data',
-                    },
-                }
-            );
-
-            // Rafraîchir la liste des catégories
-            await refetchCategories();
-
-            // Stocker l'ID de la catégorie créée pour la sélectionner dans le formulaire
-            if (response.data?.data?.id) {
-                setSelectedCategoryIdAfterCreation(response.data.data.id);
-            }
-
-            // Réinitialiser le formulaire
-            setCategoryFormData({ name: '', description: '', parentId: '' });
-            setCategoryImage(null);
-            closeCreateCategoryModal();
-        } catch (error: any) {
-            console.error('Erreur lors de la création de la catégorie:', error);
-            alert(error.response?.data?.message || 'Erreur lors de la création de la catégorie');
-        } finally {
-            setIsCreatingCategory(false);
-        }
-    };
-
     // Supprimer une annonce
     const handleDelete = (id: string) => {
         if (window.confirm('Êtes-vous sûr de vouloir supprimer cette annonce ?')) {
@@ -1153,13 +1080,13 @@ const AnnouncementsPage = () => {
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-bold">{t.announcements.title}</h1>
                     <div className="flex gap-2">
-                        <button
+                        <Link
+                            href={`/${locale}/announcement-categories`}
                             className="btn btn-outline btn-primary"
-                            onClick={openCreateCategoryModal}
                         >
                             <FolderPlus size={18} />
-                            Créer une catégorie
-                        </button>
+                            {t.sidebar?.announcementCategories ?? 'Catégories'}
+                        </Link>
                         <button
                             className="btn btn-primary"
                             onClick={openCreateModal}
@@ -1467,7 +1394,6 @@ const AnnouncementsPage = () => {
                             refetch();
                         }}
                         onCancel={closeCreateModal}
-                        onOpenCreateCategory={openCreateCategoryModal}
                     />
                     </div>
                 </div>
@@ -1493,123 +1419,12 @@ const AnnouncementsPage = () => {
                                 refetch();
                             }}
                             onCancel={closeEditModal}
-                            onOpenCreateCategory={openCreateCategoryModal}
                         />
                     )}
                     </div>
                 </div>
             </dialog>
 
-            {/* Modal de création de catégorie */}
-            <dialog id="create_category_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box flex flex-col max-h-[90vh] p-0">
-                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
-                        <h3 className="font-bold text-lg">Créer une nouvelle catégorie</h3>
-                        <form method="dialog">
-                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeCreateCategoryModal}>
-                                <X size={18} />
-                            </button>
-                        </form>
-                    </div>
-                    <form onSubmit={handleCreateCategory} className="contents">
-                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-4">
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Nom de la catégorie *</span>
-                            </label>
-                            <input
-                                type="text"
-                                className="input input-bordered w-full"
-                                value={categoryFormData.name}
-                                onChange={(e) => setCategoryFormData({ ...categoryFormData, name: e.target.value })}
-                                required
-                                placeholder="Ex: Électronique"
-                            />
-                        </div>
-
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Description</span>
-                            </label>
-                            <textarea
-                                className="textarea textarea-bordered w-full"
-                                value={categoryFormData.description}
-                                onChange={(e) => setCategoryFormData({ ...categoryFormData, description: e.target.value })}
-                                rows={3}
-                                placeholder="Description de la catégorie (optionnel)"
-                            />
-                        </div>
-
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Catégorie parente</span>
-                            </label>
-                            <select
-                                className="select select-bordered w-full"
-                                value={categoryFormData.parentId}
-                                onChange={(e) => setCategoryFormData({ ...categoryFormData, parentId: e.target.value })}
-                            >
-                                <option value="">Aucune (catégorie principale)</option>
-                                {allCategories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <label className="label">
-                                <span className="label-text-alt">Laisser vide pour créer une catégorie principale</span>
-                            </label>
-                        </div>
-
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Image de la catégorie</span>
-                            </label>
-                            <input
-                                type="file"
-                                className="file-input file-input-bordered w-full"
-                                accept="image/*"
-                                onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) setCategoryImage(file);
-                                }}
-                            />
-                            <label className="label">
-                                <span className="label-text-alt">Image représentative (optionnel)</span>
-                            </label>
-                        </div>
-                        </div>
-
-                        <div className="flex-none border-t border-base-300 px-6 py-4">
-                            <div className="modal-action">
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost"
-                                    onClick={closeCreateCategoryModal}
-                                >
-                                    Annuler
-                                </button>
-                                <button type="submit" className="btn btn-primary" disabled={isCreatingCategory}>
-                                    {isCreatingCategory ? (
-                                        <>
-                                            <span className="loading loading-spinner"></span>
-                                            Création...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <FolderPlus size={18} />
-                                            Créer la catégorie
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <form method="dialog" className="modal-backdrop">
-                    <button onClick={closeCreateCategoryModal}>close</button>
-                </form>
-            </dialog>
         </MainLayout>
     );
 };

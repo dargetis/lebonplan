@@ -67,9 +67,14 @@ export class CategoriesController {
   }
 
   @Patch(':id')
+  @UseInterceptors(FileInterceptor('image'))
   @ApiGetCategory()
-  update(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {
-    return this.categoriesService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateCategoryDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.categoriesService.update(id, dto, file);
   }
 
   @Delete(':id')

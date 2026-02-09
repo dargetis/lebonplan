@@ -44,7 +44,10 @@ export const en: Translation = {
         dashboard: 'Dashboard',
         users: 'Users',
         roles: 'Roles',
+        commerce: 'Commerce',
+        catalogue: 'Catalogue',
         announcements: 'Announcements',
+        announcementCategories: 'Categories',
         agencies: 'Agencies',
         transporters: 'Transporters',
         deliveries: 'Deliveries',
@@ -89,6 +92,10 @@ export const en: Translation = {
         vendors: 'Vendors',
         buyers: 'Buyers',
         admins: 'Administrators',
+    },
+    announcementCategories: {
+        title: 'Categories',
+        create: 'Create category',
     },
     announcements: {
         title: 'Announcements Management',
