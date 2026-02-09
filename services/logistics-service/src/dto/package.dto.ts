@@ -203,11 +203,11 @@ export class CreatePackageDto {
   description?: string;
 }
 
-// DTO pour le scan de QR code
+// DTO pour le scan de QR code (contenu chiffré uniquement)
 export class ScanQRCodeDto {
   @ApiProperty({
     description: 'Contenu du QR code scanné (chiffré)',
-    example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJwYWNrYWdlSWQiOiI3ODlhOWY5Ny1mMzQ2LTQyYzItYjhjZi1iMjY5MTkyOTAwOGEiLCJleHAiOjE3MzQ0NDE2MDB9.abc123def456'
+    example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'
   })
   @IsString()
   @IsNotEmpty()
@@ -216,6 +216,26 @@ export class ScanQRCodeDto {
   @ApiPropertyOptional({
     description: 'Localisation où le scan a eu lieu',
     example: 'Point Relais République - Yaoundé'
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+}
+
+// DTO pour la prise en charge par saisie manuelle du code de tracking (normalisation LBP côté frontend uniquement)
+export class ManualScanDto {
+  @ApiProperty({
+    description: 'Code de tracking (format attendu: LBP-..., normalisation côté frontend)',
+    example: 'LBP-20250816-PAK001'
+  })
+  @IsString()
+  @IsNotEmpty()
+  trackingCode: string;
+
+  @ApiPropertyOptional({
+    description: 'Localisation où la prise en charge a eu lieu',
+    example: 'Saisie manuelle - Point Relais République'
   })
   @IsOptional()
   @IsString()

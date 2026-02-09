@@ -6,9 +6,9 @@ import { useCustomMutation } from "@refinedev/core";
 import { translations } from "@/utils/i18n";
 import { MainLayout } from "@/components/layout/main-layout";
 import { QrCode, CheckCircle, XCircle, X } from "lucide-react";
-import { LOGISTICS_SERVICE_URL } from "@/config/services";
+import { LOGISTICS_SERVICE_URL, USER_KEY, CURRENT_ROLE_KEY } from "@/config/services";
+import { UserRole } from "@/models";
 import Cookies from "js-cookie";
-import { USER_KEY } from "@/config/services";
 import QrScanner from "qr-scanner";
 
 /** Lieu de scan capturé en arrière-plan (traçabilité), jamais affiché à l'utilisateur. */
@@ -22,7 +22,7 @@ const ScanQrPage = () => {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
 
-  const [userRoles, setUserRoles] = useState<string[]>([]);
+  const [currentRole, setCurrentRole] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [manualTrackingCode, setManualTrackingCode] = useState("");
@@ -33,14 +33,25 @@ const ScanQrPage = () => {
   const isLoading = scanMutation.isPending;
 
   useEffect(() => {
+    if (globalThis.window === undefined) return;
+    const role = globalThis.window.localStorage.getItem(CURRENT_ROLE_KEY);
+    if (role === UserRole.TRANSPORTER || role === UserRole.RELAY_POINT_REPRESENTATIVE) {
+      setCurrentRole(role);
+      return;
+    }
     const userData = Cookies.get(USER_KEY);
     if (userData) {
       try {
         const user = JSON.parse(userData);
-        setUserRoles(user.roles?.map((r: { roleName?: string }) => r.roleName) || []);
+        const roles = user.roles?.map((r: { roleName?: string }) => r.roleName) || [];
+        if (roles.includes(UserRole.TRANSPORTER)) setCurrentRole(UserRole.TRANSPORTER);
+        else if (roles.includes(UserRole.RELAY_POINT_REPRESENTATIVE)) setCurrentRole(UserRole.RELAY_POINT_REPRESENTATIVE);
+        else setCurrentRole(null);
       } catch {
-        setUserRoles([]);
+        setCurrentRole(null);
       }
+    } else {
+      setCurrentRole(null);
     }
   }, []);
 
@@ -81,7 +92,7 @@ const ScanQrPage = () => {
     };
   }, []);
 
-  const isTransporter = userRoles.includes("transporter");
+  const isTransporter = currentRole === UserRole.TRANSPORTER;
 
   const handleQrCodeDetected = (result: QrScanner.ScanResult) => {
     stopScanning();

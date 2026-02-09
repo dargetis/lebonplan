@@ -520,7 +520,8 @@ export class DeliveryController {
       '- Les colis actuellement en charge (status: pending, active)\n' +
       '- L\'historique des livraisons (status: completed, failed, skipped)\n\n' +
       '🔍 **Query params :**\n' +
-      '- `status`: "current", "history", ou "all" (défaut: "all")'
+      '- `status`: "current", "history", ou "all" (défaut: "all")\n' +
+      '- `transporterId`: optionnel — si fourni, ne retourne que les steps de ce transporteur (doit appartenir au user)'
   })
   @ApiResponse({
     status: 200,
@@ -529,14 +530,14 @@ export class DeliveryController {
   async getMyDeliverySteps(
     @CurrentUser() user: AuthPayload,
     @Req() req: any,
-    @Query('status') statusFilter?: 'current' | 'history' | 'all'
+    @Query('status') statusFilter?: 'current' | 'history' | 'all',
+    @Query('transporterId') transporterId?: string
   ) {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    logger.info('Getting my delivery steps for transporter', { userId, statusFilter });
+    logger.info('Getting my delivery steps for transporter', { userId, statusFilter, transporterId });
 
-    // 1. Find all transporters managed by this user
     const myTransporters = await this.transporterRepo.findByRepresentantId(userId);
 
     if (myTransporters.length === 0) {
@@ -544,10 +545,20 @@ export class DeliveryController {
       return [];
     }
 
-    const transporterIds = myTransporters.map(t => t.id);
+    let transporterIds: string[];
+    if (transporterId) {
+      const belongs = myTransporters.some(t => t.id === transporterId);
+      if (!belongs) {
+        logger.warn('Transporter does not belong to user', { userId, transporterId });
+        return [];
+      }
+      transporterIds = [transporterId];
+    } else {
+      transporterIds = myTransporters.map(t => t.id);
+    }
+
     logger.info('Found transporters for user', { userId, transporterIds });
 
-    // 2. Get steps with these transporterIds
     const steps = await this.deliveryService.getStepsByTransporterIds(
       transporterIds,
       statusFilter || 'all'

@@ -91,6 +91,11 @@ export class CreateTransporterDto {
 }
 
 export class UpdateTransporterDto {
+  @ApiProperty({ description: 'ID du représentant (utilisateur)', required: false })
+  @IsString()
+  @IsOptional()
+  representantId?: string;
+
   @ApiProperty({ description: 'Nom du transporteur', required: false })
   @IsString()
   @IsOptional()
