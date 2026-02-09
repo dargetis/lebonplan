@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsInt,
   Min,
+  Max,
   IsArray,
   IsString as VString,
   IsMongoId,
@@ -129,29 +130,35 @@ export class CreateAnnouncementDto {
 
   @ApiPropertyOptional({
     example: 0.4,
-    description: 'Poids du produit en kilogrammes',
+    description: 'Poids du produit en kilogrammes (max 100 000 kg)',
   })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
+  @Min(0)
+  @Max(100_000)
   weight?: number;
 
   @ApiPropertyOptional({
     example: 15,
-    description: 'Longueur du produit en centimètres',
+    description: 'Longueur du produit en centimètres (max 50 000 cm)',
   })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
+  @Min(0)
+  @Max(50_000)
   length?: number;
 
   @ApiPropertyOptional({
     example: 0.7,
-    description: 'Épaisseur du produit en centimètres',
+    description: 'Épaisseur du produit en centimètres (max 50 000 cm)',
   })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
+  @Min(0)
+  @Max(50_000)
   thickness?: number;
 
   @ApiPropertyOptional({

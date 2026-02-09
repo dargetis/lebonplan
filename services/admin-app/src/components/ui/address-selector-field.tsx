@@ -80,39 +80,15 @@ export const AddressSelectorField: React.FC<AddressSelectorFieldProps> = ({
                 </div>
             )}
 
-            {/* Champs cachés pour les formulaires - construits depuis les données Google */}
+            {/* Champs cachés read-only envoyés au backend (toujours en string pour FormData) */}
             {value && (
                 <>
-                    <input
-                        type="hidden"
-                        name="latitude"
-                        value={value.latitude}
-                    />
-                    <input
-                        type="hidden"
-                        name="longitude"
-                        value={value.longitude}
-                    />
-                    <input
-                        type="hidden"
-                        name="address"
-                        value={value.displayAddress}
-                    />
-                    <input
-                        type="hidden"
-                        name="city"
-                        value={value.city}
-                    />
-                    <input
-                        type="hidden"
-                        name="googlePlaceId"
-                        value={value.googlePlaceId}
-                    />
-                    <input
-                        type="hidden"
-                        name="accuracy"
-                        value={value.accuracy}
-                    />
+                    <input type="hidden" name="latitude" value={String(value.latitude ?? '')} readOnly />
+                    <input type="hidden" name="longitude" value={String(value.longitude ?? '')} readOnly />
+                    <input type="hidden" name="address" value={String(value.displayAddress ?? '')} readOnly />
+                    <input type="hidden" name="city" value={String(value.city ?? '')} readOnly />
+                    <input type="hidden" name="googlePlaceId" value={String(value.googlePlaceId ?? '')} readOnly />
+                    <input type="hidden" name="accuracy" value={String(value.accuracy ?? '')} readOnly />
                 </>
             )}
 

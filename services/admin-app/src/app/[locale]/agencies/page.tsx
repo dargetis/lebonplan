@@ -13,6 +13,9 @@ import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { Plus, Edit, Trash2, Building2 } from 'lucide-react';
 import { Agency, User } from '@/models';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
+import { AddressSelectorField } from '@/components/ui/address-selector-field';
+import { AddressSelectionData } from '@lebonplan/shared-address-selector';
+import { GOOGLE_MAPS_API_KEY } from '@/config/services';
 
 const AgenciesPage = () => {
     const { locale = 'fr' } = useParams();
@@ -23,6 +26,7 @@ const AgenciesPage = () => {
     const [pageSize] = useState(10);
     const [selectedAgency, setSelectedAgency] = useState<Agency | null>(null);
     const [ownerId, setOwnerId] = useState<string>('');
+    const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
 
     // Hooks Refine
     const { result: agenciesResult, query: agenciesQuery } = useList<Agency>({
@@ -124,6 +128,7 @@ const AgenciesPage = () => {
     const handleAdd = () => {
         setSelectedAgency(null);
         setOwnerId('');
+        setSelectedAddress(null);
         const modal = document.getElementById('agency_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -131,6 +136,21 @@ const AgenciesPage = () => {
     const handleEdit = (agency: Agency) => {
         setSelectedAgency(agency);
         setOwnerId(agency.ownerId);
+        if (agency.address || agency.city) {
+            setSelectedAddress({
+                type: 'google_place',
+                googlePlaceId: '',
+                latitude: 0,
+                longitude: 0,
+                accuracy: 50,
+                formattedAddress: agency.address,
+                displayAddress: agency.address,
+                isCustomDisplayAddress: true,
+                city: agency.city,
+            });
+        } else {
+            setSelectedAddress(null);
+        }
         const modal = document.getElementById('agency_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -158,14 +178,16 @@ const AgenciesPage = () => {
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
+        const address = selectedAddress?.displayAddress ?? (formData.get('address') as string) ?? '';
+        const city = selectedAddress?.city ?? (formData.get('city') as string) ?? '';
         const agencyData = {
             ownerId: ownerId,
             name: formData.get('name') as string,
             description: formData.get('description') as string || undefined,
             phoneNumber: formData.get('phoneNumber') as string,
             email: formData.get('email') as string,
-            address: formData.get('address') as string,
-            city: formData.get('city') as string,
+            address,
+            city,
             licenseNumber: formData.get('licenseNumber') as string || undefined,
             isActive: formData.get('isActive') === 'true',
         };
@@ -393,47 +415,31 @@ const AgenciesPage = () => {
                         {/* Section: Adresse */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Adresse</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">{t.agencies.city} *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="city"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedAgency?.city || ''}
-                                        placeholder="Douala"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">{t.agencies.licenseNumber}</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="licenseNumber"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedAgency?.licenseNumber || ''}
-                                        placeholder="TL-2024-0042"
-                                    />
-                                </div>
-
-                                <div className="form-control md:col-span-2">
-                                    <label className="label">
-                                        <span className="label-text">{t.agencies.address} *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="address"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedAgency?.address || ''}
-                                        placeholder="123 Avenue du Commerce, Bonanjo"
-                                        required
-                                    />
-                                </div>
+                            <div className="form-control w-full">
+                                <AddressSelectorField
+                                    value={selectedAddress}
+                                    onChange={setSelectedAddress}
+                                    label={t.agencies.address}
+                                    required
+                                    apiKey={GOOGLE_MAPS_API_KEY}
+                                    showLabel={false}
+                                    className="w-full"
+                                />
+                            </div>
+                            <p className="label text-base-content/60 text-sm">
+                                La ville et l&apos;adresse sont renseignées automatiquement par le sélecteur et envoyées au backend.
+                            </p>
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.licenseNumber}</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="licenseNumber"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedAgency?.licenseNumber || ''}
+                                    placeholder="TL-2024-0042"
+                                />
                             </div>
                         </div>
                         </div>

@@ -1,5 +1,8 @@
-import { IsString, IsNotEmpty, IsNumber, IsBoolean, IsOptional, IsUUID, Min } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsBoolean, IsOptional, IsUUID, Min, Max } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+
+/** Poids max en kg aligné schéma DB (integer). */
+const MAX_WEIGHT_KG = 100_000; // 100 tonnes
 
 export class CreateAgencyPricingDto {
   @ApiProperty({ description: 'ID de l\'agence', example: 'uuid-v4' })
@@ -22,9 +25,10 @@ export class CreateAgencyPricingDto {
   @Min(0)
   pricePerKgFCFA: number;
 
-  @ApiProperty({ description: 'Poids maximum en kg', example: 50 })
+  @ApiProperty({ description: 'Poids maximum en kg (limite alignée schéma DB)', example: 50, maximum: MAX_WEIGHT_KG })
   @IsNumber()
   @Min(0)
+  @Max(MAX_WEIGHT_KG)
   maxWeightKg: number;
 
   @ApiProperty({ description: 'Durée estimée en jours', example: 2 })
@@ -45,9 +49,10 @@ export class UpdateAgencyPricingDto {
   @IsOptional()
   pricePerKgFCFA?: number;
 
-  @ApiProperty({ description: 'Poids maximum en kg', required: false })
+  @ApiProperty({ description: 'Poids maximum en kg (limite alignée schéma DB)', required: false, maximum: MAX_WEIGHT_KG })
   @IsNumber()
   @Min(0)
+  @Max(MAX_WEIGHT_KG)
   @IsOptional()
   maxWeightKg?: number;
 

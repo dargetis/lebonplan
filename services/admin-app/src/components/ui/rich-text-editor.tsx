@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback } from 'react';
-import { Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Eraser } from 'lucide-react';
+import { Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Eraser, Heading1, Heading2, Heading3, Pilcrow } from 'lucide-react';
 
 export interface RichTextEditorProps {
   value: string;
@@ -58,6 +58,12 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     if (url) exec('createLink', url);
   }, [exec]);
 
+  const formatBlock = useCallback((tagName: string) => {
+    document.execCommand('formatBlock', false, tagName);
+    editorRef.current?.focus();
+    handleInput();
+  }, [handleInput]);
+
   return (
     <div className={`form-control w-full ${className}`}>
       {label && (
@@ -67,6 +73,19 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       )}
       <div className="rich-text-editor-wrapper rounded-lg border border-base-300 overflow-hidden bg-base-100">
         <div className="flex flex-wrap gap-1 p-2 border-b border-base-300 bg-base-200">
+          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => formatBlock('h1')} title="Titre 1 (H1)" aria-label="Titre H1">
+            <Heading1 size={16} />
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => formatBlock('h2')} title="Titre 2 (H2)" aria-label="Titre H2">
+            <Heading2 size={16} />
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => formatBlock('h3')} title="Titre 3 (H3)" aria-label="Titre H3">
+            <Heading3 size={16} />
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => formatBlock('p')} title="Paragraphe" aria-label="Paragraphe">
+            <Pilcrow size={16} />
+          </button>
+          <span className="w-px h-6 bg-base-300 self-center" aria-hidden />
           <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => exec('bold')} title="Gras" aria-label="Gras">
             <Bold size={16} />
           </button>
