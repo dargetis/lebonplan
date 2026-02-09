@@ -131,7 +131,8 @@ export class SearchRelayPointsDto {
 
 export class CreateRelayPointDto {
   @ApiProperty({
-    description: 'ID du représentant gestionnaire (user ID from users-service)',
+    description:
+      'ID du représentant gestionnaire (user ID from users-service). Requis pour la validation. Pour l’endpoint POST /relay-points/become, cette valeur est ignorée et remplacée par l’ID de l’utilisateur connecté.',
     example: 'user-uuid-v4-string'
   })
   @IsString()
@@ -163,7 +164,8 @@ export class CreateRelayPointDto {
   city: string;
 
   @ApiPropertyOptional({
-    description: 'Latitude (string ou number acceptés, stocké en string)',
+    description:
+      'Latitude (string ou number acceptés, stocké en string). Optionnel dans le DTO mais **obligatoire** pour POST /relay-points/become (le service rejette sans lat/lng).',
     example: '48.8566'
   })
   @IsOptional()
@@ -172,7 +174,8 @@ export class CreateRelayPointDto {
   latitude?: string;
 
   @ApiPropertyOptional({
-    description: 'Longitude (string ou number acceptés, stocké en string)',
+    description:
+      'Longitude (string ou number acceptés, stocké en string). Optionnel dans le DTO mais **obligatoire** pour POST /relay-points/become (le service rejette sans lat/lng).',
     example: '2.3522'
   })
   @IsOptional()

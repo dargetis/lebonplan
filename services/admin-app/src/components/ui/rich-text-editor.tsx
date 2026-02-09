@@ -48,7 +48,6 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   }, [onChange]);
 
   const exec = useCallback((command: string, value?: string) => {
-    editorRef.current?.focus();
     document.execCommand(command, false, value);
     handleInput();
   }, [handleInput]);
@@ -61,11 +60,15 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const formatBlock = useCallback((tagName: string) => {
     const el = editorRef.current;
     if (!el) return;
-    el.focus();
     const value = tagName.startsWith('<') ? tagName : `<${tagName}>`;
     document.execCommand('formatBlock', false, value);
     handleInput();
   }, [handleInput]);
+
+  // Empêcher les boutons de prendre le focus (préserve la sélection dans contentEditable)
+  const keepEditorFocus = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+  }, []);
 
   return (
     <div className={`form-control w-full ${className}`}>
@@ -75,7 +78,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         </label>
       )}
       <div className="rich-text-editor-wrapper rounded-lg border border-base-300 overflow-hidden bg-base-100">
-        <div className="flex flex-wrap gap-1 p-2 border-b border-base-300 bg-base-200">
+        <div className="flex flex-wrap gap-1 p-2 border-b border-base-300 bg-base-200" onMouseDown={keepEditorFocus}>
           <button type="button" className="btn btn-ghost btn-sm btn-square" onClick={() => formatBlock('h1')} title="Titre 1 (H1)" aria-label="Titre H1">
             <Heading1 size={16} />
           </button>

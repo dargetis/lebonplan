@@ -19,7 +19,11 @@ export enum TransporterStatus {
 }
 
 export class CreateTransporterDto {
-  @ApiProperty({ description: 'ID du représentant (utilisateur)', example: '123' })
+  @ApiProperty({
+    description:
+      'ID du représentant (utilisateur). Requis pour la validation. Pour l’endpoint POST /transporters/become, cette valeur est ignorée et remplacée par l’ID de l’utilisateur connecté.',
+    example: 'user-uuid-v4',
+  })
   @IsString()
   @IsNotEmpty()
   representantId: string;
