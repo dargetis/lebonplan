@@ -139,36 +139,53 @@ export default function SessionPage() {
     if (step !== "done") return;
     if (typeof window === "undefined") return;
 
-    if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-    if (selectedRelayPointId) localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, selectedRelayPointId);
-    if (selectedTransporterId) localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, selectedTransporterId);
+    const go = (path: string) => {
+      window.location.replace(`/${locale}${path}`);
+    };
 
     if (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE) {
       if (selectedRelayPointId) {
-        router.replace(`/${locale}/my-relay-point`);
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, selectedRelayPointId);
+        go("/my-relay-point");
         return;
       }
       if (relayPoints.length === 0) {
-        router.replace(`/${locale}/become-relay-point`);
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        go("/become-relay-point");
         return;
       }
-      router.replace(`/${locale}/my-relay-point`);
-      return;
+      if (relayPoints.length === 1) {
+        const id = relayPoints[0].id;
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, id);
+        go("/my-relay-point");
+        return;
+      }
     }
     if (currentRole === UserRole.TRANSPORTER) {
       if (selectedTransporterId) {
-        router.replace(`/${locale}/my-deliveries`);
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, selectedTransporterId);
+        go("/my-deliveries");
         return;
       }
       if (transporters.length === 0) {
-        router.replace(`/${locale}/become-transporter`);
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        go("/become-transporter");
         return;
       }
-      router.replace(`/${locale}/my-deliveries`);
-      return;
+      if (transporters.length === 1) {
+        const id = transporters[0].id;
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, id);
+        go("/my-deliveries");
+        return;
+      }
     }
-    router.replace(`/${locale}/dashboard`);
-  }, [step, currentRole, selectedRelayPointId, selectedTransporterId, relayPoints.length, transporters.length, locale, router]);
+    if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+    go("/dashboard");
+  }, [step, currentRole, selectedRelayPointId, selectedTransporterId, relayPoints, transporters, locale]);
 
   const handleConfirmRole = () => {
     if (!selectedRole) return;
@@ -209,9 +226,9 @@ export default function SessionPage() {
     if (transporterParam) setSelectedTransporterId(transporterParam);
   }, [pathname, searchParams]);
 
-  // Sync state to URL when step or selections change
+  // Sync state to URL when step or selections change (skip when step=done to avoid racing with redirect)
   useEffect(() => {
-    if (!pathname) return;
+    if (!pathname || step === "done") return;
     const params = new URLSearchParams();
     params.set("step", step);
     if (selectedRole) params.set("role", selectedRole);

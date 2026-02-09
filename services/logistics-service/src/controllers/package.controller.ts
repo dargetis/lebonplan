@@ -23,6 +23,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Response } from 'express';
+import { Package } from '../database/schema';
 import { PackageService } from '../services/package.service';
 import { TrackingService } from '../services/tracking.service';
 import { QRCodeService } from '../services/qrcode.service';
@@ -39,6 +40,7 @@ import {
   InitiateDeliveryDto,
   ScanQRCodeDto,
   ScanQRCodeResponseDto,
+  ManualScanDto,
   InitiateDeliveryResponseDto
 } from '../dto/package.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
@@ -330,12 +332,12 @@ export class PackageController {
     return trackingResults
       .filter(tracking => tracking !== null)
       .map(tracking => ({
-        packageId: tracking!.packageId,
-        trackingCode: tracking!.trackingCode,
-        currentStatus: tracking!.currentStatus,
-        currentLocation: tracking!.currentLocation,
-        estimatedDelivery: tracking!.estimatedDelivery,
-        events: tracking!.events.map(event => ({
+        packageId: tracking.packageId,
+        trackingCode: tracking.trackingCode,
+        currentStatus: tracking.currentStatus,
+        currentLocation: tracking.currentLocation,
+        estimatedDelivery: tracking.estimatedDelivery,
+        events: tracking.events.map(event => ({
           step: event.step,
           status: event.status,
           timestamp: event.timestamp,
@@ -344,7 +346,7 @@ export class PackageController {
           scannerRole: event.scannerRole,
           estimatedNext: event.estimatedNext || undefined
         })),
-        lastUpdate: tracking!.lastUpdate
+        lastUpdate: tracking.lastUpdate
       }));
   }
 
@@ -617,15 +619,62 @@ export class PackageController {
       location: scanDto.location
     });
 
-    try {
-      // 1. Décrypter et valider le QR code
-      const packageId = await this.qrCodeService.validateAndDecryptQRCode(scanDto.qrCode);
-      if (!packageId) {
-        throw new BadRequestException('QR code invalide ou expiré');
-      }
+    const packageIdFromQr = await this.qrCodeService.validateAndDecryptQRCode(scanDto.qrCode);
+    if (!packageIdFromQr) {
+      throw new BadRequestException('QR code invalide ou expiré');
+    }
+    const packageData = await this.packageService.getPackageById(packageIdFromQr);
 
-      // 2. Récupérer le package et sa delivery
-      const packageData = await this.packageService.getPackageById(packageId);
+    return this.processScanWorkflow(packageIdFromQr, packageData, userId, scanDto.location, req);
+  }
+
+  @Post('manual-scan')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Prise en charge par saisie du code de tracking',
+    description: 'Même workflow que le scan QR (étape courante, permissions, avancement, Kafka). Le code est envoyé tel quel (normalisation LBP côté frontend uniquement).'
+  })
+  @ApiBody({ type: ManualScanDto })
+  @ApiResponse({ status: 200, description: 'Prise en charge traitée', type: ScanQRCodeResponseDto })
+  @ApiResponse({ status: 400, description: 'Code invalide' })
+  @ApiResponse({ status: 403, description: 'Non autorisé pour cette étape' })
+  @ApiResponse({ status: 404, description: 'Package ou delivery non trouvé' })
+  async manualScan(
+    @Body() manualScanDto: ManualScanDto,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<ScanQRCodeResponseDto> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Processing manual scan', {
+      userId,
+      trackingCode: manualScanDto.trackingCode,
+      location: manualScanDto.location
+    });
+
+    const code = manualScanDto.trackingCode.trim();
+    if (!code) {
+      throw new BadRequestException('Code de tracking requis');
+    }
+    const packageData = await this.packageService.getPackageByTrackingCode(code);
+    return this.processScanWorkflow(packageData.id, packageData, userId, manualScanDto.location, req);
+  }
+
+  /**
+   * Workflow commun après résolution du package (QR décrypté ou code saisi).
+   * Récupère la delivery, l'étape courante, vérifie les permissions, avance, publie Kafka, retourne la réponse.
+   */
+  private async processScanWorkflow(
+    packageId: string,
+    packageData: Package,
+    userId: string,
+    location: string | undefined,
+    req: any
+  ): Promise<ScanQRCodeResponseDto> {
+    const logger = req.logger || this.logger;
+
+    try {
       const delivery = await this.deliveryService.findByPackageId(packageId);
 
       if (!delivery) {
@@ -663,7 +712,7 @@ export class PackageController {
         nextStepId: nextStep?.id || null,
         scannerId: userId,
         scannerRole: this.getUserBusinessRole(userId, currentStep),
-        location: scanDto.location,
+        location,
         timestamp: new Date()
       };
 
@@ -742,9 +791,9 @@ export class PackageController {
       return response;
 
     } catch (error) {
-      logger.error('QR scan processing failed',
+      logger.error('Scan workflow failed',
         error instanceof Error ? error : new Error(String(error)),
-        { userId, location: scanDto.location }
+        { userId, packageId, location }
       );
       throw error;
     }
