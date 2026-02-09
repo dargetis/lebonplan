@@ -7,11 +7,29 @@
 // USERS & ROLES (users-service)
 // ============================================
 
+/**
+ * Tous les rôles utilisateur (backend). Une seule source de vérité :
+ * si le backend change une valeur, on met à jour uniquement ici.
+ */
+export enum UserRole {
+    ADMIN = 'admin',
+    USER = 'user',
+    TRANSPORTER = 'transporter',
+    RELAY_POINT_REPRESENTATIVE = 'relay_point_representative',
+    AGENCY_OWNER = 'agency_owner',
+}
+
+/** Alias pour usage dans Role.roleName (égal à UserRole). */
+export type RoleName = UserRole;
+
 export interface Role {
     id: number;
-    roleName: 'admin' | 'user' | 'transporter' | 'relay_point_representative' | 'agency_owner';
+    roleName: RoleName;
     description?: string;
 }
+
+/** Rôles qui déclenchent le choix de contexte après login (SPEC §2). */
+export type AppSessionRoleName = UserRole.TRANSPORTER | UserRole.RELAY_POINT_REPRESENTATIVE;
 
 export interface User {
     id: string;

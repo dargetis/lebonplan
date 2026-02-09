@@ -3,8 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { usePermissions } from "@refinedev/core";
+import { usePermissions, useGetIdentity } from "@refinedev/core";
 import { Translation } from '@/utils/i18n/config.type';
+import { UserRole } from '@/models';
 import {
     LayoutDashboard,
     Users,
@@ -36,6 +37,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
 
     const { data: permissions, isLoading: permissionsLoading, error: permissionsError } =
         usePermissions<Array<{ roleName: string } | string>>({});
+    const { data: identity } = useGetIdentity<{ currentRole?: string }>({});
+    const currentRole = identity?.currentRole;
 
     if (process.env.NODE_ENV === "development") {
         console.debug("[Sidebar] permissions", {
@@ -52,10 +55,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                 : permission?.roleName === role,
         ) ?? false;
 
-    const isAdmin = hasRole("admin");
-    const isAgencyOwner = hasRole("agency_owner");
-    const isTransporter = hasRole("transporter");
-    const isRelayPointRep = hasRole("relay_point_representative");
+    const isAdmin = hasRole(UserRole.ADMIN);
+    const isAgencyOwner = hasRole(UserRole.AGENCY_OWNER);
+    const isTransporter = hasRole(UserRole.TRANSPORTER);
+    const isRelayPointRep = hasRole(UserRole.RELAY_POINT_REPRESENTATIVE);
 
     const canSeeDashboard = isAdmin;
     const canManageUsers = isAdmin;
@@ -66,8 +69,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const canListAgencyPricingsGlobal = isAdmin;
     const canListDeliveriesGlobal = isAdmin;
     const canAccessMyAgency = isAgencyOwner;
-    const canAccessMyDeliveries = isTransporter;
-    const canAccessMyRelayPoint = isRelayPointRep;
+    const canAccessMyDeliveries = isTransporter && currentRole === UserRole.TRANSPORTER;
+    const canAccessMyRelayPoint = isRelayPointRep && currentRole === UserRole.RELAY_POINT_REPRESENTATIVE;
     const canManageAnnouncements = isAdmin;
 
     const renderItem = (
@@ -384,14 +387,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                         </li>
                     )}
 
-                    {/* === COMMERCE (Admin) === */}
+                    {/* === COMMERCE (menu principal) : Annonces, Commandes, Paiements. Catégories accessible depuis la page Annonces === */}
                     {renderItem(
                         canManageAnnouncements,
                         <li>
                             <details open>
                                 <summary>
                                     <ShoppingCart size={20} />
-                                    Commerce
+                                    {translations.sidebar.commerce}
                                 </summary>
                                 <ul>
                                     <li>

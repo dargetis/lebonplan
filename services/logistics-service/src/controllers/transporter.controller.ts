@@ -2,8 +2,6 @@ import {
   Controller,
   Get,
   Post,
-  Put,
-  Delete,
   Body,
   Param,
   ValidationPipe,
@@ -11,10 +9,10 @@ import {
   ForbiddenException,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { Roles, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { TransporterService } from '../services/transporter.service';
-import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
+import { CreateTransporterDto } from '../dto/transporter.dto';
 
 @ApiTags('Transporters')
 @ApiBearerAuth('access-token')
@@ -22,6 +20,24 @@ import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.d
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class TransporterController {
   constructor(private readonly transporterService: TransporterService) { }
+
+  @Post('become')
+  @Roles('transporter')
+  @ApiOperation({
+    summary: 'Devenir transporteur (créer son véhicule)',
+    description: 'Crée un transporteur et l’associe à l’utilisateur connecté (rôle transporteur). Même payload que la création admin, representantId ignoré et remplacé par l’utilisateur courant.'
+  })
+  @ApiBody({ type: CreateTransporterDto })
+  @ApiResponse({ status: 201, description: 'Transporteur créé et associé' })
+  async becomeTransporter(
+    @Body() dto: CreateTransporterDto,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ) {
+    const userId = String(user.id);
+    const payload = { ...dto, representantId: userId };
+    return this.transporterService.create(payload);
+  }
 
   @Get('by-representant/:representantId')
   @Roles('transporter', 'admin')
