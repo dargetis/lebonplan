@@ -44,6 +44,40 @@ export class RelayPointController {
     private readonly logger: LoggerService
   ) { }
 
+  @Post('become')
+  @Roles('relay_point_representative')
+  @ApiOperation({
+    summary: 'Devenir point relais (créer son point)',
+    description: 'Crée un point relais et l’associe à l’utilisateur connecté (rôle relay_point_representative). Même payload que la création admin, representantId ignoré et remplacé par l’utilisateur courant.'
+  })
+  @ApiBody({ type: CreateRelayPointDto })
+  @ApiResponse({ status: 201, description: 'Point relais créé et associé' })
+  async becomeRelayPoint(
+    @Body() dto: CreateRelayPointDto,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ) {
+    const userId = String(user.id);
+    this.logger.info('Become relay point', { userId });
+    const payload = { ...dto, representantId: userId };
+    return this.relayPointService.createRelayPoint({
+      representantId: payload.representantId,
+      name: payload.name,
+      address: payload.address,
+      city: payload.city,
+      latitude: payload.latitude,
+      longitude: payload.longitude,
+      capacityWeightGrams: payload.capacityWeightGrams,
+      capacityHeightCm: payload.capacityHeightCm,
+      capacityWidthCm: payload.capacityWidthCm,
+      contactPerson: payload.contactPerson,
+      contactPhone: payload.contactPhone,
+      contactEmail: payload.contactEmail,
+      openingHours: payload.openingHours,
+      specialInstructions: payload.specialInstructions,
+    });
+  }
+
   @Get('search')
   @Public()
   @ApiOperation({
