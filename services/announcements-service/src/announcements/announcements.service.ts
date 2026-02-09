@@ -33,6 +33,26 @@ export class AnnouncementsService {
     private priceDisplayService: PriceDisplayService,
   ) { }
 
+  /**
+   * Étend une liste d'IDs de catégories avec tous les descendants (enfants, petits-enfants, etc.).
+   * Permet de retourner les annonces des sous-catégories quand on filtre par une catégorie parente.
+   */
+  private async expandCategoryIdsWithDescendants(ids: string[]): Promise<string[]> {
+    if (!ids.length) return [];
+    const result = new Set<string>(ids);
+    let current = [...ids];
+    while (current.length > 0) {
+      const children = await this.prisma.category.findMany({
+        where: { parentId: { in: current } },
+        select: { id: true },
+      });
+      const newIds = children.map((c) => c.id).filter((id) => !result.has(id));
+      newIds.forEach((id) => result.add(id));
+      current = newIds;
+    }
+    return Array.from(result);
+  }
+
   private async getActivePromotionTypes(id: string) {
     const promotions = await this.prisma.promotion.findMany({
       where: {
@@ -313,10 +333,21 @@ export class AnnouncementsService {
       minPrice,
       maxPrice,
       categoryId,
+      categoryIds: categoryIdsParam,
       sellerId,
+      condition: conditionFilter,
+      orderBy = 'createdAt',
+      sortOrder = 'desc',
       page = 1,
       limit = 10,
     } = searchDto;
+
+    // Un seul tableau d'IDs : categoryIds (liste) ou [categoryId] (un seul)
+    const categoryIds = categoryIdsParam
+      ? categoryIdsParam.split(',').map((s) => s.trim()).filter(Boolean)
+      : categoryId
+        ? [categoryId]
+        : undefined;
 
     const skip = (page - 1) * limit;
     const take = limit;
@@ -350,20 +381,38 @@ export class AnnouncementsService {
       }
     }
 
-    if (categoryId) {
-      whereClause.categoryId = categoryId;
+    if (categoryIds?.length) {
+      const expandedIds = await this.expandCategoryIdsWithDescendants(categoryIds);
+      whereClause.categoryId = { in: expandedIds };
+    }
+
+    if (conditionFilter) {
+      const conditions = conditionFilter.split(',').map((c) => c.trim()).filter(Boolean);
+      if (conditions.length > 0) {
+        const conditionOr = { OR: conditions.map((c) => ({ condition: { equals: c, mode: 'insensitive' } })) };
+        let existingAnd: Prisma.AnnouncementWhereInput[] = [];
+        if (Array.isArray(whereClause.AND)) {
+          existingAnd = whereClause.AND;
+        } else if (whereClause.AND) {
+          existingAnd = [whereClause.AND];
+        }
+        whereClause.AND = [...existingAnd, conditionOr];
+      }
     }
 
     if (sellerId) {
       if (whereClause.seller) whereClause.seller.id = sellerId;
     }
 
+    const orderByField = orderBy === 'price' ? 'price' : 'createdAt';
+    const orderByClause = { [orderByField]: sortOrder };
+
     const [results, total] = await Promise.all([
       this.prisma.announcement.findMany({
         where: whereClause,
         skip,
         take,
-        orderBy: { createdAt: 'desc' },
+        orderBy: orderByClause,
         include: { category: true },
       }),
       this.prisma.announcement.count({ where: whereClause }),

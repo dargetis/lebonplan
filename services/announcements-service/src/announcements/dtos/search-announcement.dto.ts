@@ -51,12 +51,44 @@ export class SearchAnnouncementDto {
   maxPrice?: number;
 
   @ApiPropertyOptional({
-    description: 'ID de la catégorie',
+    description: 'ID d\'une catégorie (un seul)',
     example: '664f6b72609a4c402f302d71',
   })
   @IsOptional()
   @IsString()
   categoryId?: string;
+
+  @ApiPropertyOptional({
+    description: 'IDs de catégories (séparés par des virgules). Inclut les annonces des sous-catégories.',
+    example: '664f6b72609a4c402f302d71,664f6b72609a4c402f302d72',
+  })
+  @IsOptional()
+  @IsString()
+  categoryIds?: string;
+
+  @ApiPropertyOptional({
+    description: 'États (condition) : Neuf, Occasion, Vintage. Plusieurs séparés par virgule.',
+    example: 'Neuf,Occasion',
+  })
+  @IsOptional()
+  @IsString()
+  condition?: string;
+
+  @ApiPropertyOptional({
+    description: 'Champ de tri',
+    example: 'createdAt',
+  })
+  @IsOptional()
+  @IsString()
+  orderBy?: 'createdAt' | 'price';
+
+  @ApiPropertyOptional({
+    description: 'Ordre de tri',
+    example: 'desc',
+  })
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc';
 
   // Pagination
   @ApiPropertyOptional({ example: 1 })

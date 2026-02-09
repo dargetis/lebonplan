@@ -892,12 +892,12 @@ const AnnouncementsPage = () => {
             });
         }
 
-        // Filtre de catégorie
+        // Filtre de catégorie (liste supportée par le backend)
         if (filters.categoryIds && filters.categoryIds.length > 0) {
             filterList.push({
                 field: 'categoryId',
-                operator: 'eq',
-                value: filters.categoryIds[0],
+                operator: 'in',
+                value: filters.categoryIds,
             });
         }
 
@@ -910,15 +910,28 @@ const AnnouncementsPage = () => {
             });
         }
 
-        // Note: Le filtre de statut (activeFilter) n'est pas supporté par l'API
-        // Il faudrait le gérer côté frontend après récupération des données
-        // Pour l'instant, on l'ignore
+        // Filtre par état (condition)
+        if (filters.condition && filters.condition.length > 0) {
+            filterList.push({
+                field: 'condition',
+                operator: 'in',
+                value: filters.condition,
+            });
+        }
 
         return filterList;
     }, [searchText, filters]);
 
-    // Note: L'API des annonces ne supporte pas les sorters
-    // Le tri est toujours par createdAt desc côté backend
+    // Sorters envoyés au backend (orderBy, sortOrder)
+    const sorters = useMemo(
+        () => [
+            {
+                field: filters.sortBy === 'price' ? 'price' : 'createdAt',
+                order: (filters.sortOrder || 'desc') as 'asc' | 'desc',
+            },
+        ],
+        [filters.sortBy, filters.sortOrder]
+    );
 
     // Récupération des annonces via useList
     const {
@@ -934,7 +947,7 @@ const AnnouncementsPage = () => {
             pageSize,
         },
         filters: crudFilters,
-        // Pas de sorters car l'API ne les supporte pas
+        sorters,
     });
 
     // Extraire data et total depuis result
@@ -1252,17 +1265,17 @@ const AnnouncementsPage = () => {
                             </div>
                         )}
 
-                        {/* Pagination */}
-                        {data && data.total && data.total > pageSize && (
+                        {/* Pagination : ne pas utiliser data.total && ... car quand total=0 React affiche "0" */}
+                        {(data?.total ?? 0) > pageSize ? (
                             <div className="flex justify-center mt-6">
                                 <Pagination
                                     current={page}
-                                    total={data.total}
+                                    total={data?.total ?? 0}
                                     pageSize={pageSize}
                                     onChange={setPage}
                                 />
                             </div>
-                        )}
+                        ) : null}
                     </div>
                 </div>
             </div>
