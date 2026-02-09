@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * Mon Point Relais.
+ * REFACTOR prévu (voir docs/SPEC-MULTI-PROFILS-ET-FLUX-DEVENIR.md §8) :
+ * retirer le sélecteur "Sélectionner un point relais" et utiliser le point relais
+ * courant depuis le contexte global (currentRelayPointId), choisi une fois au login.
+ */
+
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import { useCustom, useGetIdentity } from "@refinedev/core";

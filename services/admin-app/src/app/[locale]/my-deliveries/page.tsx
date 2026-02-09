@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * Mes Livraisons (transporteur).
+ * REFACTOR prévu (voir docs/SPEC-MULTI-PROFILS-ET-FLUX-DEVENIR.md §8) :
+ * retirer le sélecteur "Sélectionner un véhicule" et utiliser le transporteur
+ * courant depuis le contexte global (currentTransporterId), choisi une fois au login.
+ */
+
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import { useCustom, useGetIdentity } from "@refinedev/core";
