@@ -115,12 +115,12 @@ export class RelayPointService {
   }
 
   /**
-   * Obtenir tous les points relais (admin uniquement)
-   * @returns Liste complète de tous les points relais
+   * Obtenir tous les points relais (admin uniquement), tous statuts (active, maintenance, full).
+   * Pas de filtre par statut : l’admin doit voir tous les points pour les gérer.
    */
   async getAllRelayPoints(): Promise<RelayPoint[]> {
-    this.logger.info('Getting all relay points (admin)');
-    return await this.relayPointRepo.findAvailable();
+    this.logger.info('Getting all relay points (admin, all statuses)');
+    return await this.relayPointRepo.findAll();
   }
 
   /**

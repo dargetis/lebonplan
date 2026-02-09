@@ -42,7 +42,7 @@ export class RelayPointAdminController {
   @Roles('admin')
   @ApiOperation({
     summary: 'Obtenir tous les points relais (admin uniquement)',
-    description: 'Récupère la liste complète de tous les points relais pour l\'administration'
+    description: 'Récupère la liste de tous les points relais, tous statuts (active, maintenance, full). Aucun filtre par statut.'
   })
   @ApiResponse({
     status: 200,
