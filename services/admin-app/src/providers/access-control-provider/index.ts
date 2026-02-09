@@ -3,6 +3,7 @@ import { AccessControlProvider } from "@refinedev/core";
 import Cookies from "js-cookie";
 import { USER_KEY } from "@/config/services";
 import type { User } from "@/models";
+import { UserRole } from "@/models";
 
 /**
  * Récupère l'utilisateur connecté depuis les cookies
@@ -41,11 +42,11 @@ export const accessControlProvider: AccessControlProvider = {
         // === AGENCIES ===
         if (resource === "agencies") {
             // Admin peut tout faire sur les agences (CRUD global)
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             // Agency owner peut lister/voir/créer sa propre agence
-            if (hasRole(user, "agency_owner")) {
+            if (hasRole(user, UserRole.AGENCY_OWNER)) {
                 if (["list", "show", "create"].includes(action)) {
                     return { can: true };
                 }
@@ -57,7 +58,7 @@ export const accessControlProvider: AccessControlProvider = {
         // Les routes /agencies/:id/transporters et /agencies/:id/relay-points
         // sont déjà sécurisées côté backend avec vérification ownership
         if (resource === "agencies/transporters" || resource === "agencies/relay-points") {
-            if (hasRole(user, "agency_owner")) {
+            if (hasRole(user, UserRole.AGENCY_OWNER)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux propriétaires d'agence" };
@@ -65,7 +66,7 @@ export const accessControlProvider: AccessControlProvider = {
 
         // === AGENCY PRICINGS ===
         if (resource === "agency-pricings") {
-            if (hasRole(user, "agency_owner")) {
+            if (hasRole(user, UserRole.AGENCY_OWNER)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux propriétaires d'agence" };
@@ -74,7 +75,7 @@ export const accessControlProvider: AccessControlProvider = {
         // === TRANSPORTERS (CRUD admin global) ===
         if (resource === "transporters") {
             // Seul admin peut gérer les transporteurs globalement
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux administrateurs" };
@@ -83,7 +84,7 @@ export const accessControlProvider: AccessControlProvider = {
         // === RELAY POINTS (CRUD admin global) ===
         if (resource === "relay-points") {
             // Seul admin peut gérer les points relais globalement
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux administrateurs" };
@@ -92,17 +93,17 @@ export const accessControlProvider: AccessControlProvider = {
         // === DELIVERIES ===
         if (resource === "deliveries") {
             // Admin peut voir toutes les livraisons
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             // Transporter peut voir ses livraisons
-            if (hasRole(user, "transporter")) {
+            if (hasRole(user, UserRole.TRANSPORTER)) {
                 if (["list", "show"].includes(action)) {
                     return { can: true };
                 }
             }
             // Relay point representative peut voir les colis de son point relais
-            if (hasRole(user, "relay_point_representative")) {
+            if (hasRole(user, UserRole.RELAY_POINT_REPRESENTATIVE)) {
                 if (["list", "show"].includes(action)) {
                     return { can: true };
                 }
@@ -113,17 +114,17 @@ export const accessControlProvider: AccessControlProvider = {
         // === PACKAGES (Colis) ===
         if (resource === "packages") {
             // Admin peut voir tous les colis
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             // Transporter peut voir ses colis
-            if (hasRole(user, "transporter")) {
+            if (hasRole(user, UserRole.TRANSPORTER)) {
                 if (["list", "show"].includes(action)) {
                     return { can: true };
                 }
             }
             // Relay point representative peut voir les colis de son point relais
-            if (hasRole(user, "relay_point_representative")) {
+            if (hasRole(user, UserRole.RELAY_POINT_REPRESENTATIVE)) {
                 if (["list", "show"].includes(action)) {
                     return { can: true };
                 }
@@ -134,7 +135,7 @@ export const accessControlProvider: AccessControlProvider = {
         // === USERS ===
         if (resource === "users") {
             // Seul admin peut gérer les utilisateurs
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux administrateurs" };
@@ -143,7 +144,7 @@ export const accessControlProvider: AccessControlProvider = {
         // === ROLES ===
         if (resource === "roles") {
             // Seul admin peut gérer les rôles
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux administrateurs" };
@@ -152,7 +153,7 @@ export const accessControlProvider: AccessControlProvider = {
         // === DASHBOARD ===
         if (resource === "dashboard") {
             // Seul admin peut voir le dashboard
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux administrateurs" };
@@ -162,7 +163,7 @@ export const accessControlProvider: AccessControlProvider = {
         if (resource === "settings") {
             // Admin peut gérer tous les settings (logistique, paiements, etc.)
             // Settings = JSON de configuration, non destructif
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux administrateurs" };
@@ -171,7 +172,7 @@ export const accessControlProvider: AccessControlProvider = {
         // === ANNOUNCEMENTS ===
         if (resource === "announcements") {
             // Seul admin peut gérer les annonces
-            if (hasRole(user, "admin")) {
+            if (hasRole(user, UserRole.ADMIN)) {
                 return { can: true };
             }
             return { can: false, reason: "Accès réservé aux administrateurs" };

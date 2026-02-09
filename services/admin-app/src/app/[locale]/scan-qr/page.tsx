@@ -1,238 +1,287 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams } from 'next/navigation';
-import { useCustomMutation } from '@refinedev/core';
-import { translations } from '@/utils/i18n';
-import { MainLayout } from '@/components/layout/main-layout';
-import { QrCode, CheckCircle, XCircle, Camera, X } from 'lucide-react';
-import { LOGISTICS_SERVICE_URL } from '@/config/services';
-import Cookies from 'js-cookie';
-import { USER_KEY } from '@/config/services';
-import QrScanner from 'qr-scanner';
+import React, { useState, useEffect, useRef } from "react";
+import { useParams } from "next/navigation";
+import { useCustomMutation } from "@refinedev/core";
+import { translations } from "@/utils/i18n";
+import { MainLayout } from "@/components/layout/main-layout";
+import { QrCode, CheckCircle, XCircle, X } from "lucide-react";
+import { LOGISTICS_SERVICE_URL } from "@/config/services";
+import Cookies from "js-cookie";
+import { USER_KEY } from "@/config/services";
+import QrScanner from "qr-scanner";
+
+/** Lieu de scan capturé en arrière-plan (traçabilité), jamais affiché à l'utilisateur. */
+function getBackgroundLocation(mode: "qr" | "manual"): string {
+  const ts = new Date().toISOString();
+  const origin = "admin-panel";
+  return mode === "qr" ? `${origin}|${ts}` : `${origin}|manual|${ts}`;
+}
 
 const ScanQrPage = () => {
-    const { locale = 'fr' } = useParams();
-    const t = translations[locale as 'fr' | 'en'];
+  const { locale = "fr" } = useParams();
+  const t = translations[locale as "fr" | "en"];
 
-    const [userRoles, setUserRoles] = useState<string[]>([]);
-    const [scanResult, setScanResult] = useState<{type: 'success' | 'error', message: string} | null>(null);
-    const [isScanning, setIsScanning] = useState(false);
-    const videoRef = useRef<HTMLVideoElement>(null);
-    const qrScannerRef = useRef<QrScanner | null>(null);
+  const [userRoles, setUserRoles] = useState<string[]>([]);
+  const [scanResult, setScanResult] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [manualTrackingCode, setManualTrackingCode] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const qrScannerRef = useRef<QrScanner | null>(null);
 
-    const { mutate: scanPackage, mutation: scanMutation } = useCustomMutation();
-    const isLoading = scanMutation.isPending;
+  const { mutate: scanPackage, mutation: scanMutation } = useCustomMutation();
+  const isLoading = scanMutation.isPending;
 
-    useEffect(() => {
-        // Récupérer les rôles de l'utilisateur
-        const userData = Cookies.get(USER_KEY);
-        if (userData) {
-            try {
-                const user = JSON.parse(userData);
-                const roles = user.roles?.map((r: any) => r.roleName) || [];
-                setUserRoles(roles);
-            } catch (error) {
-                console.error('Error parsing user data:', error);
-            }
-        }
-    }, []);
+  useEffect(() => {
+    const userData = Cookies.get(USER_KEY);
+    if (userData) {
+      try {
+        const user = JSON.parse(userData);
+        setUserRoles(user.roles?.map((r: { roleName?: string }) => r.roleName) || []);
+      } catch {
+        setUserRoles([]);
+      }
+    }
+  }, []);
 
-    // Démarrer le scanner quand isScanning devient true et que videoRef est disponible
-    useEffect(() => {
-        if (isScanning && videoRef.current && !qrScannerRef.current) {
-            const initScanner = async () => {
-                try {
-                    console.log('Initializing scanner in useEffect...');
-                    const scanner = new QrScanner(
-                        videoRef.current!,
-                        handleQrCodeDetected,
-                        {
-                            returnDetailedScanResult: true,
-                            highlightScanRegion: true,
-                            highlightCodeOutline: true,
-                            preferredCamera: 'environment',
-                        }
-                    );
-
-                    qrScannerRef.current = scanner;
-                    await scanner.start();
-                    console.log('Scanner started successfully in useEffect');
-                } catch (error) {
-                    console.error('Error starting scanner in useEffect:', error);
-                    setScanResult({
-                        type: 'error',
-                        message: 'Impossible d\'accéder à la caméra. Veuillez vérifier les permissions.'
-                    });
-                    setIsScanning(false);
-                }
-            };
-
-            initScanner();
-        }
-    }, [isScanning]);
-
-    // Cleanup du scanner lors du démontage
-    useEffect(() => {
-        return () => {
-            if (qrScannerRef.current) {
-                qrScannerRef.current.stop();
-                qrScannerRef.current.destroy();
-            }
-        };
-    }, []);
-
-    const isTransporter = userRoles.includes('transporter');
-    const isRelayPointRep = userRoles.includes('relay_point_representative');
-
-    const handleQrCodeDetected = (result: QrScanner.ScanResult) => {
-        const qrCodeData = result.data;
-
-        // Arrêter le scanner
-        stopScanning();
-
-        // Envoyer le QR code scanné au backend
-        scanPackage(
-            {
-                url: `${LOGISTICS_SERVICE_URL}/packages/scan`,
-                method: "post",
-                values: {
-                    qrCode: qrCodeData,
-                    location: 'Scan depuis admin panel'
-                },
-            },
-            {
-                onSuccess: (data: any) => {
-                    setScanResult({
-                        type: 'success',
-                        message: data?.message || (isTransporter ? t.scanQr.packageTakenInCharge : t.scanQr.packageReceived)
-                    });
-                },
-                onError: (error: any) => {
-                    console.error('Scan error:', error);
-                    setScanResult({
-                        type: 'error',
-                        message: error?.response?.data?.message || t.scanQr.scanError
-                    });
-                },
-            }
+  useEffect(() => {
+    if (!isScanning || !videoRef.current || qrScannerRef.current) return;
+    const initScanner = async () => {
+      try {
+        const scanner = new QrScanner(
+          videoRef.current!,
+          handleQrCodeDetected,
+          {
+            returnDetailedScanResult: true,
+            highlightScanRegion: true,
+            highlightCodeOutline: true,
+            preferredCamera: "environment",
+          }
         );
-    };
-
-    const startScanning = () => {
-        console.log('startScanning called - setting isScanning to true');
-        setScanResult(null);
-        setIsScanning(true);
-    };
-
-    const stopScanning = () => {
-        if (qrScannerRef.current) {
-            qrScannerRef.current.stop();
-            qrScannerRef.current.destroy();
-            qrScannerRef.current = null;
-        }
+        qrScannerRef.current = scanner;
+        await scanner.start();
+      } catch {
+        setScanResult({
+          type: "error",
+          message: "Impossible d'accéder à la caméra. Vérifiez les permissions.",
+        });
         setIsScanning(false);
+      }
     };
+    initScanner();
+  }, [isScanning]);
 
-    return (
-        <MainLayout translations={t}>
-            <div className="flex flex-col items-center justify-center space-y-6 min-h-[60vh] p-4">
-                {!isScanning ? (
-                    <>
-                        <QrCode size={64} className="text-primary" />
+  useEffect(() => {
+    return () => {
+      if (qrScannerRef.current) {
+        qrScannerRef.current.stop();
+        qrScannerRef.current.destroy();
+        qrScannerRef.current = null;
+      }
+    };
+  }, []);
 
-                        <h1 className="text-2xl font-bold text-center">
-                            {isTransporter ? t.scanQr.transporterTitle : t.scanQr.relayPointTitle}
-                        </h1>
+  const isTransporter = userRoles.includes("transporter");
 
-                        <p className="text-center text-gray-600 max-w-md">
-                            {isTransporter ? t.scanQr.transporterDescription : t.scanQr.relayPointDescription}
-                        </p>
-
-                        <button
-                            className="btn btn-primary btn-lg"
-                            onClick={() => {
-                                console.log('Button clicked!');
-                                startScanning();
-                            }}
-                            disabled={isLoading}
-                        >
-                            {isLoading ? (
-                                <span className="loading loading-spinner"></span>
-                            ) : (
-                                <>
-                                    <Camera size={24} />
-                                    {t.scanQr.scanButton}
-                                </>
-                            )}
-                        </button>
-
-                        {scanResult && (
-                            <div className={`alert ${scanResult.type === 'success' ? 'alert-success' : 'alert-error'} max-w-md`}>
-                                {scanResult.type === 'success' ? (
-                                    <CheckCircle size={24} />
-                                ) : (
-                                    <XCircle size={24} />
-                                )}
-                                <span>{scanResult.message}</span>
-                            </div>
-                        )}
-
-                        <div className="card bg-base-100 shadow-xl max-w-md">
-                            <div className="card-body">
-                                <h3 className="card-title text-sm">Instructions</h3>
-                                <ul className="text-sm space-y-2 list-disc list-inside">
-                                    <li>Cliquez sur le bouton pour activer la caméra</li>
-                                    <li>Placez le QR code du colis devant la caméra</li>
-                                    <li>Attendez la confirmation du scan</li>
-                                    <li>Le statut du colis sera mis à jour automatiquement</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        <div className="relative w-full max-w-md">
-                            {/* Skeleton/Placeholder pendant le chargement */}
-                            <div className="absolute inset-0 border-4 border-dashed border-primary rounded-lg bg-base-200 flex items-center justify-center">
-                                <div className="text-center space-y-4">
-                                    <Camera size={48} className="text-primary mx-auto animate-pulse" />
-                                    <p className="text-sm font-medium">Initialisation de la caméra...</p>
-                                    <span className="loading loading-spinner loading-lg text-primary"></span>
-                                </div>
-                            </div>
-
-                            <video
-                                ref={videoRef}
-                                className="w-full rounded-lg relative z-10"
-                                style={{ maxHeight: '60vh' }}
-                                autoPlay
-                                playsInline
-                            />
-                            <button
-                                className="btn btn-circle btn-error absolute top-4 right-4 z-20"
-                                onClick={stopScanning}
-                            >
-                                <X size={24} />
-                            </button>
-                        </div>
-
-                        <div className="text-center">
-                            <p className="text-lg font-semibold">Positionnez le QR code devant la caméra</p>
-                            <p className="text-sm text-gray-600 mt-2">Le scan se fera automatiquement</p>
-                        </div>
-
-                        {isLoading && (
-                            <div className="alert alert-info">
-                                <span className="loading loading-spinner"></span>
-                                <span>Traitement en cours...</span>
-                            </div>
-                        )}
-                    </>
-                )}
-            </div>
-        </MainLayout>
+  const handleQrCodeDetected = (result: QrScanner.ScanResult) => {
+    stopScanning();
+    scanPackage(
+      {
+        url: `${LOGISTICS_SERVICE_URL}/packages/scan`,
+        method: "post",
+        values: {
+          qrCode: result.data,
+          location: getBackgroundLocation("qr"),
+        },
+      },
+      {
+        onSuccess: (data: unknown) => {
+          const msg = (data as { message?: string })?.message;
+          setScanResult({
+            type: "success",
+            message: msg || (isTransporter ? t.scanQr.packageTakenInCharge : t.scanQr.packageReceived),
+          });
+        },
+        onError: (error: unknown) => {
+          const message =
+            error && typeof error === "object" && "response" in error
+              ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+              : undefined;
+          setScanResult({ type: "error", message: message || t.scanQr.scanError });
+        },
+      }
     );
+  };
+
+  const startScanning = () => {
+    setScanResult(null);
+    setIsScanning(true);
+  };
+
+  const stopScanning = () => {
+    if (qrScannerRef.current) {
+      qrScannerRef.current.stop();
+      qrScannerRef.current.destroy();
+      qrScannerRef.current = null;
+    }
+    setIsScanning(false);
+  };
+
+  const hasLbpPrefix = (v: string) => /^LBP/i.test(v.trim());
+  const displayPrefix = !hasLbpPrefix(manualTrackingCode) && manualTrackingCode.trim() !== "" ? "LBP-" : "";
+
+  const handleManualSubmit = () => {
+    const raw = manualTrackingCode.trim();
+    if (!raw) return;
+    setScanResult(null);
+    const trackingCode = hasLbpPrefix(raw) ? raw : `LBP-${raw}`;
+    scanPackage(
+      {
+        url: `${LOGISTICS_SERVICE_URL}/packages/manual-scan`,
+        method: "post",
+        values: {
+          trackingCode,
+          location: getBackgroundLocation("manual"),
+        },
+      },
+      {
+        onSuccess: (data: unknown) => {
+          const msg = (data as { message?: string })?.message;
+          setScanResult({
+            type: "success",
+            message: msg || (isTransporter ? t.scanQr.packageTakenInCharge : t.scanQr.packageReceived),
+          });
+          setManualTrackingCode("");
+        },
+        onError: (error: unknown) => {
+          const message =
+            error && typeof error === "object" && "response" in error
+              ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+              : undefined;
+          setScanResult({ type: "error", message: message || t.scanQr.scanError });
+        },
+      }
+    );
+  };
+
+  return (
+    <MainLayout translations={t}>
+      <div className="flex flex-col min-h-[60vh] p-4 md:p-6">
+        <header className="text-center mb-8">
+          <h1 className="text-2xl font-bold">
+            {isTransporter ? t.scanQr.transporterTitle : t.scanQr.relayPointTitle}
+          </h1>
+          <p className="text-base-content/70 mt-2 max-w-md mx-auto">
+            {isTransporter ? t.scanQr.transporterDescription : t.scanQr.relayPointDescription}
+          </p>
+        </header>
+
+        {!isScanning ? (
+          <div className="flex flex-col items-center gap-8 max-w-md mx-auto w-full">
+            {/* Instructions à la place de l’icône caméra */}
+            <section className="w-full card bg-base-100 border border-base-300 shadow-sm">
+              <div className="card-body">
+                <h2 className="card-title text-base">Instructions</h2>
+                <ul className="text-sm text-base-content/70 space-y-1 list-disc list-inside">
+                  <li>Cliquez sur le bouton pour activer la caméra</li>
+                  <li>Placez le QR code du colis devant la caméra</li>
+                  <li>Le statut du colis sera mis à jour automatiquement</li>
+                </ul>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg mt-2"
+                  onClick={startScanning}
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <span className="loading loading-spinner" />
+                  ) : (
+                    <>
+                      <QrCode size={22} />
+                      {t.scanQr.scanButton}
+                    </>
+                  )}
+                </button>
+              </div>
+            </section>
+
+            <div className="divider text-base-content/50 text-sm">ou</div>
+
+            {/* Saisie manuelle */}
+            <section className="w-full card bg-base-100 border border-base-300 shadow-sm">
+              <div className="card-body">
+                <h2 className="card-title text-base">{t.scanQr.manualScan}</h2>
+                <p className="text-sm text-base-content/70">{t.scanQr.manualScanLabel}</p>
+                <div className="flex items-stretch gap-0 rounded-lg overflow-hidden border border-base-300 bg-base-100">
+                  {displayPrefix && (
+                    <span className="inline-flex items-center px-3 bg-base-200 text-base-content/70 text-sm border-r border-base-300">
+                      LBP-
+                    </span>
+                  )}
+                  <input
+                    type="text"
+                    value={manualTrackingCode}
+                    onChange={(e) => setManualTrackingCode(e.target.value)}
+                    placeholder={t.scanQr.manualScanPlaceholder}
+                    className="input input-bordered flex-1 rounded-none border-0 min-w-0"
+                    onKeyDown={(e) => e.key === "Enter" && handleManualSubmit()}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={handleManualSubmit}
+                  disabled={isLoading || !manualTrackingCode.trim()}
+                >
+                  {isLoading ? <span className="loading loading-spinner loading-sm" /> : t.scanQr.submitManual}
+                </button>
+              </div>
+            </section>
+
+            {scanResult && (
+              <div
+                className={`alert max-w-md w-full ${scanResult.type === "success" ? "alert-success" : "alert-error"}`}
+                role="alert"
+              >
+                {scanResult.type === "success" ? <CheckCircle size={22} /> : <XCircle size={22} />}
+                <span>{scanResult.message}</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-4 max-w-md mx-auto w-full">
+            <div className="relative w-full aspect-[4/3] max-h-[60vh] rounded-xl overflow-hidden bg-base-200">
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="loading loading-spinner loading-lg text-primary" />
+              </div>
+              <video
+                ref={videoRef}
+                className="w-full h-full object-cover relative z-10"
+                autoPlay
+                playsInline
+                muted
+              />
+              <button
+                type="button"
+                className="btn btn-circle btn-error absolute top-3 right-3 z-20"
+                onClick={stopScanning}
+                aria-label="Fermer la caméra"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <p className="text-sm font-medium">Positionnez le QR code devant la caméra</p>
+            {isLoading && (
+              <div className="alert alert-info alert-sm">
+                <span className="loading loading-spinner loading-sm" />
+                <span>Traitement en cours...</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </MainLayout>
+  );
 };
 
 export default ScanQrPage;

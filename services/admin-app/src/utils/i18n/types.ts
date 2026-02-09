@@ -276,6 +276,10 @@ export interface Translation {
         scanError: string;
         packageTakenInCharge: string;
         packageReceived: string;
+        manualScan: string;
+        manualScanLabel: string;
+        manualScanPlaceholder: string;
+        submitManual: string;
     };
     myDeliveries: {
         title: string;
@@ -301,5 +305,22 @@ export interface Translation {
         arrivedAt: string;
         status: string;
         scanQr: string;
+    };
+    session: {
+        titleRole: string;
+        subtitleRole: string;
+        titleRelayPoint: string;
+        subtitleRelayPoint: string;
+        titleTransporter: string;
+        subtitleTransporter: string;
+        whichRole: string;
+        whichRelayPoint: string;
+        whichTransporter: string;
+        roleRelayPoint: string;
+        roleTransporter: string;
+        continue: string;
+        back: string;
+        loading: string;
+        redirecting: string;
     };
 }
