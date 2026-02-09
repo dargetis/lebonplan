@@ -33,6 +33,7 @@ const resourceToService: Record<string, ResourceMapping> = {
     // agency-pricings pour admin utilise l'endpoint "admin/agency-pricings" pour la gestion globale admin
     'agency-pricings': { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/agency-pricings' },
     announcements: { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'announcements' },
+    'announcement-categories': { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'categories' },
     // Commandes utilise l'endpoint "admin/orders" dans escrow-sales-service (pour admin)
     commandes: { serviceUrl: ESCROW_SALES_SERVICE_URL, endpoint: 'admin/orders' },
     // Deliveries utilise l'endpoint "admin/deliveries" dans logistics-service (pour admin)
@@ -338,6 +339,18 @@ export const dataProvider: DataProvider = {
                 }
             }
 
+            // Gestion spéciale pour announcement-categories : GET /categories retourne un arbre (tableau)
+            if (resource === 'announcement-categories') {
+                const raw = response.data?.data ?? response.data;
+                const tree = Array.isArray(raw) ? raw : [];
+                const count = (arr: any[]): number =>
+                    arr.reduce((n, c) => n + 1 + (c.children ? count(c.children) : 0), 0);
+                return {
+                    data: tree,
+                    total: count(tree),
+                };
+            }
+
             // Format standard pour les autres ressources
             if (response.data.data && typeof response.data.total === 'number') {
                 return {
@@ -378,7 +391,13 @@ export const dataProvider: DataProvider = {
         const url = `${baseURL}/${endpoint}/${id}`;
 
         try {
-            const { data } = await axiosInstance.get(url);
+            const response = await axiosInstance.get(url);
+            // announcement-categories GET /:id retourne { category, parents }
+            if (resource === 'announcement-categories') {
+                const data = response.data?.category ?? response.data?.data?.category ?? response.data;
+                return { data };
+            }
+            const { data } = response;
             return { data };
         } catch (error: any) {
             // Si c'est une erreur 401, la laisser se propager
@@ -403,6 +422,20 @@ export const dataProvider: DataProvider = {
         const url = `${baseURL}/${endpoint}`;
 
         try {
+            // announcement-categories : création avec FormData si image (fichier) fourni
+            if (resource === 'announcement-categories') {
+                const hasFile = variables?.image instanceof File;
+                if (hasFile) {
+                    const formData = new FormData();
+                    formData.append('name', String(variables.name ?? ''));
+                    if (variables.description) formData.append('description', String(variables.description));
+                    if (variables.parentId) formData.append('parentId', String(variables.parentId));
+                    formData.append('image', variables.image as File);
+                    const res = await axiosInstance.post(url, formData);
+                    const data = res.data?.data ?? res.data;
+                    return { data };
+                }
+            }
             const { data } = await axiosInstance.post(url, variables);
             return { data };
         } catch (error: any) {
@@ -427,9 +460,20 @@ export const dataProvider: DataProvider = {
         const endpoint = mapping.endpoint;
         const url = `${baseURL}/${endpoint}/${id}`;
 
-        // users-service expose PATCH /users/:id pour mise à jour (ex. statut) par l'admin
-        const method = resource === 'users' ? 'patch' as const : 'put';
+        // users-service et announcement-categories utilisent PATCH
+        const usePatch = resource === 'users' || resource === 'announcement-categories';
+        const method = usePatch ? 'patch' as const : 'put';
         try {
+            // announcement-categories : mise à jour avec FormData si image fourni
+            if (resource === 'announcement-categories' && variables?.image instanceof File) {
+                const formData = new FormData();
+                formData.append('name', String(variables.name ?? ''));
+                formData.append('parentId', String(variables.parentId ?? ''));
+                formData.append('image', variables.image as File);
+                const res = await axiosInstance.patch(url, formData);
+                const data = res.data?.data ?? res.data;
+                return { data };
+            }
             const { data } = method === 'patch'
                 ? await axiosInstance.patch(url, variables)
                 : await axiosInstance.put(url, variables);

@@ -44,7 +44,10 @@ export const fr: Translation = {
         dashboard: 'Tableau De Bord',
         users: 'Utilisateurs',
         roles: 'Rôles',
+        commerce: 'Commerce',
+        catalogue: 'Catalogue',
         announcements: 'Annonces',
+        announcementCategories: 'Catégories',
         agencies: 'Agences',
         transporters: 'Transporteurs',
         deliveries: 'Livraisons',
@@ -89,6 +92,10 @@ export const fr: Translation = {
         vendors: 'Vendeurs',
         buyers: 'Acheteurs',
         admins: 'Administrateurs',
+    },
+    announcementCategories: {
+        title: 'Catégories',
+        create: 'Créer une catégorie',
     },
     announcements: {
         title: 'Gestion Des Annonces',

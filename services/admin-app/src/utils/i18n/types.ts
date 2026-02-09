@@ -48,7 +48,10 @@ export interface Translation {
         dashboard: string;
         users: string;
         roles: string;
+        commerce: string;
+        catalogue: string;
         announcements: string;
+        announcementCategories: string;
         agencies: string;
         transporters: string;
         deliveries: string;
@@ -93,6 +96,10 @@ export interface Translation {
         vendors: string;
         buyers: string;
         admins: string;
+    };
+    announcementCategories: {
+        title: string;
+        create: string;
     };
     announcements: {
         title: string;
