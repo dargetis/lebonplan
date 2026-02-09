@@ -1,5 +1,8 @@
-import { IsString, IsNotEmpty, IsEnum, IsInt, IsOptional, IsBoolean, Min } from 'class-validator';
+import { IsString, IsNotEmpty, IsEnum, IsInt, IsOptional, IsBoolean, Min, Max } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+
+/** Capacité poids max en grammes, aligné schéma DB (integer). */
+const MAX_WEIGHT_GRAMS = 100_000_000; // 100 tonnes
 
 export enum TransporterType {
   TAXI = 'TAXI',
@@ -30,9 +33,10 @@ export class CreateTransporterDto {
   @IsEnum(TransporterType)
   type: TransporterType;
 
-  @ApiProperty({ description: 'Capacité de poids (grammes)', example: 50000 })
+  @ApiProperty({ description: 'Capacité de poids (grammes, limite alignée schéma DB)', example: 50000, maximum: MAX_WEIGHT_GRAMS })
   @IsInt()
-  @Min(0)
+  @Min(1)
+  @Max(MAX_WEIGHT_GRAMS)
   capacityWeight: number;
 
   @ApiProperty({ description: 'Hauteur maximale (cm)', example: '100' })
@@ -97,9 +101,10 @@ export class UpdateTransporterDto {
   @IsOptional()
   type?: TransporterType;
 
-  @ApiProperty({ description: 'Capacité de poids (grammes)', required: false })
+  @ApiProperty({ description: 'Capacité de poids (grammes, limite alignée schéma DB)', required: false, maximum: MAX_WEIGHT_GRAMS })
   @IsInt()
-  @Min(0)
+  @Min(1)
+  @Max(MAX_WEIGHT_GRAMS)
   @IsOptional()
   capacityWeight?: number;
 

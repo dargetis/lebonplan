@@ -2,13 +2,11 @@ import {
   IsString,
   IsNotEmpty,
   IsNumber,
-  IsPositive,
   IsOptional,
-  IsEnum,
   IsUUID,
-  MinLength,
   MaxLength,
-  Matches
+  Min,
+  Max
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -159,36 +157,39 @@ export class CreatePackageDto {
   finalRelayPointId?: string;
 
   @ApiProperty({
-    description: 'Poids du package en grammes',
+    description: 'Poids du package en grammes (limite alignée schéma DB: integer)',
     example: 2500,
-    minimum: 100,
-    maximum: 100000
+    minimum: 1,
+    maximum: 100_000_000
   })
-  @IsNumber({}, { message: 'Le poids doit être un nombre entier' })
-  @IsPositive({ message: 'Le poids doit être positif' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100_000_000)
   weightGrams: number;
 
   @ApiProperty({
-    description: 'Hauteur du package en centimètres',
+    description: 'Hauteur du package en centimètres (limite alignée schéma DB: integer)',
     example: 15,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La hauteur doit être un nombre entier' })
-  @IsPositive({ message: 'La hauteur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   heightCm: number;
 
   @ApiProperty({
-    description: 'Largeur du package en centimètres',
+    description: 'Largeur du package en centimètres (limite alignée schéma DB: integer)',
     example: 25,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La largeur doit être un nombre entier' })
-  @IsPositive({ message: 'La largeur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   widthCm: number;
 
   @ApiProperty({
@@ -540,36 +541,39 @@ export class InitiateDeliveryDto {
   // TODO: Une fois la communication avec announces-service implémentée,
   // ces champs deviendront optionnels car les dimensions seront récupérées automatiquement
   @ApiProperty({
-    description: 'Poids réel du package en grammes (requis car dimensions manquantes dans announces)',
+    description: 'Poids réel du package en grammes (limite alignée schéma DB: integer)',
     example: 2500,
-    minimum: 50,
-    maximum: 100000
+    minimum: 1,
+    maximum: 100_000_000
   })
-  @IsNumber({}, { message: 'Le poids doit être un nombre entier' })
-  @IsPositive({ message: 'Le poids doit être positif' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100_000_000)
   weightGrams: number;
 
   @ApiProperty({
-    description: 'Hauteur réelle du package en cm (requis car dimensions manquantes dans announces)',
+    description: 'Hauteur réelle du package en cm (limite alignée schéma DB: integer)',
     example: 15,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La hauteur doit être un nombre entier' })
-  @IsPositive({ message: 'La hauteur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   heightCm: number;
 
   @ApiProperty({
-    description: 'Largeur réelle du package en cm (requis car dimensions manquantes dans announces)',
+    description: 'Largeur réelle du package en cm (limite alignée schéma DB: integer)',
     example: 25,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La largeur doit être un nombre entier' })
-  @IsPositive({ message: 'La largeur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   widthCm: number;
 
   @ApiPropertyOptional({

@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsInt,
   Min,
+  Max,
   IsMongoId,
   IsArray,
   IsBoolean,
@@ -198,22 +199,28 @@ export class UpdateAnnouncementDto {
   @IsArray({ message: validationMessages.isArray('Points relais préférés') })
   preferredRelayPointIds?: string[];
 
-  @ApiPropertyOptional({ example: 0.5, description: 'Poids en kg' })
+  @ApiPropertyOptional({ example: 0.5, description: 'Poids en kg (max 100 000)' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
+  @Min(0)
+  @Max(100_000)
   weight?: number;
 
-  @ApiPropertyOptional({ example: 15, description: 'Longueur en cm' })
+  @ApiPropertyOptional({ example: 15, description: 'Longueur en cm (max 50 000)' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
+  @Min(0)
+  @Max(50_000)
   length?: number;
 
-  @ApiPropertyOptional({ example: 0.7, description: 'Épaisseur en cm' })
+  @ApiPropertyOptional({ example: 0.7, description: 'Épaisseur en cm (max 50 000)' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
+  @Min(0)
+  @Max(50_000)
   thickness?: number;
 
   @ApiPropertyOptional({ example: false, description: 'Livraison gratuite' })

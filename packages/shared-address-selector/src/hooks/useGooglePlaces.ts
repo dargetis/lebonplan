@@ -1,6 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { AddressSelectionData } from '../types/address-selection.types';
 
+/**
+ * Fallback: extrait une ville depuis une adresse formatée "..., Ville, Pays" ou "Ville, Pays".
+ * Ex: "TotalEnergies Béssengue, Douala, Cameroun" → "Douala"
+ */
+function extractCityFromFormattedAddress(formattedAddress: string): string {
+  if (!formattedAddress?.trim()) return '';
+  const parts = formattedAddress.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) return parts[parts.length - 2]; // avant-dernier = ville (avant pays)
+  if (parts.length === 1) return parts[0];
+  return '';
+}
+
 export interface PlaceSuggestion {
   placeId: string;
   description: string;
@@ -150,14 +162,18 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
 
         const place = await response.json();
 
-        // Extraire city depuis addressComponents
+        // Extraire city: addressComponents (Places New = longText/shortText en string, Geocoding = long_name) puis fallback formattedAddress
         const addressComponents = place.addressComponents || [];
-        const cityComponent = addressComponents.find((comp: any) =>
-          comp.types?.includes('locality')
-        ) || addressComponents.find((comp: any) =>
-          comp.types?.includes('administrative_area_level_1')
+        const localityComp = addressComponents.find((c: any) => c.types?.includes('locality'));
+        const admin1Comp = addressComponents.find((c: any) => c.types?.includes('administrative_area_level_1'));
+        const admin2Comp = addressComponents.find((c: any) => c.types?.includes('administrative_area_level_2'));
+        const comp = localityComp || admin1Comp || admin2Comp;
+        const cityFromComp = comp && (
+          (typeof comp.longText === 'string' ? comp.longText : comp.longText?.text) ||
+          comp.long_name
         );
-        const city = cityComponent?.long_name || '';
+        const formattedAddress = place.formattedAddress || '';
+        const city = (cityFromComp && String(cityFromComp).trim()) || extractCityFromFormattedAddress(formattedAddress);
 
         // Places API (New) response structure:
         // { id: "place_id", formattedAddress: "string", addressComponents: [...], location: { latitude, longitude } }
