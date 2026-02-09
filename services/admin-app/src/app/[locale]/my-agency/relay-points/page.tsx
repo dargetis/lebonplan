@@ -59,19 +59,20 @@ const MyAgencyRelayPointsPage = () => {
         }
     }, [selectedRelayPoint]);
 
-    // Initialiser l'adresse depuis le point relais sélectionné
+    // Initialiser l'adresse depuis le point relais sélectionné (city peut être absent si adresse personnalisée)
     useEffect(() => {
-        if (selectedRelayPoint && selectedRelayPoint.address && selectedRelayPoint.city) {
+        if (selectedRelayPoint && selectedRelayPoint.address) {
+            const addressStr = selectedRelayPoint.address;
             setSelectedAddress({
                 type: 'google_place',
                 googlePlaceId: '',
                 latitude: Number(selectedRelayPoint.latitude) || 0,
                 longitude: Number(selectedRelayPoint.longitude) || 0,
                 accuracy: 50,
-                formattedAddress: selectedRelayPoint.address,
-                displayAddress: selectedRelayPoint.address,
+                formattedAddress: addressStr,
+                displayAddress: addressStr,
                 isCustomDisplayAddress: true,
-                city: selectedRelayPoint.city,
+                city: selectedRelayPoint.city ?? '',
             });
         } else {
             setSelectedAddress(null);
@@ -115,6 +116,22 @@ const MyAgencyRelayPointsPage = () => {
     const handleEdit = (relayPoint: RelayPoint) => {
         setSelectedRelayPoint(relayPoint);
         setRepresentantId(relayPoint.representantId);
+        if (relayPoint.address || relayPoint.city) {
+            const addressStr = relayPoint.address ?? '';
+            setSelectedAddress({
+                type: 'google_place',
+                googlePlaceId: '',
+                latitude: Number(relayPoint.latitude) || 0,
+                longitude: Number(relayPoint.longitude) || 0,
+                accuracy: 50,
+                formattedAddress: addressStr,
+                displayAddress: addressStr,
+                isCustomDisplayAddress: true,
+                city: relayPoint.city ?? '',
+            });
+        } else {
+            setSelectedAddress(null);
+        }
         const modal = document.getElementById('relay_point_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };

@@ -62,35 +62,36 @@ const ProfilePage = () => {
     // État pour suivre si les données ont été initialisées
     const [isProfileDataInitialized, setIsProfileDataInitialized] = useState(false);
 
-    // Initialiser les données du profil (une seule fois)
+    // Initialiser les données du profil : priorité à l'API (profile/me), fallback sur les cookies
     useEffect(() => {
-        if (isProfileDataInitialized) return; // Ne pas réinitialiser si déjà fait
+        if (profileResult?.data) {
+            const user = profileResult.data as User;
+            setCurrentUser(user);
+            setProfileData({
+                username: user.username ?? '',
+                phone: user.phone ?? '',
+                profilePicture: user.profilePicture ?? '',
+            });
+            setIsProfileDataInitialized(true);
+            return;
+        }
+
+        if (isProfileDataInitialized) return;
 
         const userFromCookies = Cookies.get(USER_KEY);
         if (userFromCookies) {
             try {
-                const user = JSON.parse(userFromCookies);
+                const user = JSON.parse(userFromCookies) as User;
                 setCurrentUser(user);
                 setProfileData({
-                    username: user.username || '',
-                    phone: user.phone || '',
-                    profilePicture: user.profilePicture || '',
+                    username: user.username ?? '',
+                    phone: user.phone ?? '',
+                    profilePicture: user.profilePicture ?? '',
                 });
                 setIsProfileDataInitialized(true);
             } catch (e) {
                 console.error('Error parsing user from cookies:', e);
             }
-        }
-
-        if (profileResult?.data && !isProfileDataInitialized) {
-            const user = profileResult.data as User;
-            setCurrentUser(user);
-            setProfileData({
-                username: user.username || '',
-                phone: user.phone || '',
-                profilePicture: user.profilePicture || '',
-            });
-            setIsProfileDataInitialized(true);
         }
     }, [profileResult, isProfileDataInitialized]);
 
