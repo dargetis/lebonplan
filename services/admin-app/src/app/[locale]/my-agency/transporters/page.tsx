@@ -302,7 +302,7 @@ const MyAgencyTransportersPage = () => {
                             {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
                         </h3>
                     </div>
-                    <form onSubmit={handleSubmit} className="contents">
+                    <form key={selectedTransporter?.id ?? 'new'} onSubmit={handleSubmit} className="contents">
                         <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Informations de base */}
                         <div className="space-y-4">

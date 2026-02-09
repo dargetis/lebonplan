@@ -28,29 +28,19 @@ export function EntitySelector<T>({
     emptyMessage = "Aucun élément disponible"
 }: EntitySelectorProps<T>) {
 
-    // Auto-select from localStorage or first entity
+    // Auto-select uniquement quand la sélection est absente ou invalide (évite rappels onSelect → boucle d'appels API)
     useEffect(() => {
-        console.log('EntitySelector useEffect:', {
-            entitiesLength: entities.length,
-            selectedId,
-            localStorageKey
-        });
-
         if (entities.length === 0) return;
 
-        // Try to get from localStorage first
-        const savedId = localStorage.getItem(localStorageKey);
-        console.log('Saved ID from localStorage:', savedId);
+        const currentIdValid = selectedId && entities.some(e => getId(e) === selectedId);
+        if (currentIdValid) return; // déjà une sélection valide, ne rien faire
 
-        if (savedId && entities.some(e => getId(e) === savedId)) {
-            // Use saved value if it still exists
-            console.log('Selecting saved entity:', savedId);
+        const savedId = localStorage.getItem(localStorageKey);
+        const validSavedId = savedId && entities.some(e => getId(e) === savedId);
+        if (validSavedId) {
             onSelect(savedId);
-        } else if (!selectedId) {
-            // Otherwise select first entity
-            const firstId = getId(entities[0]);
-            console.log('Selecting first entity:', firstId);
-            onSelect(firstId);
+        } else {
+            onSelect(getId(entities[0]));
         }
     }, [entities.length, selectedId, localStorageKey]);
 
