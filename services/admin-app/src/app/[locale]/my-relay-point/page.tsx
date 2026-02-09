@@ -59,21 +59,18 @@ export default function MyRelayPointPage() {
 
   const relayPoints = Array.isArray(relayPointsResult.data) ? (relayPointsResult.data as RelayPoint[]) : [];
 
-  // Get packages at selected relay point using useCustom
+  // Get packages at selected relay point (status dans l'URL pour éviter config recréé à chaque render → boucle d'appels)
   const { result: packagesResult, query: packagesQuery } = useCustom<PackageAtRelayPoint[]>({
-    url: `${SERVICES.LOGISTICS}/packages/at-relay-point/${selectedRelayPointId}`,
+    url: selectedRelayPointId
+      ? `${SERVICES.LOGISTICS}/packages/at-relay-point/${selectedRelayPointId}?status=${statusFilter}`
+      : '',
     method: "get",
-    config: {
-      query: {
-        status: statusFilter,
-      },
-    },
     queryOptions: {
       enabled: !!selectedRelayPointId,
     },
   });
 
-  const packages = (packagesResult.data as PackageAtRelayPoint[]) || [];
+  const packages = Array.isArray(packagesResult.data) ? (packagesResult.data as PackageAtRelayPoint[]) : [];
   const isLoading = packagesQuery.isLoading;
 
   if (!identity) {
