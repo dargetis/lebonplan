@@ -42,6 +42,8 @@ const ProfilePage = () => {
         profilePicture: '',
     });
     const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+    type UsernameCheckStatus = 'idle' | 'checking' | 'available' | 'taken';
+    const [usernameCheckStatus, setUsernameCheckStatus] = useState<UsernameCheckStatus>('idle');
 
     // Récupérer le profil depuis l'API
     const { result: profileResult, query: profileQuery } = useCustom<User>({
@@ -62,9 +64,15 @@ const ProfilePage = () => {
     // État pour suivre si les données ont été initialisées
     const [isProfileDataInitialized, setIsProfileDataInitialized] = useState(false);
 
-    // Initialiser les données du profil : priorité à l'API (profile/me), fallback sur les cookies
+    // Au montage (ex. navigation depuis une autre page), refetch pour avoir des données fraîches
     useEffect(() => {
-        if (profileResult?.data) {
+        setIsProfileDataInitialized(false);
+        profileQuery.refetch();
+    }, []);
+
+    // Initialiser les données du profil une seule fois (sinon on écrase la saisie à chaque re-render)
+    useEffect(() => {
+        if (profileResult?.data && !isProfileDataInitialized) {
             const user = profileResult.data as User;
             setCurrentUser(user);
             setProfileData({
@@ -109,24 +117,53 @@ const ProfilePage = () => {
     // Mutations
     const { mutate: deleteAddressMutation } = useCustomMutation();
 
-    // Mettre à jour le profil
+    // Vérifier la disponibilité du nom d'utilisateur (après saisie)
+    const checkUsername = async (username: string) => {
+        const trimmed = username?.trim();
+        if (!trimmed) {
+            setUsernameCheckStatus('idle');
+            return;
+        }
+        if (currentUser && (currentUser as { username?: string }).username?.trim().toLowerCase() === trimmed.toLowerCase()) {
+            setUsernameCheckStatus('available');
+            return;
+        }
+        setUsernameCheckStatus('checking');
+        try {
+            const { data } = await axiosInstance.get<{ available: boolean }>(
+                `${USERS_SERVICE_URL}/users/check-username`,
+                { params: { username: trimmed } }
+            );
+            setUsernameCheckStatus(data.available ? 'available' : 'taken');
+        } catch {
+            setUsernameCheckStatus('idle');
+        }
+    };
+
+    // Mettre à jour le profil (téléphone et nom d'utilisateur éditables)
     const handleUpdateProfile = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (usernameCheckStatus === 'taken') {
+            alert('Ce nom d\'utilisateur est déjà pris. Choisissez-en un autre.');
+            return;
+        }
         setIsUpdatingProfile(true);
 
         try {
-            await axiosInstance.put(`${USERS_SERVICE_URL}/users`, {
-                username: profileData.username,
-                phone: profileData.phone,
+            const { data: updatedUser } = await axiosInstance.put<User>(`${USERS_SERVICE_URL}/users`, {
+                username: profileData.username?.trim() || undefined,
+                phone: profileData.phone?.trim() || undefined,
             });
 
-            // Mettre à jour les cookies
-            if (currentUser) {
-                const updatedUser = { ...currentUser, ...profileData };
-                Cookies.set(USER_KEY, JSON.stringify(updatedUser));
-                setCurrentUser(updatedUser);
-            }
-
+            setCurrentUser(updatedUser);
+            setProfileData({
+                username: updatedUser.username ?? '',
+                phone: updatedUser.phone ?? '',
+                profilePicture: updatedUser.profilePicture ?? '',
+            });
+            Cookies.set(USER_KEY, JSON.stringify(updatedUser));
+            setUsernameCheckStatus('idle');
+            profileQuery.refetch();
             alert('Profil mis à jour avec succès');
         } catch (error: any) {
             console.error('Erreur lors de la mise à jour du profil:', error);
@@ -298,9 +335,24 @@ const ProfilePage = () => {
                                             type="text"
                                             className="input input-bordered w-full"
                                             value={profileData.username}
-                                            onChange={(e) => setProfileData({ ...profileData, username: e.target.value })}
+                                            onChange={(e) => {
+                                                setProfileData({ ...profileData, username: e.target.value });
+                                                setUsernameCheckStatus('idle');
+                                            }}
+                                            onBlur={() => checkUsername(profileData.username)}
                                             required
+                                            readOnly={false}
+                                            aria-describedby="username-check-message"
                                         />
+                                        <p id="username-check-message" className="label-text-alt mt-1 text-base-content/70">
+                                            {usernameCheckStatus === 'checking' && 'Vérification...'}
+                                            {usernameCheckStatus === 'available' && (
+                                                <span className="text-success">Nom d&apos;utilisateur disponible</span>
+                                            )}
+                                            {usernameCheckStatus === 'taken' && (
+                                                <span className="text-error">Ce nom d&apos;utilisateur est déjà pris</span>
+                                            )}
+                                        </p>
                                     </div>
 
                                     <div className="form-control w-full">
@@ -313,15 +365,16 @@ const ProfilePage = () => {
                                             value={profileData.phone}
                                             onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
                                             placeholder="+237 6XX XXX XXX"
+                                            readOnly={false}
                                         />
                                     </div>
                                 </div>
 
-                                <div className="flex justify-end gap-2 pt-4 border-t">
+                                <div className="flex justify-end gap-2 pt-4">
                                     <button
                                         type="submit"
                                         className="btn btn-primary"
-                                        disabled={isUpdatingProfile}
+                                        disabled={isUpdatingProfile || usernameCheckStatus === 'taken'}
                                     >
                                         {isUpdatingProfile ? (
                                             <>
@@ -336,6 +389,7 @@ const ProfilePage = () => {
                                         )}
                                     </button>
                                 </div>
+                                <div className="border-t border-base-300 mt-4" aria-hidden="true" />
                             </form>
                         </fieldset>
 
