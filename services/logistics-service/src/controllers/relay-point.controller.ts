@@ -47,11 +47,27 @@ export class RelayPointController {
   @Post('become')
   @Roles('relay_point_representative')
   @ApiOperation({
-    summary: 'Devenir point relais (créer son point)',
-    description: 'Crée un point relais et l’associe à l’utilisateur connecté (rôle relay_point_representative). Même payload que la création admin, representantId ignoré et remplacé par l’utilisateur courant.'
+    summary: 'Devenir point relais — créer son point relais',
+    description:
+      '**Contexte** : Appelé par un utilisateur qui a déjà le rôle `relay_point_representative` mais qui n’a pas encore de point relais associé (ex. page « Devenir point relais »).\n\n' +
+      '**Comportement** :\n' +
+      '- Crée un point relais avec les données envoyées (adresse, coordonnées, capacités, contact, horaires, etc.).\n' +
+      '- Associe automatiquement ce point relais à l’utilisateur connecté : le champ `representantId` du body est **ignoré** et remplacé par l’ID de l’utilisateur courant.\n' +
+      '- Le payload est le même que pour la création admin (CreateRelayPointDto). Latitude et longitude sont **obligatoires** côté service.\n\n' +
+      '**Authentification** : JWT requis. Rôle requis : `relay_point_representative`.',
   })
-  @ApiBody({ type: CreateRelayPointDto })
-  @ApiResponse({ status: 201, description: 'Point relais créé et associé' })
+  @ApiBody({
+    type: CreateRelayPointDto,
+    description:
+      'Données du point relais (nom, adresse, ville, latitude, longitude, capacités, contact, horaires, etc.). Le champ `representantId` peut être envoyé pour la validation mais est systématiquement remplacé par l’ID de l’utilisateur connecté.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Point relais créé avec succès. Retourne l’entité point relais créée (id, name, address, representantId = utilisateur connecté, capacités, etc.).',
+  })
+  @ApiResponse({ status: 400, description: 'Données invalides (validation du body) ou latitude/longitude manquantes.' })
+  @ApiResponse({ status: 401, description: 'Non authentifié (token absent ou invalide).' })
+  @ApiResponse({ status: 403, description: 'Accès refusé : l’utilisateur n’a pas le rôle relay_point_representative.' })
   async becomeRelayPoint(
     @Body() dto: CreateRelayPointDto,
     @CurrentUser() user: AuthPayload,

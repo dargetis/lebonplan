@@ -24,11 +24,27 @@ export class TransporterController {
   @Post('become')
   @Roles('transporter')
   @ApiOperation({
-    summary: 'Devenir transporteur (créer son véhicule)',
-    description: 'Crée un transporteur et l’associe à l’utilisateur connecté (rôle transporteur). Même payload que la création admin, representantId ignoré et remplacé par l’utilisateur courant.'
+    summary: 'Devenir transporteur — créer son profil véhicule',
+    description:
+      '**Contexte** : Appelé par un utilisateur qui a déjà le rôle `transporter` mais qui n’a pas encore de véhicule associé (ex. page « Devenir transporteur »).\n\n' +
+      '**Comportement** :\n' +
+      '- Crée un transporteur (véhicule) avec les données envoyées.\n' +
+      '- Associe automatiquement ce transporteur à l’utilisateur connecté : le champ `representantId` du body est **ignoré** et remplacé par l’ID de l’utilisateur courant.\n' +
+      '- Le payload est le même que pour la création admin (CreateTransporterDto), sans attribution de rôle (seul un admin peut attribuer le rôle).\n\n' +
+      '**Authentification** : JWT requis. Rôle requis : `transporter`.',
   })
-  @ApiBody({ type: CreateTransporterDto })
-  @ApiResponse({ status: 201, description: 'Transporteur créé et associé' })
+  @ApiBody({
+    type: CreateTransporterDto,
+    description:
+      'Données du transporteur (nom, type, capacités, zones, contact, etc.). Le champ `representantId` peut être envoyé pour satisfaire la validation mais est systématiquement remplacé par l’ID de l’utilisateur connecté.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Transporteur créé avec succès. Retourne l’entité transporteur créée (id, name, type, capacités, representantId = utilisateur connecté, etc.).',
+  })
+  @ApiResponse({ status: 400, description: 'Données invalides (validation du body : champs requis, types, limites).' })
+  @ApiResponse({ status: 401, description: 'Non authentifié (token absent ou invalide).' })
+  @ApiResponse({ status: 403, description: 'Accès refusé : l’utilisateur n’a pas le rôle transporteur.' })
   async becomeTransporter(
     @Body() dto: CreateTransporterDto,
     @CurrentUser() user: AuthPayload,
