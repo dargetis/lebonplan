@@ -9,13 +9,11 @@ import {
   IsString as VString,
   IsMongoId,
   IsBoolean,
-  ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
 import { Transform, Type } from 'class-transformer';
 import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
-import { SellerDto } from './seller.dto';
 
 function toBoolean(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
@@ -196,24 +194,41 @@ export class CreateAnnouncementDto {
   @VString({ message: validationMessages.isString('Mode d\'affichage du prix') })
   priceDisplayMode?: string;
 
-  /** Quand l’admin crée une annonce pour un autre utilisateur : objet vendeur (id, username, email, rate, rateCount, profilePicture). En FormData envoyer la clé "seller" en JSON stringifié. */
-  @ApiPropertyOptional({
-    type: SellerDto,
-    description: 'Vendeur (contexte admin). En multipart, envoyer seller comme chaîne JSON.',
-  })
+  /** Vendeur (contexte admin) : champs éclatés. Si aucun n’est envoyé, on utilise l’utilisateur connecté. Si l’un est envoyé, sellerId, sellerUsername et sellerEmail sont requis. */
+  @ApiPropertyOptional({ example: 42, description: 'ID du vendeur' })
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value == null || value === '') return undefined;
-    if (typeof value === 'object' && value !== null) return value;
-    try {
-      return typeof value === 'string' ? JSON.parse(value) : undefined;
-    } catch {
-      return undefined;
-    }
-  })
-  @ValidateNested()
-  @Type(() => SellerDto)
-  seller?: SellerDto;
+  @Type(() => Number)
+  @IsInt({ message: validationMessages.isInt('ID vendeur') })
+  sellerId?: number;
+
+  @ApiPropertyOptional({ example: 'user_abc', description: 'Username du vendeur' })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Username vendeur') })
+  sellerUsername?: string;
+
+  @ApiPropertyOptional({ example: 'seller@example.com', description: 'Email du vendeur' })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Email vendeur') })
+  sellerEmail?: string;
+
+  @ApiPropertyOptional({ example: 4.5, description: 'Note moyenne du vendeur' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Note vendeur') })
+  @Min(0, { message: validationMessages.min('Note vendeur', 0) })
+  sellerRate?: number;
+
+  @ApiPropertyOptional({ example: 12, description: 'Nombre d\'avis du vendeur' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: validationMessages.isInt('Nombre d\'avis vendeur') })
+  @Min(0, { message: validationMessages.min('Nombre d\'avis vendeur', 0) })
+  sellerRateCount?: number;
+
+  @ApiPropertyOptional({ example: 'https://example.com/avatar.jpg', description: 'Photo de profil du vendeur' })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Photo de profil vendeur') })
+  sellerProfilePicture?: string | null;
 
   @ApiProperty({
     description: 'ID de l\'adresse de dépôt du vendeur (REQUIS)',

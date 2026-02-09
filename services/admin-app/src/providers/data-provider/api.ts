@@ -88,12 +88,15 @@ const buildQueryParams = (
             if ('field' in filter && 'operator' in filter && 'value' in filter) {
                 // Pour les annonces, gérer les filtres spécifiques
                 // Note: L'API des annonces n'accepte pas le paramètre 'status'
-                // Les filtres supportés sont: keyword, categoryId, minPrice, maxPrice, city, district, sellerId
+                // Les filtres supportés sont: keyword, categoryIds (tableau), minPrice, maxPrice, city, district, sellerId
                 if (resource === 'announcements') {
                     if (filter.field === 'keyword' && filter.operator === 'contains') {
                         params.append('keyword', String(filter.value));
-                    } else if (filter.field === 'categoryId' && filter.operator === 'eq') {
-                        params.append('categoryId', String(filter.value));
+                    } else if (filter.field === 'categoryId' && (filter.operator === 'in' || filter.operator === 'eq') && (Array.isArray(filter.value) ? filter.value.length > 0 : filter.value)) {
+                        const ids = Array.isArray(filter.value) ? (filter.value as string[]).filter(Boolean) : [String(filter.value)];
+                        if (ids.length > 0) {
+                            params.append('categoryIds', ids.join(','));
+                        }
                     } else if (filter.field === 'price' && filter.operator === 'between' && Array.isArray(filter.value)) {
                         if (filter.value[0] !== undefined) {
                             params.append('minPrice', String(filter.value[0]));
@@ -101,8 +104,14 @@ const buildQueryParams = (
                         if (filter.value[1] !== undefined) {
                             params.append('maxPrice', String(filter.value[1]));
                         }
+                    } else if (filter.field === 'condition' && filter.operator === 'in' && Array.isArray(filter.value)) {
+                        // Frontend envoie ['new','used','vintage'] -> backend attend 'Neuf,Occasion,Vintage'
+                        const map: Record<string, string> = { new: 'Neuf', used: 'Occasion', vintage: 'Vintage' };
+                        const backendValues = (filter.value as string[]).map((v) => map[v] ?? v).filter(Boolean);
+                        if (backendValues.length > 0) {
+                            params.append('condition', backendValues.join(','));
+                        }
                     }
-                    // Ignorer les autres filtres non supportés (comme 'status')
                 } else if (resource === 'users-search') {
                     if (filter.field === 'roles' && filter.operator === 'eq') {
                         params.append('role', String(filter.value));
@@ -119,14 +128,17 @@ const buildQueryParams = (
         });
     }
 
-    // Sorters (si supporté par l'API)
-    // Note: L'API des annonces ne supporte pas les paramètres order/sort
-    // Le tri est géré côté backend (par défaut par createdAt desc)
-    if (sorters && sorters.length > 0 && resource !== 'announcements') {
+    // Sorters
+    if (sorters && sorters.length > 0) {
         const sorter = sorters[0];
         if (sorter.field) {
-            params.append('order', sorter.field);
-            params.append('sort', sorter.order || 'asc');
+            if (resource === 'announcements') {
+                params.append('orderBy', sorter.field === 'createdAt' ? 'createdAt' : 'price');
+                params.append('sortOrder', sorter.order === 'asc' ? 'asc' : 'desc');
+            } else {
+                params.append('order', sorter.field);
+                params.append('sort', sorter.order || 'asc');
+            }
         }
     }
 

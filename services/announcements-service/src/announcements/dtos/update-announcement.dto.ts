@@ -165,6 +165,14 @@ export class UpdateAnnouncementDto {
   sellerUsername?: string;
 
   @ApiPropertyOptional({
+    example: 'seller@example.com',
+    description: 'Email du vendeur (pour changement de vendeur en édition)',
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Email vendeur') })
+  sellerEmail?: string;
+
+  @ApiPropertyOptional({
     example: 4.8,
     description: 'Note moyenne du vendeur',
   })
@@ -172,6 +180,23 @@ export class UpdateAnnouncementDto {
   @IsNumber({}, { message: validationMessages.isNumber('Note vendeur') })
   @Min(0, { message: validationMessages.min('Note vendeur', 0) })
   sellerRate?: number;
+
+  @ApiPropertyOptional({
+    example: 12,
+    description: 'Nombre d\'avis du vendeur',
+  })
+  @IsOptional()
+  @IsInt({ message: validationMessages.isInt('Nombre d\'avis vendeur') })
+  @Min(0, { message: validationMessages.min('Nombre d\'avis vendeur', 0) })
+  sellerRateCount?: number;
+
+  @ApiPropertyOptional({
+    example: 'https://example.com/avatar.jpg',
+    description: 'Photo de profil du vendeur',
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Photo de profil vendeur') })
+  sellerProfilePicture?: string | null;
 
   @ApiPropertyOptional({
     example: 'without_commission',
