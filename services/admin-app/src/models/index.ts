@@ -37,6 +37,8 @@ export interface User {
     username?: string;
     phone?: string;
     profilePicture?: string;
+    rate?: number;
+    rateCount?: number;
     createdAt: string;
     roles: Role[];
     status: string;

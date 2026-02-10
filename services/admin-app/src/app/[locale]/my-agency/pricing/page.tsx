@@ -290,7 +290,9 @@ const MyAgencyPricingPage = () => {
                                         <span className="label-text">Point de départ *</span>
                                     </label>
                                     <ResourceSearchSelect<RelayPoint>
-                                        customFetchers={agencyRelayPointsFetchers(agencyId)}
+                                        customFetchers={agencyRelayPointsFetchers(
+                                            agencyId != null ? String(agencyId) : undefined
+                                        )}
                                         value={fromRelayPointId}
                                         onChange={(v) => setFromRelayPointId(v ?? '')}
                                         placeholder="Sélectionner un point relais..."
@@ -306,7 +308,9 @@ const MyAgencyPricingPage = () => {
                                         <span className="label-text">Point d'arrivée *</span>
                                     </label>
                                     <ResourceSearchSelect<RelayPoint>
-                                        customFetchers={agencyRelayPointsFetchers(agencyId)}
+                                        customFetchers={agencyRelayPointsFetchers(
+                                            agencyId != null ? String(agencyId) : undefined
+                                        )}
                                         value={toRelayPointId}
                                         onChange={(v) => setToRelayPointId(v ?? '')}
                                         placeholder="Sélectionner un point relais..."
