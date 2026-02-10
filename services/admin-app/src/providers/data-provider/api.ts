@@ -436,13 +436,20 @@ export const dataProvider: DataProvider = {
         try {
             // announcement-categories : création avec FormData si image (fichier) fourni
             if (resource === 'announcement-categories') {
-                const hasFile = variables?.image instanceof File;
+                type AnnouncementCategoryVariables = {
+                    name?: string;
+                    description?: string;
+                    parentId?: string | number;
+                    image?: File | null;
+                };
+                const catVars = variables as AnnouncementCategoryVariables | undefined;
+                const hasFile = catVars?.image instanceof File;
                 if (hasFile) {
                     const formData = new FormData();
-                    formData.append('name', String(variables.name ?? ''));
-                    if (variables.description) formData.append('description', String(variables.description));
-                    if (variables.parentId) formData.append('parentId', String(variables.parentId));
-                    formData.append('image', variables.image as File);
+                    formData.append('name', String(catVars?.name ?? ''));
+                    if (catVars?.description) formData.append('description', String(catVars.description));
+                    if (catVars?.parentId) formData.append('parentId', String(catVars.parentId));
+                    formData.append('image', catVars.image as File);
                     const res = await axiosInstance.post(url, formData);
                     const data = res.data?.data ?? res.data;
                     return { data };
@@ -477,11 +484,17 @@ export const dataProvider: DataProvider = {
         const method = usePatch ? 'patch' as const : 'put';
         try {
             // announcement-categories : mise à jour avec FormData si image fourni
-            if (resource === 'announcement-categories' && variables?.image instanceof File) {
+            if (resource === 'announcement-categories' && (variables as any)?.image instanceof File) {
+                type AnnouncementCategoryVariables = {
+                    name?: string;
+                    parentId?: string | number;
+                    image?: File | null;
+                };
+                const catVars = variables as AnnouncementCategoryVariables | undefined;
                 const formData = new FormData();
-                formData.append('name', String(variables.name ?? ''));
-                formData.append('parentId', String(variables.parentId ?? ''));
-                formData.append('image', variables.image as File);
+                formData.append('name', String(catVars?.name ?? ''));
+                formData.append('parentId', String(catVars?.parentId ?? ''));
+                formData.append('image', catVars?.image as File);
                 const res = await axiosInstance.patch(url, formData);
                 const data = res.data?.data ?? res.data;
                 return { data };
