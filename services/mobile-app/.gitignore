@@ -39,6 +39,12 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
+# Debug info pour déobfuscation (garder en local, ne pas commiter)
+debug-info/
+
+# Fichiers Windows metadata inutiles
+**/*:Zone.Identifier
+
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile

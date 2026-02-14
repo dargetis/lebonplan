@@ -32,9 +32,45 @@ android {
 
     buildTypes {
         release {
+            // Activer minification et obfuscation pour réduire la taille
+            isMinifyEnabled = true
+            isShrinkResources = true
+            
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    
+    // Séparer les APK par architecture CPU pour réduire drastiquement la taille
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86_64")
+            isUniversalApk = true // Génère aussi un APK universel pour le test
+        }
+    }
+    
+    packaging {
+        resources {
+            excludes += listOf(
+                "**/kotlin/**",
+                "**/*.kotlin_metadata",
+                "META-INF/*.kotlin_module",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/license.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/notice.txt"
+            )
         }
     }
 }
