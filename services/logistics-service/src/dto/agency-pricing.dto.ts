@@ -1,8 +1,8 @@
 import { IsNotEmpty, IsNumber, IsBoolean, IsOptional, IsUUID, Min, Max } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-/** Poids max en kg aligné schéma DB (integer). */
-const MAX_WEIGHT_KG = 100_000; // 100 tonnes
+/** Poids max en grammes aligné schéma DB (integer). */
+const MAX_WEIGHT_GRAMS = 100_000_000; // 100 tonnes
 
 export class CreateAgencyPricingDto {
   @ApiProperty({ description: 'ID de l\'agence', example: 'uuid-v4' })
@@ -20,16 +20,16 @@ export class CreateAgencyPricingDto {
   @IsNotEmpty()
   toRelayPointId: string;
 
-  @ApiProperty({ description: 'Prix par kg en FCFA', example: 1000 })
+  @ApiProperty({ description: 'Prix par gramme en FCFA', example: 1 })
   @IsNumber()
   @Min(0)
-  pricePerKgFCFA: number;
+  pricePerGramFCFA: number;
 
-  @ApiProperty({ description: 'Poids maximum en kg (limite alignée schéma DB)', example: 50, maximum: MAX_WEIGHT_KG })
+  @ApiProperty({ description: 'Poids maximum en grammes (limite alignée schéma DB)', example: 50000, maximum: MAX_WEIGHT_GRAMS })
   @IsNumber()
   @Min(0)
-  @Max(MAX_WEIGHT_KG)
-  maxWeightKg: number;
+  @Max(MAX_WEIGHT_GRAMS)
+  maxWeightGrams: number;
 
   @ApiProperty({ description: 'Durée estimée en jours', example: 2 })
   @IsNumber()
@@ -43,18 +43,18 @@ export class CreateAgencyPricingDto {
 }
 
 export class UpdateAgencyPricingDto {
-  @ApiProperty({ description: 'Prix par kg en FCFA', required: false })
+  @ApiProperty({ description: 'Prix par gramme en FCFA', required: false })
   @IsNumber()
   @Min(0)
   @IsOptional()
-  pricePerKgFCFA?: number;
+  pricePerGramFCFA?: number;
 
-  @ApiProperty({ description: 'Poids maximum en kg (limite alignée schéma DB)', required: false, maximum: MAX_WEIGHT_KG })
+  @ApiProperty({ description: 'Poids maximum en grammes (limite alignée schéma DB)', required: false, maximum: MAX_WEIGHT_GRAMS })
   @IsNumber()
   @Min(0)
-  @Max(MAX_WEIGHT_KG)
+  @Max(MAX_WEIGHT_GRAMS)
   @IsOptional()
-  maxWeightKg?: number;
+  maxWeightGrams?: number;
 
   @ApiProperty({ description: 'Durée estimée en jours', required: false })
   @IsNumber()

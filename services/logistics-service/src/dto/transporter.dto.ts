@@ -37,21 +37,21 @@ export class CreateTransporterDto {
   @IsEnum(TransporterType)
   type: TransporterType;
 
-  @ApiProperty({ description: 'Capacité de poids (grammes, limite alignée schéma DB)', example: 50000, maximum: MAX_WEIGHT_GRAMS })
+  @ApiProperty({ description: 'Capacité de poids maximale en grammes', example: 50000, maximum: MAX_WEIGHT_GRAMS })
   @IsInt()
   @Min(1)
   @Max(MAX_WEIGHT_GRAMS)
-  capacityWeight: number;
+  capacityWeightGrams: number;
 
-  @ApiProperty({ description: 'Hauteur maximale (cm)', example: '100' })
-  @IsString()
-  @IsNotEmpty()
-  capacityHeight: string;
+  @ApiProperty({ description: 'Hauteur maximale en centimètres', example: 100 })
+  @IsInt()
+  @Min(1)
+  capacityHeightCm: number;
 
-  @ApiProperty({ description: 'Largeur maximale (cm)', example: '80' })
-  @IsString()
-  @IsNotEmpty()
-  capacityWidth: string;
+  @ApiProperty({ description: 'Largeur maximale en centimètres', example: 80 })
+  @IsInt()
+  @Min(1)
+  capacityWidthCm: number;
 
   @ApiProperty({ description: 'Zones desservies', example: 'Douala, Yaoundé' })
   @IsString()
@@ -110,22 +110,24 @@ export class UpdateTransporterDto {
   @IsOptional()
   type?: TransporterType;
 
-  @ApiProperty({ description: 'Capacité de poids (grammes, limite alignée schéma DB)', required: false, maximum: MAX_WEIGHT_GRAMS })
+  @ApiProperty({ description: 'Capacité de poids maximale en grammes', required: false, maximum: MAX_WEIGHT_GRAMS })
   @IsInt()
   @Min(1)
   @Max(MAX_WEIGHT_GRAMS)
   @IsOptional()
-  capacityWeight?: number;
+  capacityWeightGrams?: number;
 
-  @ApiProperty({ description: 'Hauteur maximale (cm)', required: false })
-  @IsString()
+  @ApiProperty({ description: 'Hauteur maximale en centimètres', required: false })
+  @IsInt()
+  @Min(1)
   @IsOptional()
-  capacityHeight?: string;
+  capacityHeightCm?: number;
 
-  @ApiProperty({ description: 'Largeur maximale (cm)', required: false })
-  @IsString()
+  @ApiProperty({ description: 'Largeur maximale en centimètres', required: false })
+  @IsInt()
+  @Min(1)
   @IsOptional()
-  capacityWidth?: string;
+  capacityWidthCm?: number;
 
   @ApiProperty({ description: 'Zones desservies', required: false })
   @IsString()

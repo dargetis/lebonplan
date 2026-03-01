@@ -4,7 +4,7 @@ import { relayPoints } from './relay-points.schema';
 
 /**
  * Tarifs inter-ville configurés par les agences de transport
- * Exemple: FINEX Douala → Yaoundé: 3500 FCFA/kg, max 50kg
+ * Exemple: FINEX Douala → Yaoundé: 3.5 FCFA/g, max 50kg
  *
  * ⚠️ BREAKING CHANGE:
  * - Ancien modèle: transporterId (confusion: transporteur ≠ agence)
@@ -29,8 +29,8 @@ export const agencyPricings = pgTable('agency_pricings', {
     .notNull()
     .references(() => relayPoints.id, { onDelete: 'cascade' }),
 
-  pricePerKgFCFA: integer('price_per_kg_fcfa').notNull(),
-  maxWeightKg: integer('max_weight_kg').notNull(),
+  pricePerGramFCFA: integer('price_per_gram_fcfa').notNull(),
+  maxWeightGrams: integer('max_weight_grams').notNull(),
   estimatedDays: integer('estimated_days').default(1),
 
   isActive: boolean('is_active').notNull().default(true),

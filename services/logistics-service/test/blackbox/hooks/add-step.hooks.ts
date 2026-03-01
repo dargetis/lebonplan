@@ -80,9 +80,9 @@ async function seedAddStepData() {
     representantId: '6', // userId transporter1 from userCache.json
     name: 'Transport Express Cameroun',
     type: 'MOTO' as const,
-    capacityWeight: 50000, // 50kg
-    capacityHeight: '100cm',
-    capacityWidth: '80cm',
+    capacityWeightGrams: 50000, // 50kg
+    capacityHeightCm: 100,
+    capacityWidthCm: 80,
     zones: 'Yaoundé,Douala',
     phoneNumber: '+237123456789',
     email: 'transport@express.cm',
