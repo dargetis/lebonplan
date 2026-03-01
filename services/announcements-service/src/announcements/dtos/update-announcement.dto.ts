@@ -224,13 +224,13 @@ export class UpdateAnnouncementDto {
   @IsArray({ message: validationMessages.isArray('Points relais préférés') })
   preferredRelayPointIds?: string[];
 
-  @ApiPropertyOptional({ example: 0.5, description: 'Poids en kg (max 100 000)' })
+  @ApiPropertyOptional({ example: 500, description: 'Poids en grammes (max 100 000 000)' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
   @Min(0)
-  @Max(100_000)
-  weight?: number;
+  @Max(100_000_000)
+  weightGrams?: number;
 
   @ApiPropertyOptional({ example: 15, description: 'Longueur en cm (max 50 000)' })
   @IsOptional()
@@ -238,15 +238,15 @@ export class UpdateAnnouncementDto {
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
   @Min(0)
   @Max(50_000)
-  length?: number;
+  lengthCm?: number;
 
-  @ApiPropertyOptional({ example: 0.7, description: 'Épaisseur en cm (max 50 000)' })
+  @ApiPropertyOptional({ example: 7, description: 'Épaisseur en cm (max 50 000)' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
   @Min(0)
   @Max(50_000)
-  thickness?: number;
+  thicknessCm?: number;
 
   @ApiPropertyOptional({ example: false, description: 'Livraison gratuite' })
   @IsOptional()

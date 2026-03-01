@@ -6,9 +6,7 @@ import { UpdateAnnouncementDto } from '../dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
 import { Readable } from 'stream';
 import { createMock } from '@golevelup/ts-jest';
-import { Announcement, PromotionType } from '@generated/prisma';
 import { PromotionsService } from '../promotions/promotions.service';
-import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
 import { CommissionService } from '../commission.service';
 
 describe('AnnouncementsController', () => {
@@ -24,7 +22,7 @@ describe('AnnouncementsController', () => {
     updatedAt: new Date(),
   };
 
-  const mockAnnouncement: Announcement = {
+  const mockAnnouncement = {
     id: '1',
     title: 'Test Announcement',
     description: 'A detailed description of the announcement',
@@ -47,9 +45,9 @@ describe('AnnouncementsController', () => {
     categoryId: 'validCategoryId',
     depositAddressId: '000000000000000000000001',
     preferredRelayPointIds: [],
-    weight: null,
-    length: null,
-    thickness: null,
+    weightGrams: null,
+    lengthCm: null,
+    thicknessCm: null,
     freeDelivery: false,
     acceptHandDelivery: false,
     currency: 'XAF',
@@ -151,6 +149,8 @@ describe('AnnouncementsController', () => {
         rate: 0,
         rateCount: 0,
         profilePicture: null,
+        roles: [],
+        purpose: 'auth' as const,
       };
 
       // On définit l'objet attendu renvoyé par le service, qui est une ApiResponse
@@ -170,9 +170,9 @@ describe('AnnouncementsController', () => {
           fullDescription: dto.fullDescription || '',
           conditionRate: null,
           tags: dto.tags || [],
-          weight: dto.weight || null,
-          length: dto.length || null,
-          thickness: dto.thickness || null,
+          weightGrams: dto.weightGrams || null,
+          lengthCm: dto.lengthCm || null,
+          thicknessCm: dto.thicknessCm || null,
           freeDelivery: dto.freeDelivery || false,
           acceptHandDelivery: dto.acceptHandDelivery || false,
           currency: dto.currency || 'XAF',
@@ -184,7 +184,7 @@ describe('AnnouncementsController', () => {
         },
       };
 
-      jest.spyOn(service, 'create').mockResolvedValue(expectedResult);
+      jest.spyOn(service, 'create').mockResolvedValue(expectedResult as any);
 
       const result = await controller.create(dto, mockUser, files);
 
@@ -243,7 +243,7 @@ describe('AnnouncementsController', () => {
         },
       };
 
-      jest.spyOn(service, 'addImages').mockResolvedValue(expectedResult);
+      jest.spyOn(service, 'addImages').mockResolvedValue(expectedResult as any);
 
       const result = await controller.addImages(id, files);
 
@@ -263,7 +263,7 @@ describe('AnnouncementsController', () => {
         data: { ...mockAnnouncement, title: 'Updated Title' },
       };
 
-      jest.spyOn(service, 'update').mockResolvedValue(expectedResult);
+      jest.spyOn(service, 'update').mockResolvedValue(expectedResult as any);
 
       const result = await controller.update(id, dto);
 
@@ -343,7 +343,7 @@ describe('AnnouncementsController', () => {
 
       jest
         .spyOn(service, 'incrementViewCount')
-        .mockResolvedValue(expectedResult);
+        .mockResolvedValue(expectedResult as any);
 
       const result = await controller.incrementView(id);
 
@@ -360,7 +360,7 @@ describe('AnnouncementsController', () => {
 
       jest
         .spyOn(service, 'incrementInteractionCount')
-        .mockResolvedValue(expectedResult);
+        .mockResolvedValue(expectedResult as any);
 
       const result = await controller.incrementInteraction(id);
 
@@ -386,14 +386,14 @@ describe('AnnouncementsController', () => {
 
   describe('promoted (GET /announcements/promoted)', () => {
     it('should call promotionsService.findActiveAnnouncements with type', async () => {
-      const type = PromotionType.SPONSOR;
-      const expected: Announcement[] = [];
+      const type = 'SPONSOR';
+      const expected: any[] = [];
       jest
         .spyOn(promotionsService, 'findActiveAnnouncements')
         .mockResolvedValue(expected);
 
 
-      const result = await controller.promoted(type);
+      const result = await controller.promoted(type as any);
 
       expect(promotionsService.findActiveAnnouncements).toHaveBeenCalledWith(type);
       expect(result).toEqual(expected);

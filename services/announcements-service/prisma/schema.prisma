@@ -48,9 +48,9 @@ model Announcement {
 
   seller EmbeddedSeller
 
-  weight             Float?
-  length             Float?
-  thickness          Float?
+  weightGrams        Int?     @map("weight_grams")
+  lengthCm           Int?     @map("length_cm")
+  thicknessCm        Int?     @map("thickness_cm")
   freeDelivery       Boolean @default(false)
   acceptHandDelivery Boolean @default(false)
   currency           String? @default("XAF")
