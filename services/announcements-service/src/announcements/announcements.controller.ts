@@ -117,16 +117,16 @@ export class AnnouncementsController {
   @Get('batch')
   @Public()
   @ApiGetBatchAnnouncements()
-  findManyByIds(@Query() dto: GetBatchAnnouncementsDto) {
-    return this.service.findManyByIds(dto.ids);
+  findManyByIds(@Query() dto: GetBatchAnnouncementsDto, @CurrentUser() user?: AuthPayload) {
+    return this.service.findManyByIds(dto.ids, user?.id);
   }
 
   // ─── Get one ──────────────────────────────────────────────
   @Get(':id')
   @Public()
   @ApiGetAnnouncement()
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() user?: AuthPayload) {
+    return this.service.findOne(id, user?.id);
   }
 
   // ─── Add Images ───────────────────────────────────────────

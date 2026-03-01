@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsNumber, IsOptional, IsString } from 'class-validator';
 
 export class SearchAnnouncementDto {
   @ApiPropertyOptional({
@@ -33,6 +33,14 @@ export class SearchAnnouncementDto {
   @IsOptional()
   @IsNumber()
   sellerId?: number;
+
+  @ApiPropertyOptional({
+    description: "Retourne uniquement les annonces mises en favoris par l'utilisateur connecté",
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  favoriteOnly?: boolean;
 
   @ApiPropertyOptional({
     description: 'Prix minimum (FCFA)',
