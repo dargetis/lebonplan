@@ -199,7 +199,7 @@ export const en: Translation = {
         route: 'Route',
         fromCity: 'From City',
         toCity: 'To City',
-        pricePerKg: 'Price / Kg',
+        pricePerGram: 'Price / g',
         maxWeight: 'Max Weight (Kg)',
         estimatedDays: 'Duration (Days)',
         transporter: 'Transporter',

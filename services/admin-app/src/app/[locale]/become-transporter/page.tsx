@@ -34,9 +34,9 @@ export default function BecomeTransporterPage() {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
   const { data: identity } = useGetIdentity<{ id: string }>();
-  const [capacityWeight, setCapacityWeight] = useState<number | null>(null);
-  const [capacityHeight, setCapacityHeight] = useState<number | null>(null);
-  const [capacityWidth, setCapacityWidth] = useState<number | null>(null);
+  const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
+  const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
+  const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
 
   const { mutate: becomeTransporter, mutation } = useCustomMutation();
   const isLoading = mutation.isPending;
@@ -45,15 +45,13 @@ export default function BecomeTransporterPage() {
     e.preventDefault();
     if (!identity?.id) return;
     const formData = new FormData(e.currentTarget);
-    const capacityHeightRaw = formData.get("capacityHeight");
-    const capacityWidthRaw = formData.get("capacityWidth");
     const payload = {
       representantId: identity.id,
       name: (formData.get("name") as string) ?? "",
       type: (formData.get("type") as string) ?? "",
-      capacityWeight: Number(formData.get("capacityWeight")),
-      capacityHeight: typeof capacityHeightRaw === "string" ? capacityHeightRaw : "",
-      capacityWidth: typeof capacityWidthRaw === "string" ? capacityWidthRaw : "",
+      capacityWeightGrams: Number(formData.get("capacityWeightGrams")),
+      capacityHeightCm: Number(formData.get("capacityHeightCm")),
+      capacityWidthCm: Number(formData.get("capacityWidthCm")),
       zones: (formData.get("zones") as string) ?? "",
       phoneNumber: (formData.get("phoneNumber") as string) || undefined,
       email: (formData.get("email") as string) || undefined,
@@ -129,9 +127,9 @@ export default function BecomeTransporterPage() {
                 <QuantityWithUnitInput
                   config={MASS_G_CONFIG}
                   label="Capacité poids *"
-                  name="capacityWeight"
-                  value={capacityWeight}
-                  onChange={setCapacityWeight}
+                  name="capacityWeightGrams"
+                  value={capacityWeightGrams}
+                  onChange={setCapacityWeightGrams}
                   min={1}
                   required
                   renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
@@ -139,9 +137,9 @@ export default function BecomeTransporterPage() {
                 <QuantityWithUnitInput
                   config={LENGTH_CM_CONFIG}
                   label="Hauteur max *"
-                  name="capacityHeight"
-                  value={capacityHeight}
-                  onChange={setCapacityHeight}
+                  name="capacityHeightCm"
+                  value={capacityHeightCm}
+                  onChange={setCapacityHeightCm}
                   min={1}
                   required
                   renderBelowLabel={({ longLabel }) => <>Hauteur en {longLabel}</>}
@@ -149,9 +147,9 @@ export default function BecomeTransporterPage() {
                 <QuantityWithUnitInput
                   config={LENGTH_CM_CONFIG}
                   label="Largeur max *"
-                  name="capacityWidth"
-                  value={capacityWidth}
-                  onChange={setCapacityWidth}
+                  name="capacityWidthCm"
+                  value={capacityWidthCm}
+                  onChange={setCapacityWidthCm}
                   min={1}
                   required
                   renderBelowLabel={({ longLabel }) => <>Largeur en {longLabel}</>}

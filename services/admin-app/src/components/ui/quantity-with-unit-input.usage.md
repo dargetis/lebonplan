@@ -8,14 +8,14 @@
 
 | Fichier | Objet manipulé | Champ | Unité de retour | Config à définir dans la page |
 |---------|----------------|-------|------------------|--------------------------------|
-| `app/[locale]/announcements/page.tsx` | Annonce (create/edit) | `weight` | kg | Masse (kg) : kg, g, t |
-| idem | idem | `length` | cm | Longueur (cm) : m, dm, cm, mm |
-| idem | idem | `thickness` | cm | Longueur (cm) : m, dm, cm, mm |
+| `app/[locale]/announcements/page.tsx` | Annonce (create/edit) | `weightGrams` | g | Masse affichée en kg, convertie en g au submit |
+| idem | idem | `lengthCm` | cm | Longueur (cm) : m, dm, cm, mm |
+| idem | idem | `thicknessCm` | cm | Longueur (cm) : m, dm, cm, mm |
 
 **Steps / payload :**  
-- FormData (create) : `weight`, `length`, `thickness` (déjà en number).  
-- Update : `updateData.weight`, `updateData.length`, `updateData.thickness` (number).  
-- Backend : annonces-service, DTO en kg / cm.
+- FormData (create) : `weightKg` côté UI, converti en `weightGrams` au submit.  
+- Update : `updateData.weightGrams`, `updateData.lengthCm`, `updateData.thicknessCm`.  
+- Backend : annonces-service, DTO en grammes / cm.
 
 ---
 
@@ -23,13 +23,13 @@
 
 | Fichier | Objet | Champ | Unité de retour | Config |
 |---------|--------|-------|------------------|--------|
-| `app/[locale]/transporters/page.tsx` | Transporter | `capacityWeight` | g | Masse (g) : kg, g |
-| idem | idem | `capacityHeight` | cm | Longueur (cm) : m, dm, cm, mm |
-| idem | idem | `capacityWidth` | cm | Longueur (cm) : m, dm, cm, mm |
+| `app/[locale]/transporters/page.tsx` | Transporter | `capacityWeightGrams` | g | Masse (g) : kg, g |
+| idem | idem | `capacityHeightCm` | cm | Longueur (cm) : m, dm, cm, mm |
+| idem | idem | `capacityWidthCm` | cm | Longueur (cm) : m, dm, cm, mm |
 
 **Steps :**  
-- Submit : `formData.get('capacityWeight')` etc. → parseInt.  
-- Backend : logistics-service, `capacityWeight` (integer), `capacityHeight` / `capacityWidth` (varchar). Stocker en cm (number) puis envoyer selon API (string ou number).
+- Submit : `formData.get('capacityWeightGrams')` etc. → parseInt.  
+- Backend : logistics-service, champs numériques en grammes / cm.
 
 ---
 
@@ -37,9 +37,9 @@
 
 | Fichier | Objet | Champ | Unité de retour | Config |
 |---------|--------|-------|------------------|--------|
-| `app/[locale]/my-agency/transporters/page.tsx` | Transporter | `capacityWeight` | g | Masse (g) : kg, g |
-| idem | idem | `capacityHeight` | cm | Longueur (cm) |
-| idem | idem | `capacityWidth` | cm | Longueur (cm) |
+| `app/[locale]/my-agency/transporters/page.tsx` | Transporter | `capacityWeightGrams` | g | Masse (g) : kg, g |
+| idem | idem | `capacityHeightCm` | cm | Longueur (cm) |
+| idem | idem | `capacityWidthCm` | cm | Longueur (cm) |
 
 **Même logique** que transporteurs admin (form submit, backend logistics).
 
@@ -74,12 +74,12 @@
 
 | Fichier | Objet | Champ | Unité de retour | Config |
 |---------|--------|-------|------------------|--------|
-| `app/[locale]/agency-pricings/page.tsx` | AgencyPricing | `maxWeightKg` | kg | Masse (kg) : t, kg, g |
-| `app/[locale]/my-agency/pricing/page.tsx` | Pricing | `maxWeightKg` | kg | Masse (kg) : t, kg, g |
+| `app/[locale]/agency-pricings/page.tsx` | AgencyPricing | `maxWeightGrams` | g | Masse affichée en g |
+| `app/[locale]/my-agency/pricing/page.tsx` | Pricing | `maxWeightGrams` | g | Masse affichée en g |
 
 **Steps :**  
-- Submit : `formData.get('maxWeightKg')` → Number.  
-- Backend : selon API (souvent kg).
+- Submit : `formData.get('maxWeightGrams')` → Number.  
+- Backend : API normalisée en grammes.
 
 ---
 
@@ -87,20 +87,20 @@
 
 | Fichier | Objet | Champs | Unité de retour | Config |
 |---------|--------|--------|------------------|--------|
-| `components/settings/PriceTiersEditor.tsx` | Tier (pricing) | `minKg`, `maxKg` par palier | kg | Masse (kg) : t, kg, g |
-| idem | Aperçu calcul | `previewWeight` (input “Poids (kg)”) | kg | idem |
+| `components/settings/PriceTiersEditor.tsx` | Tier (pricing) | `minWeightGrams`, `maxWeightGrams` par palier | g | Masse affichée en g |
+| idem | Aperçu calcul | `previewWeightGrams` | g | idem |
 
 **Steps :**  
 - Chaque ligne de palier : 2 champs (Poids Min, Poids Max).  
-- Bloc “Aperçu du calcul” : 1 champ Poids (kg).  
-- State : `tiers[].minKg`, `tiers[].maxKg`, `previewWeight`.
+- Bloc “Aperçu du calcul” : 1 champ Poids en grammes.  
+- State : `tiers[].minWeightGrams`, `tiers[].maxWeightGrams`, `previewWeightGrams`.
 
 ---
 
 ## Récap par type d’unité
 
-- **Masse en kg (returnUnit: kg) :** annonces `weight`, agency-pricings `maxWeightKg`, my-agency pricing `maxWeightKg`, PriceTiersEditor `minKg`/`maxKg`/`previewWeight`.
-- **Masse en g (returnUnit: g) :** transporteurs `capacityWeight`, points relais/dépôts `capacityWeightGrams`.
-- **Longueur en cm (returnUnit: cm) :** annonces `length`/`thickness`, transporteurs et points relais `capacityHeight`/`capacityWidth` ou `capacityHeightCm`/`capacityWidthCm`.
+- **Masse en kg (UI seulement) :** annonces `weightKg` local, converti en `weightGrams` au submit.
+- **Masse en g (returnUnit: g) :** agency-pricings `maxWeightGrams`, tiers `minWeightGrams`/`maxWeightGrams`, transporteurs `capacityWeightGrams`, points relais/dépôts `capacityWeightGrams`.
+- **Longueur en cm (returnUnit: cm) :** annonces `lengthCm`/`thicknessCm`, transporteurs `capacityHeightCm`/`capacityWidthCm`, points relais `capacityHeightCm`/`capacityWidthCm`.
 
 Chaque page définit sa propre config (units avec `id`, `shortLabel`, `longLabel`, `factorToBase`) et la passe en prop au composant.

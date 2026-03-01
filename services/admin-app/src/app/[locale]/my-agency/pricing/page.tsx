@@ -13,12 +13,12 @@ import { LOGISTICS_SERVICE_URL } from '@/config/services';
 import { agencyRelayPointsFetchers } from '@/utils/resource-select-fetchers';
 import { AgencyPricing, RelayPoint } from '@/models';
 
-const MASS_KG_CONFIG: QuantityWithUnitConfig = {
-    returnUnit: 'kg',
+const MASS_GRAMS_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
     units: [
-        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000 },
-        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1 },
-        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 0.001 },
+        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000000 },
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
     ],
 };
 
@@ -29,13 +29,13 @@ const MyAgencyPricingPage = () => {
     const [selectedPricing, setSelectedPricing] = useState<AgencyPricing | null>(null);
     const [fromRelayPointId, setFromRelayPointId] = useState<string>('');
     const [toRelayPointId, setToRelayPointId] = useState<string>('');
-    const [maxWeightKg, setMaxWeightKg] = useState<number | null>(null);
+    const [maxWeightGrams, setMaxWeightGrams] = useState<number | null>(null);
 
     useEffect(() => {
         if (selectedPricing != null) {
-            setMaxWeightKg(selectedPricing.maxWeightKg ?? null);
+            setMaxWeightGrams(selectedPricing.maxWeightGrams ?? null);
         } else {
-            setMaxWeightKg(null);
+            setMaxWeightGrams(null);
         }
     }, [selectedPricing]);
 
@@ -119,8 +119,8 @@ const MyAgencyPricingPage = () => {
             agencyId: agencyId!,
             fromRelayPointId: fromRelayPointId,
             toRelayPointId: toRelayPointId,
-            pricePerKgFCFA: parseInt(formData.get('pricePerKgFCFA') as string),
-            maxWeightKg: parseInt(formData.get('maxWeightKg') as string),
+            pricePerGramFCFA: parseInt(formData.get('pricePerGramFCFA') as string),
+            maxWeightGrams: parseInt(formData.get('maxWeightGrams') as string),
             estimatedDays: parseInt(formData.get('estimatedDays') as string) || 1,
             isActive: formData.get('isActive') === 'true',
         };
@@ -184,13 +184,13 @@ const MyAgencyPricingPage = () => {
         },
         {
             key: 'price',
-            title: 'Prix / Kg',
-            render: (record) => `${record.pricePerKgFCFA} FCFA`,
+            title: 'Prix / g',
+            render: (record) => `${record.pricePerGramFCFA} FCFA`,
         },
         {
             key: 'maxWeight',
             title: 'Poids Max',
-            render: (record) => `${record.maxWeightKg} kg`,
+            render: (record) => `${record.maxWeightGrams} g`,
         },
         {
             key: 'estimatedDays',
@@ -329,24 +329,24 @@ const MyAgencyPricingPage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="form-control">
                                     <label className="label">
-                                        <span className="label-text">Prix par kg (FCFA) *</span>
+                                        <span className="label-text">Prix par gramme (FCFA) *</span>
                                     </label>
                                     <input
                                         type="number"
-                                        name="pricePerKgFCFA"
+                                        name="pricePerGramFCFA"
                                         className="input input-bordered w-full"
-                                        defaultValue={selectedPricing?.pricePerKgFCFA || ''}
+                                        defaultValue={selectedPricing?.pricePerGramFCFA || ''}
                                         min="0"
                                         required
                                     />
                                 </div>
 
                                 <QuantityWithUnitInput
-                                    config={MASS_KG_CONFIG}
+                                    config={MASS_GRAMS_CONFIG}
                                     label="Poids max"
-                                    name="maxWeightKg"
-                                    value={maxWeightKg}
-                                    onChange={setMaxWeightKg}
+                                    name="maxWeightGrams"
+                                    value={maxWeightGrams}
+                                    onChange={setMaxWeightGrams}
                                     min={1}
                                     required
                                     renderBelowLabel={({ longLabel }) => <>Poids max en {longLabel}</>}

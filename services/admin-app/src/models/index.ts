@@ -76,9 +76,9 @@ export interface Transporter {
     representantId: string; // User ID from users-service
     name: string;
     type: TransporterType;
-    capacityWeight: number; // En grammes
-    capacityHeight: string;
-    capacityWidth: string;
+    capacityWeightGrams: number;
+    capacityHeightCm: number;
+    capacityWidthCm: number;
     zones: string;
     phoneNumber?: string;
     email?: string;
@@ -128,8 +128,8 @@ export interface AgencyPricing {
     agencyId: string; // FK → agencies
     fromRelayPointId: string; // FK → relay_points
     toRelayPointId: string; // FK → relay_points
-    pricePerKgFCFA: number;
-    maxWeightKg: number;
+    pricePerGramFCFA: number;
+    maxWeightGrams: number;
     estimatedDays?: number;
     isActive: boolean;
     createdAt: string;
@@ -196,9 +196,9 @@ export interface Announcement {
     attributes?: Attribute[];
     promotions?: Promotion[];
     seller: EmbeddedSeller;
-    weight?: number;
-    length?: number;
-    thickness?: number;
+    weightGrams?: number;
+    lengthCm?: number;
+    thicknessCm?: number;
     freeDelivery: boolean;
     acceptHandDelivery: boolean;
     currency?: string;

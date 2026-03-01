@@ -203,7 +203,7 @@ export interface Translation {
         route: string;
         fromCity: string;
         toCity: string;
-        pricePerKg: string;
+        pricePerGram: string;
         maxWeight: string;
         estimatedDays: string;
         transporter: string;

@@ -12,12 +12,12 @@ import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components
 import { Edit, Trash2, Plus, DollarSign } from 'lucide-react';
 import { RelayPoint, AgencyPricing, Agency } from '@/models';
 
-const MASS_KG_CONFIG: QuantityWithUnitConfig = {
-    returnUnit: 'kg',
+const MASS_GRAMS_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
     units: [
-        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000 },
-        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1 },
-        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 0.001 },
+        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000000 },
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
     ],
 };
 
@@ -32,13 +32,13 @@ const AgencyPricingsPage = () => {
     const [agencyId, setAgencyId] = useState<string>('');
     const [fromRelayPointId, setFromRelayPointId] = useState<string>('');
     const [toRelayPointId, setToRelayPointId] = useState<string>('');
-    const [maxWeightKg, setMaxWeightKg] = useState<number | null>(null);
+    const [maxWeightGrams, setMaxWeightGrams] = useState<number | null>(null);
 
     useEffect(() => {
         if (selectedPricing != null) {
-            setMaxWeightKg(selectedPricing.maxWeightKg ?? null);
+            setMaxWeightGrams(selectedPricing.maxWeightGrams ?? null);
         } else {
-            setMaxWeightKg(null);
+            setMaxWeightGrams(null);
         }
     }, [selectedPricing]);
 
@@ -83,12 +83,12 @@ const AgencyPricingsPage = () => {
             ),
         },
         {
-            key: 'pricePerKg',
-            title: t.agencyPricings?.pricePerKg || 'Prix / Kg',
+            key: 'pricePerGram',
+            title: t.agencyPricings?.pricePerGram || 'Prix / g',
             render: (record) => (
                 <div className="flex items-center gap-1">
                     <DollarSign size={14} className="text-success" />
-                    <span className="font-semibold">{record.pricePerKgFCFA} FCFA</span>
+                    <span className="font-semibold">{record.pricePerGramFCFA} FCFA</span>
                 </div>
             ),
         },
@@ -96,7 +96,7 @@ const AgencyPricingsPage = () => {
             key: 'maxWeight',
             title: t.agencyPricings?.maxWeight || 'Poids Max',
             render: (record) => (
-                <span className="badge badge-neutral">{record.maxWeightKg} kg</span>
+                <span className="badge badge-neutral">{record.maxWeightGrams} g</span>
             ),
         },
         {
@@ -185,8 +185,8 @@ const AgencyPricingsPage = () => {
             agencyId: agencyId,
             fromRelayPointId: fromRelayPointId,
             toRelayPointId: toRelayPointId,
-            pricePerKgFCFA: Number(formData.get('pricePerKgFCFA')),
-            maxWeightKg: Number(formData.get('maxWeightKg')),
+            pricePerGramFCFA: Number(formData.get('pricePerGramFCFA')),
+            maxWeightGrams: Number(formData.get('maxWeightGrams')),
             estimatedDays: Number(formData.get('estimatedDays')),
             isActive: formData.get('isActive') === 'on',
         };
@@ -372,28 +372,28 @@ const AgencyPricingsPage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="form-control">
                                     <label className="label">
-                                        <span className="label-text">Prix par kg (FCFA) *</span>
+                                        <span className="label-text">Prix par gramme (FCFA) *</span>
                                     </label>
                                     <input
                                         type="number"
-                                        name="pricePerKgFCFA"
-                                        defaultValue={selectedPricing?.pricePerKgFCFA || ''}
+                                        name="pricePerGramFCFA"
+                                        defaultValue={selectedPricing?.pricePerGramFCFA || ''}
                                         className="input input-bordered w-full"
-                                        placeholder="Ex: 1000"
+                                        placeholder="Ex: 1"
                                         min="0"
                                         required
                                     />
                                 </div>
 
                                 <QuantityWithUnitInput
-                                    config={MASS_KG_CONFIG}
+                                    config={MASS_GRAMS_CONFIG}
                                     label="Poids maximum"
-                                    name="maxWeightKg"
-                                    value={maxWeightKg}
-                                    onChange={setMaxWeightKg}
+                                    name="maxWeightGrams"
+                                    value={maxWeightGrams}
+                                    onChange={setMaxWeightGrams}
                                     min={0}
                                     required
-                                    placeholder="Ex: 50"
+                                    placeholder="Ex: 50000"
                                     renderBelowLabel={({ longLabel }) => <>Poids max en {longLabel}</>}
                                 />
 
