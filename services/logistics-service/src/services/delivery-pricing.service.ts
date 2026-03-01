@@ -43,14 +43,14 @@ export interface DeliveryStep {
   distanceKm?: number;
   distanceText?: string;
   pricePerKm?: number;
-  pricePerKg?: number;
+  pricePerGram?: number;
 }
 
 export interface DeliveryRoute {
   routeId: string;
   sellerId: string; // Obligatoire - toujours présent dans les routes stockées
   steps: DeliveryStep[];
-  weightKg: number;
+  weightGrams: number;
   buyerPriceFCFA: number;
   sellerPriceFCFA: number;
   estimatedDays: number;
@@ -293,10 +293,10 @@ export class DeliveryPricingService {
     }
 
     // 6. Calculer le poids total des annonces du vendeur
-    const totalWeightKg = announces.reduce((sum, a) => {
-      return sum + (a.dimensions?.weightKg || 0);
+    const totalWeightGrams = announces.reduce((sum, a) => {
+      return sum + (a.dimensions?.weightGrams || 0);
     }, 0);
-    if (totalWeightKg <= 0) {
+    if (totalWeightGrams <= 0) {
       throw new HttpException(
         `Invalid total weight for seller ${sellerId}`,
         HttpStatus.BAD_REQUEST
@@ -313,12 +313,12 @@ export class DeliveryPricingService {
 
     if (isIntraCity) {
       // Route intra-city
-      const route = await this.calculateIntraCityRoute({
-        sellerId,
-        sellerRelayPoint: selectedSellerRelayPoint,
-        buyerRelayPoint,
-        weightKg: totalWeightKg
-      });
+        const route = await this.calculateIntraCityRoute({
+          sellerId,
+          sellerRelayPoint: selectedSellerRelayPoint,
+          buyerRelayPoint,
+          weightGrams: totalWeightGrams
+        });
       route.routeId = uuidv4(); // Générer un UUID unique
       routes.push(route);
     } else {
@@ -326,7 +326,7 @@ export class DeliveryPricingService {
       const agencyRoutes = await this.agencyPricingRepository.findAvailableRoutes({
         fromCity: selectedSellerRelayPoint.city,
         toRelayPointId: buyerRelayPoint.id,
-        maxWeightKg: totalWeightKg
+        maxWeightGrams: totalWeightGrams
       });
 
       for (const agencyRoute of agencyRoutes) {
@@ -335,7 +335,7 @@ export class DeliveryPricingService {
             sellerId,
             sellerRelayPoint: selectedSellerRelayPoint,
             buyerRelayPoint,
-            weightKg: totalWeightKg,
+            weightGrams: totalWeightGrams,
             agencyRoute
           });
           route.routeId = uuidv4(); // Générer un UUID unique
@@ -562,9 +562,9 @@ export class DeliveryPricingService {
     sellerId: string;
     sellerRelayPoint: any;
     buyerRelayPoint: any;
-    weightKg: number;
+    weightGrams: number;
   }): Promise<DeliveryRoute> {
-    const { sellerId, sellerRelayPoint, buyerRelayPoint, weightKg } = params;
+    const { sellerId, sellerRelayPoint, buyerRelayPoint, weightGrams } = params;
 
     const steps: DeliveryStep[] = [];
 
@@ -591,7 +591,7 @@ export class DeliveryPricingService {
       Number(buyerRelayPoint.longitude)
     );
 
-    const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(weightKg);
+    const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(weightGrams);
     const transferPrice = Math.round(distanceResult.distanceKm * pricePerKm);
 
     steps.push({
@@ -637,7 +637,7 @@ export class DeliveryPricingService {
       routeId: `intra-${params.sellerRelayPoint.id}`,
       sellerId: params.sellerId,
       steps,
-      weightKg,
+      weightGrams,
       buyerPriceFCFA,
       sellerPriceFCFA,
       estimatedDays: 1
@@ -651,10 +651,10 @@ export class DeliveryPricingService {
     sellerId: string;
     sellerRelayPoint: any;
     buyerRelayPoint: any;
-    weightKg: number;
+    weightGrams: number;
     agencyRoute: any;
   }): Promise<DeliveryRoute> {
-    const { sellerId, sellerRelayPoint, buyerRelayPoint, weightKg, agencyRoute } = params;
+    const { sellerId, sellerRelayPoint, buyerRelayPoint, weightGrams, agencyRoute } = params;
 
     // Récupérer le relay point de l'agence de départ
     const agencyFromRelayPoint = await this.relayPointRepository.findById(agencyRoute.fromRelayPointId);
@@ -695,7 +695,7 @@ export class DeliveryPricingService {
         Number(agencyFromRelayPoint.longitude)
       );
 
-      const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(weightKg);
+      const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(weightGrams);
       const transferPrice = Math.round(transferDistance.distanceKm * pricePerKm);
       sellerPriceFCFA += transferPrice;
 
@@ -724,7 +724,7 @@ export class DeliveryPricingService {
     }
 
     // Step INTER_CITY_TRANSPORT
-    const agencyPrice = agencyRoute.pricePerKgFCFA * weightKg;
+    const agencyPrice = Math.round(agencyRoute.pricePerGramFCFA * weightGrams);
 
     // Note: agencyId identifie maintenant l'agence qui gère le transport
     // Plus besoin de récupérer un transporteur spécifique car c'est l'agence qui gère
@@ -745,7 +745,7 @@ export class DeliveryPricingService {
       },
       stepPriceFCFA: agencyPrice,
       paidBy: 'BUYER',
-      pricePerKg: agencyRoute.pricePerKgFCFA
+      pricePerGram: agencyRoute.pricePerGramFCFA
     });
 
     currentStepNumber++;
@@ -771,7 +771,7 @@ export class DeliveryPricingService {
       routeId: `${params.agencyRoute.agencyId}-${params.sellerRelayPoint.id}`,
       sellerId: params.sellerId,
       steps,
-      weightKg,
+      weightGrams,
       buyerPriceFCFA,
       sellerPriceFCFA,
       estimatedDays: params.agencyRoute.estimatedDays || 2
@@ -839,7 +839,7 @@ export class DeliveryPricingService {
         Number(buyerRelayPoint.longitude)
       );
 
-      const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(originalRoute.weightKg);
+      const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(originalRoute.weightGrams);
       const transferPrice = Math.round(distanceResult.distanceKm * pricePerKm);
 
       newSteps.push({
@@ -907,7 +907,7 @@ export class DeliveryPricingService {
           Number(agencyFromRelayPoint.longitude)
         );
 
-        const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(originalRoute.weightKg);
+        const pricePerKm = await this.pricingTiersService.getPricePerKmForWeight(originalRoute.weightGrams);
         const transferPrice = Math.round(transferDistance.distanceKm * pricePerKm);
 
         newSteps.push({
@@ -950,7 +950,7 @@ export class DeliveryPricingService {
         },
         stepPriceFCFA: agencyStep.stepPriceFCFA,
         paidBy: 'BUYER',
-        pricePerKg: agencyStep.pricePerKg
+        pricePerGram: agencyStep.pricePerGram
       });
 
       // Step final: BUYER_PICKUP

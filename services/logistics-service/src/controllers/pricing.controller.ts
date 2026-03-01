@@ -71,7 +71,7 @@ export class PricingController {
                   }
                 }
               },
-              weightKg: { type: 'number', example: 2 },
+              weightGrams: { type: 'number', example: 2000 },
               buyerPriceFCFA: { type: 'number', example: 7000 },
               sellerPriceFCFA: { type: 'number', example: 0 },
               estimatedDays: { type: 'number', example: 1 }
@@ -132,7 +132,7 @@ export class PricingController {
               routeId: { type: 'string', example: 'uuid-route-123' },
               sellerId: { type: 'string', example: 'seller-123' },
               steps: { type: 'array' },
-              weightKg: { type: 'number', example: 2 },
+              weightGrams: { type: 'number', example: 2000 },
               buyerPriceFCFA: { type: 'number', example: 7000 },
               sellerPriceFCFA: { type: 'number', example: 0 },
               estimatedDays: { type: 'number', example: 1 }

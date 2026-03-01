@@ -121,11 +121,11 @@ export class ConfigHierarchyService {
       {
         key: 'INTRA_CITY_PRICE_TIERS_FCFA',
         value: JSON.stringify([
-          { minKg: 0, maxKg: 1, pricePerKm: 150 },
-          { minKg: 1, maxKg: 3, pricePerKm: 200 },
-          { minKg: 3, maxKg: 5, pricePerKm: 250 },
-          { minKg: 5, maxKg: 10, pricePerKm: 300 },
-          { minKg: 10, maxKg: null, pricePerKm: 350 }
+          { minWeightGrams: 0, maxWeightGrams: 1000, pricePerKm: 150 },
+          { minWeightGrams: 1000, maxWeightGrams: 3000, pricePerKm: 200 },
+          { minWeightGrams: 3000, maxWeightGrams: 5000, pricePerKm: 250 },
+          { minWeightGrams: 5000, maxWeightGrams: 10000, pricePerKm: 300 },
+          { minWeightGrams: 10000, maxWeightGrams: null, pricePerKm: 350 }
         ]),
         category: 'pricing',
         description: 'Paliers de prix par km pour livraisons intra-ville (JSON)',

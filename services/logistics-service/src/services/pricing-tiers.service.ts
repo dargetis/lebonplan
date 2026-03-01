@@ -3,8 +3,8 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { ConfigHierarchyService } from './config-hierarchy.service';
 
 export interface PriceTier {
-  minKg: number;
-  maxKg: number | null; // null = infinite
+  minWeightGrams: number;
+  maxWeightGrams: number | null; // null = infinite
   pricePerKm: number;
 }
 
@@ -22,24 +22,29 @@ export class PricingTiersService {
   /**
    * Get price per km for a given weight
    */
-  async getPricePerKmForWeight(weightKg: number): Promise<number> {
+  async getPricePerKmForWeight(weightGrams: number): Promise<number> {
     const tiers = await this.getPriceTiers();
 
     // Find matching tier
     const tier = tiers.find(t =>
-      weightKg >= t.minKg && (t.maxKg === null || weightKg < t.maxKg)
+      weightGrams >= t.minWeightGrams &&
+      (t.maxWeightGrams === null || weightGrams < t.maxWeightGrams)
     );
 
     if (!tier) {
-      this.logger.error('No pricing tier found for weight', new Error(`No tier for ${weightKg}kg`), { weightKg });
+      this.logger.error(
+        'No pricing tier found for weight',
+        new Error(`No tier for ${weightGrams}g`),
+        { weightGrams }
+      );
       throw new HttpException(
-        `No pricing tier found for weight ${weightKg} kg`,
+        `No pricing tier found for weight ${weightGrams} g`,
         HttpStatus.BAD_REQUEST
       );
     }
 
     this.logger.debug('Pricing tier matched', {
-      weightKg,
+      weightGrams,
       tier,
       pricePerKm: tier.pricePerKm
     });
@@ -75,8 +80,8 @@ export class PricingTiersService {
    * Validate price tiers structure
    * Rules:
    * 1. First tier must start at 0
-   * 2. No overlaps: tier[i].maxKg === tier[i+1].minKg
-   * 3. Only last tier can have maxKg: null
+   * 2. No overlaps: tier[i].maxWeightGrams === tier[i+1].minWeightGrams
+   * 3. Only last tier can have maxWeightGrams: null
    * 4. All pricePerKm must be > 0
    */
   validatePriceTiers(tiers: PriceTier[]): void {
@@ -88,9 +93,9 @@ export class PricingTiersService {
     }
 
     // Rule 1: First tier starts at 0
-    if (tiers[0].minKg !== 0) {
+    if (tiers[0].minWeightGrams !== 0) {
       throw new HttpException(
-        'Invalid price tiers: first tier must start at 0 kg',
+        'Invalid price tiers: first tier must start at 0 g',
         HttpStatus.BAD_REQUEST
       );
     }
@@ -110,7 +115,7 @@ export class PricingTiersService {
       // Rule 2: No overlaps (check continuity)
       if (i < tiers.length - 1) {
         const nextTier = tiers[i + 1];
-        if (tier.maxKg !== nextTier.minKg) {
+        if (tier.maxWeightGrams !== nextTier.minWeightGrams) {
           throw new HttpException(
             `Invalid price tiers: gap or overlap detected between tier ${i} and ${i + 1}`,
             HttpStatus.BAD_REQUEST
@@ -118,19 +123,19 @@ export class PricingTiersService {
         }
       }
 
-      // Rule 3: Only last tier can have null maxKg
-      if (i < tiers.length - 1 && tier.maxKg === null) {
+      // Rule 3: Only last tier can have null maxWeightGrams
+      if (i < tiers.length - 1 && tier.maxWeightGrams === null) {
         throw new HttpException(
-          `Invalid price tiers: only last tier can have maxKg: null`,
+          `Invalid price tiers: only last tier can have maxWeightGrams: null`,
           HttpStatus.BAD_REQUEST
         );
       }
     }
 
-    // Last tier must have maxKg: null
-    if (tiers[tiers.length - 1].maxKg !== null) {
+    // Last tier must have maxWeightGrams: null
+    if (tiers[tiers.length - 1].maxWeightGrams !== null) {
       throw new HttpException(
-        'Invalid price tiers: last tier must have maxKg: null',
+        'Invalid price tiers: last tier must have maxWeightGrams: null',
         HttpStatus.BAD_REQUEST
       );
     }
@@ -141,13 +146,13 @@ export class PricingTiersService {
   /**
    * Calculate intra-city price
    */
-  async calculateIntraCityPrice(distanceKm: number, weightKg: number): Promise<number> {
-    const pricePerKm = await this.getPricePerKmForWeight(weightKg);
+  async calculateIntraCityPrice(distanceKm: number, weightGrams: number): Promise<number> {
+    const pricePerKm = await this.getPricePerKmForWeight(weightGrams);
     const price = Math.round(distanceKm * pricePerKm);
 
     this.logger.info('Intra-city price calculated', {
       distanceKm,
-      weightKg,
+      weightGrams,
       pricePerKm,
       price
     });

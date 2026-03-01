@@ -113,9 +113,9 @@ async function seedScanQRCodeData() {
       representantId: '6', // userId transporter1 from userCache.json
       name: 'Transporteur Express Douala',
       type: 'MOTO' as const,
-      capacityWeight: 10000, // 10kg en grammes
-      capacityHeight: '50cm',
-      capacityWidth: '40cm',
+      capacityWeightGrams: 10000, // 10kg en grammes
+      capacityHeightCm: 50,
+      capacityWidthCm: 40,
       zones: 'Douala, Yaoundé',
       phoneNumber: '+237650123456',
       email: 'transporter1@lebonplan.cm',
@@ -130,9 +130,9 @@ async function seedScanQRCodeData() {
       representantId: '7', // userId transporter2 from userCache.json
       name: 'Transporteur Rapide Yaoundé',
       type: 'TAXI' as const,
-      capacityWeight: 25000, // 25kg en grammes
-      capacityHeight: '80cm',
-      capacityWidth: '60cm',
+      capacityWeightGrams: 25000, // 25kg en grammes
+      capacityHeightCm: 80,
+      capacityWidthCm: 60,
       zones: 'Yaoundé, Douala',
       phoneNumber: '+237651234567',
       email: 'transporter2@lebonplan.cm',

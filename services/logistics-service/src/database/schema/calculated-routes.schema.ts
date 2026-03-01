@@ -10,7 +10,7 @@ export const calculatedRoutes = pgTable('calculated_routes', {
         routeId: string;
         sellerId: string;
         steps: any[];
-        weightKg: number;
+        weightGrams: number;
         buyerPriceFCFA: number;
         sellerPriceFCFA: number;
         estimatedDays: number;
@@ -27,4 +27,3 @@ export const calculatedRoutes = pgTable('calculated_routes', {
 
 export type CalculatedRoute = typeof calculatedRoutes.$inferSelect;
 export type NewCalculatedRoute = typeof calculatedRoutes.$inferInsert;
-

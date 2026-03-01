@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, and, inArray } from 'drizzle-orm';
+import { eq, desc, and, inArray, gte } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { transporters, NewTransporter, Transporter, transporterStatusEnum, transporterTypeEnum } from '../database/schema';
@@ -77,16 +77,18 @@ export class TransporterRepository {
       .orderBy(transporters.name);
   }
 
-  async findByCapacityRequirements(minWeight: number, minHeight: string, minWidth: string): Promise<Transporter[]> {
+  async findByCapacityRequirements(minWeightGrams: number, minHeightCm: number, minWidthCm: number): Promise<Transporter[]> {
     return await this.db
       .select()
       .from(transporters)
       .where(and(
         eq(transporters.status, 'LIBRE'),
-        eq(transporters.isAvailable, true)
-        // TODO: Add capacity comparison logic based on your requirements
+        eq(transporters.isAvailable, true),
+        gte(transporters.capacityWeightGrams, minWeightGrams),
+        gte(transporters.capacityHeightCm, minHeightCm),
+        gte(transporters.capacityWidthCm, minWidthCm)
       ))
-      .orderBy(transporters.capacityWeight);
+      .orderBy(transporters.capacityWeightGrams);
   }
 
   async findByZone(zone: string): Promise<Transporter[]> {
@@ -139,13 +141,18 @@ export class TransporterRepository {
     return updated || null;
   }
 
-  async updateCapacities(id: string, capacityWeight: number, capacityHeight: string, capacityWidth: string): Promise<Transporter | null> {
+  async updateCapacities(
+    id: string,
+    capacityWeightGrams: number,
+    capacityHeightCm: number,
+    capacityWidthCm: number
+  ): Promise<Transporter | null> {
     const [updated] = await this.db
       .update(transporters)
       .set({
-        capacityWeight,
-        capacityHeight,
-        capacityWidth,
+        capacityWeightGrams,
+        capacityHeightCm,
+        capacityWidthCm,
         updatedAt: new Date()
       })
       .where(eq(transporters.id, id))

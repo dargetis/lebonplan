@@ -19,9 +19,9 @@ export const transporters = pgTable('transporters', {
   representantId: varchar('representant_id', { length: 255 }).notNull(), // User ID from users-service  
   name: varchar('name', { length: 255 }).notNull(),
   type: transporterTypeEnum('type').notNull(),
-  capacityWeight: integer('capacity_weight').notNull(),
-  capacityHeight: varchar('capacity_height', { length: 50 }).notNull(),
-  capacityWidth: varchar('capacity_width', { length: 50 }).notNull(),
+  capacityWeightGrams: integer('capacity_weight_grams').notNull(),
+  capacityHeightCm: integer('capacity_height_cm').notNull(),
+  capacityWidthCm: integer('capacity_width_cm').notNull(),
   zones: text('zones').notNull(),
   phoneNumber: varchar('phone_number', { length: 20 }),
   email: varchar('email', { length: 255 }),
