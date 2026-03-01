@@ -99,3 +99,5 @@ services/users-service/signer-db/*.mdb
 
 .cursor/
 **/docs/
+
+AGENTS.md
