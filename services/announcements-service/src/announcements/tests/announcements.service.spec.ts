@@ -8,12 +8,15 @@ import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.s
 import { MinioService } from '../../common/minio/minio.service';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
+import { PromotionsService } from '../promotions/promotions.service';
+import { PriceDisplayService } from '../price-display.service';
 
 describe('AnnouncementsService', () => {
   let service: AnnouncementsService;
   let prisma: PrismaClient;
   let kafkaProducer: KafkaProducerService;
   let elasticsearchService: ElasticsearchService;
+  let priceDisplayService: PriceDisplayService;
 
   const mockCategory = {
     id: '60d5ec4f8f1d2c6f8f1d2c6f',
@@ -61,9 +64,9 @@ describe('AnnouncementsService', () => {
     categoryId: 'validCategoryId',
     depositAddressId: '000000000000000000000001',
     preferredRelayPointIds: [],
-    weight: null,
-    length: null,
-    thickness: null,
+    weightGrams: null,
+    lengthCm: null,
+    thicknessCm: null,
     freeDelivery: false,
     acceptHandDelivery: false,
     currency: 'XAF',
@@ -91,6 +94,8 @@ describe('AnnouncementsService', () => {
           useValue: createMock<ElasticsearchService>(),
         },
         { provide: MinioService, useValue: createMock<MinioService>() },
+        { provide: PromotionsService, useValue: createMock<PromotionsService>() },
+        { provide: PriceDisplayService, useValue: createMock<PriceDisplayService>() },
       ],
     }).compile();
 
@@ -98,6 +103,39 @@ describe('AnnouncementsService', () => {
     prisma = module.get(PrismaClient);
     kafkaProducer = module.get(KafkaProducerService);
     elasticsearchService = module.get(ElasticsearchService);
+    priceDisplayService = module.get(PriceDisplayService);
+
+    jest
+      .spyOn(priceDisplayService, 'calculateDisplayPriceForAnnouncement')
+      .mockImplementation((announcement: any) => ({
+        ...announcement,
+        priceDisplay: {
+          displayPrice: announcement.price,
+          sellerReceives: announcement.price,
+          commission: 0,
+          commissionPercentage: 0,
+          originalPrice: announcement.price,
+          discount: announcement.discount || 0,
+          priceDisplayMode: announcement.priceDisplayMode || 'without_commission',
+        },
+      }));
+
+    jest
+      .spyOn(priceDisplayService, 'calculateDisplayPricesForAnnouncements')
+      .mockImplementation((announcements: any[]) =>
+        announcements.map((announcement) => ({
+          ...announcement,
+          priceDisplay: {
+            displayPrice: announcement.price,
+            sellerReceives: announcement.price,
+            commission: 0,
+            commissionPercentage: 0,
+            originalPrice: announcement.price,
+            discount: announcement.discount || 0,
+            priceDisplayMode: announcement.priceDisplayMode || 'without_commission',
+          },
+        }))
+      );
   });
 
   /**
@@ -106,7 +144,7 @@ describe('AnnouncementsService', () => {
   it('should return an announcement if found', async () => {
     jest
       .spyOn(prisma.announcement, 'findUnique')
-      .mockResolvedValue(mockAnnouncement);
+      .mockResolvedValue(mockAnnouncement as any);
     jest
       .spyOn<any, any>(service as any, 'getActivePromotionTypes')
       .mockResolvedValue([]);
@@ -115,12 +153,22 @@ describe('AnnouncementsService', () => {
 
     expect(result.data).toEqual({
       ...mockAnnouncement,
+      priceDisplay: {
+        displayPrice: mockAnnouncement.price,
+        sellerReceives: mockAnnouncement.price,
+        commission: 0,
+        commissionPercentage: 0,
+        originalPrice: mockAnnouncement.price,
+        discount: mockAnnouncement.discount,
+        priceDisplayMode: mockAnnouncement.priceDisplayMode,
+      },
       hasActivePromotion: false,
       activePromotionTypes: [],
     });
 
     expect(prisma.announcement.findUnique).toHaveBeenCalledWith({
       where: { id: mockAnnouncement.id },
+      include: { category: true },
     });
   });
 
@@ -133,6 +181,7 @@ describe('AnnouncementsService', () => {
 
     expect(prisma.announcement.findUnique).toHaveBeenCalledWith({
       where: { id: 'invalid-id' },
+      include: { category: true },
     });
   });
 
@@ -147,8 +196,9 @@ describe('AnnouncementsService', () => {
       email: 'test@example.com',
       rate: 0,
       rateCount: 0,
-      profilePicture: null,
+      profilePicture: '',
       roles: [],
+      purpose: 'auth',
     };
 
     jest.spyOn(prisma.category, 'findUnique').mockResolvedValue(mockCategory);
@@ -159,7 +209,18 @@ describe('AnnouncementsService', () => {
 
     const result = await service.create(createDto, mockUser);
 
-    expect(result.data).toEqual(mockAnnouncement);
+    expect(result.data).toEqual({
+      ...mockAnnouncement,
+      priceDisplay: {
+        displayPrice: mockAnnouncement.price,
+        sellerReceives: mockAnnouncement.price,
+        commission: 0,
+        commissionPercentage: 0,
+        originalPrice: mockAnnouncement.price,
+        discount: mockAnnouncement.discount,
+        priceDisplayMode: mockAnnouncement.priceDisplayMode,
+      },
+    });
 
     expect(kafkaProducer.emit).toHaveBeenCalled();
   });
@@ -171,11 +232,14 @@ describe('AnnouncementsService', () => {
       email: 'test@example.com',
       rate: 0,
       rateCount: 0,
-      profilePicture: null,
+      profilePicture: '',
       roles: [],
+      purpose: 'auth',
     };
     jest.spyOn(prisma.category, 'findUnique').mockResolvedValue(null);
-    await expect(service.create(dto, mockUser)).rejects.toThrow(NotFoundException);
+    await expect(service.create(dto, mockUser)).rejects.toThrow(
+      new BadRequestException('Invalid categoryId format.'),
+    );
   });
 
   /**
@@ -187,14 +251,25 @@ describe('AnnouncementsService', () => {
 
     jest
       .spyOn(prisma.announcement, 'findUnique')
-      .mockResolvedValue(mockAnnouncement);
+      .mockResolvedValue(mockAnnouncement as any);
     jest
       .spyOn(prisma.announcement, 'update')
-      .mockResolvedValue(updatedAnnouncement);
+      .mockResolvedValue(updatedAnnouncement as any);
 
     const result = await service.update(mockAnnouncement.id, dto);
 
-    expect(result.data).toEqual(updatedAnnouncement);
+    expect(result.data).toEqual({
+      ...updatedAnnouncement,
+      priceDisplay: {
+        displayPrice: updatedAnnouncement.price,
+        sellerReceives: updatedAnnouncement.price,
+        commission: 0,
+        commissionPercentage: 0,
+        originalPrice: updatedAnnouncement.price,
+        discount: updatedAnnouncement.discount,
+        priceDisplayMode: updatedAnnouncement.priceDisplayMode,
+      },
+    });
 
     expect(kafkaProducer.emit).toHaveBeenCalled();
   });
@@ -205,10 +280,10 @@ describe('AnnouncementsService', () => {
   it('should remove an announcement', async () => {
     jest
       .spyOn(prisma.announcement, 'findUnique')
-      .mockResolvedValue(mockAnnouncement);
+      .mockResolvedValue(mockAnnouncement as any);
     jest
       .spyOn(prisma.announcement, 'delete')
-      .mockResolvedValue(mockAnnouncement);
+      .mockResolvedValue(mockAnnouncement as any);
 
     const result = await service.remove(mockAnnouncement.id);
 
@@ -339,7 +414,7 @@ describe('AnnouncementsService', () => {
     it('should create a favorite if none exists', async () => {
       jest
         .spyOn(prisma.announcement, 'findUnique')
-        .mockResolvedValue(mockAnnouncement);
+        .mockResolvedValue(mockAnnouncement as any);
       jest.spyOn(prisma.favorite, 'findFirst').mockResolvedValue(null);
       jest
         .spyOn(prisma.favorite, 'create')
@@ -365,7 +440,7 @@ describe('AnnouncementsService', () => {
     it('should remove the favorite if it exists', async () => {
       jest
         .spyOn(prisma.announcement, 'findUnique')
-        .mockResolvedValue(mockAnnouncement);
+        .mockResolvedValue(mockAnnouncement as any);
       const existing = {
         id: 'fav1',
         userId: 1,

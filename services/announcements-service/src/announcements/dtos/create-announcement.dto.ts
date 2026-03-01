@@ -127,15 +127,15 @@ export class CreateAnnouncementDto {
   tags?: string[];
 
   @ApiPropertyOptional({
-    example: 0.4,
-    description: 'Poids du produit en kilogrammes (max 100 000 kg)',
+    example: 400,
+    description: 'Poids du produit en grammes (max 100 000 000 g)',
   })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
   @Min(0)
-  @Max(100_000)
-  weight?: number;
+  @Max(100_000_000)
+  weightGrams?: number;
 
   @ApiPropertyOptional({
     example: 15,
@@ -146,10 +146,10 @@ export class CreateAnnouncementDto {
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
   @Min(0)
   @Max(50_000)
-  length?: number;
+  lengthCm?: number;
 
   @ApiPropertyOptional({
-    example: 0.7,
+    example: 7,
     description: 'Épaisseur du produit en centimètres (max 50 000 cm)',
   })
   @IsOptional()
@@ -157,7 +157,7 @@ export class CreateAnnouncementDto {
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
   @Min(0)
   @Max(50_000)
-  thickness?: number;
+  thicknessCm?: number;
 
   @ApiPropertyOptional({
     example: true,
