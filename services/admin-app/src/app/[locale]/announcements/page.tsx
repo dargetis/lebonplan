@@ -73,9 +73,9 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         freeDelivery: announcement?.freeDelivery ?? false,
         acceptHandDelivery: announcement?.acceptHandDelivery ?? false,
         tags: announcement?.tags?.join(', ') || '',
-        weight: announcement?.weight != null ? String(announcement.weight) : '',
-        length: announcement?.length != null ? String(announcement.length) : '',
-        thickness: announcement?.thickness != null ? String(announcement.thickness) : '',
+        weightKg: announcement?.weightGrams != null ? String(announcement.weightGrams / 1000) : '',
+        lengthCm: announcement?.lengthCm != null ? String(announcement.lengthCm) : '',
+        thicknessCm: announcement?.thicknessCm != null ? String(announcement.thicknessCm) : '',
     });
     const [images, setImages] = useState<File[]>([]);
     const [existingImages, setExistingImages] = useState<string[]>(announcement?.images || []);
@@ -204,9 +204,11 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             formDataToSend.append('depositAddressId', selectedAddressId);
             formDataToSend.append('freeDelivery', String(formData.freeDelivery));
             formDataToSend.append('acceptHandDelivery', String(formData.acceptHandDelivery));
-            if (formData.weight) formDataToSend.append('weight', formData.weight);
-            if (formData.length) formDataToSend.append('length', formData.length);
-            if (formData.thickness) formDataToSend.append('thickness', formData.thickness);
+            if (formData.weightKg) {
+                formDataToSend.append('weightGrams', String(Math.round(Number(formData.weightKg) * 1000)));
+            }
+            if (formData.lengthCm) formDataToSend.append('lengthCm', formData.lengthCm);
+            if (formData.thicknessCm) formDataToSend.append('thicknessCm', formData.thicknessCm);
             if (!isEditMode && sellerUserId && selectedSeller) {
                 formDataToSend.append('sellerId', String(selectedSeller.id));
                 formDataToSend.append('sellerUsername', selectedSeller.username ?? selectedSeller.email ?? '');
@@ -275,9 +277,15 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                 if (updateData.price) updateData.price = parseFloat(updateData.price);
                 if (updateData.discount) updateData.discount = parseFloat(updateData.discount);
                 if (updateData.stockQuantity) updateData.stockQuantity = parseInt(updateData.stockQuantity, 10);
-                if (updateData.weight !== undefined && updateData.weight !== '') updateData.weight = Number.parseFloat(updateData.weight as string);
-                if (updateData.length !== undefined && updateData.length !== '') updateData.length = Number.parseFloat(updateData.length as string);
-                if (updateData.thickness !== undefined && updateData.thickness !== '') updateData.thickness = Number.parseFloat(updateData.thickness as string);
+                if (updateData.weightGrams !== undefined && updateData.weightGrams !== '') {
+                    updateData.weightGrams = Number.parseInt(updateData.weightGrams as string, 10);
+                }
+                if (updateData.lengthCm !== undefined && updateData.lengthCm !== '') {
+                    updateData.lengthCm = Number.parseInt(updateData.lengthCm as string, 10);
+                }
+                if (updateData.thicknessCm !== undefined && updateData.thicknessCm !== '') {
+                    updateData.thicknessCm = Number.parseInt(updateData.thicknessCm as string, 10);
+                }
 
                 // Ajouter la liste complète des images (existantes restantes + nouvelles)
                 updateData.images = finalImagesList;
@@ -607,8 +615,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         <QuantityWithUnitInput
                             config={MASS_KG_CONFIG}
                             label="Poids"
-                            value={formData.weight === '' ? null : Number(formData.weight)}
-                            onChange={(v) => setFormData((prev) => ({ ...prev, weight: v == null ? '' : String(v) }))}
+                                    value={formData.weightKg === '' ? null : Number(formData.weightKg)}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, weightKg: v == null ? '' : String(v) }))}
                             min={0}
                             step={0.01}
                             placeholder="Ex: 0.5"
@@ -619,8 +627,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         <QuantityWithUnitInput
                             config={LENGTH_CM_CONFIG}
                             label="Longueur"
-                            value={formData.length === '' ? null : Number(formData.length)}
-                            onChange={(v) => setFormData((prev) => ({ ...prev, length: v == null ? '' : String(v) }))}
+                                    value={formData.lengthCm === '' ? null : Number(formData.lengthCm)}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, lengthCm: v == null ? '' : String(v) }))}
                             min={0}
                             step={0.01}
                             placeholder="Ex: 15"
@@ -631,8 +639,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         <QuantityWithUnitInput
                             config={LENGTH_CM_CONFIG}
                             label="Épaisseur"
-                            value={formData.thickness === '' ? null : Number(formData.thickness)}
-                            onChange={(v) => setFormData((prev) => ({ ...prev, thickness: v == null ? '' : String(v) }))}
+                                    value={formData.thicknessCm === '' ? null : Number(formData.thicknessCm)}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, thicknessCm: v == null ? '' : String(v) }))}
                             min={0}
                             step={0.01}
                             placeholder="Ex: 0.7"
