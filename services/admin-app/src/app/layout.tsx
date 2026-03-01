@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import React from "react";
 import { Inter } from "next/font/google";
+import { Agentation } from "agentation";
 
 import "@styles/global.css";
 import { Providers } from "./providers";
@@ -25,9 +26,9 @@ export default function RootLayout({
       <body className={inter.className}>
         <Providers>
           {children}
+          {process.env.NODE_ENV === "development" && <Agentation />}
         </Providers>
       </body>
     </html>
   );
 }
-
