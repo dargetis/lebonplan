@@ -32,6 +32,12 @@ export class AnnouncementsService {
     private priceDisplayService: PriceDisplayService,
   ) { }
 
+  private ensureValidAnnouncementId(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException(`Invalid announcement id: ${id}`);
+    }
+  }
+
   /**
    * Étend une liste d'IDs de catégories avec tous les descendants (enfants, petits-enfants, etc.).
    * Permet de retourner les annonces des sous-catégories quand on filtre par une catégorie parente.
@@ -66,6 +72,22 @@ export class AnnouncementsService {
   private async hasActivePromotion(id: string) {
     const types = await this.getActivePromotionTypes(id);
     return types.length > 0;
+  }
+
+  private async getFavoriteSet(userId: number | undefined, announcementIds: string[]) {
+    if (!userId || announcementIds.length === 0) {
+      return new Set<string>();
+    }
+
+    const favDocs = await this.prisma.favorite.findMany({
+      where: {
+        userId,
+        announcementId: { in: announcementIds },
+      },
+      select: { announcementId: true },
+    });
+
+    return new Set(favDocs.map((favorite) => favorite.announcementId));
   }
 
   async create(
@@ -206,7 +228,9 @@ export class AnnouncementsService {
     });
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, userId?: number) {
+    this.ensureValidAnnouncementId(id);
+
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
       include: { category: true },
@@ -217,13 +241,19 @@ export class AnnouncementsService {
     const activePromotionTypes = await this.getActivePromotionTypes(id);
     const hasActivePromotion = activePromotionTypes.length > 0;
     const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(announcement);
+    const favoriteSet = await this.getFavoriteSet(userId, [announcement.id]);
 
     return apiResponse({
-      data: { ...announcementWithPriceDisplay, hasActivePromotion, activePromotionTypes },
+      data: {
+        ...announcementWithPriceDisplay,
+        isFavorite: userId ? favoriteSet.has(announcement.id) : false,
+        hasActivePromotion,
+        activePromotionTypes,
+      },
     });
   }
 
-  async findManyByIds(ids: string[]) {
+  async findManyByIds(ids: string[], userId?: number) {
     const announcements = await this.prisma.announcement.findMany({
       where: {
         id: { in: ids },
@@ -233,6 +263,10 @@ export class AnnouncementsService {
 
     // Calculer les prix d'affichage pour toutes les annonces
     const announcementsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(announcements);
+    const favoriteSet = await this.getFavoriteSet(
+      userId,
+      announcementsWithPriceDisplay.map((announcement) => announcement.id),
+    );
 
     // Ajouter les promotions actives pour chaque annonce
     const announcementsWithPromotions = await Promise.all(
@@ -240,6 +274,7 @@ export class AnnouncementsService {
         const activePromotionTypes = await this.getActivePromotionTypes(announcement.id);
         return {
           ...announcement,
+          isFavorite: userId ? favoriteSet.has(announcement.id) : false,
           hasActivePromotion: activePromotionTypes.length > 0,
           activePromotionTypes,
         };
@@ -252,6 +287,8 @@ export class AnnouncementsService {
   }
 
   async update(id: string, dto: UpdateAnnouncementDto) {
+    this.ensureValidAnnouncementId(id);
+
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
     });
@@ -307,6 +344,8 @@ export class AnnouncementsService {
   }
 
   async remove(id: string) {
+    this.ensureValidAnnouncementId(id);
+
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
     });
@@ -343,6 +382,7 @@ export class AnnouncementsService {
       categoryId,
       categoryIds: categoryIdsParam,
       sellerId,
+      favoriteOnly = false,
       condition: conditionFilter,
       orderBy = 'createdAt',
       sortOrder = 'desc',
@@ -397,7 +437,14 @@ export class AnnouncementsService {
     if (conditionFilter) {
       const conditions = conditionFilter.split(',').map((c) => c.trim()).filter(Boolean);
       if (conditions.length > 0) {
-        const conditionOr = { OR: conditions.map((c) => ({ condition: { equals: c, mode: 'insensitive' } })) };
+        const conditionOr: Prisma.AnnouncementWhereInput = {
+          OR: conditions.map((c) => ({
+            condition: {
+              equals: c,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          })),
+        };
         let existingAnd: Prisma.AnnouncementWhereInput[] = [];
         if (Array.isArray(whereClause.AND)) {
           existingAnd = whereClause.AND;
@@ -409,7 +456,40 @@ export class AnnouncementsService {
     }
 
     if (sellerId) {
-      if (whereClause.seller) whereClause.seller.id = sellerId;
+      whereClause.seller = {
+        is: { id: sellerId },
+      };
+    }
+
+    if (favoriteOnly) {
+      if (!userId) {
+        return {
+          results: [],
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        };
+      }
+
+      const favoriteDocs = await this.prisma.favorite.findMany({
+        where: { userId },
+        select: { announcementId: true },
+      });
+
+      const favoriteAnnouncementIds = favoriteDocs.map((favorite) => favorite.announcementId);
+
+      if (favoriteAnnouncementIds.length === 0) {
+        return {
+          results: [],
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        };
+      }
+
+      whereClause.id = { in: favoriteAnnouncementIds };
     }
 
     const orderByField = orderBy === 'price' ? 'price' : 'createdAt';
@@ -426,23 +506,10 @@ export class AnnouncementsService {
       this.prisma.announcement.count({ where: whereClause }),
     ]);
 
-    let favSet = new Set<string>();
-    if (userId) {
-      const favDocs: { announcementId: string }[] =
-        await this.prisma.favorite.findMany({
-          where: {
-            userId: userId,
-            announcementId: {
-              in: results.map((a: { id: string }) => a.id),
-            },
-          },
-          select: {
-            announcementId: true,
-          },
-        });
-
-      favSet = new Set(favDocs.map((f) => f.announcementId));
-    }
+    const favSet = await this.getFavoriteSet(
+      userId,
+      results.map((announcement: { id: string }) => announcement.id),
+    );
 
     // Optimisation : calculer les prix en lot pour toutes les annonces
     const resultsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(results);
@@ -464,11 +531,13 @@ export class AnnouncementsService {
       page,
       limit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
     };
   }
 
   async updatePrice(announcementId: string, newPrice: number) {
+    this.ensureValidAnnouncementId(announcementId);
+
     return this.prisma.announcement.update({
       where: { id: announcementId },
       data: { price: newPrice },
@@ -493,6 +562,8 @@ export class AnnouncementsService {
   }
 
   async incrementViewCount(announcementId: string) {
+    this.ensureValidAnnouncementId(announcementId);
+
     return this.prisma.announcement.update({
       where: { id: announcementId },
       data: { viewCount: { increment: 1 } },
@@ -500,6 +571,8 @@ export class AnnouncementsService {
   }
 
   async incrementInteractionCount(announcementId: string) {
+    this.ensureValidAnnouncementId(announcementId);
+
     return this.prisma.announcement.update({
       where: { id: announcementId },
       data: { interactionCount: { increment: 1 } },
