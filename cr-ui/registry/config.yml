@@ -1,0 +1,25 @@
+# config.yml
+version: 0.1
+log:
+  fields:
+    service: registry
+storage:
+  cache:
+    blobdescriptor: inmemory
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true
+http:
+  addr: :5000
+auth:
+  token:
+    realm: https://ui.cr.lebonplan.cm/v1/auth/
+    service: cr.lebonplan.cm
+    issuer: ui.cr.lebonplan.cm
+    rootcertbundle: /certfile.pem
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
