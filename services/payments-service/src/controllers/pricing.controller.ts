@@ -1,0 +1,156 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Roles } from '@lebonplan/shared-auth';
+import {
+  CreatePricingRevisionDto,
+  InitializeDefaultPricingDto,
+  InitializeDefaultPricingResponseDto,
+  PricingRevisionDetailDto,
+  PricingRevisionPickerDto,
+  PricingScopeQueryDto,
+  UpdatePricingRevisionDto,
+} from '../application/dto/pricing-version.dto';
+import { PricingVersionService } from '../application/services/pricing-version.service';
+
+@ApiTags('Pricing')
+@ApiBearerAuth('access-token')
+@Controller('pricing')
+@Roles('admin', 'agency_owner')
+export class PricingController {
+  constructor(private readonly pricingVersionService: PricingVersionService) {}
+
+  @Get('active')
+  @ApiOperation({ summary: 'Resolve the currently published pricing revision for a family and scope' })
+  @ApiQuery({ name: 'family', required: true })
+  @ApiQuery({ name: 'scopeType', required: true })
+  @ApiQuery({ name: 'scopeId', required: false })
+  @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
+  async getActive(@Query() query: PricingScopeQueryDto, @Req() req: any): Promise<PricingRevisionDetailDto> {
+    return this.pricingVersionService.getPublished(query, this.isAdmin(req.user?.roles));
+  }
+
+  @Get('revisions')
+  @ApiOperation({ summary: 'List available pricing revisions for a family and scope' })
+  @ApiResponse({ status: 200, type: PricingRevisionPickerDto })
+  async getRevisions(
+    @Query() query: PricingScopeQueryDto,
+    @Req() req: any,
+  ): Promise<PricingRevisionPickerDto> {
+    return this.pricingVersionService.getRevisionPicker(query, this.isAdmin(req.user?.roles));
+  }
+
+  @Get('revisions/:id')
+  @ApiOperation({ summary: 'Get a pricing revision by id' })
+  @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
+  async getRevisionById(
+    @Param('id') id: string,
+    @Req() req: any,
+  ): Promise<PricingRevisionDetailDto> {
+    return this.pricingVersionService.getRevisionById(id, this.isAdmin(req.user?.roles));
+  }
+
+  @Post('revisions')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a draft pricing revision' })
+  @ApiBody({ type: CreatePricingRevisionDto })
+  @ApiResponse({ status: 201, type: PricingRevisionDetailDto })
+  async createRevision(
+    @Body() body: CreatePricingRevisionDto,
+    @Req() req: any,
+  ): Promise<PricingRevisionDetailDto> {
+    return this.pricingVersionService.createDraft(
+      body,
+      this.getActor(req.user),
+      this.isAdmin(req.user?.roles),
+    );
+  }
+
+  @Patch('revisions/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Update a draft pricing revision' })
+  @ApiBody({ type: UpdatePricingRevisionDto })
+  @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
+  async updateRevision(
+    @Param('id') id: string,
+    @Body() body: UpdatePricingRevisionDto,
+    @Req() req: any,
+  ): Promise<PricingRevisionDetailDto> {
+    return this.pricingVersionService.updateDraft(
+      id,
+      body,
+      this.getActor(req.user),
+      this.isAdmin(req.user?.roles),
+    );
+  }
+
+  @Post('revisions/:id/publish')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Publish a draft or archived revision and archive the previous published one' })
+  @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
+  async publishRevision(
+    @Param('id') id: string,
+    @Req() req: any,
+  ): Promise<PricingRevisionDetailDto> {
+    return this.pricingVersionService.publish(
+      id,
+      this.getActor(req.user),
+      this.isAdmin(req.user?.roles),
+    );
+  }
+
+  @Post('revisions/:id/archive')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Archive a draft or archived revision' })
+  @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
+  async archiveRevision(
+    @Param('id') id: string,
+    @Req() req: any,
+  ): Promise<PricingRevisionDetailDto> {
+    return this.pricingVersionService.archive(
+      id,
+      this.getActor(req.user),
+      this.isAdmin(req.user?.roles),
+    );
+  }
+
+  @Post('admin/initialize-defaults')
+  @Roles('admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Initialize or reset globally published default pricing revisions' })
+  @ApiBody({ type: InitializeDefaultPricingDto, required: false })
+  @ApiResponse({ status: 200, type: InitializeDefaultPricingResponseDto })
+  async initializeDefaults(
+    @Query('erase') eraseQuery: string | undefined,
+    @Body() body: InitializeDefaultPricingDto | undefined,
+    @Req() req: any,
+  ): Promise<InitializeDefaultPricingResponseDto> {
+    const erase = eraseQuery === 'true' || body?.erase === true;
+    return this.pricingVersionService.initializeDefaults(erase, this.getActor(req.user));
+  }
+
+  private getActor(user: { email?: string; username?: string; id?: string } | undefined): string {
+    return user?.email ?? user?.username ?? String(user?.id ?? 'unknown');
+  }
+
+  private isAdmin(roles: unknown): boolean {
+    return Array.isArray(roles) && roles.includes('admin');
+  }
+}
