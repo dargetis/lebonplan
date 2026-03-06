@@ -1,0 +1,152 @@
+service: lebonplan-backend
+image: lebonplan/backend-bootstrap
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+deploy_timeout: 120
+
+accessories:
+  db:
+    service: db
+    image: postgres:13
+    host: 37.60.242.191
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    env:
+      clear:
+        POSTGRES_USER: lebonplan
+        POSTGRES_PASSWORD: lebonplan
+        POSTGRES_DB: lebonplan
+
+  redis:
+    service: redis
+    image: redis:7
+    host: 37.60.242.191
+    cmd: redis-server
+
+  elasticsearch:
+    service: elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.8.2
+    host: 37.60.242.191
+    directories:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    env:
+      clear:
+        discovery.type: single-node
+        xpack.security.enabled: "false"
+        ES_JAVA_OPTS: -Xms512m -Xmx512m
+
+  minio:
+    service: minio
+    image: minio/minio:latest
+    host: 37.60.242.191
+    cmd: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    port: 127.0.0.1:9001:9001
+    env:
+      clear:
+        MINIO_ROOT_USER: minioadmin
+        MINIO_ROOT_PASSWORD: minioadmin123
+    proxy:
+      ssl: true
+      host: minio.lebonplan.cm
+      forward_headers: true
+      app_port: 9000
+      healthcheck:
+        path: /minio/health/live
+        interval: 5
+        timeout: 5
+
+  zookeeper:
+    service: zookeeper
+    image: confluentinc/cp-zookeeper:7.6.0
+    host: 37.60.242.191
+    env:
+      clear:
+        ZOOKEEPER_CLIENT_PORT: "2181"
+        ZOOKEEPER_TICK_TIME: "2000"
+
+  kafka:
+    service: kafka
+    image: confluentinc/cp-kafka:7.6.0
+    host: 37.60.242.191
+    env:
+      clear:
+        KAFKA_BROKER_ID: "1"
+        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+        KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+        KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+        KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+        KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+        KAFKA_HEAP_OPTS: -Xmx512M -Xms256M
+
+  consul:
+    service: consul
+    image: hashicorp/consul:latest
+    host: 37.60.242.191
+    cmd: agent -server -bootstrap-expect=1 -ui -client=0.0.0.0
+    volumes:
+      - consul_data:/consul/data
+    env:
+      clear:
+        CONSUL_BIND_INTERFACE: eth0
+    port: 127.0.0.1:8500:8500
+
+  mongo-1:
+    service: mongo-1
+    image: mongo:7.0.0
+    host: 37.60.242.191
+    cmd: >
+      /bin/bash -c '
+      openssl rand -base64 756 > /data/keyfile.key &&
+      chmod 400 /data/keyfile.key &&
+      chown mongodb:mongodb /data/keyfile.key &&
+      /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile.key --bind_ip_all'
+    directories:
+      - mongo1data:/data/db
+      - mongo1config:/data/configdb
+      - sharedconfig:/data
+    env:
+      clear:
+        MONGO_INITDB_ROOT_USERNAME: sa
+        MONGO_INITDB_ROOT_PASSWORD: Password123
+        MONGO_INITDB_DATABASE: announcements
+
+  mongo-2:
+    service: mongo-2
+    image: mongo:7.0.0
+    host: 37.60.242.191
+    cmd: --replSet rs0 --bind_ip_all --port 27017 --keyFile /data/keyfile.key
+    directories:
+      - mongo2data:/data/db
+      - mongo2config:/data/configdb
+      - sharedconfig:/data
+
+registry:
+  username: phenix99
+  password:
+    - KAMAL_DOCKER_HUB_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+aliases:
+  boot-all: accessory boot all
+  reboot-all: accessory reboot all
+  logs-db: accessory logs db
+  logs-redis: accessory logs redis
+  logs-elasticsearch: accessory logs elasticsearch
+  logs-kafka: accessory logs kafka
+  logs-mongo1: accessory logs mongo-1
+  logs-mongo2: accessory logs mongo-2

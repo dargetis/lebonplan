@@ -1,0 +1,55 @@
+service: lebonplan-admin-app
+
+image: lebonplan/admin-app
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  ssl: true
+  forward_headers: true
+  host: admin.lebonplan.cm
+  app_port: 3000
+  healthcheck:
+    path: /
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  context: ../..
+  dockerfile: Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: "3000"
+    HOSTNAME: 0.0.0.0
+    NEXT_TELEMETRY_DISABLED: "1"
+    NEXT_PUBLIC_USERS_SERVICE_URL: https://api.lebonplan.cm/v1/users-service
+    NEXT_PUBLIC_ANNOUNCEMENTS_SERVICE_URL: https://api.lebonplan.cm/v1/announcements-service
+    NEXT_PUBLIC_NOTIFICATIONS_SERVICE_URL: https://api.lebonplan.cm/v1/notifications-service
+    NEXT_PUBLIC_ESCROW_SALES_SERVICE_URL: https://api.lebonplan.cm/v1/escrow-sales-service
+    NEXT_PUBLIC_PAYMENTS_SERVICE_URL: https://api.lebonplan.cm/v1/payments-service
+    NEXT_PUBLIC_LOGISTICS_SERVICE_URL: https://api.lebonplan.cm/v1/logistics-service
+  secret:
+    - NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"
