@@ -1,3 +1,6 @@
+# Used for ALL service builds (Kamal + docker-compose use context: repo root).
+# Service-level .dockerignore files are not used when context is ../..
+#
 # Dependencies
 node_modules
 **/node_modules
@@ -9,6 +12,8 @@ dist
 build
 coverage
 .turbo
+.next
+**/.next
 
 **/dist
 **/build
@@ -25,6 +30,10 @@ coverage
 README.md
 *.md
 docs/
+lebonplan-frontend/
+cr-ui/
+docker/
+scripts/
 
 # IDE files
 .vscode/
