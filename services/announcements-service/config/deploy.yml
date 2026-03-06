@@ -1,0 +1,66 @@
+service: lebonplan-announcements-service
+
+image: lebonplan/announcements-service
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  ssl: true
+  forward_headers: true
+  host: api.lebonplan.cm
+  path_prefix: /v1/announcements-service
+  strip_path_prefix: true
+  app_port: 3000
+  healthcheck:
+    path: /health
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  context: ../..
+  dockerfile: Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: "3000"
+    API_PUBLIC_URL: https://api.lebonplan.cm
+    API_GLOBAL_PREFIX: v1
+    CORS_ORIGIN: https://admin.lebonplan.cm
+    KAFKA_BROKER: kafka:9092
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    KAFKAJS_NO_PARTITIONER_WARNING: "1"
+    ELASTICSEARCH_URL: http://elasticsearch:9200
+    MINIO_ENDPOINT: minio
+    MINIO_PORT: "9000"
+    MINIO_PUBLIC_URL: https://minio.lebonplan.cm
+    SC_VERIFY_URL: http://sc-verify:8080
+    DVERIFY_KAFKA_TOPIC: public_keys_topic
+    DVERIFY_DB_PATH: ./data-lmdb
+    DVERIFY_KEY_ROTATION_MS: "3600000"
+    DVERIFY_CLEANUP_INTERVAL_MS: "1800000"
+  secret:
+    - MONGO_DATABASE_URL
+    - MINIO_ACCESS_KEY
+    - MINIO_SECRET_KEY
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"
