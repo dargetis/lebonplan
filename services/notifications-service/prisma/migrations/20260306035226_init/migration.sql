@@ -1,11 +1,12 @@
 -- CreateEnum
-CREATE TYPE "NotificationStatus" AS ENUM ('PENDING', 'SENT', 'FAILED');
+CREATE TYPE "public"."NotificationStatus" AS ENUM ('PENDING', 'SENT', 'FAILED');
 
 -- CreateTable
-CREATE TABLE "Notification" (
+CREATE TABLE "public"."Notification" (
     "id" SERIAL NOT NULL,
     "userId" INTEGER NOT NULL,
     "message" TEXT NOT NULL,
+    "status" "public"."NotificationStatus" NOT NULL DEFAULT 'PENDING',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "read" BOOLEAN NOT NULL DEFAULT false,
 
@@ -13,12 +14,14 @@ CREATE TABLE "Notification" (
 );
 
 -- CreateTable
-CREATE TABLE "EmailNotification" (
+CREATE TABLE "public"."EmailNotification" (
     "id" SERIAL NOT NULL,
     "userId" INTEGER NOT NULL,
+    "email" TEXT NOT NULL,
+    "subject" TEXT NOT NULL,
     "templateName" TEXT NOT NULL,
     "variables" JSONB NOT NULL,
-    "status" "NotificationStatus" NOT NULL DEFAULT 'PENDING',
+    "status" "public"."NotificationStatus" NOT NULL DEFAULT 'PENDING',
     "sentAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -27,12 +30,12 @@ CREATE TABLE "EmailNotification" (
 );
 
 -- CreateTable
-CREATE TABLE "SMSNotification" (
-    "id" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
+CREATE TABLE "public"."SMSNotification" (
+    "id" SERIAL NOT NULL,
+    "userId" INTEGER NOT NULL,
     "phoneNumber" TEXT NOT NULL,
     "message" TEXT NOT NULL,
-    "status" "NotificationStatus" NOT NULL DEFAULT 'PENDING',
+    "status" "public"."NotificationStatus" NOT NULL DEFAULT 'PENDING',
     "sentAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -41,4 +44,4 @@ CREATE TABLE "SMSNotification" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "SMSNotification_userId_key" ON "SMSNotification"("userId");
+CREATE UNIQUE INDEX "SMSNotification_userId_key" ON "public"."SMSNotification"("userId");
