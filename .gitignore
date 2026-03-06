@@ -101,3 +101,5 @@ services/users-service/signer-db/*.mdb
 **/docs/
 
 AGENTS.md
+.devlaunch
+**/.env.prod
