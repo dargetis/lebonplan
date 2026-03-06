@@ -1,4 +1,6 @@
-# config.yml
+# config.yml — Docker Distribution Registry
+# Accepts manifest v2 (schema 2) and OCI; schema1 compatibility is for serving old clients only.
+# Kamal uses buildx and pushes manifest v2 by default (see kamal-deploy.org/docs/configuration/builders).
 version: 0.1
 log:
   fields:
@@ -23,3 +25,7 @@ health:
     enabled: true
     interval: 10s
     threshold: 3
+# Optional: serve schema1 to old Docker clients (registry still stores and accepts v2 from Kamal/buildx)
+compatibility:
+  schema1:
+    enabled: true
