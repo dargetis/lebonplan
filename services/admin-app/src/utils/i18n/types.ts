@@ -60,11 +60,13 @@ export interface Translation {
         payments: string;
         depots: string;
         agencyPricings: string;
+        pricingCatalog: string;
         myAgency: string;
         myAgencyProfile: string;
         myAgencyTransporters: string;
         myAgencyRelayPoints: string;
         myAgencyPricing: string;
+        myAgencyPricingV2: string;
         myDeliveries: string;
         myRelayPoint: string;
         scanQr: string;
