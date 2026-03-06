@@ -1,24 +1,26 @@
 import { Before, After, BeforeAll, AfterAll, setDefaultTimeout } from '@cucumber/cucumber';
 import { PrismaClient } from '@generated/prisma';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 
 // Set default timeout for all steps
 setDefaultTimeout(30000);
 
 let prisma: PrismaClient;
+let prismaPool: Pool;
 
 BeforeAll(async function () {
   console.log('🔧 Initializing test database connection...');
 
-  // Use the existing SQLite database that already has the schema
+  // Use PostgreSQL test database
   const databaseUrl =
-    process.env.POSTGRES_DATABASE_URL || 'file:./escrow-sales.db';
+    process.env.POSTGRES_DATABASE_URL || 'postgresql://lebonplan:lebonplan@127.0.0.1:5432/lebonplan_escrow?schema=public';
+
+  prismaPool = new Pool({ connectionString: databaseUrl });
+  const adapter = new PrismaPg(prismaPool);
 
   prisma = new PrismaClient({
-    datasources: {
-      db: {
-        url: databaseUrl,
-      },
-    },
+    adapter,
   });
 
   // Test the connection
@@ -37,6 +39,9 @@ AfterAll(async function () {
   if (prisma) {
     await prisma.$disconnect();
     console.log('✅ Test database disconnected');
+  }
+  if (prismaPool) {
+    await prismaPool.end();
   }
 });
 
