@@ -1,0 +1,68 @@
+service: lebonplan-escrow-sales-service
+
+image: lebonplan/escrow-sales-service
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  ssl: true
+  forward_headers: true
+  host: api.lebonplan.cm
+  path_prefix: /v1/escrow-sales-service
+  strip_path_prefix: true
+  app_port: 3004
+  healthcheck:
+    path: /status
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  context: ../..
+  dockerfile: Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: "3004"
+    API_PUBLIC_URL: https://api.lebonplan.cm
+    API_GLOBAL_PREFIX: v1
+    CORS_ORIGIN: https://admin.lebonplan.cm
+    PRISMA_DATABASE_PROVIDER: postgresql
+    LOG_LEVEL: info
+    LOG_FILE_PATH: ./logs/escrow-sales.log
+    KAFKA_CLIENT_ID: escrow-sales-service
+    KAFKA_BROKER: kafka:9092
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    KAFKA_GROUP_ID: escrow-sales-group
+    KAFKAJS_NO_PARTITIONER_WARNING: "1"
+    USE_MICROSERVICES: "true"
+    ANNOUNCE_SERVICE_URL: https://api.lebonplan.cm/v1/announcements-service
+    PAYMENT_SERVICE_URL: https://api.lebonplan.cm/v1/payments-service
+    LOGISTICS_SERVICE_URL: https://api.lebonplan.cm/v1/logistics-service
+    DVERIFY_KAFKA_TOPIC: public_keys_topic
+    DVERIFY_DB_PATH: ./data-lmdb
+    DVERIFY_KEY_ROTATION_MS: "3600000"
+    DVERIFY_CLEANUP_INTERVAL_MS: "1800000"
+  secret:
+    - POSTGRES_DATABASE_URL
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"

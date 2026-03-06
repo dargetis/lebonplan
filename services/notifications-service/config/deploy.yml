@@ -1,0 +1,59 @@
+service: lebonplan-notifications-service
+
+image: lebonplan/notifications-service
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  ssl: true
+  forward_headers: true
+  host: api.lebonplan.cm
+  path_prefix: /v1/notifications-service
+  strip_path_prefix: true
+  app_port: 3000
+  healthcheck:
+    path: /health
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  context: ../..
+  dockerfile: Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: "3000"
+    API_PUBLIC_URL: https://api.lebonplan.cm
+    API_GLOBAL_PREFIX: v1
+    CORS_ORIGIN: https://admin.lebonplan.cm
+    FRONTEND_URL: https://admin.lebonplan.cm
+    KAFKA_BROKER: kafka:9092
+    EMAIL_HOST: smtp.gmail.com
+    EMAIL_PORT: "587"
+    EMAIL_FROM: LeBonPlan <noreply@lebonplan.cm>
+  secret:
+    - POSTGRES_DATABASE_URL
+    - EMAIL_USER
+    - EMAIL_PASS
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"

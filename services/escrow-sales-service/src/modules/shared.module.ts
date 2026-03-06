@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaClient } from '@generated/prisma';
 import { APP_GUARD } from '@nestjs/core';
+import { PrismaService } from '../infrastructure/prisma/prisma.service';
 
 // Modules partagés
 import { LoggingModule } from '@lebonplan/shared-logging';
@@ -100,7 +101,11 @@ import {
         },
 
         // Database
-        PrismaClient,
+        PrismaService,
+        {
+            provide: PrismaClient,
+            useExisting: PrismaService,
+        },
 
         // Repositories (Infrastructure → Application Ports)
         {
@@ -156,6 +161,7 @@ import {
     exports: [
         // Exporter pour utilisation dans autres modules
         PrismaClient,
+        PrismaService,
         CART_REPOSITORY,
         COUPON_REPOSITORY,
         NEGOTIATION_REPOSITORY,
