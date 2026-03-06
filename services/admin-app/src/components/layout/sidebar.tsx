@@ -67,8 +67,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const canListTransporters = isAdmin;
     const canListRelayPoints = isAdmin;
     const canListAgencyPricingsGlobal = isAdmin;
+    const canManagePricingCatalog = isAdmin;
     const canListDeliveriesGlobal = isAdmin;
     const canAccessMyAgency = isAgencyOwner;
+    const canAccessMyAgencyPricingV2 = isAgencyOwner;
     const canAccessMyDeliveries = isTransporter && currentRole === UserRole.TRANSPORTER;
     const canAccessMyRelayPoint = isRelayPointRep && currentRole === UserRole.RELAY_POINT_REPRESENTATIVE;
     const canManageAnnouncements = isAdmin;
@@ -148,6 +150,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                             >
                                                 <Settings size={18} />
                                                 Configuration Système
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
+                                        canManagePricingCatalog,
+                                        <li>
+                                            <Link
+                                                href={`/${locale}/pricing`}
+                                                className={pathname === `/${locale}/pricing` ? 'active' : ''}
+                                            >
+                                                <DollarSign size={18} />
+                                                {translations.sidebar.pricingCatalog}
                                             </Link>
                                         </li>,
                                     )}
@@ -307,6 +321,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                             Mes Tarifs
                                         </Link>
                                     </li>
+                                    {renderItem(
+                                        canAccessMyAgencyPricingV2,
+                                        <li>
+                                            <Link
+                                                href={`/${locale}/my-agency/pricing-v2`}
+                                                className={isActive('/my-agency/pricing-v2') ? 'active' : ''}
+                                            >
+                                                <DollarSign size={18} />
+                                                {translations.sidebar.myAgencyPricingV2}
+                                            </Link>
+                                        </li>,
+                                    )}
                                 </ul>
                             </details>
                         </li>,

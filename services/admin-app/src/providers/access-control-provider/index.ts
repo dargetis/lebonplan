@@ -72,6 +72,20 @@ export const accessControlProvider: AccessControlProvider = {
             return { can: false, reason: "Accès réservé aux propriétaires d'agence" };
         }
 
+        if (resource === "pricing") {
+            if (hasRole(user, UserRole.ADMIN)) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux administrateurs" };
+        }
+
+        if (resource === "pricing-v2") {
+            if (hasRole(user, UserRole.AGENCY_OWNER)) {
+                return { can: true };
+            }
+            return { can: false, reason: "Accès réservé aux propriétaires d'agence" };
+        }
+
         // === TRANSPORTERS (CRUD admin global) ===
         if (resource === "transporters") {
             // Seul admin peut gérer les transporteurs globalement
