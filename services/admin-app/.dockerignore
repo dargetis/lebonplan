@@ -1,4 +1,6 @@
+# Build context = repo root (Kamal/docker-compose). Effective rules: ../../.dockerignore
 **/node_modules/
+**/lebonplan-frontend/
 **/dist
 .git
 npm-debug.log

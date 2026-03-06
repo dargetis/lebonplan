@@ -1,3 +1,4 @@
+# Build context = repo root (Kamal/docker-compose). Effective rules: ../../.dockerignore
 # Dependencies
 node_modules
 .pnpm-store
