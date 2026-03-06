@@ -1,3 +1,4 @@
+CREATE TYPE "public"."address_source" AS ENUM('google_place', 'gps');--> statement-breakpoint
 CREATE TYPE "public"."delivery_status" AS ENUM('pending', 'in_progress', 'completed', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."handler_type" AS ENUM('SELLER', 'BUYER', 'TRANSPORTER', 'RELAY_POINT');--> statement-breakpoint
 CREATE TYPE "public"."step_status" AS ENUM('pending', 'active', 'completed', 'failed', 'skipped');--> statement-breakpoint
@@ -5,6 +6,27 @@ CREATE TYPE "public"."relay_point_status" AS ENUM('active', 'maintenance', 'full
 CREATE TYPE "public"."transporter_status" AS ENUM('ENCOURSE', 'LIBRE');--> statement-breakpoint
 CREATE TYPE "public"."transporter_type" AS ENUM('TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION');--> statement-breakpoint
 CREATE TYPE "public"."package_status" AS ENUM('CREATED', 'DEPOSITED', 'IN_TRANSIT', 'DELIVERED', 'RETURNED');--> statement-breakpoint
+CREATE TABLE "addresses" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" varchar(255) NOT NULL,
+	"label" varchar(255) NOT NULL,
+	"formatted_address" text NOT NULL,
+	"display_address" text NOT NULL,
+	"is_custom_display_address" boolean DEFAULT false NOT NULL,
+	"latitude" numeric(10, 8) NOT NULL,
+	"longitude" numeric(11, 8) NOT NULL,
+	"city" varchar(100) NOT NULL,
+	"country" varchar(100) NOT NULL,
+	"district" varchar(100),
+	"google_place_id" varchar(255) NOT NULL,
+	"address_components" jsonb NOT NULL,
+	"is_default" boolean DEFAULT false NOT NULL,
+	"accuracy" integer,
+	"source" "address_source" NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "agencies" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"owner_id" varchar(255) NOT NULL,
@@ -26,8 +48,8 @@ CREATE TABLE "agency_pricings" (
 	"agency_id" uuid NOT NULL,
 	"from_relay_point_id" uuid NOT NULL,
 	"to_relay_point_id" uuid NOT NULL,
-	"price_per_kg_fcfa" integer NOT NULL,
-	"max_weight_kg" integer NOT NULL,
+	"price_per_gram_fcfa" integer NOT NULL,
+	"max_weight_grams" integer NOT NULL,
 	"estimated_days" integer DEFAULT 1,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
@@ -48,6 +70,18 @@ CREATE TABLE "agency_transporter" (
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "agency_transporter_agency_id_transporter_id_pk" PRIMARY KEY("agency_id","transporter_id"),
 	CONSTRAINT "agency_transporter_transporter_id_unique" UNIQUE("transporter_id")
+);
+--> statement-breakpoint
+CREATE TABLE "calculated_routes" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"session_id" varchar(255) NOT NULL,
+	"announce_ids" jsonb NOT NULL,
+	"buyer_address_id" varchar(255) NOT NULL,
+	"buyer_selected_relay_point_id" uuid NOT NULL,
+	"routes" jsonb NOT NULL,
+	"order_id" varchar(255),
+	"expires_at" timestamp NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "deliveries" (
@@ -112,9 +146,9 @@ CREATE TABLE "transporters" (
 	"representant_id" varchar(255) NOT NULL,
 	"name" varchar(255) NOT NULL,
 	"type" "transporter_type" NOT NULL,
-	"capacity_weight" integer NOT NULL,
-	"capacity_height" varchar(50) NOT NULL,
-	"capacity_width" varchar(50) NOT NULL,
+	"capacity_weight_grams" integer NOT NULL,
+	"capacity_height_cm" integer NOT NULL,
+	"capacity_width_cm" integer NOT NULL,
 	"zones" text NOT NULL,
 	"phone_number" varchar(20),
 	"email" varchar(255),
@@ -173,5 +207,11 @@ ALTER TABLE "delivery_steps" ADD CONSTRAINT "delivery_steps_next_step_id_deliver
 ALTER TABLE "delivery_steps" ADD CONSTRAINT "delivery_steps_relay_point_id_relay_points_id_fk" FOREIGN KEY ("relay_point_id") REFERENCES "public"."relay_points"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "packages" ADD CONSTRAINT "packages_initial_relay_point_id_relay_points_id_fk" FOREIGN KEY ("initial_relay_point_id") REFERENCES "public"."relay_points"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "packages" ADD CONSTRAINT "packages_final_relay_point_id_relay_points_id_fk" FOREIGN KEY ("final_relay_point_id") REFERENCES "public"."relay_points"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "addresses_user_id_idx" ON "addresses" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "addresses_city_idx" ON "addresses" USING btree ("city");--> statement-breakpoint
+CREATE INDEX "addresses_user_id_is_default_idx" ON "addresses" USING btree ("user_id","is_default");--> statement-breakpoint
 CREATE INDEX "agency_pricings_route_idx" ON "agency_pricings" USING btree ("from_relay_point_id","to_relay_point_id");--> statement-breakpoint
-CREATE INDEX "agency_pricings_agency_idx" ON "agency_pricings" USING btree ("agency_id");
+CREATE INDEX "agency_pricings_agency_idx" ON "agency_pricings" USING btree ("agency_id");--> statement-breakpoint
+CREATE INDEX "calculated_routes_id_idx" ON "calculated_routes" USING btree ("id");--> statement-breakpoint
+CREATE INDEX "calculated_routes_session_id_idx" ON "calculated_routes" USING btree ("session_id");--> statement-breakpoint
+CREATE INDEX "calculated_routes_order_id_idx" ON "calculated_routes" USING btree ("order_id");

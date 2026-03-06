@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1763572979172,
-      "tag": "0000_pink_firelord",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1765047038607,
-      "tag": "0001_tidy_black_panther",
+      "when": 1772768645592,
+      "tag": "0000_harsh_siren",
       "breakpoints": true
     }
   ]
