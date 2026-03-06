@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
+import { Public } from '@lebonplan/shared-auth';
 
 @Controller()
 export class AppController {
@@ -11,6 +12,7 @@ export class AppController {
   }
 
   @Get('/health')
+  @Public()
   serviceCheck() {
     return { status: 'ok' };
   }

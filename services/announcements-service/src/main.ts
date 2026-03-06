@@ -19,7 +19,7 @@ async function bootstrap() {
     const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
 
     const serverUrl = isProd
-      ? `${publicUrl}/${prefix}/announces-service`
+      ? `${publicUrl}/${prefix}/announcements-service`
       : publicUrl;
 
     app.enableCors({
