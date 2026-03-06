@@ -1,275 +1,219 @@
-// prisma/seed-categories.ts
-import { PrismaClient } from '@generated/prisma';
+import { PrismaClient, type Category } from '../client/client';
 
-const prisma = new PrismaClient();
+type CategoryNode = {
+  name: string;
+  description?: string;
+  image?: string;
+  children?: CategoryNode[];
+};
 
-async function main() {
-  const now = new Date();
-
-  const topCategories = await prisma.category.createMany({
-    data: [
-      {
-        name: 'Informatique',
-        description: 'Ordinateurs, composants, périphériques',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Téléphones et Tablettes',
-        description: 'Smartphones, accessoires et tablettes',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Mode et Accessoires',
-        description: 'Vêtements et accessoires tendance',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Maison et Électroménager',
-        description: 'Appareils et mobilier pour la maison',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Beauté et Santé',
-        description: 'Produits cosmétiques et soins',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Sport et Loisirs',
-        description: 'Équipements et vêtements de sport',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Jeux et Jouets',
-        description: 'Jouets pour enfants et jeux de société',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Auto et Moto',
-        description: 'Accessoires et pièces pour véhicules',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Livres et Papeterie',
-        description: 'Livres, fournitures scolaires et bureau',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Bricolage et Jardin',
-        description: 'Outils, matériaux, mobilier extérieur',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Alimentation et Boissons',
-        description: 'Épicerie, produits frais, boissons',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Services & Prestations',
-        description: 'Services, réparations, formations',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Produits Locaux',
-        description: 'Produits traditionnels et artisanat africain',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Animaux',
-        description: 'Nourriture, soins, accessoires pour animaux',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Jeux vidéo & Consoles',
-        description: 'Consoles, manettes, jeux, accessoires',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Énergie & Équipements solaires',
-        description: 'Panneaux, batteries, lampes solaires',
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Construction & Matériaux',
-        description: 'Ciment, tôles, fer, peinture, outils',
-        createdAt: now,
-        updatedAt: now,
-      },
+// Note: on conserve les catégories historiques (top-level) présentes dans l'ancien seed,
+// puis on enrichit avec des sous/sous-sous catégories (électronique, vêtements, meubles, etc.)
+const CATEGORY_TREE: CategoryNode[] = [
+  {
+    name: 'Informatique',
+    description: 'Ordinateurs, composants, périphériques',
+    children: [
+      { name: 'Ordinateurs Portables', description: 'PC portables pour travail ou gaming' },
+      { name: 'Ordinateurs de Bureau', description: 'PC fixes, unités centrales, packs' },
+      { name: 'Composants PC', description: 'Carte mère, RAM, SSD, processeur' },
+      { name: 'Périphériques', description: 'Claviers, souris, écrans' },
+      { name: 'Réseau & Wi‑Fi', description: 'Routeurs, switches, répéteurs' },
     ],
-  });
-
-  const categories = await prisma.category.findMany({
-    where: { parentId: null },
-  });
-  const getParent = (name: string) =>
-    categories.find((c) => c.name === name)?.id;
-
-  await prisma.category.createMany({
-    data: [
-      // Sous-catégories Informatique
-      {
-        name: 'Ordinateurs Portables',
-        description: 'PC portables pour travail ou gaming',
-        parentId: getParent('Informatique'),
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Composants PC',
-        description: 'Carte mère, RAM, SSD, processeur',
-        parentId: getParent('Informatique'),
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Périphériques',
-        description: 'Claviers, souris, écrans',
-        parentId: getParent('Informatique'),
-        createdAt: now,
-        updatedAt: now,
-      },
-
-      // Sous-catégories Téléphones et Tablettes
+  },
+  {
+    name: 'Téléphones et Tablettes',
+    description: 'Smartphones, accessoires et tablettes',
+    children: [
       {
         name: 'Smartphones',
         description: 'Android, iPhone, etc.',
-        parentId: getParent('Téléphones et Tablettes'),
-        createdAt: now,
-        updatedAt: now,
+        children: [
+          { name: 'Android', description: 'Smartphones Android' },
+          { name: 'iPhone', description: 'Apple iPhone' },
+        ],
       },
-      {
-        name: 'Tablettes',
-        description: 'Tablettes Android et iPads',
-        parentId: getParent('Téléphones et Tablettes'),
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Accessoires Mobiles',
-        description: 'Câbles, coques, écouteurs',
-        parentId: getParent('Téléphones et Tablettes'),
-        createdAt: now,
-        updatedAt: now,
-      },
-
-      // Sous-catégories Mode et Accessoires
+      { name: 'Tablettes', description: 'Tablettes Android et iPads' },
+      { name: 'Accessoires Mobiles', description: 'Câbles, coques, écouteurs' },
+    ],
+  },
+  {
+    name: 'Mode et Accessoires',
+    description: 'Vêtements et accessoires tendance',
+    children: [
       {
         name: 'Vêtements Homme',
         description: 'T-shirts, chemises, pantalons',
-        parentId: getParent('Mode et Accessoires'),
-        createdAt: now,
-        updatedAt: now,
+        children: [
+          { name: 'T‑shirts', description: 'T‑shirts et polos' },
+          { name: 'Chemises', description: 'Chemises et hauts' },
+          { name: 'Pantalons', description: 'Jeans, chinos, pantalons' },
+        ],
       },
       {
         name: 'Vêtements Femme',
         description: 'Robes, jupes, hauts',
-        parentId: getParent('Mode et Accessoires'),
-        createdAt: now,
-        updatedAt: now,
+        children: [
+          { name: 'Robes', description: 'Robes et ensembles' },
+          { name: 'Jupes', description: 'Jupes et shorts' },
+          { name: 'Hauts', description: 'Tops, blouses, t‑shirts' },
+        ],
       },
+      { name: 'Chaussures', description: 'Pour hommes, femmes et enfants' },
+      { name: 'Accessoires', description: 'Montres, sacs, ceintures' },
+    ],
+  },
+  {
+    name: 'Maison et Électroménager',
+    description: 'Appareils et mobilier pour la maison',
+    children: [
       {
-        name: 'Chaussures',
-        description: 'Pour hommes, femmes et enfants',
-        parentId: getParent('Mode et Accessoires'),
-        createdAt: now,
-        updatedAt: now,
+        name: 'Meubles',
+        description: 'Salon, chambre, bureau, rangement',
+        children: [
+          { name: 'Salon', description: 'Canapés, tables basses, TV' },
+          { name: 'Chambre', description: 'Lits, matelas, armoires' },
+          { name: 'Bureau', description: 'Bureaux, chaises, rangements' },
+          { name: 'Rangement', description: 'Étagères, commodes, boîtes' },
+        ],
       },
+      { name: 'Décoration', description: 'Luminaires, tapis, rideaux, cadres' },
       {
-        name: 'Accessoires',
-        description: 'Montres, sacs, ceintures',
-        parentId: getParent('Mode et Accessoires'),
-        createdAt: now,
-        updatedAt: now,
-      },
-
-      // Sous-catégories Beauté
-      {
-        name: 'Maquillage',
-        description: 'Fond de teint, rouge à lèvres',
-        parentId: getParent('Beauté et Santé'),
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Soins de la peau',
-        description: 'Crèmes, huiles, savons',
-        parentId: getParent('Beauté et Santé'),
-        createdAt: now,
-        updatedAt: now,
-      },
-
-      // Sous-catégories Auto et Moto
-      {
-        name: 'Pièces Auto',
-        description: 'Filtres, plaquettes, ampoules',
-        parentId: getParent('Auto et Moto'),
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Accessoires Moto',
-        description: 'Casques, gants, antivols',
-        parentId: getParent('Auto et Moto'),
-        createdAt: now,
-        updatedAt: now,
-      },
-
-      // Sous-catégories Jeux vidéo & Consoles
-      {
-        name: 'Consoles',
-        description: 'PS5, Xbox, Nintendo',
-        parentId: getParent('Jeux vidéo & Consoles'),
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Jeux Vidéo',
-        description: 'FIFA, Call of Duty, etc.',
-        parentId: getParent('Jeux vidéo & Consoles'),
-        createdAt: now,
-        updatedAt: now,
-      },
-
-      // Sous-catégories Animaux
-      {
-        name: 'Alimentation Animale',
-        description: 'Croquettes, pâtée, os',
-        parentId: getParent('Animaux'),
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        name: 'Soins pour Animaux',
-        description: 'Shampoings, produits vétérinaires',
-        parentId: getParent('Animaux'),
-        createdAt: now,
-        updatedAt: now,
+        name: 'Électroménager',
+        description: 'Cuisine, entretien, petit électroménager',
+        children: [
+          { name: 'Gros électroménager', description: 'Frigos, machines, cuisinières' },
+          { name: 'Petit électroménager', description: 'Mixeurs, cafetières, micro‑ondes' },
+        ],
       },
     ],
+  },
+  {
+    name: 'Beauté et Santé',
+    description: 'Produits cosmétiques et soins',
+    children: [
+      { name: 'Maquillage', description: 'Fond de teint, rouge à lèvres' },
+      { name: 'Soins de la peau', description: 'Crèmes, huiles, savons' },
+      { name: 'Cheveux', description: 'Shampoings, soins, accessoires' },
+      { name: 'Parfums', description: 'Parfums homme et femme' },
+    ],
+  },
+  {
+    name: 'Sport et Loisirs',
+    description: 'Équipements et vêtements de sport',
+    children: [
+      { name: 'Fitness', description: 'Haltères, tapis, accessoires' },
+      { name: 'Football', description: 'Maillots, crampons, ballons' },
+      { name: 'Vélos', description: 'VTT, route, accessoires' },
+    ],
+  },
+  { name: 'Jeux et Jouets', description: 'Jouets pour enfants et jeux de société' },
+  {
+    name: 'Auto et Moto',
+    description: 'Accessoires et pièces pour véhicules',
+    children: [
+      { name: 'Pièces Auto', description: 'Filtres, plaquettes, ampoules' },
+      { name: 'Accessoires Auto', description: 'Housses, chargeurs, supports' },
+      { name: 'Accessoires Moto', description: 'Casques, gants, antivols' },
+    ],
+  },
+  { name: 'Livres et Papeterie', description: 'Livres, fournitures scolaires et bureau' },
+  { name: 'Bricolage et Jardin', description: 'Outils, matériaux, mobilier extérieur' },
+  { name: 'Alimentation et Boissons', description: 'Épicerie, produits frais, boissons' },
+  { name: 'Services & Prestations', description: 'Services, réparations, formations' },
+  { name: 'Produits Locaux', description: 'Produits traditionnels et artisanat africain' },
+  {
+    name: 'Animaux',
+    description: 'Nourriture, soins, accessoires pour animaux',
+    children: [
+      { name: 'Alimentation Animale', description: 'Croquettes, pâtée, os' },
+      { name: 'Soins pour Animaux', description: 'Shampoings, produits vétérinaires' },
+    ],
+  },
+  {
+    name: 'Jeux vidéo & Consoles',
+    description: 'Consoles, manettes, jeux, accessoires',
+    children: [
+      { name: 'Consoles', description: 'PlayStation, Xbox, Nintendo, etc.' },
+      { name: 'Jeux Vidéo', description: 'Jeux, licences et accessoires' },
+      { name: 'Accessoires Gaming', description: 'Manettes, casques, abonnements' },
+    ],
+  },
+  { name: 'Énergie & Équipements solaires', description: 'Panneaux, batteries, lampes solaires' },
+  { name: 'Construction & Matériaux', description: 'Ciment, tôles, fer, peinture, outils' },
+  // Ajout grand public (nouveau) : hiérarchie plus riche sans supprimer l'existant
+  {
+    name: 'Électronique',
+    description: 'TV, audio, photo, accessoires',
+    children: [
+      {
+        name: 'TV & Audio',
+        description: 'Téléviseurs, home-cinéma, enceintes, casques',
+        children: [
+          { name: 'Téléviseurs', description: 'LED, OLED, QLED, Smart TV' },
+          { name: 'Enceintes', description: 'Bluetooth, hi‑fi, barres de son' },
+          { name: 'Casques & Écouteurs', description: 'Casques filaires et sans fil' },
+        ],
+      },
+      {
+        name: 'Photo & Vidéo',
+        description: 'Appareils photo, caméras, drones, accessoires',
+        children: [
+          { name: 'Appareils Photo', description: 'Reflex, hybride, compact' },
+          { name: 'Caméras', description: 'Action cam, caméscopes' },
+          { name: 'Accessoires Photo', description: 'Trépieds, cartes mémoire, objectifs' },
+        ],
+      },
+    ],
+  },
+];
+
+async function ensureCategory(
+  prisma: PrismaClient,
+  node: Pick<CategoryNode, 'name' | 'description' | 'image'>,
+  parentId: string | null,
+): Promise<Category> {
+  const existing = await prisma.category.findFirst({
+    where: {
+      name: node.name,
+      parentId,
+    },
   });
 
-  console.log('✅ Catégories principales et sous-catégories créées.');
+  if (existing) {
+    return existing;
+  }
+
+  return prisma.category.create({
+    data: {
+      name: node.name,
+      description: node.description,
+      image: node.image,
+      parentId,
+    },
+  });
 }
 
-main()
-  .then(() => prisma.$disconnect())
-  .catch((e) => {
-    console.error('❌ Erreur seed catégories', e);
-    prisma.$disconnect();
-    process.exit(1);
-  });
+async function seedTree(
+  prisma: PrismaClient,
+  nodes: CategoryNode[],
+  parentId: string | null,
+): Promise<number> {
+  let createdOrEnsured = 0;
+
+  for (const node of nodes) {
+    const category = await ensureCategory(prisma, node, parentId);
+    createdOrEnsured += 1;
+
+    if (node.children && node.children.length > 0) {
+      createdOrEnsured += await seedTree(prisma, node.children, category.id);
+    }
+  }
+
+  return createdOrEnsured;
+}
+
+export async function seedCategories(prisma: PrismaClient): Promise<void> {
+  const total = await seedTree(prisma, CATEGORY_TREE, null);
+  console.log(`✅ Categories seed done (${total} ensured).`);
+}
