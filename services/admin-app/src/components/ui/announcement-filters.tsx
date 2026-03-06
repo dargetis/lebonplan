@@ -121,7 +121,7 @@ export const AnnouncementFilters: React.FC<AnnouncementFiltersProps> = ({
             return (
                 <div
                     style={style}
-                    className="flex items-center gap-1.5 py-0.5 pr-1 text-xs hover:bg-base-200/50 rounded"
+                    className="flex items-center gap-2 py-1 pr-1 text-xs hover:bg-base-200/50 rounded"
                 >
                     <button
                         type="button"
@@ -134,7 +134,7 @@ export const AnnouncementFilters: React.FC<AnnouncementFiltersProps> = ({
                     >
                         {expandIcon ?? <span className="w-3" />}
                     </button>
-                    <label className="flex gap-2 cursor-pointer items-center flex-1 min-w-0">
+                    <label className="flex gap-2.5 cursor-pointer items-center flex-1 min-w-0">
                         <input
                             type="checkbox"
                             className="checkbox checkbox-xs shrink-0"
@@ -246,7 +246,7 @@ export const AnnouncementFilters: React.FC<AnnouncementFiltersProps> = ({
                         childrenAccessor="children"
                         width={280}
                         height={240}
-                        rowHeight={28}
+                        rowHeight={32}
                         openByDefault={true}
                         onCreate={() => null}
                         onRename={() => { }}
@@ -259,33 +259,33 @@ export const AnnouncementFilters: React.FC<AnnouncementFiltersProps> = ({
 
                 {/* Condition */}
                 <div className="divider text-xs">État</div>
-                <div className="form-control gap-2">
-                    <label className="flex gap-2 cursor-pointer label-text text-xs">
+                <div className="form-control gap-3">
+                    <label className="label cursor-pointer justify-start gap-3 py-1.5 min-h-0">
                         <input
                             type="checkbox"
                             className="checkbox checkbox-xs"
                             checked={filters.condition?.includes('new') || false}
                             onChange={() => handleConditionToggle('new')}
                         />
-                        <span className="text-xs">Neuf</span>
+                        <span className="label-text text-xs">Neuf</span>
                     </label>
-                    <label className="flex gap-2 cursor-pointer label-text text-xs">
+                    <label className="label cursor-pointer justify-start gap-3 py-1.5 min-h-0">
                         <input
                             type="checkbox"
                             className="checkbox checkbox-xs"
                             checked={filters.condition?.includes('used') || false}
                             onChange={() => handleConditionToggle('used')}
                         />
-                        <span className="text-xs">Occasion</span>
+                        <span className="label-text text-xs">Occasion</span>
                     </label>
-                    <label className="flex gap-2 cursor-pointer label-text text-xs">
+                    <label className="label cursor-pointer justify-start gap-3 py-1.5 min-h-0">
                         <input
                             type="checkbox"
                             className="checkbox checkbox-xs"
                             checked={filters.condition?.includes('vintage') || false}
                             onChange={() => handleConditionToggle('vintage')}
                         />
-                        <span className="text-xs">Vintage</span>
+                        <span className="label-text text-xs">Vintage</span>
                     </label>
                 </div>
 

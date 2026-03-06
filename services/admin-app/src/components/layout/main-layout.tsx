@@ -8,9 +8,16 @@ import { Translation } from '@/utils/i18n/config.type';
 interface MainLayoutProps {
     children: ReactNode;
     translations: Translation;
+    contentClassName?: string;
+    contentWrapperClassName?: string;
 }
 
-export const MainLayout: React.FC<MainLayoutProps> = ({ children, translations }) => {
+export const MainLayout: React.FC<MainLayoutProps> = ({
+    children,
+    translations,
+    contentClassName,
+    contentWrapperClassName,
+}) => {
     return (
         <div className="flex h-screen overflow-hidden bg-base-200">
             {/* Sidebar fixe */}
@@ -19,14 +26,16 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, translations }
             </div>
 
             {/* Zone de contenu principal */}
-            <div className="flex flex-col flex-1 mx-2 overflow-hidden">
+            <div className={`flex flex-col flex-1 overflow-hidden ${contentWrapperClassName ?? 'mx-2'}`}>
                 {/* Header fixe */}
                 <div className="sticky top-0 z-10">
                     <Header translations={translations} />
                 </div>
 
                 {/* Contenu principal défilant */}
-                <main className="flex-1 p-4 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
+                <main
+                    className={`flex-1 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 ${contentClassName ?? 'p-4'}`}
+                >
                     {children}
                 </main>
             </div>

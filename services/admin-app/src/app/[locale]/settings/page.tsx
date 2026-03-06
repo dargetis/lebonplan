@@ -29,40 +29,46 @@ const SettingsPage = () => {
   };
 
   return (
-    <MainLayout translations={t}>
-      <div className="container mx-auto p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <Settings size={28} />
-          <h1 className="text-3xl font-bold">Configuration Système</h1>
-        </div>
+    <MainLayout translations={t} contentClassName="p-0" contentWrapperClassName="mx-3">
+      <div className="w-full p-0">
+        <section className="rounded-3xl border border-base-300 bg-base-100 shadow-sm">
+          <div className="border-b border-base-300 p-6">
+            <div className="mb-6 flex items-center gap-3">
+              <Settings size={28} />
+              <h1 className="text-3xl font-bold">Configuration Système</h1>
+            </div>
 
-        {/* Navigation par onglets */}
-        <div className="tabs tabs-boxed mb-6">
-          <button
-            className={`tab ${activeTab === 'overview' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('overview')}
-          >
-            <Settings size={18} className="mr-2" />
-            Vue d'ensemble
-          </button>
-          <button
-            className={`tab ${activeTab === 'payments' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('payments')}
-          >
-            <CreditCard size={18} className="mr-2" />
-            Paiements
-          </button>
-          <button
-            className={`tab ${activeTab === 'logistics' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('logistics')}
-          >
-            <Truck size={18} className="mr-2" />
-            Logistiques
-          </button>
-        </div>
+            {/* Navigation par onglets */}
+            <div className="tabs tabs-boxed bg-base-200 p-1">
+              <button
+                className={`tab ${activeTab === 'overview' ? 'tab-active' : ''}`}
+                onClick={() => setActiveTab('overview')}
+              >
+                <Settings size={18} className="mr-2" />
+                Vue d'ensemble
+              </button>
+              <button
+                className={`tab ${activeTab === 'payments' ? 'tab-active' : ''}`}
+                onClick={() => setActiveTab('payments')}
+              >
+                <CreditCard size={18} className="mr-2" />
+                Paiements
+              </button>
+              <button
+                className={`tab ${activeTab === 'logistics' ? 'tab-active' : ''}`}
+                onClick={() => setActiveTab('logistics')}
+              >
+                <Truck size={18} className="mr-2" />
+                Logistiques
+              </button>
+            </div>
+          </div>
 
-        {/* Contenu de l'onglet actif */}
-        {renderTabContent()}
+          <div className="p-6">
+            {/* Contenu de l'onglet actif */}
+            {renderTabContent()}
+          </div>
+        </section>
       </div>
     </MainLayout>
   );
