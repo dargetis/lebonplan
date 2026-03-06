@@ -103,3 +103,5 @@ services/users-service/signer-db/*.mdb
 AGENTS.md
 .devlaunch
 **/.env.prod
+
+**/lebonplan-frontend/
