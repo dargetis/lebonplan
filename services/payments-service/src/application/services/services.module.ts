@@ -5,17 +5,21 @@ import { ConfigHierarchyService } from './config-hierarchy.service';
 import { ServiceStatusService } from './service-status.service';
 import { PhoneOperatorService } from './phone-operator.service';
 import { CreatePaymentRequestUseCase } from '../use-cases/create-payment-request.use-case';
+import { PricingRulesValidatorService } from './pricing-rules-validator.service';
+import { PricingVersionService } from './pricing-version.service';
+import { PricingDefaultsService } from './pricing-defaults.service';
 
 @Module({
-  imports: [
-    RepositoriesModule
-  ],
+  imports: [RepositoriesModule],
   providers: [
     WebhookCaptureService,
     ConfigHierarchyService,
     ServiceStatusService,
     PhoneOperatorService,
     CreatePaymentRequestUseCase,
+    PricingRulesValidatorService,
+    PricingVersionService,
+    PricingDefaultsService,
   ],
   exports: [
     WebhookCaptureService,
@@ -23,6 +27,9 @@ import { CreatePaymentRequestUseCase } from '../use-cases/create-payment-request
     ServiceStatusService,
     PhoneOperatorService,
     CreatePaymentRequestUseCase,
+    PricingRulesValidatorService,
+    PricingVersionService,
+    PricingDefaultsService,
   ],
 })
 export class ServicesModule {}
