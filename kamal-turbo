@@ -1,0 +1,104 @@
+#!/usr/bin/env sh
+
+set -eu
+
+SERVICES="admin-app users-service payments-service logistics-service announcements-service notifications-service escrow-sales-service"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  kamal-turbo <service-or-prefix> <kamal-command> [kamal-args...]
+
+Examples:
+  kamal-turbo payments-service deploy
+  kamal-turbo pay deploy --version abc123
+
+Notes:
+  - -c / --config-file are forbidden (managed automatically).
+EOF
+}
+
+error() {
+  echo "Error: $*" >&2
+}
+
+to_lower() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+}
+
+if ! command -v kamal >/dev/null 2>&1; then
+  error "kamal command not found in PATH."
+  exit 127
+fi
+
+if [ "$#" -lt 2 ]; then
+  usage
+  error "Missing required arguments."
+  exit 2
+fi
+
+service_input="$1"
+shift
+
+for arg in "$@"; do
+  case "$arg" in
+    -c|--config-file|--config-file=*)
+      error "Option '$arg' is forbidden in kamal-turbo. Config is resolved automatically from service."
+      exit 2
+      ;;
+  esac
+done
+
+service_input_lc="$(to_lower "$service_input")"
+resolved_exact=""
+matches=""
+match_count=0
+
+for svc in $SERVICES; do
+  svc_lc="$(to_lower "$svc")"
+  if [ "$svc_lc" = "$service_input_lc" ]; then
+    resolved_exact="$svc"
+    break
+  fi
+done
+
+if [ -n "$resolved_exact" ]; then
+  resolved_service="$resolved_exact"
+else
+  for svc in $SERVICES; do
+    svc_lc="$(to_lower "$svc")"
+    case "$svc_lc" in
+      "$service_input_lc"*)
+        match_count=$((match_count + 1))
+        if [ -z "$matches" ]; then
+          matches="$svc"
+        else
+          matches="$matches $svc"
+        fi
+        ;;
+    esac
+  done
+
+  if [ "$match_count" -eq 0 ]; then
+    error "No service matches prefix '$service_input'."
+    echo "Available services: $SERVICES" >&2
+    exit 2
+  fi
+
+  if [ "$match_count" -gt 1 ]; then
+    error "Ambiguous service prefix '$service_input'. Matches: $matches"
+    exit 2
+  fi
+
+  resolved_service="$matches"
+fi
+
+script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+config_path="$script_dir/services/$resolved_service/config/deploy.yml"
+
+if [ ! -f "$config_path" ]; then
+  error "Resolved config file not found: $config_path"
+  exit 2
+fi
+
+exec kamal "$@" -c "$config_path"
