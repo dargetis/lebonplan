@@ -33,7 +33,7 @@ builder:
   remote: ssh://root@37.60.242.191
   local: false
   context: ../..
-  dockerfile: Dockerfile
+  dockerfile: services/notifications-service/Dockerfile
   # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
   provenance: false
 
