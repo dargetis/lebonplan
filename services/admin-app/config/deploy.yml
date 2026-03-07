@@ -30,17 +30,15 @@ builder:
   arch: amd64
   remote: ssh://root@37.60.242.191
   local: false
-  context: ../..
-  dockerfile: services/admin-app/Dockerfile
   # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
   provenance: false
 
 env:
   clear:
     NODE_ENV: production
-    PORT: "3000"
+    PORT: '3000'
     HOSTNAME: 0.0.0.0
-    NEXT_TELEMETRY_DISABLED: "1"
+    NEXT_TELEMETRY_DISABLED: '1'
     NEXT_PUBLIC_USERS_SERVICE_URL: https://api.lebonplan.cm/v1/users-service
     NEXT_PUBLIC_ANNOUNCEMENTS_SERVICE_URL: https://api.lebonplan.cm/v1/announcements-service
     NEXT_PUBLIC_NOTIFICATIONS_SERVICE_URL: https://api.lebonplan.cm/v1/notifications-service
