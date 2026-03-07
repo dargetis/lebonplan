@@ -8,6 +8,12 @@ import * as yaml from 'js-yaml';
 
 import { AppModule } from './app.module';
 
+const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `${normalizedBaseUrl}/${normalizedPrefix}` : normalizedBaseUrl;
+};
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
@@ -80,14 +86,9 @@ async function bootstrap() {
   await app.startAllMicroservices();
 
   // URLs dynamiques pour Swagger
-  const isProd = environment === 'production';
-  const publicUrl = isProd
-    ? process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm'
-    : `http://localhost:${port}`;
-  const prefix = isProd ? process.env.API_GLOBAL_PREFIX ?? 'v1' : '';
-  const serverUrl = isProd
-    ? `${publicUrl}/${prefix}/escrow-sales-service`
-    : publicUrl;
+  const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+  const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/escrow-sales-service';
+  const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
 
   // Configuration Swagger
   const swaggerConfig = new DocumentBuilder()
@@ -119,6 +120,7 @@ async function bootstrap() {
     )
     // Définition des serveurs
     .addServer(`http://localhost:${port}`, 'Development Server')
+    .addServer('http://localhost:3100/escrow-sales-service', 'Development Gateway Server')
     .addServer('https://api.lebonplan.cm/v1/escrow-sales-service', 'Production Server')
     // Tags
     .addTag('System', "Monitoring du système pour les opérations")
@@ -204,6 +206,7 @@ async function bootstrap() {
     yamlUrl: `${serverUrl}/docs-yaml`,
     servers: [
       `http://localhost:${port} (Development)`,
+      'http://localhost:3100/escrow-sales-service (Development Gateway)',
       'https://api.lebonplan.cm/v1/escrow-sales-service (Production)',
     ],
   });
@@ -246,6 +249,7 @@ async function bootstrap() {
   📊 CORS Origin: ${corsOrigin}
   📡 Available Servers:
     - Development: http://localhost:${port}
+    - Development Gateway: http://localhost:3100/escrow-sales-service
     - Production: https://api.lebonplan.cm/v1/escrow-sales-service
   `);
 }
