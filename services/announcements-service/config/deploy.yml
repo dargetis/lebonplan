@@ -8,7 +8,6 @@ servers:
       - 37.60.242.191
 
 proxy:
-  ssl: true
   forward_headers: true
   host: api.lebonplan.cm
   path_prefix: /v1/announcements-service
