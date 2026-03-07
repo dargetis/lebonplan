@@ -54,10 +54,10 @@ env:
     FRONTEND_URL: https://admin.lebonplan.cm
     CORS_ORIGIN: https://admin.lebonplan.cm
     JWT_EXPIRES_IN: 5h
-    KAFKA_BROKER: kafka:9092
-    CONSUL_SERVICE_HOST: consul
+    KAFKA_BROKER: lebonplan-kafka:9092
+    CONSUL_SERVICE_HOST: lebonplan-consul
     CONSUL_SERVICE_PORT: "8500"
-    REDIS_HOST: redis
+    REDIS_HOST: lebonplan-redis
     REDIS_PORT: "6379"
     DVERIFY_KAFKA_TOPIC: public_keys_topic
     DVERIFY_DB_PATH: ./data-lmdb

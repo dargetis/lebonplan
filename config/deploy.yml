@@ -1,5 +1,5 @@
-service: lebonplan-backend
-image: lebonplan/backend-bootstrap
+service: lebonplan
+image: lebonplan/bootstrap
 
 servers:
   web:
@@ -12,7 +12,6 @@ accessories:
   db:
     service: db
     image: postgres:13
-    host: 37.60.242.191
     volumes:
       - db_data:/var/lib/postgresql/data
     env:
@@ -24,25 +23,43 @@ accessories:
   redis:
     service: redis
     image: redis:7
-    host: 37.60.242.191
     cmd: redis-server
 
   elasticsearch:
     service: elasticsearch
     image: docker.elastic.co/elasticsearch/elasticsearch:8.8.2
-    host: 37.60.242.191
-    directories:
+    volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     env:
       clear:
         discovery.type: single-node
-        xpack.security.enabled: "false"
+        xpack.security.enabled: 'false'
         ES_JAVA_OPTS: -Xms512m -Xmx512m
 
-  minio:
-    service: minio
-    image: minio/minio:latest
-    host: 37.60.242.191
+  minio-api:
+    service: minio-api
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    cmd: server /data
+    volumes:
+      - minio_data:/data
+    port: 127.0.0.1:9000:9000
+    env:
+      clear:
+        MINIO_ROOT_USER: minioadmin
+        MINIO_ROOT_PASSWORD: minioadmin123
+    # proxy:
+    #   ssl: true
+    #   host: minio.lebonplan.cm
+    #   forward_headers: true
+    #   app_port: 9000
+    #   healthcheck:
+    #     path: /minio/health/live
+    #     interval: 5
+    #     timeout: 5
+
+  minio-console:
+    service: minio-console
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     cmd: server /data --console-address ":9001"
     volumes:
       - minio_data:/data
@@ -51,15 +68,15 @@ accessories:
       clear:
         MINIO_ROOT_USER: minioadmin
         MINIO_ROOT_PASSWORD: minioadmin123
-    proxy:
-      ssl: true
-      host: minio.lebonplan.cm
-      forward_headers: true
-      app_port: 9000
-      healthcheck:
-        path: /minio/health/live
-        interval: 5
-        timeout: 5
+    # proxy:
+    #   ssl: true
+    #   host: console.minio.lebonplan.cm
+    #   forward_headers: true
+    #   app_port: 9001
+    #   healthcheck:
+    #     path: /
+    #     interval: 5
+    #     timeout: 5
 
   zookeeper:
     service: zookeeper
@@ -67,30 +84,28 @@ accessories:
     host: 37.60.242.191
     env:
       clear:
-        ZOOKEEPER_CLIENT_PORT: "2181"
-        ZOOKEEPER_TICK_TIME: "2000"
+        ZOOKEEPER_CLIENT_PORT: '2181'
+        ZOOKEEPER_TICK_TIME: '2000'
 
   kafka:
     service: kafka
     image: confluentinc/cp-kafka:7.6.0
-    host: 37.60.242.191
     env:
       clear:
-        KAFKA_BROKER_ID: "1"
-        KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+        KAFKA_BROKER_ID: '1'
+        KAFKA_ZOOKEEPER_CONNECT: lebonplan-zookeeper:2181
         KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
         KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
-        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
-        KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
-        KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
-        KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+        KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://lebonplan-kafka:9092
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+        KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1'
+        KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: '1'
+        KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
         KAFKA_HEAP_OPTS: -Xmx512M -Xms256M
 
   consul:
     service: consul
     image: hashicorp/consul:latest
-    host: 37.60.242.191
     cmd: agent -server -bootstrap-expect=1 -ui -client=0.0.0.0
     volumes:
       - consul_data:/consul/data
@@ -102,7 +117,6 @@ accessories:
   mongo-1:
     service: mongo-1
     image: mongo:7.0.0
-    host: 37.60.242.191
     cmd: >
       /bin/bash -c '
       openssl rand -base64 756 > /data/keyfile.key &&
@@ -122,7 +136,6 @@ accessories:
   mongo-2:
     service: mongo-2
     image: mongo:7.0.0
-    host: 37.60.242.191
     cmd: --replSet rs0 --bind_ip_all --port 27017 --keyFile /data/keyfile.key
     directories:
       - mongo2data:/data/db

@@ -52,11 +52,11 @@ env:
     API_PUBLIC_URL: https://api.lebonplan.cm
     API_GLOBAL_PREFIX: v1
     CORS_ORIGIN: https://admin.lebonplan.cm
-    KAFKA_BROKER: kafka:9092
-    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    KAFKA_BROKER: lebonplan-kafka:9092
+    KAFKA_BOOTSTRAP_SERVERS: lebonplan-kafka:9092
     KAFKAJS_NO_PARTITIONER_WARNING: "1"
-    ELASTICSEARCH_URL: http://elasticsearch:9200
-    MINIO_ENDPOINT: minio
+    ELASTICSEARCH_URL: http://lebonplan-elasticsearch:9200
+    MINIO_ENDPOINT: lebonplan-minio-api
     MINIO_PORT: "9000"
     MINIO_PUBLIC_URL: https://minio.lebonplan.cm
     SC_VERIFY_URL: http://sc-verify:8080
