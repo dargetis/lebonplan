@@ -11,7 +11,33 @@ WORKDIR /app
 RUN npm install -g turbo@^2
 
 COPY . .
-RUN turbo prune admin-app --docker
+RUN set -eux; \
+  echo '=== DEBUG: pwd ==='; \
+  pwd; \
+  echo '=== DEBUG: root listing ==='; \
+  ls -la; \
+  echo '=== DEBUG: services listing ==='; \
+  ls -la services || true; \
+  echo '=== DEBUG: admin-app listing ==='; \
+  ls -la services/admin-app || true; \
+  echo '=== DEBUG: root package.json (head) ==='; \
+  sed -n '1,120p' package.json || true; \
+  echo '=== DEBUG: run turbo prune ==='; \
+  turbo prune admin-app --docker; \
+  echo '=== DEBUG: prune result - out tree (files) ==='; \
+  find out -maxdepth 6 -type f | sort | head -n 400 || true; \
+  echo '=== DEBUG: prune result - out/json root ==='; \
+  ls -la out/json || true; \
+  echo '=== DEBUG: prune result - out/full root ==='; \
+  ls -la out/full || true; \
+  echo '=== DEBUG: prune result - out/json/package.json ==='; \
+  sed -n '1,200p' out/json/package.json || true; \
+  echo '=== DEBUG: prune result - out/pnpm-workspace.yaml ==='; \
+  sed -n '1,200p' out/pnpm-workspace.yaml || true; \
+  echo '=== DEBUG: prune result - out/pnpm-lock.yaml (head) ==='; \
+  sed -n '1,120p' out/pnpm-lock.yaml || true; \
+  echo '=== DEBUG STOP (forced failure after inspection) ==='; \
+  exit 1
 
 # --- PHASE 3: INSTALL + BUILD ------------------------------------------------
 FROM base AS installer
