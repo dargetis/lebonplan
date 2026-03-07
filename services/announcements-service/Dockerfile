@@ -9,7 +9,7 @@ FROM base AS builder
 WORKDIR /app
 
 # 1) Installer Turbo CLI pour prune
-RUN npm install -g turbo@^2
+RUN npm install -g turbo@2
 
 # 2) Copier tout le monorepo
 COPY . .

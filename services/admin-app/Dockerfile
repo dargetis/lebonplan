@@ -8,7 +8,7 @@ RUN apk add --no-cache libc6-compat \
 FROM base AS builder
 WORKDIR /app
 
-RUN npm install -g turbo@^2
+RUN npm install -g turbo@2
 
 COPY . .
 RUN turbo prune admin-app --docker
