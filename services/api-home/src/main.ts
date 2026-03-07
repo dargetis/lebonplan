@@ -107,15 +107,16 @@ const loadJsonView = async (): Promise<void> => {
       if (requestId !== modalRequestSeq) {
         return;
       }
-      jsonView.innerHTML = prettyPrintJson.toHtml(data);
+      jsonView.innerHTML = prettyPrintJson.toHtml(data, {
+        indent: 3,
+        lineNumbers: true,
+        quoteKeys: true,
+      });
       return;
     }
 
-    const text = await response.text();
-    if (requestId !== modalRequestSeq) {
-      return;
-    }
-    jsonView.textContent = text;
+    // If endpoint is not JSON (e.g. HTML docs/home), render it in iframe instead of raw text.
+    setModalView('iframe');
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erreur de chargement';
     jsonView.innerHTML = `<p class="text-error">${message}</p>`;

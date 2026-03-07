@@ -64,3 +64,64 @@ body {
 [data-theme='light'] .grain-overlay::before {
   opacity: 0.06;
 }
+
+#jsonView .json-container {
+  background: transparent;
+  color: var(--lp-text-primary);
+}
+
+#jsonView ol.json-lines > li:nth-child(odd) {
+  background-color: color-mix(in oklab, var(--lp-panel-bg) 82%, #ffffff 18%);
+}
+
+#jsonView ol.json-lines > li:nth-child(even) {
+  background-color: color-mix(in oklab, var(--lp-panel-bg) 88%, #000000 12%);
+}
+
+#jsonView ol.json-lines > li:hover {
+  background-color: color-mix(in oklab, var(--color-neon-500) 14%, var(--lp-panel-bg));
+}
+
+#jsonView .json-key {
+  color: #f97316;
+}
+
+#jsonView .json-string {
+  color: #65a30d;
+}
+
+#jsonView .json-number {
+  color: #0ea5e9;
+}
+
+#jsonView .json-boolean {
+  color: #14b8a6;
+}
+
+#jsonView .json-null {
+  color: #64748b;
+}
+
+#jsonView .json-mark {
+  color: var(--lp-text-primary);
+}
+
+[data-theme='dark'] #jsonView .json-key {
+  color: #fb923c;
+}
+
+[data-theme='dark'] #jsonView .json-string {
+  color: #bef264;
+}
+
+[data-theme='dark'] #jsonView .json-number {
+  color: #7dd3fc;
+}
+
+[data-theme='dark'] #jsonView .json-boolean {
+  color: #2dd4bf;
+}
+
+[data-theme='dark'] #jsonView .json-null {
+  color: #94a3b8;
+}
