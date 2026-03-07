@@ -39,7 +39,9 @@ export class PaymentHttpService implements PaymentService {
     private readonly apiToken: string;
 
     constructor(private readonly logger: LoggerService) {
-        this.baseUrl = process.env.PAYMENT_SERVICE_URL || 'http://127.0.0.1:3006';
+        const paymentServiceBaseUrl = (process.env.PAYMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3006').replace(/\/+$/, '');
+        const paymentServiceUrlPrefix = (process.env.PAYMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
+        this.baseUrl = paymentServiceUrlPrefix ? `${paymentServiceBaseUrl}/${paymentServiceUrlPrefix}` : paymentServiceBaseUrl;
         this.apiToken = process.env.PAYMENT_SERVICE_TOKEN || 'dev-token';
     }
 
@@ -228,4 +230,3 @@ export class PaymentHttpService implements PaymentService {
         }
     }
 }
-

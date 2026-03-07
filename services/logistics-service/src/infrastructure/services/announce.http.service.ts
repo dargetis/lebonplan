@@ -56,7 +56,9 @@ export class AnnounceHttpService implements AnnounceService {
     private readonly announceServiceUrl: string;
 
     constructor(private readonly logger: LoggerService) {
-        this.announceServiceUrl = process.env.ANNOUNCE_SERVICE_URL || 'http://localhost:3003';
+        const announcementsServiceBaseUrl = (process.env.ANNOUNCEMENTS_SERVICE_BASE_URL || 'http://localhost:3003').replace(/\/+$/, '');
+        const announcementsServiceUrlPrefix = (process.env.ANNOUNCEMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
+        this.announceServiceUrl = announcementsServiceUrlPrefix ? `${announcementsServiceBaseUrl}/${announcementsServiceUrlPrefix}` : announcementsServiceBaseUrl;
     }
 
     async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
