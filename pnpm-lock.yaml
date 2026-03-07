@@ -554,6 +554,9 @@ importers:
       lucide:
         specifier: ^0.539.0
         version: 0.539.0
+      pretty-print-json:
+        specifier: ^3.0.7
+        version: 3.0.7
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.1.13
@@ -9011,6 +9014,9 @@ packages:
   pretty-format@29.7.0:
     resolution: {integrity: sha512-Pdlw/oPxN+aXdmM9R00JVC9WVFoCLTKJvDVLgmJ+qAffBMxsV85l/Lu7sNx4zSzPyoL2euImuEwHhOXdEgNFZQ==}
     engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
+
+  pretty-print-json@3.0.7:
+    resolution: {integrity: sha512-/uSMbG4866Bniq893+qMKNArlaq5qWjH74+yRptgTe/F118OXZAgJ6tvSRA0fVn92wWFhRWvYWc75iSGPXLPbQ==}
 
   prism-react-renderer@2.4.1:
     resolution: {integrity: sha512-ey8Ls/+Di31eqzUxC46h8MksNuGx/n0AAC8uKpwFau4RPDYLuE3EXTp8N8G2vX2N7UC/+IXeNUnlWBGGcAG+Ig==}
@@ -19520,6 +19526,8 @@ snapshots:
       '@jest/schemas': 29.6.3
       ansi-styles: 5.2.0
       react-is: 18.3.1
+
+  pretty-print-json@3.0.7: {}
 
   prism-react-renderer@2.4.1(react@19.2.0):
     dependencies:
