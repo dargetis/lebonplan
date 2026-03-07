@@ -1,4 +1,4 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Public } from '@lebonplan/shared-auth';
 import { PrismaClient } from '@generated/prisma';
@@ -7,6 +7,30 @@ import { PrismaClient } from '@generated/prisma';
 @Controller()
 export class AppController {
   constructor(private readonly prisma: PrismaClient) {}
+  private readonly serviceId = 'escrow-sales-service';
+  private readonly serviceName = 'Escrow Sales Service';
+  private readonly version = '0.2.0';
+  private readonly description =
+    "Service de ventes séquestrées: paniers, commandes, négociations et conversations.";
+
+  private buildPublicServiceUrl(): string {
+    const baseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+    const urlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/escrow-sales-service';
+    const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+    const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+    return normalizedPrefix
+      ? `${normalizedBaseUrl}/${normalizedPrefix}`
+      : normalizedBaseUrl;
+  }
+
+  private buildRelativePath(path: string): string {
+    const urlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/escrow-sales-service';
+    const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+    const normalizedPath = path.replace(/^\/+/, '');
+    return normalizedPrefix
+      ? `/${normalizedPrefix}/${normalizedPath}`
+      : `/${normalizedPath}`;
+  }
 
   @Get()
   @Public()
@@ -26,11 +50,26 @@ export class AppController {
       }
     }
   })
-  getServiceInfo(): { status: string; service: string; timestamp: string } {
+  getServiceInfo() {
+    const now = new Date().toISOString();
+    const serviceUrl = this.buildPublicServiceUrl();
+    const healthEndpoint = this.buildRelativePath('status');
+    const docsEndpoint = this.buildRelativePath('docs');
+
     return {
-      status: 'ok',
-      service: 'escrow-sales-service',
-      timestamp: new Date().toISOString()
+      id: this.serviceId,
+      name: this.serviceName,
+      health: healthEndpoint,
+      date: now,
+      url: serviceUrl,
+      service: this.serviceId,
+      serviceName: this.serviceName,
+      description: this.description,
+      serverDate: now,
+      version: this.version,
+      serviceUrl,
+      healthEndpoint,
+      docsEndpoint,
     };
   }
 
