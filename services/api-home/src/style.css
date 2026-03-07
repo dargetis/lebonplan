@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@plugin 'daisyui';
+
+@theme {
+  --color-brand-950: #0b1324;
+  --color-brand-900: #111b34;
+  --color-brand-700: #1f325f;
+  --color-neon-500: #17f6d1;
+  --color-amber-500: #ffb64a;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 800px at 90% -10%, color-mix(in oklab, var(--color-neon-500) 24%, transparent), transparent 60%),
+    radial-gradient(900px 700px at -10% 10%, color-mix(in oklab, var(--color-amber-500) 20%, transparent), transparent 55%),
+    linear-gradient(160deg, var(--color-brand-950), var(--color-brand-900));
+}
+
+.grain-overlay::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.4) 0 0.7px, transparent 1px),
+    radial-gradient(circle at 80% 50%, rgba(255, 255, 255, 0.25) 0 0.8px, transparent 1px);
+  background-size: 3px 3px, 4px 4px;
+}
+
