@@ -1,0 +1,40 @@
+service: lebonplan-api-home
+
+image: lebonplan/api-home
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  ssl: true
+  forward_headers: true
+  host: api.lebonplan.cm
+  app_port: 80
+  healthcheck:
+    path: /health
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+secrets_path: services/api-home/.kamal/secrets
+hooks_path: services/api-home/.kamal/hooks
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  dockerfile: services/api-home/Dockerfile
+  provenance: false
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"
