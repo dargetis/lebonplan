@@ -18,6 +18,8 @@ proxy:
     timeout: 5
 
 deploy_timeout: 120
+secrets_path: services/admin-app/.kamal/secrets
+hooks_path: services/admin-app/.kamal/hooks
 
 registry:
   server: cr.lebonplan.cm
@@ -30,6 +32,14 @@ builder:
   arch: amd64
   remote: ssh://root@37.60.242.191
   local: false
+  # IMPORTANT (monorepo):
+  # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
+  #    kamal deploy -c services/admin-app/config/deploy.yml
+  # 2) On ne force PAS "context" ici: sinon Kamal peut envoyer un contexte tres large
+  #    (build lent, upload lourd).
+  # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
+  #    services/admin-app/Dockerfile
+  dockerfile: services/admin-app/Dockerfile
   # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
   provenance: false
 
