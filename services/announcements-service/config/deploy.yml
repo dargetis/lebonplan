@@ -48,22 +48,22 @@ builder:
 env:
   clear:
     NODE_ENV: production
-    PORT: "3000"
-    API_PUBLIC_URL: https://api.lebonplan.cm
-    API_GLOBAL_PREFIX: v1
+    PORT: '3000'
+    SERVICE_BASE_URL: https://api.lebonplan.cm
+    SERVICE_URL_PREFIX: /v1/announcements-service
     CORS_ORIGIN: https://admin.lebonplan.cm
     KAFKA_BROKER: lebonplan-kafka:9092
     KAFKA_BOOTSTRAP_SERVERS: lebonplan-kafka:9092
-    KAFKAJS_NO_PARTITIONER_WARNING: "1"
+    KAFKAJS_NO_PARTITIONER_WARNING: '1'
     ELASTICSEARCH_URL: http://lebonplan-elasticsearch:9200
     MINIO_ENDPOINT: lebonplan-minio-api
-    MINIO_PORT: "9000"
+    MINIO_PORT: '9000'
     MINIO_PUBLIC_URL: https://minio.lebonplan.cm
     SC_VERIFY_URL: http://sc-verify:8080
     DVERIFY_KAFKA_TOPIC: public_keys_topic
     DVERIFY_DB_PATH: ./data-lmdb
-    DVERIFY_KEY_ROTATION_MS: "3600000"
-    DVERIFY_CLEANUP_INTERVAL_MS: "1800000"
+    DVERIFY_KEY_ROTATION_MS: '3600000'
+    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
   secret:
     - MONGO_DATABASE_URL
     - MINIO_ACCESS_KEY

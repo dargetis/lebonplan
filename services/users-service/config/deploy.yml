@@ -48,21 +48,21 @@ builder:
 env:
   clear:
     NODE_ENV: production
-    PORT: "3000"
-    API_PUBLIC_URL: https://api.lebonplan.cm
-    API_GLOBAL_PREFIX: v1
+    PORT: '3000'
+    SERVICE_BASE_URL: https://api.lebonplan.cm
+    SERVICE_URL_PREFIX: /v1/users-service
     FRONTEND_URL: https://admin.lebonplan.cm
     CORS_ORIGIN: https://admin.lebonplan.cm
     JWT_EXPIRES_IN: 5h
     KAFKA_BROKER: lebonplan-kafka:9092
     CONSUL_SERVICE_HOST: lebonplan-consul
-    CONSUL_SERVICE_PORT: "8500"
+    CONSUL_SERVICE_PORT: '8500'
     REDIS_HOST: lebonplan-redis
-    REDIS_PORT: "6379"
+    REDIS_PORT: '6379'
     DVERIFY_KAFKA_TOPIC: public_keys_topic
     DVERIFY_DB_PATH: ./data-lmdb
-    DVERIFY_KEY_ROTATION_MS: "3600000"
-    DVERIFY_CLEANUP_INTERVAL_MS: "1800000"
+    DVERIFY_KEY_ROTATION_MS: '3600000'
+    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
   secret:
     - POSTGRES_DATABASE_URL
 
