@@ -1,11 +1,20 @@
 // Configuration centralisée des URLs des microservices
 
-export const USERS_SERVICE_URL = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://localhost:3001";
-export const LOGISTICS_SERVICE_URL = process.env.NEXT_PUBLIC_LOGISTICS_SERVICE_URL || "http://localhost:3005";
-export const ANNOUNCEMENTS_SERVICE_URL = process.env.NEXT_PUBLIC_ANNOUNCEMENTS_SERVICE_URL || "http://localhost:3003";
-export const ESCROW_SALES_SERVICE_URL = process.env.NEXT_PUBLIC_ESCROW_SALES_SERVICE_URL || "http://localhost:3004";
-export const PAYMENTS_SERVICE_URL = process.env.NEXT_PUBLIC_PAYMENTS_SERVICE_URL || "http://localhost:3006";
-export const NOTIFICATIONS_SERVICE_URL = process.env.NEXT_PUBLIC_NOTIFICATIONS_SERVICE_URL || "http://localhost:3002";
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.lebonplan.cm").replace(/\/+$/, "");
+const API_URL_PREFIX = (process.env.NEXT_PUBLIC_API_URL_PREFIX || "v1").replace(/^\/+|\/+$/g, "");
+
+const buildServiceUrl = (serviceName: string): string => {
+    const normalizedServiceName = serviceName.replace(/^\/+|\/+$/g, "");
+    const prefixPart = API_URL_PREFIX.length > 0 ? `/${API_URL_PREFIX}` : "";
+    return `${API_BASE_URL}${prefixPart}/${normalizedServiceName}`;
+};
+
+export const USERS_SERVICE_URL = buildServiceUrl("users-service");
+export const LOGISTICS_SERVICE_URL = buildServiceUrl("logistics-service");
+export const ANNOUNCEMENTS_SERVICE_URL = buildServiceUrl("announcements-service");
+export const ESCROW_SALES_SERVICE_URL = buildServiceUrl("escrow-sales-service");
+export const PAYMENTS_SERVICE_URL = buildServiceUrl("payments-service");
+export const NOTIFICATIONS_SERVICE_URL = buildServiceUrl("notifications-service");
 
 export const TOKEN_KEY = "auth-token";
 export const USER_KEY = "auth-user";

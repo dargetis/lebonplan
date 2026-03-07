@@ -49,12 +49,8 @@ env:
     PORT: '3000'
     HOSTNAME: 0.0.0.0
     NEXT_TELEMETRY_DISABLED: '1'
-    NEXT_PUBLIC_USERS_SERVICE_URL: https://api.lebonplan.cm/v1/users-service
-    NEXT_PUBLIC_ANNOUNCEMENTS_SERVICE_URL: https://api.lebonplan.cm/v1/announcements-service
-    NEXT_PUBLIC_NOTIFICATIONS_SERVICE_URL: https://api.lebonplan.cm/v1/notifications-service
-    NEXT_PUBLIC_ESCROW_SALES_SERVICE_URL: https://api.lebonplan.cm/v1/escrow-sales-service
-    NEXT_PUBLIC_PAYMENTS_SERVICE_URL: https://api.lebonplan.cm/v1/payments-service
-    NEXT_PUBLIC_LOGISTICS_SERVICE_URL: https://api.lebonplan.cm/v1/logistics-service
+    NEXT_PUBLIC_API_BASE_URL: https://api.lebonplan.cm
+    NEXT_PUBLIC_API_URL_PREFIX: v1
   secret:
     - NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
 
