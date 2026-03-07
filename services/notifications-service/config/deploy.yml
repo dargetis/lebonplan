@@ -53,8 +53,8 @@ env:
     SERVICE_URL_PREFIX: /v1/notifications-service
     CORS_ORIGIN: https://admin.lebonplan.cm
     FRONTEND_URL: https://admin.lebonplan.cm
-    KAFKA_BROKER: lebonplan-kafka:9092
-    EMAIL_HOST: smtp.gmail.com
+    KAFKA_BROKER: kafka:9092
+    EMAIL_HOST: mx-dc03.ewodi.net
     EMAIL_PORT: '587'
     EMAIL_FROM: LeBonPlan <noreply@lebonplan.cm>
   secret:

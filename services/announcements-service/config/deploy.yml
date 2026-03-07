@@ -52,8 +52,8 @@ env:
     SERVICE_BASE_URL: https://api.lebonplan.cm
     SERVICE_URL_PREFIX: /v1/announcements-service
     CORS_ORIGIN: https://admin.lebonplan.cm
-    KAFKA_BROKER: lebonplan-kafka:9092
-    KAFKA_BOOTSTRAP_SERVERS: lebonplan-kafka:9092
+    KAFKA_BROKER: kafka:9092
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     KAFKAJS_NO_PARTITIONER_WARNING: '1'
     ELASTICSEARCH_URL: http://lebonplan-elasticsearch:9200
     MINIO_ENDPOINT: lebonplan-minio-api
