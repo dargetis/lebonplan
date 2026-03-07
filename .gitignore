@@ -104,4 +104,4 @@ AGENTS.md
 .devlaunch
 **/.env.prod
 
-**/lebonplan-frontend/
+**/lebonplan-frontend/services/users-service/signer-db/lock.mdb
