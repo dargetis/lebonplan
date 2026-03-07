@@ -2,7 +2,7 @@
 
 set -eu
 
-SERVICES="admin-app users-service payments-service logistics-service announcements-service notifications-service escrow-sales-service"
+SERVICES="api-home admin-app users-service payments-service logistics-service announcements-service notifications-service escrow-sales-service"
 
 usage() {
   cat <<'EOF'
