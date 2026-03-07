@@ -1,0 +1,9 @@
+./kamal-turbo api-h deploy && ./kamal-turbo notif deploy
+
+./kamal-turbo user deploy
+
+./kamal-turbo anno deploy
+
+./kamal-turbo escrow deploy
+
+ ./kamal-turbo logis deploy && ./kamal-turbo pay deploy  # (echec)
