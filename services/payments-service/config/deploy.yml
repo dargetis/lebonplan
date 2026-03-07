@@ -55,8 +55,8 @@ env:
     LOG_LEVEL: info
     LOG_FILE_PATH: ./logs/payments.log
     KAFKA_CLIENT_ID: payments-service
-    KAFKA_BROKER: lebonplan-kafka:9092
-    KAFKA_BOOTSTRAP_SERVERS: lebonplan-kafka:9092
+    KAFKA_BROKER: kafka:9092
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     KAFKA_GROUP_ID: payments-group
     KAFKAJS_NO_PARTITIONER_WARNING: '1'
     USE_MICROSERVICES: 'true'
