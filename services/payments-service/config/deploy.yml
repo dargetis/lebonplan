@@ -48,9 +48,9 @@ builder:
 env:
   clear:
     NODE_ENV: production
-    PORT: "3006"
-    API_PUBLIC_URL: https://api.lebonplan.cm
-    API_GLOBAL_PREFIX: v1
+    PORT: '3006'
+    SERVICE_BASE_URL: https://api.lebonplan.cm
+    SERVICE_URL_PREFIX: /v1/payments-service
     CORS_ORIGIN: https://admin.lebonplan.cm
     LOG_LEVEL: info
     LOG_FILE_PATH: ./logs/payments.log
@@ -58,21 +58,20 @@ env:
     KAFKA_BROKER: lebonplan-kafka:9092
     KAFKA_BOOTSTRAP_SERVERS: lebonplan-kafka:9092
     KAFKA_GROUP_ID: payments-group
-    KAFKAJS_NO_PARTITIONER_WARNING: "1"
-    USE_MICROSERVICES: "true"
-    ESCROW_SERVICE_URL: https://api.lebonplan.cm/v1/escrow-sales-service
-    ESCROW_SERVICE_HOST: api.lebonplan.cm
-    ESCROW_SERVICE_PORT: "443"
+    KAFKAJS_NO_PARTITIONER_WARNING: '1'
+    USE_MICROSERVICES: 'true'
+    ESCROW_SERVICE_BASE_URL: http://lebonplan-escrow-sales-service-web:3004
+    ESCROW_SERVICE_URL_PREFIX: /
     YNOTE_MTN_API_URL: https://omapi.ynote.africa
     YNOTE_MTN_TOKEN_URL: https://omapi-token.ynote.africa/oauth2/token
     YNOTE_ORANGE_API_URL: https://omapi.ynote.africa
     YNOTE_ORANGE_TOKEN_URL: https://omapi-token.ynote.africa/oauth2/token
     YNOTE_ORANGE_DIRECT_API_URL: https://api-s1.orange.cm
-    PLATFORM_COMMISSION_RATE: "0.10"
+    PLATFORM_COMMISSION_RATE: '0.10'
     DVERIFY_KAFKA_TOPIC: public_keys_topic
     DVERIFY_DB_PATH: ./data-lmdb
-    DVERIFY_KEY_ROTATION_MS: "3600000"
-    DVERIFY_CLEANUP_INTERVAL_MS: "1800000"
+    DVERIFY_KEY_ROTATION_MS: '3600000'
+    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
   secret:
     - POSTGRES_DATABASE_URL
     - WEBHOOK_SECRET

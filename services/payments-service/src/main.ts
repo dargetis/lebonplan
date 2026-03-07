@@ -7,6 +7,12 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
 
 import { AppModule } from './app.module';
 
+const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `${normalizedBaseUrl}/${normalizedPrefix}` : normalizedBaseUrl;
+};
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
@@ -75,14 +81,9 @@ async function bootstrap() {
 
   await app.startAllMicroservices();
 
-  const isProd = environment === 'production';
-  const publicUrl = isProd
-    ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
-    : 'http://localhost:3006';
-  const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
-  const serverUrl = isProd
-    ? `${publicUrl}/${prefix}/payments-service`
-    : publicUrl;
+  const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+  const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/payments-service';
+  const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('LeBonPlan - Payments Service API')
@@ -111,6 +112,7 @@ async function bootstrap() {
       'contact@lebonplan.cm',
     )
     .addServer('http://localhost:3006', 'Development Server')
+    .addServer('http://localhost:3100/payments-service', 'Development Gateway Server')
     .addServer('https://api.lebonplan.cm/v1/payments-service', 'Production Server')
     .addTag('Health', 'Health check et monitoring du système')
     .addTag('Payment Requests', 'Création de demandes de paiement mobile')
@@ -189,6 +191,7 @@ async function bootstrap() {
     yamlUrl: `${serverUrl}/docs-yaml`,
     servers: [
       'http://localhost:3006 (Development)',
+      'http://localhost:3100/payments-service (Development Gateway)',
       'https://api.lebonplan.cm/v1/payments-service (Production)'
     ]
   });
@@ -230,6 +233,7 @@ async function bootstrap() {
   
   📡 Available Servers:
   - Development: http://localhost:3006
+  - Development Gateway: http://localhost:3100/payments-service
   - Production: https://api.lebonplan.cm/v1/payments-service
   
   `);

@@ -82,7 +82,7 @@ export class SettingsController {
   private async getOtherConfig(): Promise<{ webhooks: Record<string, any>; general: Record<string, any> }> {
     const otherKeys = {
       webhooks: ['WEBHOOK_SECRET'],
-      general: ['API_PUBLIC_URL']
+      general: ['SERVICE_BASE_URL', 'SERVICE_URL_PREFIX']
     };
 
     const result: { webhooks: Record<string, any>; general: Record<string, any> } = {
