@@ -1,2 +1,2 @@
 #!/bin/bash
-exec bash ../../scripts/kamal/getenv.sh "$@"
+exec bash ../../getenv.sh "$@"
