@@ -1,43 +1,57 @@
-FROM refinedev/node:18 AS base
+# --- PHASE 1: BASE -----------------------------------------------------------
+FROM node:20-alpine AS base
+RUN apk add --no-cache libc6-compat \
+  && corepack enable \
+  && corepack prepare pnpm@10.15.0 --activate
 
-FROM base AS deps
-
-RUN apk add --no-cache libc6-compat
-
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* .npmrc* ./
-
-RUN \
-  if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-  elif [ -f package-lock.json ]; then npm ci; \
-  elif [ -f pnpm-lock.yaml ]; then yarn global add pnpm && pnpm i --frozen-lockfile; \
-  else echo "Lockfile not found." && exit 1; \
-  fi
-
+# --- PHASE 2: PRUNE MONOREPO -------------------------------------------------
 FROM base AS builder
+WORKDIR /app
 
-COPY --from=deps /app/refine/node_modules ./node_modules
+RUN npm install -g turbo@^2
 
 COPY . .
+RUN turbo prune admin-app --docker
 
-RUN npm run build
+# --- PHASE 3: INSTALL + BUILD ------------------------------------------------
+FROM base AS installer
+WORKDIR /app
 
-FROM base AS runner
+COPY --from=builder /app/out/json/ ./
+COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN pnpm install --frozen-lockfile
 
-ENV NODE_ENV production
+COPY --from=builder /app/out/full/ ./
 
-COPY --from=builder /app/refine/public ./public
+# Next standalone output for a lean runtime image
+ENV NEXT_STANDALONE=1
+RUN pnpm turbo run build --filter=admin-app
 
-RUN mkdir .next
-RUN chown refine:nodejs .next
+# Keep only runtime assets needed by Next standalone
+RUN mkdir -p /app/standalone/services/admin-app/.next \
+  && cp -R /app/services/admin-app/.next/standalone/. /app/standalone \
+  && cp -R /app/services/admin-app/public /app/standalone/services/admin-app/public \
+  && cp -R /app/services/admin-app/.next/static /app/standalone/services/admin-app/.next/static
 
-COPY --from=builder --chown=refine:nodejs /app/refine/.next/standalone ./
-COPY --from=builder --chown=refine:nodejs /app/refine/.next/static ./.next/static
+# --- PHASE 4: RUNTIME --------------------------------------------------------
+FROM node:20-alpine AS runner
+RUN apk add --no-cache libc6-compat
 
-USER refine
+WORKDIR /app
+
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nextjs
+
+COPY --from=installer --chown=nextjs:nodejs /app/standalone ./
+
+USER nextjs
+
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+ENV NEXT_TELEMETRY_DISABLED=1
 
 EXPOSE 3000
 
-ENV PORT 3000
-ENV HOSTNAME "0.0.0.0"
-
+WORKDIR /app/services/admin-app
 CMD ["node", "server.js"]
