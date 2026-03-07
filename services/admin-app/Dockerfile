@@ -25,7 +25,10 @@ COPY --from=builder /app/out/full/ ./
 
 # Next standalone output for a lean runtime image
 ENV NEXT_STANDALONE=1
-RUN pnpm turbo run build --filter=admin-app
+RUN set -eu; \
+  keys="$(grep -E '^NEXT_PUBLIC_[A-Z0-9_]+=' /app/services/admin-app/.env.example | cut -d= -f1 || true)"; \
+  for key in $keys; do export "$key=${key}_VALUE"; done; \
+  pnpm turbo run build --filter=admin-app
 
 # Keep only runtime assets needed by Next standalone
 RUN mkdir -p /app/standalone/services/admin-app/.next \
@@ -43,6 +46,9 @@ RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
 COPY --from=installer --chown=nextjs:nodejs /app/standalone ./
+COPY --from=installer --chown=nextjs:nodejs /app/services/admin-app/docker/entrypoint.sh /app/services/admin-app/entrypoint.sh
+
+RUN sed -i 's/\r$//' /app/services/admin-app/entrypoint.sh && chmod +x /app/services/admin-app/entrypoint.sh
 
 USER nextjs
 
@@ -54,4 +60,5 @@ ENV NEXT_TELEMETRY_DISABLED=1
 EXPOSE 3000
 
 WORKDIR /app/services/admin-app
+ENTRYPOINT ["/app/services/admin-app/entrypoint.sh"]
 CMD ["node", "server.js"]
