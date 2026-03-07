@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "turbo run dev:setup --parallel",
+    "dev:gateway": "turbo run dev:setup --filter=dev-gateway",
     "dev:escrow": "turbo run dev:setup --filter=escrow-sales-service",
     "dev:users": "turbo run dev:setup --filter=users-service",
     "dev:payments": "turbo run dev:setup --filter=payments-service",
