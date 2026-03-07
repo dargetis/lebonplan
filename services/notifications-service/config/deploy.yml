@@ -53,7 +53,7 @@ env:
     API_GLOBAL_PREFIX: v1
     CORS_ORIGIN: https://admin.lebonplan.cm
     FRONTEND_URL: https://admin.lebonplan.cm
-    KAFKA_BROKER: kafka:9092
+    KAFKA_BROKER: lebonplan-kafka:9092
     EMAIL_HOST: smtp.gmail.com
     EMAIL_PORT: "587"
     EMAIL_FROM: LeBonPlan <noreply@lebonplan.cm>

@@ -14,7 +14,6 @@ services:
     networks:
       - lebonplan
 
-
   # ---------------------------
   # MinIO
   # ---------------------------
@@ -78,7 +77,7 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: pgadmin@lebonplan.com
       PGADMIN_DEFAULT_PASSWORD: lebonplan
-      PGADMIN_SERVER_PREFIX: '/pgadmin'
+      PGADMIN_SERVER_PREFIX: "/pgadmin"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     networks:
@@ -96,7 +95,7 @@ services:
     networks:
       - lebonplan
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -136,7 +135,7 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       KAFKA_HEAP_OPTS: "-Xmx512M -Xms256M"
     networks:
       - lebonplan
