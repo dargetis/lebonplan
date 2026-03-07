@@ -8,6 +8,12 @@ import * as yaml from 'js-yaml';
 
 import { AppModule } from './app.module';
 
+const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `${normalizedBaseUrl}/${normalizedPrefix}` : normalizedBaseUrl;
+};
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
@@ -76,14 +82,9 @@ async function bootstrap() {
 
   await app.startAllMicroservices();
 
-  const isProd = environment === 'production';
-  const publicUrl = isProd
-    ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
-    : 'http://localhost:3005';
-  const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
-  const serverUrl = isProd
-    ? `${publicUrl}/${prefix}/logistics-service`
-    : publicUrl;
+  const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+  const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/logistics-service';
+  const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('LeBonPlan - Logistics Service API')
@@ -117,6 +118,7 @@ async function bootstrap() {
       'contact@lebonplan.cm',
     )
     .addServer('http://localhost:3005', 'Development Server')
+    .addServer('http://localhost:3100/logistics-service', 'Development Gateway Server')
     .addServer('https://api.lebonplan.cm/v1/logistics-service', 'Production Server')
     .addTag('System', 'Monitoring du système pour les opérations')
     .addTag('Packages', 'Gestion des colis (packages) - Création, QR codes sécurisés et suivi détaillé. Un colis est l\'entité physique à livrer avec son code de tracking unique.')
@@ -200,6 +202,7 @@ async function bootstrap() {
     yamlUrl: `${serverUrl}/docs-yaml`,
     servers: [
       'http://localhost:3005 (Development)',
+      'http://localhost:3100/logistics-service (Development Gateway)',
       'https://api.lebonplan.cm/v1/logistics-service (Production)'
     ]
   });
@@ -247,6 +250,7 @@ async function bootstrap() {
   
   📡 Available Servers:
   - Development: http://localhost:3005
+  - Development Gateway: http://localhost:3100/logistics-service
   - Production: https://api.lebonplan.cm/v1/logistics-service
   
   `);

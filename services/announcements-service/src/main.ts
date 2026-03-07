@@ -5,28 +5,26 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { KafkaModule } from '@lebonplan/shared-kafka';
 
+const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `${normalizedBaseUrl}/${normalizedPrefix}` : normalizedBaseUrl;
+};
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   try {
     const app = await NestFactory.create(AppModule);
-    const isProd = process.env.NODE_ENV === 'production';
-
-    const publicUrl = isProd
-      ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
-      : 'http://localhost:3003';
-
-    const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
-
-    const serverUrl = isProd
-      ? `${publicUrl}/${prefix}/announcements-service`
-      : publicUrl;
+    const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+    const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/announcements-service';
+    const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
 
     app.enableCors({
       origin: [
         /^http:\/\/localhost:\d+$/, // localhost:any-port
         /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
-        publicUrl, // Production URL
+        serviceBaseUrl, // Service URL
         'https://lebonplan-admin.netlify.app',
         'https://lebonplan.cm',
       ],
@@ -36,7 +34,7 @@ async function bootstrap() {
       credentials: true,
     });
 
-    //app.setGlobalPrefix(prefix);
+    // Le préfixe HTTP est géré au niveau gateway/proxy, pas par Nest global prefix.
 
     // Configuration Kafka
     const kafkaConfig = {
@@ -122,7 +120,9 @@ async function bootstrap() {
         },
         'access-token',
       )
-      .addServer(serverUrl)
+      .addServer('http://localhost:3003', 'Development Server')
+      .addServer('http://localhost:3100/announcements-service', 'Development Gateway Server')
+      .addServer('https://api.lebonplan.cm/v1/announcements-service', 'Production Server')
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
