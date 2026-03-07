@@ -32,7 +32,11 @@ README.md
 docs/
 lebonplan-frontend/
 cr-ui/
-docker/
+
+docker/external-services
+docker/microservices
+docker/mongo-dev
+
 scripts/
 
 # IDE files
