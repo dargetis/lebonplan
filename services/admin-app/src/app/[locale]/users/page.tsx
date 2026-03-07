@@ -13,6 +13,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Pagination } from '@/components/ui/pagination';
 import { Check } from 'lucide-react';
 import { axiosInstance } from '@/utils/axios-instance';
+import { USERS_SERVICE_URL } from '@/config/services';
 
 type UserStatus = 'active' | 'blocked' | 'restricted';
 
@@ -26,8 +27,6 @@ interface User {
     roles: Array<{ id: number; roleName: string }>;
     status?: string;
 }
-
-const USERS_SERVICE_URL = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://localhost:3001";
 
 const UsersPage = () => {
     const { locale = 'fr' } = useParams();
