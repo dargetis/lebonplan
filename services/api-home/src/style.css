@@ -4,9 +4,22 @@
 @theme {
   --color-brand-950: #0b1324;
   --color-brand-900: #111b34;
-  --color-brand-700: #1f325f;
   --color-neon-500: #17f6d1;
   --color-amber-500: #ffb64a;
+}
+
+:root {
+  --lp-text-primary: #0f172a;
+  --lp-text-muted: #334155;
+  --lp-panel-bg: rgba(255, 255, 255, 0.78);
+  --lp-panel-border: rgba(15, 23, 42, 0.14);
+}
+
+[data-theme='dark'] {
+  --lp-text-primary: #f8fafc;
+  --lp-text-muted: #dbeafe;
+  --lp-panel-bg: rgba(255, 255, 255, 0.1);
+  --lp-panel-border: rgba(255, 255, 255, 0.2);
 }
 
 html,
@@ -20,6 +33,20 @@ body {
     radial-gradient(1200px 800px at 90% -10%, color-mix(in oklab, var(--color-neon-500) 24%, transparent), transparent 60%),
     radial-gradient(900px 700px at -10% 10%, color-mix(in oklab, var(--color-amber-500) 20%, transparent), transparent 55%),
     linear-gradient(160deg, var(--color-brand-950), var(--color-brand-900));
+  color: #ecf4ff;
+  font-family:
+    'Space Grotesk',
+    'Manrope',
+    'Segoe UI',
+    sans-serif;
+}
+
+[data-theme='light'] body {
+  background:
+    radial-gradient(1100px 700px at 90% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(900px 700px at -10% 10%, rgba(251, 191, 36, 0.12), transparent 55%),
+    linear-gradient(160deg, #f8fbff, #ecf3ff);
+  color: #0f172a;
 }
 
 .grain-overlay::before {
@@ -34,3 +61,6 @@ body {
   background-size: 3px 3px, 4px 4px;
 }
 
+[data-theme='light'] .grain-overlay::before {
+  opacity: 0.06;
+}
