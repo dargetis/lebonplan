@@ -25,20 +25,20 @@ async function bootstrap() {
   app.useLogger(new Logger());
 
   const port = configService.get<number>('PORT') || 3005;
-  const corsOrigin =
-    configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
   const environment = configService.get<string>('NODE_ENV') || 'development';
 
   app.enableCors({
     origin: [
       /^http:\/\/localhost:\d+$/, // localhost:any-port
       /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
-      corsOrigin, // Production URL
+      'https://admin.lebonplan.cm',
       'https://lebonplan-admin.netlify.app',
       'https://lebonplan.cm',
     ],
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id', 'Accept', 'Origin', 'X-Requested-With'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
     credentials: true,
   });
 
@@ -228,7 +228,7 @@ async function bootstrap() {
   loggerService.info('Logistics Service started successfully', {
     port,
     environment,
-    corsOrigin,
+    corsOrigin: 'https://admin.lebonplan.cm',
     swaggerEnabled: environment !== 'production',
     pid: process.pid,
     nodeVersion: process.version,
@@ -245,7 +245,7 @@ async function bootstrap() {
   🌐 Server: http://localhost:${port}
   
   🔧 Environment: ${environment}
-  📊 CORS Origin: ${corsOrigin}
+  📊 CORS Origin: https://admin.lebonplan.cm
   🚀 Swagger available in: ${environment === 'production' ? 'PRODUCTION & DEV' : 'DEVELOPMENT'}
   
   📡 Available Servers:

@@ -71,6 +71,10 @@ env:
     DVERIFY_DB_PATH: ./data-lmdb
     DVERIFY_KEY_ROTATION_MS: '3600000'
     DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
+    orange_payment_enabled: 'true'
+    orange_cashout_enabled: 'true'
+    mtn_payment_enabled: 'true'
+    mtn_cashout_enabled: 'false'
   secret:
     - POSTGRES_DATABASE_URL
     - WEBHOOK_SECRET
