@@ -55,16 +55,6 @@ const DEFAULT_SERVICE_TARGETS = [
     stripPrefix: true,
   },
   {
-    name: 'announces-service',
-    inboundPrefix: buildInboundServicePrefix('announces-service'),
-    target: buildUpstream(
-      process.env.ANNOUNCEMENTS_SERVICE_BASE_URL,
-      process.env.ANNOUNCEMENTS_SERVICE_URL_PREFIX,
-      'http://localhost:3003',
-    ),
-    stripPrefix: true,
-  },
-  {
     name: 'escrow-sales-service',
     inboundPrefix: buildInboundServicePrefix('escrow-sales-service'),
     target: buildUpstream(
