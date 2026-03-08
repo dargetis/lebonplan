@@ -131,7 +131,7 @@ accessories:
       chmod 400 /data/keyfile.key &&
       chown mongodb:mongodb /data/keyfile.key &&
       /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile.key --bind_ip_all'
-    directories:
+    volumes:
       - mongo1data:/data/db
       - mongo1config:/data/configdb
       - sharedconfig:/data
@@ -146,7 +146,7 @@ accessories:
     host: 37.60.242.191
     image: mongo:7.0.0
     cmd: --replSet rs0 --bind_ip_all --port 27017 --keyFile /data/keyfile.key
-    directories:
+    volumes:
       - mongo2data:/data/db
       - mongo2config:/data/configdb
       - sharedconfig:/data

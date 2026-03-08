@@ -26,10 +26,8 @@ async function bootstrap() {
 
   // Configuration globale
   const port = configService.get<number>('PORT') || 3004;
-  const corsOrigin =
-    configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
   const corsOrigins = [
-    corsOrigin,
+    'https://admin.lebonplan.cm',
     'https://lebonplan-admin.netlify.app',
     'https://lebonplan.cm',
     /^http:\/\/localhost:\d+$/,
@@ -40,8 +38,10 @@ async function bootstrap() {
   // CORS
   app.enableCors({
     origin: corsOrigins,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id', 'Accept', 'Origin', 'X-Requested-With'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
     credentials: true,
   });
 
@@ -229,7 +229,7 @@ async function bootstrap() {
   loggerService.info('Escrow Sales Service démarré avec succès', {
     port,
     environment,
-    corsOrigin,
+    corsOrigin: 'https://admin.lebonplan.cm',
     swaggerEnabled: true,
     pid: process.pid,
     nodeVersion: process.version,
@@ -246,7 +246,7 @@ async function bootstrap() {
   🌐 Server: ${serverUrl}
   
   🔧 Environment: ${environment}
-  📊 CORS Origin: ${corsOrigin}
+  📊 CORS Origin: https://admin.lebonplan.cm
   📡 Available Servers:
     - Development: http://localhost:${port}
     - Development Gateway: http://localhost:3100/escrow-sales-service

@@ -6,4 +6,6 @@
 
 ./kamal-turbo escrow deploy
 
- ./kamal-turbo logis deploy && ./kamal-turbo pay deploy  # (echec)
+ ./kamal-turbo logis deploy
+ 
+  ./kamal-turbo pay deploy # Failed because timeout
