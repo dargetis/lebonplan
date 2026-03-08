@@ -1,4 +1,12 @@
-./kamal-turbo api-h deploy && ./kamal-turbo notif deploy
+# Starting
+
+cd services/frontend && kamal deploy && cd ../..
+
+./kamal-turbo admin deploy
+
+./kamal-turbo api-h deploy
+
+./kamal-turbo notif deploy
 
 ./kamal-turbo user deploy
 
@@ -6,6 +14,8 @@
 
 ./kamal-turbo escrow deploy
 
- ./kamal-turbo logis deploy
+./kamal-turbo logis deploy
  
-  ./kamal-turbo pay deploy # Failed because timeout
+./kamal-turbo pay deploy 
+
+# Everything is finished

@@ -55,12 +55,12 @@ services:
     container_name: announcements-service
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/announces-service`)"
+      - "traefik.http.routers.announcements.rule=Host(`api.lebonplan.cm`) && PathPrefix(`/v1/announcements-service`)"
       - "traefik.http.routers.announcements.entrypoints=websecure"
       - "traefik.http.routers.announcements.tls.certresolver=letsencrypt"
       - "traefik.http.services.announcements.loadbalancer.server.port=3000"
       - "traefik.http.routers.announcements.middlewares=announcements-strip"
-      - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announces-service"
+      - "traefik.http.middlewares.announcements-strip.stripPrefix.prefixes=/v1/announcements-service"
     env_file:
       - .env
       - environnements/.env.announcements
