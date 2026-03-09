@@ -1,5 +1,5 @@
 # --- PHASE 1: BASE -----------------------------------------------------------
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 RUN apk add --no-cache libc6-compat \
   && corepack enable \
   && corepack prepare pnpm@10.15.0 --activate
@@ -37,7 +37,7 @@ RUN mkdir -p /app/standalone/services/admin-app/.next \
   && cp -R /app/services/admin-app/.next/static /app/standalone/services/admin-app/.next/static
 
 # --- PHASE 4: RUNTIME --------------------------------------------------------
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 RUN apk add --no-cache libc6-compat
 
 WORKDIR /app
