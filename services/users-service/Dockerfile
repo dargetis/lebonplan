@@ -1,5 +1,5 @@
 # --- PHASE 1 : BASE (common setup) ---
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 RUN apk add --no-cache openssl libc6-compat \
   && corepack enable \
   && corepack prepare pnpm@10.15.0 --activate
