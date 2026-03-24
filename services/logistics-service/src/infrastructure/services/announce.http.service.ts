@@ -15,6 +15,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
+import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { AnnounceService, AnnounceInfo } from '../../application/ports/announce.service';
 
@@ -27,12 +28,12 @@ interface AnnouncementSeller {
 interface AnnouncementData {
     id: string;
     title: string;
-    price: number; // Prix en FCFA
+    price: number;
     stockQuantity: number;
     categoryId: string;
-    city?: string; // Ville de l'annonce
-    depositAddressId: string; // Adresse de dépôt du vendeur (REQUIS)
-    preferredRelayPointIds?: string[]; // Points relais préférés configurés par le vendeur (optionnel)
+    city?: string;
+    depositAddressId: string;
+    preferredRelayPointIds?: string[];
     seller: AnnouncementSeller;
     weightGrams?: number;
     lengthCm?: number;
@@ -54,11 +55,32 @@ interface BatchAnnouncementApiResponse {
 @Injectable()
 export class AnnounceHttpService implements AnnounceService {
     private readonly announceServiceUrl: string;
+    private readonly httpClient;
 
     constructor(private readonly logger: LoggerService) {
         const announcementsServiceBaseUrl = (process.env.ANNOUNCEMENTS_SERVICE_BASE_URL || 'http://localhost:3003').replace(/\/+$/, '');
         const announcementsServiceUrlPrefix = (process.env.ANNOUNCEMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
         this.announceServiceUrl = announcementsServiceUrlPrefix ? `${announcementsServiceBaseUrl}/${announcementsServiceUrlPrefix}` : announcementsServiceBaseUrl;
+        this.httpClient = createSharedHttpClient({
+            serviceName: 'logistics-service',
+            baseUrl: this.announceServiceUrl,
+            timeoutMs: 10000,
+            retry: {
+                retries: 2,
+                baseDelayMs: 300,
+            },
+            breaker: {
+                enabled: true,
+                errorThresholdPercentage: 50,
+                resetTimeoutMs: 15000,
+            },
+            logger: {
+                debug: (message, meta) => this.logger.debug(message, meta),
+                info: (message, meta) => this.logger.info(message, meta),
+                warn: (message, meta) => this.logger.warn(message, meta),
+                error: (message, error, meta) => this.logger.error(message, error, meta),
+            },
+        });
     }
 
     async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
@@ -75,19 +97,18 @@ export class AnnounceHttpService implements AnnounceService {
                 return null;
             }
 
-            // Le service announcements retourne { statusCode, message, data }
             const announcementData = response.data;
 
             const announceInfo: AnnounceInfo = {
                 id: announcementData.id,
-                sellerId: announcementData.seller.id.toString(), // Convert number to string
+                sellerId: announcementData.seller.id.toString(),
                 title: announcementData.title,
-                price: Math.round(announcementData.price * 100), // Convert FCFA to cents
-                isAvailable: announcementData.stockQuantity > 0, // Basé sur stockQuantity
+                price: Math.round(announcementData.price * 100),
+                isAvailable: announcementData.stockQuantity > 0,
                 categoryId: announcementData.categoryId,
-                city: announcementData.city || '', // Ville (obligatoire, valeur par défaut si manquante)
-                depositAddressId: announcementData.depositAddressId || '', // Adresse de dépôt (REQUIS)
-                preferredRelayPointIds: announcementData.preferredRelayPointIds || [], // Points relais préférés (optionnel, tableau vide par défaut)
+                city: announcementData.city || '',
+                depositAddressId: announcementData.depositAddressId || '',
+                preferredRelayPointIds: announcementData.preferredRelayPointIds || [],
                 dimensions: {
                     weightGrams: announcementData.weightGrams,
                     lengthCm: announcementData.lengthCm,
@@ -120,7 +141,6 @@ export class AnnounceHttpService implements AnnounceService {
                 serviceUrl: this.announceServiceUrl,
             });
 
-            // Utiliser le nouvel endpoint batch
             const idsParam = announceIds.join(',');
             const response = await this.makeBatchHttpRequest(`/announcements/batch?ids=${idsParam}`);
 
@@ -133,12 +153,11 @@ export class AnnounceHttpService implements AnnounceService {
                 return [];
             }
 
-            // Mapper les annonces retournées vers AnnounceInfo
             const announceInfos: AnnounceInfo[] = response.data.map((announcement: AnnouncementData) => ({
                 id: announcement.id,
                 sellerId: announcement.seller.id.toString(),
                 title: announcement.title,
-                price: Math.round(announcement.price * 100), // Convert FCFA to cents
+                price: Math.round(announcement.price * 100),
                 isAvailable: announcement.stockQuantity > 0,
                 categoryId: announcement.categoryId,
                 city: announcement.city || '',
@@ -169,46 +188,11 @@ export class AnnounceHttpService implements AnnounceService {
     private async makeBatchHttpRequest(
         endpoint: string,
     ): Promise<BatchAnnouncementApiResponse | null> {
-        const url = `${this.announceServiceUrl}${endpoint}`;
-
         try {
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                signal: AbortSignal.timeout(10000), // 10 second timeout pour batch
-            });
-
-            if (!response.ok) {
-                if (response.status === 404) {
-                    this.logger.debug('Batch announcements not found', {
-                        url,
-                        status: response.status,
-                        statusText: response.statusText,
-                    });
-                    return null;
-                }
-
-                this.logger.warn('HTTP batch request failed', {
-                    url,
-                    status: response.status,
-                    statusText: response.statusText,
-                });
-
-                if (response.status >= 500) {
-                    throw new Error(`Server error: ${response.status} ${response.statusText}`);
-                }
-
-                return null;
-            }
-
-            const data = (await response.json()) as BatchAnnouncementApiResponse;
+            const data = await this.httpClient.get<BatchAnnouncementApiResponse>(endpoint);
 
             if (data.statusCode !== 200) {
                 this.logger.warn('API returned error status', {
-                    url,
                     statusCode: data.statusCode,
                     message: data.message,
                 });
@@ -217,12 +201,14 @@ export class AnnounceHttpService implements AnnounceService {
 
             return data;
         } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') {
-                this.logger.error('HTTP batch request timeout', error, { url });
-                throw new Error(`Request timeout for ${url}`);
+            if (error instanceof SharedHttpError && error.status === 404) {
+                return null;
             }
 
-            this.logger.error('HTTP batch request failed', error as Error, { url });
+            this.logger.error('HTTP batch request failed', error as Error, {
+                endpoint,
+                baseUrl: this.announceServiceUrl,
+            });
             throw error;
         }
     }
@@ -230,47 +216,13 @@ export class AnnounceHttpService implements AnnounceService {
     private async makeHttpRequest(
         endpoint: string,
     ): Promise<AnnouncementApiResponse | null> {
-        const url = `${this.announceServiceUrl}${endpoint}`;
-
         try {
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                // Add timeout
-                signal: AbortSignal.timeout(5000), // 5 second timeout
+            const data = await this.httpClient.get<AnnouncementApiResponse>(endpoint, {
+                timeoutMs: 5000,
             });
-
-            if (!response.ok) {
-                if (response.status === 404) {
-                    this.logger.debug('Announce not found', {
-                        url,
-                        status: response.status,
-                        statusText: response.statusText,
-                    });
-                    return null;
-                }
-
-                this.logger.warn('HTTP request failed', {
-                    url,
-                    status: response.status,
-                    statusText: response.statusText,
-                });
-
-                if (response.status >= 500) {
-                    throw new Error(`Server error: ${response.status} ${response.statusText}`);
-                }
-
-                return null;
-            }
-
-            const data = (await response.json()) as AnnouncementApiResponse;
 
             if (data.statusCode !== 200) {
                 this.logger.warn('API returned error status', {
-                    url,
                     statusCode: data.statusCode,
                     message: data.message,
                 });
@@ -279,12 +231,14 @@ export class AnnounceHttpService implements AnnounceService {
 
             return data;
         } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') {
-                this.logger.error('HTTP request timeout', error, { url });
-                throw new Error(`Request timeout for ${url}`);
+            if (error instanceof SharedHttpError && error.status === 404) {
+                return null;
             }
 
-            this.logger.error('HTTP request failed', error as Error, { url });
+            this.logger.error('HTTP request failed', error as Error, {
+                endpoint,
+                baseUrl: this.announceServiceUrl,
+            });
             throw error;
         }
     }

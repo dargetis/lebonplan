@@ -45,6 +45,7 @@
     "@prisma/adapter-pg": "^7.4.2",
     "@cucumber/messages": "^28.0.0",
     "@lebonplan/shared-auth": "workspace:*",
+    "@lebonplan/shared-http": "workspace:*",
     "@lebonplan/shared-kafka": "workspace:*",
     "@lebonplan/shared-logging": "workspace:*",
     "@nestjs/common": "^11.0.1",

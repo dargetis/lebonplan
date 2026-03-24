@@ -7,7 +7,7 @@ import type {
   PricingRevisionDetail,
   PricingRevisionRef,
 } from '@lebonplan/shared-pricing';
-import { PricingCatalogClient } from './pricing-catalog.client';
+import { PricingHttpService } from './pricing.http.service';
 
 export interface PriceDisplayResult {
   displayPrice: number;
@@ -42,7 +42,7 @@ type ApplicableTier = {
 
 @Injectable()
 export class PriceDisplayService {
-  constructor(private readonly pricingCatalogClient: PricingCatalogClient) {}
+  constructor(private readonly pricingHttpService: PricingHttpService) {}
 
   async calculateDisplayPrice(
     originalPrice: number,
@@ -316,7 +316,7 @@ export class PriceDisplayService {
       ],
     };
 
-    const response = await this.pricingCatalogClient.resolveMany(request);
+    const response = await this.pricingHttpService.resolveMany(request);
 
     const announcementRevision = this.pickResolvedRevision<AnnouncementPricingRules>(
       response.results.announcement_preferred,

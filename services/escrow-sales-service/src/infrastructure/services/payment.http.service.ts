@@ -15,6 +15,7 @@
  */
 
 import { Injectable } from '@nestjs/common';
+import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import {
@@ -25,7 +26,6 @@ import {
     SendMoneyToSellerResponse,
 } from '../../application/ports/payment.service';
 
-// Interfaces pour typer les réponses HTTP du service payments
 interface PaymentRequestResponse {
     paymentId: string;
     paymentUrl: string;
@@ -37,23 +37,45 @@ interface PaymentRequestResponse {
 export class PaymentHttpService implements PaymentService {
     private readonly baseUrl: string;
     private readonly apiToken: string;
+    private readonly httpClient;
 
     constructor(private readonly logger: LoggerService) {
         const paymentServiceBaseUrl = (process.env.PAYMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3006').replace(/\/+$/, '');
         const paymentServiceUrlPrefix = (process.env.PAYMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
         this.baseUrl = paymentServiceUrlPrefix ? `${paymentServiceBaseUrl}/${paymentServiceUrlPrefix}` : paymentServiceBaseUrl;
         this.apiToken = process.env.PAYMENT_SERVICE_TOKEN || 'dev-token';
+        this.httpClient = createSharedHttpClient({
+            serviceName: 'escrow-sales-service',
+            baseUrl: this.baseUrl,
+            timeoutMs: 10000,
+            retry: {
+                retries: 2,
+                baseDelayMs: 300,
+            },
+            breaker: {
+                enabled: true,
+                errorThresholdPercentage: 50,
+                resetTimeoutMs: 15000,
+            },
+            defaultHeaders: {
+                Authorization: `Bearer ${this.apiToken}`,
+            },
+            logger: {
+                debug: (message, meta) => this.logger.debug(message, meta),
+                info: (message, meta) => this.logger.info(message, meta),
+                warn: (message, meta) => this.logger.warn(message, meta),
+                error: (message, error, meta) => this.logger.error(message, error, meta),
+            },
+        });
     }
 
     sendMoneyToSeller(
         _request: SendMoneyToSellerRequest,
     ): Promise<SendMoneyToSellerResponse> {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         void _request;
         throw new Error('Method not implemented.');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     getSellerTransferStatus(_transferId: string): Promise<any> {
         throw new Error('Method not implemented.');
     }
@@ -73,19 +95,15 @@ export class PaymentHttpService implements PaymentService {
         });
 
         try {
-            // Détecter la méthode de paiement
             const detectedPaymentMethod = this.detectPaymentMethod(data.buyerPhone);
 
-            // Préparer le payload de base
             const paymentPayload: any = {
-                // Mapping vers le vrai contrat du service payments
                 userId: data.buyerId,
                 orderId: data.orderId,
-                amount: data.amount, // Déjà en centimes
+                amount: data.amount,
                 phoneNumber: data.buyerPhone,
             };
 
-            // Ajouter la méthode de paiement seulement si elle a été détectée
             if (detectedPaymentMethod) {
                 paymentPayload.paymentMethod = detectedPaymentMethod;
                 this.logger.info('Payment method detected and included', {
@@ -100,49 +118,10 @@ export class PaymentHttpService implements PaymentService {
                 });
             }
 
-            // Appel HTTP vers Payment Service - VRAI ENDPOINT
-            const response = await fetch(`${this.baseUrl}/payment-requests`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${this.apiToken}`,
-                    'X-Service-Name': 'escrow-sales-service',
-                },
-                body: JSON.stringify(paymentPayload),
-                signal: AbortSignal.timeout(10000), // 10 secondes timeout
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                let errorMessage = errorText;
-                let errorCode: string | undefined;
-
-                // Essayer d'extraire le message d'erreur du JSON
-                try {
-                    const errorJson = JSON.parse(errorText);
-                    if (errorJson.message) {
-                        errorMessage = errorJson.message;
-                    }
-                    if (errorJson.statusCode) {
-                        errorCode = String(errorJson.statusCode);
-                    }
-                } catch (parseError) {
-                    // Si ce n'est pas du JSON, utiliser le texte tel quel
-                }
-
-                // Pour les erreurs métier (422), propager directement le message explicite
-                if (response.status === 422) {
-                    // Le message métier de Y-Note est déjà dans errorMessage
-                    throw new Error(errorMessage);
-                }
-
-                // Pour les autres erreurs, inclure le code HTTP dans le message
-                throw new Error(
-                    `Payment Service HTTP error: ${response.status} - ${errorMessage}`,
-                );
-            }
-
-            const paymentData = (await response.json()) as PaymentRequestResponse;
+            const paymentData = await this.httpClient.post<PaymentRequestResponse>(
+                '/payment-requests',
+                paymentPayload,
+            );
 
             this.logger.info('Payment request created successfully via HTTP', {
                 paymentId: paymentData.paymentId,
@@ -151,7 +130,6 @@ export class PaymentHttpService implements PaymentService {
                 orderId: data.orderId,
             });
 
-            // Conversion vers l'interface locale
             return {
                 paymentRequestId: paymentData.paymentId,
                 paymentUrl: paymentData.paymentUrl,
@@ -172,8 +150,12 @@ export class PaymentHttpService implements PaymentService {
                 },
             );
 
-            // Re-throw avec message plus clair
-            if (error instanceof TypeError && error.message.includes('fetch')) {
+            if (error instanceof SharedHttpError && error.status === 422) {
+                const details = typeof error.details === 'string' ? error.details : error.message;
+                throw new Error(details);
+            }
+
+            if (error instanceof SharedHttpError && error.status === undefined) {
                 throw new Error(
                     'Payment Service is unreachable. Please try again later.',
                 );
@@ -183,11 +165,7 @@ export class PaymentHttpService implements PaymentService {
         }
     }
 
-    /**
-     * Détecte la méthode de paiement basée sur le numéro de téléphone
-     */
     private detectPaymentMethod(phoneNumber: string): string | undefined {
-        // Logique de détection basée sur les préfixes camerounais
         const cleanPhone = phoneNumber.replace(/\D/g, '');
 
         if (
@@ -215,13 +193,9 @@ export class PaymentHttpService implements PaymentService {
             return 'mtn_momo';
         }
 
-        // Laisser le service payments détecter automatiquement
         return undefined;
     }
 
-    /**
-     * Génère les instructions pour l'utilisateur
-     */
     private generateInstructions(operator: string, paymentUrl?: string): string {
         if (paymentUrl) {
             return `Cliquez sur le lien pour effectuer le paiement via ${operator}`;

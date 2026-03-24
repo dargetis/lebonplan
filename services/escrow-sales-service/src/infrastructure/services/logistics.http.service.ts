@@ -16,6 +16,7 @@
  */
 
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 import {
     LogisticsService,
@@ -25,11 +26,32 @@ import {
 @Injectable()
 export class LogisticsHttpService implements LogisticsService {
     private readonly baseUrl: string;
+    private readonly httpClient;
 
     constructor(private readonly logger: LoggerService) {
         const logisticsServiceBaseUrl = (process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005').replace(/\/+$/, '');
         const logisticsServiceUrlPrefix = (process.env.LOGISTICS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
         this.baseUrl = logisticsServiceUrlPrefix ? `${logisticsServiceBaseUrl}/${logisticsServiceUrlPrefix}` : logisticsServiceBaseUrl;
+        this.httpClient = createSharedHttpClient({
+            serviceName: 'escrow-sales-service',
+            baseUrl: this.baseUrl,
+            timeoutMs: 10000,
+            retry: {
+                retries: 2,
+                baseDelayMs: 300,
+            },
+            breaker: {
+                enabled: true,
+                errorThresholdPercentage: 50,
+                resetTimeoutMs: 15000,
+            },
+            logger: {
+                debug: (message, meta) => this.logger.debug(message, meta),
+                info: (message, meta) => this.logger.info(message, meta),
+                warn: (message, meta) => this.logger.warn(message, meta),
+                error: (message, error, meta) => this.logger.error(message, error, meta),
+            },
+        });
     }
 
     async getCalculatedRoutes(calculatedRoutesId: string): Promise<CalculatedRoutesResponse> {
@@ -39,68 +61,43 @@ export class LogisticsHttpService implements LogisticsService {
         });
 
         try {
-            const url = `${this.baseUrl}/delivery/routes/${calculatedRoutesId}`;
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                signal: AbortSignal.timeout(10000), // 10 second timeout
-            });
-
-            if (!response.ok) {
-                if (response.status === 404) {
-                    this.logger.warn('Calculated routes not found', {
-                        calculatedRoutesId,
-                        status: response.status,
-                    });
-                    throw new HttpException(
-                        `Calculated routes ${calculatedRoutesId} not found`,
-                        HttpStatus.NOT_FOUND
-                    );
-                }
-
-                if (response.status === 410) {
-                    this.logger.warn('Calculated routes expired', {
-                        calculatedRoutesId,
-                        status: response.status,
-                    });
-                    throw new HttpException(
-                        `Calculated routes ${calculatedRoutesId} has expired`,
-                        HttpStatus.GONE
-                    );
-                }
-
-                this.logger.error(
-                    'Failed to get calculated routes',
-                    new Error(`HTTP ${response.status}: ${response.statusText}`),
-                    {
-                        calculatedRoutesId,
-                        status: response.status,
-                        statusText: response.statusText,
-                    }
-                );
-                throw new HttpException(
-                    `Failed to get calculated routes: ${response.statusText}`,
-                    HttpStatus.INTERNAL_SERVER_ERROR
-                );
-            }
-
-            const data = await response.json();
-            return data;
+            return await this.httpClient.get<CalculatedRoutesResponse>(
+                `/delivery/routes/${calculatedRoutesId}`,
+            );
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
             }
 
-            if (error instanceof Error && error.name === 'AbortError') {
+            if (error instanceof SharedHttpError && error.status === 404) {
+                this.logger.warn('Calculated routes not found', {
+                    calculatedRoutesId,
+                    status: error.status,
+                });
+                throw new HttpException(
+                    `Calculated routes ${calculatedRoutesId} not found`,
+                    HttpStatus.NOT_FOUND,
+                );
+            }
+
+            if (error instanceof SharedHttpError && error.status === 410) {
+                this.logger.warn('Calculated routes expired', {
+                    calculatedRoutesId,
+                    status: error.status,
+                });
+                throw new HttpException(
+                    `Calculated routes ${calculatedRoutesId} has expired`,
+                    HttpStatus.GONE,
+                );
+            }
+
+            if (error instanceof SharedHttpError && error.status === undefined) {
                 this.logger.error('Request timeout getting calculated routes', error, {
                     calculatedRoutesId,
                 });
                 throw new HttpException(
                     'Request timeout getting calculated routes',
-                    HttpStatus.REQUEST_TIMEOUT
+                    HttpStatus.REQUEST_TIMEOUT,
                 );
             }
 
@@ -110,7 +107,7 @@ export class LogisticsHttpService implements LogisticsService {
             });
             throw new HttpException(
                 'Failed to get calculated routes',
-                HttpStatus.INTERNAL_SERVER_ERROR
+                HttpStatus.INTERNAL_SERVER_ERROR,
             );
         }
     }
@@ -126,75 +123,54 @@ export class LogisticsHttpService implements LogisticsService {
         });
 
         try {
-            const url = `${this.baseUrl}/delivery/routes/calculate-cost`;
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify({
+            const data = await this.httpClient.post<{ totalLogisticsCost: number }>(
+                '/delivery/routes/calculate-cost',
+                {
                     calculatedRoutesId,
                     selectedRouteIds,
-                }),
-                signal: AbortSignal.timeout(10000), // 10 second timeout
-            });
-
-            if (!response.ok) {
-                if (response.status === 404) {
-                    this.logger.warn('Calculated routes not found for cost calculation', {
-                        calculatedRoutesId,
-                        status: response.status,
-                    });
-                    throw new HttpException(
-                        `Calculated routes ${calculatedRoutesId} not found`,
-                        HttpStatus.NOT_FOUND
-                    );
-                }
-
-                if (response.status === 400) {
-                    const errorData = await response.json().catch(() => ({}));
-                    this.logger.warn('Invalid request for cost calculation', {
-                        calculatedRoutesId,
-                        selectedRouteIds,
-                        status: response.status,
-                        error: errorData,
-                    });
-                    throw new HttpException(
-                        errorData.message || 'Invalid request for cost calculation',
-                        HttpStatus.BAD_REQUEST
-                    );
-                }
-
-                this.logger.error(
-                    'Failed to calculate logistics cost',
-                    new Error(`HTTP ${response.status}: ${response.statusText}`),
-                    {
-                        calculatedRoutesId,
-                        status: response.status,
-                        statusText: response.statusText,
-                    }
-                );
-                throw new HttpException(
-                    `Failed to calculate logistics cost: ${response.statusText}`,
-                    HttpStatus.INTERNAL_SERVER_ERROR
-                );
-            }
-
-            const data = await response.json();
+                },
+            );
             return data.totalLogisticsCost;
         } catch (error) {
             if (error instanceof HttpException) {
                 throw error;
             }
 
-            if (error instanceof Error && error.name === 'AbortError') {
+            if (error instanceof SharedHttpError && error.status === 404) {
+                this.logger.warn('Calculated routes not found for cost calculation', {
+                    calculatedRoutesId,
+                    status: error.status,
+                });
+                throw new HttpException(
+                    `Calculated routes ${calculatedRoutesId} not found`,
+                    HttpStatus.NOT_FOUND,
+                );
+            }
+
+            if (error instanceof SharedHttpError && error.status === 400) {
+                const message =
+                    typeof error.details === 'object' &&
+                    error.details !== null &&
+                    'message' in error.details
+                        ? String((error.details as { message?: unknown }).message ?? '')
+                        : 'Invalid request for cost calculation';
+
+                this.logger.warn('Invalid request for cost calculation', {
+                    calculatedRoutesId,
+                    selectedRouteIds,
+                    status: error.status,
+                    error: error.details,
+                });
+                throw new HttpException(message, HttpStatus.BAD_REQUEST);
+            }
+
+            if (error instanceof SharedHttpError && error.status === undefined) {
                 this.logger.error('Request timeout calculating logistics cost', error, {
                     calculatedRoutesId,
                 });
                 throw new HttpException(
                     'Request timeout calculating logistics cost',
-                    HttpStatus.REQUEST_TIMEOUT
+                    HttpStatus.REQUEST_TIMEOUT,
                 );
             }
 
@@ -205,7 +181,7 @@ export class LogisticsHttpService implements LogisticsService {
             });
             throw new HttpException(
                 'Failed to calculate logistics cost',
-                HttpStatus.INTERNAL_SERVER_ERROR
+                HttpStatus.INTERNAL_SERVER_ERROR,
             );
         }
     }

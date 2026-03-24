@@ -122,9 +122,6 @@ export class OMPaymentClient extends HttpClient {
         'Content-Type': 'application/x-www-form-urlencoded',
         'Authorization': `Basic ${encodedCredentials}`
       };
-
-
-      // Note: request-promise-native attend un objet pour form data
       const tokenResponse = await this.post<OMTokenResponse>('/token', 
         'grant_type=client_credentials', 
         headers

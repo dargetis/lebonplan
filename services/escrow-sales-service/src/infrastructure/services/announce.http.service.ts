@@ -16,6 +16,7 @@
 
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { AnnounceService, AnnounceInfo } from '../../application/ports/announce.service';
 
@@ -47,11 +48,32 @@ interface AnnouncementApiResponse {
 @Injectable()
 export class AnnounceHttpService implements AnnounceService {
   private readonly announceServiceUrl: string;
+  private readonly httpClient;
 
   constructor(private readonly logger: LoggerService) {
     const announcementsServiceBaseUrl = (process.env.ANNOUNCEMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3003').replace(/\/+$/, '');
     const announcementsServiceUrlPrefix = (process.env.ANNOUNCEMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
     this.announceServiceUrl = announcementsServiceUrlPrefix ? `${announcementsServiceBaseUrl}/${announcementsServiceUrlPrefix}` : announcementsServiceBaseUrl;
+    this.httpClient = createSharedHttpClient({
+      serviceName: 'escrow-sales-service',
+      baseUrl: this.announceServiceUrl,
+      timeoutMs: 10000,
+      retry: {
+        retries: 2,
+        baseDelayMs: 300,
+      },
+      breaker: {
+        enabled: true,
+        errorThresholdPercentage: 50,
+        resetTimeoutMs: 15000,
+      },
+      logger: {
+        debug: (message, meta) => this.logger.debug(message, meta),
+        info: (message, meta) => this.logger.info(message, meta),
+        warn: (message, meta) => this.logger.warn(message, meta),
+        error: (message, error, meta) => this.logger.error(message, error, meta),
+      },
+    });
   }
 
   async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
@@ -164,77 +186,45 @@ export class AnnounceHttpService implements AnnounceService {
     }
   }
 
-  // Real HTTP implementation using fetch
   private async makeHttpRequest(
     endpoint: string,
     options?: { method?: string; body?: any },
   ): Promise<AnnouncementApiResponse | null> {
-    const url = `${this.announceServiceUrl}${endpoint}`;
-    const method = options?.method || 'GET';
+    const method = (options?.method || 'GET') as 'GET' | 'POST';
 
     this.logger.debug('HTTP Request', {
       endpoint,
-      url,
       method,
     });
 
     try {
-      const requestOptions: RequestInit = {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      };
-
-      if (options?.body) {
-        requestOptions.body = JSON.stringify(options.body);
-      }
-
-      const response = await fetch(url, requestOptions);
-
-      if (!response.ok) {
-        if (response.status === 404) {
-          this.logger.debug('Announce not found', {
-            endpoint,
-            status: response.status,
-          });
-          return null;
-        }
-
-        this.logger.error(
-          'HTTP request failed',
-          new Error(`HTTP ${response.status}: ${response.statusText}`),
-          {
-            endpoint,
-            status: response.status,
-            statusText: response.statusText,
-          },
-        );
-
-        throw new HttpException(
-          `HTTP request failed: ${response.status} ${response.statusText}`,
-          response.status,
-        );
-      }
-
-      const data = (await response.json()) as AnnouncementApiResponse;
+      const data =
+        method === 'POST'
+          ? await this.httpClient.post<AnnouncementApiResponse>(endpoint, options?.body)
+          : await this.httpClient.get<AnnouncementApiResponse>(endpoint);
 
       this.logger.debug('HTTP Response received', {
         endpoint,
-        status: response.status,
         dataKeys: Object.keys(data?.data || {}),
       });
 
       return data;
     } catch (error) {
+      if (error instanceof SharedHttpError && error.status === 404) {
+        this.logger.debug('Announce not found', {
+          endpoint,
+          status: error.status,
+        });
+        return null;
+      }
+
       if (error instanceof HttpException) {
         throw error;
       }
 
       this.logger.error('HTTP request error', error as Error, {
         endpoint,
-        url,
+        baseUrl: this.announceServiceUrl,
         method,
       });
 
