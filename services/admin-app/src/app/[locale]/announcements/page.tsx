@@ -15,7 +15,6 @@ import { Pencil, Trash2, Eye, MoreVertical, Ban, AlertTriangle, Plus, FolderPlus
 import Image from 'next/image';
 import { Announcement, User } from '@/models';
 import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
-import { axiosInstance } from '@/utils/axios-instance';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
@@ -80,6 +79,14 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     const [images, setImages] = useState<File[]>([]);
     const [existingImages, setExistingImages] = useState<string[]>(announcement?.images || []);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [pricingPreview, setPricingPreview] = useState<null | {
+        displayPrice: number;
+        finalPrice: number;
+        sellerReceives: number;
+        commission: number;
+        commissionPercentage: number;
+        priceDisplayMode: string;
+    }>(null);
 
     // Modal création d'adresse pour le vendeur (admin peut créer une adresse pour l'utilisateur sélectionné)
     const [isCreateAddressModalOpen, setIsCreateAddressModalOpen] = useState(false);
@@ -87,6 +94,27 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     const [addressLabel, setAddressLabel] = useState('');
     const [addressIsDefault, setAddressIsDefault] = useState(false);
     const [isCreatingAddress, setIsCreatingAddress] = useState(false);
+    const { mutate: customMutation } = useCustomMutation();
+
+    const runCustomMutation = <T,>(params: {
+        url: string;
+        method: 'get' | 'post' | 'patch';
+        values?: unknown;
+        headers?: Record<string, string>;
+    }) => new Promise<T>((resolve, reject) => {
+        customMutation(
+            {
+                url: params.url,
+                method: params.method,
+                values: params.values,
+                headers: params.headers,
+            },
+            {
+                onSuccess: (response: any) => resolve(response?.data ?? response),
+                onError: (error: any) => reject(error),
+            },
+        );
+    });
 
     // Récupérer les catégories
     const { result: categoriesResult, query: categoriesQuery } = useCustom<Array<{ id: string; name: string; children?: any[] }>>({
@@ -131,9 +159,10 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         }
         setIsCreatingAddress(true);
         try {
-            const response = await axiosInstance.post(
-                `${LOGISTICS_SERVICE_URL}/addresses?userId=${encodeURIComponent(sellerUserId)}`,
-                {
+            const response = await runCustomMutation<any>({
+                url: `${LOGISTICS_SERVICE_URL}/addresses?userId=${encodeURIComponent(sellerUserId)}`,
+                method: 'post',
+                values: {
                     placeId: newAddress.googlePlaceId,
                     latitude: newAddress.latitude,
                     longitude: newAddress.longitude,
@@ -142,8 +171,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     isCustomDisplayAddress: newAddress.isCustomDisplayAddress ?? false,
                     label: addressLabel || undefined,
                     isDefault: addressIsDefault,
-                }
-            );
+                },
+            });
             if (response.data?.id) {
                 await refetchAddresses();
                 setSelectedAddressId(response.data.id);
@@ -177,6 +206,37 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     };
 
     const allCategories = flattenCategories(categoriesTree);
+
+    const previewPrice = Number(formData.price || 0);
+    const previewDiscount = Number(formData.discount || 0);
+    const canPreviewPricing =
+        !!formData.categoryId && Number.isFinite(previewPrice) && Number.isFinite(previewDiscount) && previewPrice >= 0 && previewDiscount >= 0;
+
+    const { result: pricingPreviewResult } = useCustom<any>({
+        url: `${ANNOUNCEMENTS_SERVICE_URL}/announcements/pricing/preview`,
+        method: 'post',
+        config: {
+            payload: {
+                price: previewPrice,
+                discount: previewDiscount,
+                priceDisplayMode: formData.priceDisplayMode,
+                categoryId: formData.categoryId,
+            },
+        },
+        queryOptions: {
+            enabled: canPreviewPricing,
+            retry: false,
+        },
+    });
+
+    useEffect(() => {
+        if (!canPreviewPricing) {
+            setPricingPreview(null);
+            return;
+        }
+
+        setPricingPreview(pricingPreviewResult?.data ?? null);
+    }, [canPreviewPricing, pricingPreviewResult]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -235,15 +295,14 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     images.forEach((image) => {
                         imagesFormData.append('images', image);
                     });
-                    const addImagesResponse = await axiosInstance.patch(
-                        `${ANNOUNCEMENTS_SERVICE_URL}/announcements/images/${announcement.id}`,
-                        imagesFormData,
-                        {
-                            headers: {
-                                'Content-Type': 'multipart/form-data',
-                            },
-                        }
-                    );
+                    const addImagesResponse = await runCustomMutation<any>({
+                        url: `${ANNOUNCEMENTS_SERVICE_URL}/announcements/images/${announcement.id}`,
+                        method: 'patch',
+                        values: imagesFormData,
+                        headers: {
+                            'Content-Type': 'multipart/form-data',
+                        },
+                    });
                     // Récupérer les nouvelles URLs d'images depuis la réponse
                     if (addImagesResponse.data?.data?.images) {
                         const allImages = addImagesResponse.data.data.images;
@@ -300,7 +359,11 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     if (selectedSeller.profilePicture != null) updateData.sellerProfilePicture = selectedSeller.profilePicture;
                 }
 
-                await axiosInstance.patch(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${announcement.id}`, updateData);
+                await runCustomMutation({
+                    url: `${ANNOUNCEMENTS_SERVICE_URL}/announcements/${announcement.id}`,
+                    method: 'patch',
+                    values: updateData,
+                });
             } else {
                 // Mode création : utiliser POST
                 // Ajouter les images au FormData pour la création
@@ -308,7 +371,10 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     formDataToSend.append('images', image);
                 });
 
-                await axiosInstance.post(`${ANNOUNCEMENTS_SERVICE_URL}/announcements`, formDataToSend, {
+                await runCustomMutation({
+                    url: `${ANNOUNCEMENTS_SERVICE_URL}/announcements`,
+                    method: 'post',
+                    values: formDataToSend,
                     headers: {
                         'Content-Type': 'multipart/form-data',
                     },
@@ -449,6 +515,57 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                             onChange={(e) => setFormData({ ...formData, stockQuantity: e.target.value })}
                             placeholder="1"
                         />
+                    </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-4">
+                    <div className="form-control w-full">
+                        <label className="label">
+                            <span className="label-text">Mode de prix</span>
+                        </label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <label className={`cursor-pointer rounded-lg border p-3 ${formData.priceDisplayMode === 'without_commission' ? 'border-green-500 bg-green-50' : 'border-base-300'}`}>
+                                <input
+                                    type="radio"
+                                    name="priceDisplayMode"
+                                    className="radio radio-primary mr-3"
+                                    checked={formData.priceDisplayMode === 'without_commission'}
+                                    onChange={() => setFormData({ ...formData, priceDisplayMode: 'without_commission' })}
+                                />
+                                <span className="font-medium">Prix sans commission</span>
+                            </label>
+                            <label className={`cursor-pointer rounded-lg border p-3 ${formData.priceDisplayMode === 'with_commission' ? 'border-blue-500 bg-blue-50' : 'border-base-300'}`}>
+                                <input
+                                    type="radio"
+                                    name="priceDisplayMode"
+                                    className="radio radio-primary mr-3"
+                                    checked={formData.priceDisplayMode === 'with_commission'}
+                                    onChange={() => setFormData({ ...formData, priceDisplayMode: 'with_commission' })}
+                                />
+                                <span className="font-medium">Prix avec commission</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className="rounded-lg border border-base-300 p-4 bg-base-100">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                            <div>
+                                <div className="opacity-60">Commission</div>
+                                <div className="font-medium">{(pricingPreview?.commission ?? 0).toLocaleString()} FCFA</div>
+                            </div>
+                            <div>
+                                <div className="opacity-60">Taux</div>
+                                <div className="font-medium">{(pricingPreview?.commissionPercentage ?? 0).toLocaleString()}%</div>
+                            </div>
+                            <div>
+                                <div className="opacity-60">Prix final acheteur</div>
+                                <div className="font-medium">{(pricingPreview?.displayPrice ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
+                            </div>
+                        </div>
+                        <div className="mt-3 text-sm">
+                            <span className="opacity-60">Vendeur reçoit :</span>{' '}
+                            <span className="font-medium">{(pricingPreview?.sellerReceives ?? Number(formData.price || 0)).toLocaleString()} FCFA</span>
+                        </div>
                     </div>
                 </div>
             </fieldset>
