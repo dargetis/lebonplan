@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { CrudFilters, useList, useCustom, useDelete, useUpdate, useCreate, useCustomMutation } from '@refinedev/core';
+import { CrudFilters, useList, useCustom, useDelete, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { SearchBar } from '@/components/ui/search-bar';
@@ -173,10 +173,10 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     isDefault: addressIsDefault,
                 },
             });
-            if (response.data?.id) {
+            if (response?.id) {
                 await refetchAddresses();
-                setSelectedAddressId(response.data.id);
-                setFormData(prev => ({ ...prev, depositAddressId: response.data.id }));
+                setSelectedAddressId(response.id);
+                setFormData(prev => ({ ...prev, depositAddressId: response.id }));
             }
             setIsCreateAddressModalOpen(false);
             setNewAddress(null);
@@ -304,8 +304,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         },
                     });
                     // Récupérer les nouvelles URLs d'images depuis la réponse
-                    if (addImagesResponse.data?.data?.images) {
-                        const allImages = addImagesResponse.data.data.images;
+                    if (addImagesResponse?.data?.images) {
+                        const allImages = addImagesResponse.data.images;
                         // Les nouvelles images sont celles qui ne sont pas dans existingImages
                         newImageUrls = allImages.filter((url: string) => !existingImages.includes(url));
                     }
@@ -1105,10 +1105,28 @@ const AnnouncementsPage = () => {
         setTimeout(() => refetch(), 0);
     };
 
-    // Hooks pour les mutations
+    const { mutate: customMutation } = useCustomMutation();
     const { mutate: deleteAnnouncement } = useDelete();
-    const { mutate: updateAnnouncement } = useUpdate();
-    const { mutate: createAnnouncement } = useCreate();
+
+    const runCustomMutation = <T,>(params: {
+        url: string;
+        method: 'get' | 'post' | 'patch';
+        values?: unknown;
+        headers?: Record<string, string>;
+    }) => new Promise<T>((resolve, reject) => {
+        customMutation(
+            {
+                url: params.url,
+                method: params.method,
+                values: params.values,
+                headers: params.headers,
+            },
+            {
+                onSuccess: (response: any) => resolve(response?.data ?? response),
+                onError: (error: any) => reject(error),
+            },
+        );
+    });
 
     // Ouvrir la modale de visualisation d'une annonce
     const openViewModal = (announcement: any) => {
@@ -1129,9 +1147,11 @@ const AnnouncementsPage = () => {
     // Ouvrir la modale d'édition d'une annonce
     const openEditModal = async (id: string) => {
         try {
-            // Récupérer les détails de l'annonce
-            const response = await axiosInstance.get(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${id}`);
-            setAnnouncementToEdit(response.data?.data || response.data);
+            const response = await runCustomMutation<any>({
+                url: `${ANNOUNCEMENTS_SERVICE_URL}/announcements/${id}`,
+                method: 'get',
+            });
+            setAnnouncementToEdit(response?.data || response);
             setIsEditModalOpen(true);
             const modal = document.getElementById('edit_announcement_modal') as HTMLDialogElement;
             if (modal) modal.showModal();
