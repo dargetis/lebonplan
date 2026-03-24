@@ -55,6 +55,7 @@ model Announcement {
   acceptHandDelivery Boolean @default(false)
   currency           String? @default("XAF")
   priceDisplayMode   String  @default("without_commission") // "without_commission" ou "with_commission"
+  pricingRefs        Json?
 
   depositAddressId       String // ID de l'adresse de dépôt du vendeur (référence vers addresses table) - REQUIS
   preferredRelayPointIds String[] @default([]) // Points relais préférés configurés par le vendeur - OPTIONNEL

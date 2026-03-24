@@ -9,8 +9,8 @@ import { MinioService } from '../common/minio/minio.service';
 import { PromotionsModule } from './promotions/promotions.module';
 import { PromotionsService } from './promotions/promotions.service';
 import { UserUpdatedHandler } from './events/user-updated.handler';
-import { CommissionService } from './commission.service';
 import { PriceDisplayService } from './price-display.service';
+import { PricingCatalogClient } from './pricing-catalog.client';
 
 @Module({
   imports: [PromotionsModule],
@@ -21,9 +21,9 @@ import { PriceDisplayService } from './price-display.service';
     ElasticsearchService,
     MinioService,
     PromotionsService,
-    CommissionService,
+    PricingCatalogClient,
     PriceDisplayService,
   ],
   exports: [AnnouncementsService, PromotionsService],
 })
-export class AnnouncementsModule { }
+export class AnnouncementsModule {}

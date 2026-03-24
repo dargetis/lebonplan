@@ -8,13 +8,11 @@ import {
   Post,
   Query,
   UploadedFiles,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
-import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
 import { GetBatchAnnouncementsDto } from './dtos/get-batch-announcements.dto';
 import {
@@ -31,28 +29,25 @@ import {
   ApiToggleFavorite,
   ApiRecommendedAnnouncements,
   ApiPromotedAnnouncements,
-  ApiCalculateCommission,
-  ApiCalculatePriceDisplay,
 } from './decorators/announcements-swagger.decorators';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, AuthPayload, Public } from '@lebonplan/shared-auth';
 import { ExtendedAuthPayload } from './common/interfaces/extended-auth-payload.interface';
 import { ImageFilesInterceptor } from '../common/utils/image.interceptor';
 import { PromotionsService } from './promotions/promotions.service';
 import { PromotionType } from '@generated/prisma';
-import { CommissionService } from './commission.service';
-import { CalculateCommissionDto } from './dtos/calculate-commission.dto';
+import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
+import { PreviewAnnouncementPricingDto } from './dtos/preview-announcement-pricing.dto';
 
+@ApiTags('Announcements')
 @ApiBearerAuth('access-token')
 @Controller('announcements')
 export class AnnouncementsController {
   constructor(
     private readonly service: AnnouncementsService,
     private readonly promotionsService: PromotionsService,
-    private readonly commissionService: CommissionService,
-  ) { }
+  ) {}
 
-  // ─── Search by free‑text query ───────────────────────────
   @Get('search')
   @Public()
   @ApiSearchAnnouncements()
@@ -64,28 +59,18 @@ export class AnnouncementsController {
     return this.service.search(query, page, limit);
   }
 
-  // ─── Calculate commission ─────────────────────────────────
-  @Get('commission/calculate')
+  @Post('pricing/preview')
   @Public()
-  @ApiCalculateCommission()
-  calculateCommission(@Query() dto: CalculateCommissionDto) {
-    return this.commissionService.getCommissionDetails(dto.amount, dto.categoryId);
+  @ApiOperation({
+    summary:
+      'Preview the announcement pricing computed by the backend from the seller input and the resolved pricing revisions.',
+  })
+  @ApiBody({ type: PreviewAnnouncementPricingDto })
+  @ApiResponse({ status: 200 })
+  async previewPricing(@Body() dto: PreviewAnnouncementPricingDto) {
+    return this.service.previewPricing(dto);
   }
 
-  // ─── Calculate price display ──────────────────────────────
-  @Get('price-display/calculate')
-  @Public()
-  @ApiCalculatePriceDisplay()
-  calculatePriceDisplay(
-    @Query('price') price: number,
-    @Query('discount') discount: number = 0,
-    @Query('priceDisplayMode') priceDisplayMode: string = 'without_commission',
-    @Query('categoryId') categoryId?: string,
-  ) {
-    return this.service.calculatePriceDisplay(price, discount, priceDisplayMode, categoryId);
-  }
-
-  // ─── Recommended announcements ─────────────────────────────
   @Get('recommended')
   @Public()
   @ApiRecommendedAnnouncements()
@@ -93,7 +78,6 @@ export class AnnouncementsController {
     return this.service.recommended(Number(limit), user?.id);
   }
 
-  // ─── Announcements with active promotions ─────────────────
   @Get('promoted')
   @Public()
   @ApiPromotedAnnouncements()
@@ -101,7 +85,6 @@ export class AnnouncementsController {
     return this.promotionsService.findActiveAnnouncements(type);
   }
 
-  // ─── Create ───────────────────────────────────────────────
   @Post()
   @ApiCreateAnnouncement()
   @UseInterceptors(ImageFilesInterceptor())
@@ -113,7 +96,6 @@ export class AnnouncementsController {
     return this.service.create(dto, user, files);
   }
 
-  // ─── Get batch by IDs ────────────────────────────────────
   @Get('batch')
   @Public()
   @ApiGetBatchAnnouncements()
@@ -121,7 +103,6 @@ export class AnnouncementsController {
     return this.service.findManyByIds(dto.ids, user?.id);
   }
 
-  // ─── Get one ──────────────────────────────────────────────
   @Get(':id')
   @Public()
   @ApiGetAnnouncement()
@@ -129,7 +110,6 @@ export class AnnouncementsController {
     return this.service.findOne(id, user?.id);
   }
 
-  // ─── Add Images ───────────────────────────────────────────
   @Patch('images/:id')
   @ApiAddImages()
   @UseInterceptors(FilesInterceptor('images', 5))
@@ -140,21 +120,18 @@ export class AnnouncementsController {
     return this.service.addImages(id, files);
   }
 
-  // ─── Update ───────────────────────────────────────────────
   @Patch(':id')
   @ApiUpdateAnnouncement()
   update(@Param('id') id: string, @Body() dto: UpdateAnnouncementDto) {
     return this.service.update(id, dto);
   }
 
-  // ─── Delete ───────────────────────────────────────────────
   @Delete(':id')
   @ApiDeleteAnnouncement()
   remove(@Param('id') id: string) {
     return this.service.remove(id);
   }
 
-  // ─── List with advanced filters ───────────────────────────
   @Get()
   @Public()
   @ApiListAnnouncements()
@@ -165,28 +142,18 @@ export class AnnouncementsController {
     return this.service.list(query, user?.id);
   }
 
-  // ─── Update price ─────────────────────────────────────────
-  // @Patch(':id/price')
-  // @ApiUpdatePrice()
-  // updatePrice(@Param('id') id: string, @Body('newPrice') newPrice: number) {
-  //   return this.service.updatePrice(id, newPrice);
-  // }
-
-  // ─── Increment view count ─────────────────────────────────
   @Patch(':id/view')
   @ApiIncrementView()
   incrementView(@Param('id') id: string) {
     return this.service.incrementViewCount(id);
   }
 
-  // ─── Increment interaction count ──────────────────────────
   @Patch(':id/interaction')
   @ApiIncrementInteraction()
   incrementInteraction(@Param('id') id: string) {
     return this.service.incrementInteractionCount(id);
   }
 
-  // ─── Toggle favorite ──────────────────────────
   @Post(':announcementId/favorite')
   @ApiToggleFavorite()
   toggleFavorite(

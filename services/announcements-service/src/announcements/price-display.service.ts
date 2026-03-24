@@ -1,157 +1,502 @@
-import { Injectable } from '@nestjs/common';
-import { CommissionService } from './commission.service';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  AnnouncementPriceDisplayMode,
+  AnnouncementPricingRules,
+  PaymentProviderPricingRules,
+  PricingResolveManyRequest,
+  PricingRevisionDetail,
+  PricingRevisionRef,
+} from '@lebonplan/shared-pricing';
+import { PricingCatalogClient } from './pricing-catalog.client';
 
 export interface PriceDisplayResult {
-  displayPrice: number; // Prix affiché à l'acheteur
-  sellerReceives: number; // Montant que reçoit le vendeur
-  commission: number; // Commission calculée
-  commissionPercentage: number; // Pourcentage de commission
-  originalPrice: number; // Prix original de l'annonce
-  discount: number; // Remise appliquée
-  priceDisplayMode: string; // Mode d'affichage utilisé
+  displayPrice: number;
+  finalPrice: number;
+  sellerReceives: number;
+  commission: number;
+  commissionPercentage: number;
+  originalPrice: number;
+  discountedInputPrice: number;
+  discount: number;
+  priceDisplayMode: AnnouncementPriceDisplayMode;
 }
+
+export interface PriceDisplayComputation {
+  priceDisplay: PriceDisplayResult;
+  pricingRefs: PricingRevisionRef[];
+}
+
+type AnnouncementPricingInput = {
+  price: number;
+  discount?: number;
+  priceDisplayMode?: AnnouncementPriceDisplayMode | string;
+  categoryId?: string;
+  pricingRefs?: unknown;
+};
+
+type ApplicableTier = {
+  min: number;
+  max: number | null;
+  percentage: number;
+};
 
 @Injectable()
 export class PriceDisplayService {
-  constructor(private readonly commissionService: CommissionService) {}
+  constructor(private readonly pricingCatalogClient: PricingCatalogClient) {}
 
-  /**
-   * Calcule le prix d'affichage selon le mode choisi
-   * @param originalPrice Prix original de l'annonce
-   * @param discount Remise en montant (pas en pourcentage)
-   * @param priceDisplayMode Mode d'affichage ('without_commission' ou 'with_commission')
-   * @param categoryId ID de la catégorie pour le calcul de commission
-   * @returns Résultat du calcul des prix
-   */
-  calculateDisplayPrice(
+  async calculateDisplayPrice(
     originalPrice: number,
-    discount: number = 0,
-    priceDisplayMode: string = 'without_commission',
+    discount = 0,
+    priceDisplayMode: AnnouncementPriceDisplayMode = 'without_commission',
     categoryId?: string,
-  ): PriceDisplayResult {
-    // Prix après remise
-    const priceAfterDiscount = Math.max(0, originalPrice - discount);
-    
-    // Calcul de la commission sur le prix après remise
-    const commissionDetails = this.commissionService.getCommissionDetails(
-      priceAfterDiscount,
+    pricingRefs?: unknown,
+  ): Promise<PriceDisplayResult> {
+    const result = await this.calculatePricingState(
+      originalPrice,
+      discount,
+      priceDisplayMode,
+      categoryId,
+      pricingRefs,
+    );
+
+    return result.priceDisplay;
+  }
+
+  async calculatePricingState(
+    originalPrice: number,
+    discount = 0,
+    priceDisplayMode: AnnouncementPriceDisplayMode = 'without_commission',
+    categoryId?: string,
+    pricingRefs?: unknown,
+  ): Promise<PriceDisplayComputation> {
+    const resolvedPricing = await this.resolvePricingRules(pricingRefs);
+    const discountedInputPrice = this.toCurrency(Math.max(0, originalPrice - discount));
+
+    const priceDisplay =
+      priceDisplayMode === 'with_commission'
+        ? this.buildPreviewFromPublicTarget(
+            originalPrice,
+            discount,
+            discountedInputPrice,
+            priceDisplayMode,
+            resolvedPricing.announcement.rules,
+            categoryId,
+          )
+        : this.buildPreviewFromSellerTarget(
+            originalPrice,
+            discount,
+            discountedInputPrice,
+            priceDisplayMode,
+            resolvedPricing.announcement.rules,
+            categoryId,
+          );
+
+    return {
+      priceDisplay,
+      pricingRefs: resolvedPricing.pricingRefs,
+    };
+  }
+
+  async calculatePricingStateFromFinalPrice(
+    finalPrice: number,
+    discount = 0,
+    priceDisplayMode: AnnouncementPriceDisplayMode = 'without_commission',
+    categoryId?: string,
+    pricingRefs?: unknown,
+  ): Promise<PriceDisplayComputation> {
+    const resolvedPricing = await this.resolvePricingRules(pricingRefs);
+    const normalizedFinalPrice = this.toCurrency(Math.max(0, finalPrice));
+    const priceDisplay = this.buildDisplayFromStoredFinalPrice(
+      normalizedFinalPrice,
+      discount,
+      priceDisplayMode,
+      resolvedPricing.announcement.rules,
       categoryId,
     );
 
-    if (priceDisplayMode === 'with_commission') {
-      // Mode "avec commission" : l'acheteur voit le prix final avec commission
-      const displayPrice = priceAfterDiscount + commissionDetails.commission;
-      
-      return {
-        displayPrice,
-        sellerReceives: priceAfterDiscount,
-        commission: commissionDetails.commission,
-        commissionPercentage: commissionDetails.commissionPercentage,
-        originalPrice,
-        discount,
-        priceDisplayMode,
-      };
-    } else {
-      // Mode "sans commission" : l'acheteur voit le prix sans commission
-      return {
-        displayPrice: priceAfterDiscount,
-        sellerReceives: priceAfterDiscount,
-        commission: commissionDetails.commission,
-        commissionPercentage: commissionDetails.commissionPercentage,
-        originalPrice,
-        discount,
-        priceDisplayMode,
-      };
-    }
+    return {
+      priceDisplay,
+      pricingRefs: resolvedPricing.pricingRefs,
+    };
   }
 
-  /**
-   * Calcule les prix pour une liste d'annonces de manière optimisée
-   * @param announcements Liste des annonces
-   * @returns Liste des annonces avec les prix calculés
-   */
-  calculateDisplayPricesForAnnouncements<T extends {
-    price: number;
-    discount?: number;
-    priceDisplayMode?: string;
-    categoryId?: string;
-  }>(announcements: T[]): (T & { priceDisplay: PriceDisplayResult })[] {
-    // Optimisation : calculer les commissions en lot pour éviter les appels répétés
-    const priceAfterDiscountMap = new Map<string, number>();
-    const commissionMap = new Map<string, { commission: number; percentage: number }>();
-    
-    // Première passe : calculer tous les prix après remise et commissions
-    announcements.forEach(announcement => {
-      const priceAfterDiscount = Math.max(0, announcement.price - (announcement.discount || 0));
-      const key = `${priceAfterDiscount}_${announcement.categoryId || 'default'}`;
-      
-      if (!priceAfterDiscountMap.has(key)) {
-        priceAfterDiscountMap.set(key, priceAfterDiscount);
-        
-        const commissionDetails = this.commissionService.getCommissionDetails(
-          priceAfterDiscount,
+  async calculateDisplayPricesForAnnouncements<T extends AnnouncementPricingInput>(
+    announcements: T[],
+  ): Promise<(T & { priceDisplay: PriceDisplayResult })[]> {
+    const calculationCache = new Map<string, Promise<PriceDisplayResult>>();
+
+    return Promise.all(
+      announcements.map(async (announcement) => {
+        const cacheKey = this.getCacheKey(
+          announcement.price,
+          announcement.discount || 0,
+          announcement.priceDisplayMode || 'without_commission',
           announcement.categoryId,
+          announcement.pricingRefs,
         );
-        commissionMap.set(key, {
-          commission: commissionDetails.commission,
-          percentage: commissionDetails.commissionPercentage,
-        });
-      }
-    });
 
-    // Deuxième passe : appliquer les calculs avec les données mises en cache
-    return announcements.map(announcement => {
-      const priceAfterDiscount = Math.max(0, announcement.price - (announcement.discount || 0));
-      const key = `${priceAfterDiscount}_${announcement.categoryId || 'default'}`;
-      const commissionData = commissionMap.get(key)!;
-      
-      const priceDisplayMode = announcement.priceDisplayMode || 'without_commission';
-      
-      let displayPrice: number;
-      if (priceDisplayMode === 'with_commission') {
-        displayPrice = priceAfterDiscount + commissionData.commission;
-      } else {
-        displayPrice = priceAfterDiscount;
-      }
+        if (!calculationCache.has(cacheKey)) {
+          calculationCache.set(
+            cacheKey,
+            this.hydrateStoredAnnouncementDisplay(
+              announcement.price,
+              announcement.discount || 0,
+              announcement.priceDisplayMode || 'without_commission',
+              announcement.categoryId,
+              announcement.pricingRefs,
+            ),
+          );
+        }
 
-      const priceDisplay: PriceDisplayResult = {
-        displayPrice,
-        sellerReceives: priceAfterDiscount,
-        commission: commissionData.commission,
-        commissionPercentage: commissionData.percentage,
-        originalPrice: announcement.price,
-        discount: announcement.discount || 0,
-        priceDisplayMode,
-      };
+        const priceDisplay = await calculationCache.get(cacheKey)!;
 
-      return {
-        ...announcement,
-        priceDisplay,
-      };
-    });
+        return {
+          ...announcement,
+          priceDisplay,
+        };
+      }),
+    );
   }
 
-  /**
-   * Calcule le prix d'affichage pour une seule annonce
-   * @param announcement Annonce avec les champs nécessaires
-   * @returns Annonce avec les prix calculés
-   */
-  calculateDisplayPriceForAnnouncement<T extends {
-    price: number;
-    discount?: number;
-    priceDisplayMode?: string;
-    categoryId?: string;
-  }>(announcement: T): T & { priceDisplay: PriceDisplayResult } {
-    const priceDisplay = this.calculateDisplayPrice(
+  async calculateDisplayPriceForAnnouncement<T extends AnnouncementPricingInput>(
+    announcement: T,
+  ): Promise<T & { priceDisplay: PriceDisplayResult }> {
+    const priceDisplay = await this.hydrateStoredAnnouncementDisplay(
       announcement.price,
       announcement.discount || 0,
       announcement.priceDisplayMode || 'without_commission',
       announcement.categoryId,
+      announcement.pricingRefs,
     );
 
     return {
       ...announcement,
       priceDisplay,
     };
+  }
+
+  private async hydrateStoredAnnouncementDisplay(
+    finalPrice: number,
+    discount: number,
+    priceDisplayMode: AnnouncementPriceDisplayMode | string,
+    categoryId?: string,
+    pricingRefs?: unknown,
+  ): Promise<PriceDisplayResult> {
+    const resolvedPricing = await this.resolvePricingRules(pricingRefs);
+    const normalizedFinalPrice = this.toCurrency(Math.max(0, finalPrice));
+
+    return this.buildDisplayFromStoredFinalPrice(
+      normalizedFinalPrice,
+      discount,
+      priceDisplayMode,
+      resolvedPricing.announcement.rules,
+      categoryId,
+    );
+  }
+
+  private buildDisplayFromStoredFinalPrice(
+    finalPrice: number,
+    discount: number,
+    priceDisplayMode: AnnouncementPriceDisplayMode | string,
+    rules: AnnouncementPricingRules,
+    categoryId?: string,
+  ): PriceDisplayResult {
+    const normalizedMode = this.normalizePriceDisplayMode(priceDisplayMode);
+    const tier = this.resolveTierFromPublicPrice(rules, finalPrice, categoryId);
+    const sellerReceives = this.toCurrency(finalPrice / (1 + tier.percentage / 100));
+    const commission = this.toCurrency(finalPrice - sellerReceives);
+
+    return {
+      displayPrice: finalPrice,
+      finalPrice,
+      sellerReceives,
+      commission,
+      commissionPercentage: tier.percentage,
+      originalPrice: finalPrice,
+      discountedInputPrice: finalPrice,
+      discount,
+      priceDisplayMode: normalizedMode,
+    };
+  }
+
+  private buildPreviewFromSellerTarget(
+    originalPrice: number,
+    discount: number,
+    discountedInputPrice: number,
+    priceDisplayMode: AnnouncementPriceDisplayMode,
+    rules: AnnouncementPricingRules,
+    categoryId?: string,
+  ): PriceDisplayResult {
+    const tier = this.resolveTierByBaseAmount(rules, discountedInputPrice, categoryId);
+    const commission = this.toCurrency(discountedInputPrice * (tier.percentage / 100));
+    const finalPrice = this.toCurrency(discountedInputPrice + commission);
+
+    return {
+      displayPrice: finalPrice,
+      finalPrice,
+      sellerReceives: discountedInputPrice,
+      commission,
+      commissionPercentage: tier.percentage,
+      originalPrice,
+      discountedInputPrice,
+      discount,
+      priceDisplayMode,
+    };
+  }
+
+  private buildPreviewFromPublicTarget(
+    originalPrice: number,
+    discount: number,
+    discountedInputPrice: number,
+    priceDisplayMode: AnnouncementPriceDisplayMode,
+    rules: AnnouncementPricingRules,
+    categoryId?: string,
+  ): PriceDisplayResult {
+    const tier = this.resolveTierFromPublicPrice(rules, discountedInputPrice, categoryId);
+    const sellerReceives = this.toCurrency(discountedInputPrice / (1 + tier.percentage / 100));
+    const commission = this.toCurrency(discountedInputPrice - sellerReceives);
+
+    return {
+      displayPrice: discountedInputPrice,
+      finalPrice: discountedInputPrice,
+      sellerReceives,
+      commission,
+      commissionPercentage: tier.percentage,
+      originalPrice,
+      discountedInputPrice,
+      discount,
+      priceDisplayMode,
+    };
+  }
+
+  private async resolvePricingRules(pricingRefs?: unknown): Promise<{
+    announcement: { ref: PricingRevisionRef; rules: AnnouncementPricingRules };
+    paymentProvider: { ref: PricingRevisionRef; rules: PaymentProviderPricingRules };
+    pricingRefs: PricingRevisionRef[];
+  }> {
+    const preferredAnnouncementRef = this.findPricingRef(pricingRefs, 'ANNOUNCEMENT_PRICING');
+    const preferredPaymentProviderRef = this.findPricingRef(pricingRefs, 'PAYMENT_PROVIDER_PRICING');
+
+    const request: PricingResolveManyRequest = {
+      queries: [
+        ...(preferredAnnouncementRef
+          ? [
+              {
+                key: 'announcement_preferred',
+                family: 'ANNOUNCEMENT_PRICING',
+                mode: 'REVISION',
+                revisionId: preferredAnnouncementRef.revisionId,
+              } as const,
+            ]
+          : []),
+        {
+          key: 'announcement_active',
+          family: 'ANNOUNCEMENT_PRICING',
+          mode: 'ACTIVE',
+          scopeType: 'GLOBAL',
+          scopeId: null,
+        },
+        ...(preferredPaymentProviderRef
+          ? [
+              {
+                key: 'payment_provider_preferred',
+                family: 'PAYMENT_PROVIDER_PRICING',
+                mode: 'REVISION',
+                revisionId: preferredPaymentProviderRef.revisionId,
+              } as const,
+            ]
+          : []),
+        {
+          key: 'payment_provider_active',
+          family: 'PAYMENT_PROVIDER_PRICING',
+          mode: 'ACTIVE',
+          scopeType: 'GLOBAL',
+          scopeId: null,
+        },
+      ],
+    };
+
+    const response = await this.pricingCatalogClient.resolveMany(request);
+
+    const announcementRevision = this.pickResolvedRevision<AnnouncementPricingRules>(
+      response.results.announcement_preferred,
+      response.results.announcement_active,
+      'ANNOUNCEMENT_PRICING',
+    );
+    const paymentProviderRevision = this.pickResolvedRevision<PaymentProviderPricingRules>(
+      response.results.payment_provider_preferred,
+      response.results.payment_provider_active,
+      'PAYMENT_PROVIDER_PRICING',
+    );
+
+    return {
+      announcement: {
+        ref: this.toPricingRef(announcementRevision),
+        rules: announcementRevision.rules as AnnouncementPricingRules,
+      },
+      paymentProvider: {
+        ref: this.toPricingRef(paymentProviderRevision),
+        rules: paymentProviderRevision.rules as PaymentProviderPricingRules,
+      },
+      pricingRefs: [
+        this.toPricingRef(announcementRevision),
+        this.toPricingRef(paymentProviderRevision),
+      ],
+    };
+  }
+
+  private pickResolvedRevision<T>(
+    preferredResult: unknown,
+    activeResult: unknown,
+    family: PricingRevisionRef['family'],
+  ): PricingRevisionDetail {
+    const preferredRevision = this.extractFoundRevision(preferredResult, family);
+    if (preferredRevision) {
+      return preferredRevision;
+    }
+
+    const activeRevision = this.extractFoundRevision(activeResult, family);
+    if (activeRevision) {
+      return activeRevision;
+    }
+
+    throw new NotFoundException(`No pricing revision found for ${family}`);
+  }
+
+  private extractFoundRevision(
+    result: unknown,
+    family: PricingRevisionRef['family'],
+  ): PricingRevisionDetail | null {
+    if (!this.isRecord(result) || result.family !== family || result.found !== true) {
+      return null;
+    }
+
+    const revision = result.revision;
+    return this.isPricingRevisionDetail(revision) ? revision : null;
+  }
+
+  private resolveTierByBaseAmount(
+    rules: AnnouncementPricingRules,
+    baseAmount: number,
+    categoryId?: string,
+  ): ApplicableTier {
+    const matchingTier = rules.tiers.find((tier) =>
+      this.isWithinRange(baseAmount, tier.default.minValueFcfa, tier.default.maxValueFcfa),
+    );
+
+    if (!matchingTier) {
+      throw new NotFoundException(`No pricing tier found for amount ${baseAmount}`);
+    }
+
+    const categoryOverride = categoryId
+      ? matchingTier.byCategory.find((entry) => entry.categoryId === categoryId)
+      : undefined;
+
+    return {
+      min: matchingTier.default.minValueFcfa,
+      max: matchingTier.default.maxValueFcfa,
+      percentage: categoryOverride?.platformPercent ?? matchingTier.default.platformPercent,
+    };
+  }
+
+  private resolveTierFromPublicPrice(
+    rules: AnnouncementPricingRules,
+    publicPrice: number,
+    categoryId?: string,
+  ): ApplicableTier {
+    for (const tier of rules.tiers) {
+      const categoryOverride = categoryId
+        ? tier.byCategory.find((entry) => entry.categoryId === categoryId)
+        : undefined;
+      const percentage = categoryOverride?.platformPercent ?? tier.default.platformPercent;
+      const sellerCandidate = this.toCurrency(publicPrice / (1 + percentage / 100));
+
+      if (this.isWithinRange(sellerCandidate, tier.default.minValueFcfa, tier.default.maxValueFcfa)) {
+        return {
+          min: tier.default.minValueFcfa,
+          max: tier.default.maxValueFcfa,
+          percentage,
+        };
+      }
+    }
+
+    throw new NotFoundException(`No pricing tier could be derived from final price ${publicPrice}`);
+  }
+
+  private findPricingRef(
+    pricingRefs: unknown,
+    family: PricingRevisionRef['family'],
+  ): PricingRevisionRef | undefined {
+    if (!Array.isArray(pricingRefs)) {
+      return undefined;
+    }
+
+    return pricingRefs.find((entry): entry is PricingRevisionRef => {
+      if (!this.isRecord(entry)) {
+        return false;
+      }
+
+      return (
+        entry.family === family &&
+        typeof entry.revisionId === 'string' &&
+        (entry.scopeType === 'GLOBAL' || entry.scopeType === 'AGENCY') &&
+        (entry.scopeId === null || typeof entry.scopeId === 'string')
+      );
+    });
+  }
+
+  private toPricingRef(revision: PricingRevisionDetail): PricingRevisionRef {
+    return {
+      family: revision.family,
+      revisionId: revision.id,
+      scopeType: revision.scopeType,
+      scopeId: revision.scopeId,
+    };
+  }
+
+  private normalizePriceDisplayMode(mode: AnnouncementPriceDisplayMode | string): AnnouncementPriceDisplayMode {
+    return mode === 'with_commission' ? 'with_commission' : 'without_commission';
+  }
+
+  private toCurrency(value: number): number {
+    return Math.round(value);
+  }
+
+  private isWithinRange(value: number, min: number, max: number | null): boolean {
+    return value >= min && (max === null || value < max);
+  }
+
+  private isPricingRevisionDetail(value: unknown): value is PricingRevisionDetail {
+    return (
+      this.isRecord(value) &&
+      typeof value.id === 'string' &&
+      typeof value.family === 'string' &&
+      (value.scopeType === 'GLOBAL' || value.scopeType === 'AGENCY') &&
+      (value.scopeId === null || typeof value.scopeId === 'string') &&
+      typeof value.revision === 'number' &&
+      this.isRecord(value.rules)
+    );
+  }
+
+  private isRecord(value: unknown): value is Record<string, any> {
+    return typeof value === 'object' && value !== null;
+  }
+
+  private getCacheKey(
+    price: number,
+    discount: number,
+    priceDisplayMode: AnnouncementPriceDisplayMode | string,
+    categoryId?: string,
+    pricingRefs?: unknown,
+  ): string {
+    const refsKey = Array.isArray(pricingRefs) ? JSON.stringify(pricingRefs) : 'no-pricing-refs';
+
+    return JSON.stringify({
+      price,
+      discount,
+      priceDisplayMode,
+      categoryId: categoryId || null,
+      pricingRefs: refsKey,
+    });
   }
 }

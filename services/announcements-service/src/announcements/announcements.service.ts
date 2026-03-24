@@ -9,6 +9,7 @@ import { PrismaClient, PromotionStatus, Prisma } from '@generated/prisma';
 import { CreateAnnouncementDto } from './dtos/create-announcement.dto';
 import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
+import { PreviewAnnouncementPricingDto } from './dtos/preview-announcement-pricing.dto';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { Types } from 'mongoose';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
@@ -153,10 +154,18 @@ export class AnnouncementsService {
     // Exclure seller et images du spread (on utilise les variables construites ci-dessus)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructuring pour omit
     const { sellerId: _si, sellerUsername: _su, sellerEmail: _se, sellerRate: _sr, sellerRateCount: _src, sellerProfilePicture: _sp, images: _omitImages, ...restDto } = dto;
+    const pricingState = await this.priceDisplayService.calculatePricingState(
+      dto.price,
+      dto.discount || 0,
+      dto.priceDisplayMode || 'without_commission',
+      dto.categoryId,
+    );
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
         ...restDto,
+        price: pricingState.priceDisplay.finalPrice,
         priceDisplayMode: dto.priceDisplayMode || 'without_commission',
+        pricingRefs: pricingState.pricingRefs as Prisma.InputJsonValue,
         freeDelivery: dto.freeDelivery ?? false,
         acceptHandDelivery: dto.acceptHandDelivery ?? false,
         seller: { set: seller },
@@ -177,7 +186,10 @@ export class AnnouncementsService {
       publishedAt: newAnnouncement.createdAt
     }, `announcement-${newAnnouncement.id}`);
 
-    const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(newAnnouncement);
+    const announcementWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPriceForAnnouncement(
+        newAnnouncement,
+      );
 
     return apiResponse({
       data: announcementWithPriceDisplay,
@@ -240,7 +252,10 @@ export class AnnouncementsService {
     }
     const activePromotionTypes = await this.getActivePromotionTypes(id);
     const hasActivePromotion = activePromotionTypes.length > 0;
-    const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(announcement);
+    const announcementWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPriceForAnnouncement(
+        announcement,
+      );
     const favoriteSet = await this.getFavoriteSet(userId, [announcement.id]);
 
     return apiResponse({
@@ -262,7 +277,10 @@ export class AnnouncementsService {
     });
 
     // Calculer les prix d'affichage pour toutes les annonces
-    const announcementsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(announcements);
+    const announcementsWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPricesForAnnouncements(
+        announcements,
+      );
     const favoriteSet = await this.getFavoriteSet(
       userId,
       announcementsWithPriceDisplay.map((announcement) => announcement.id),
@@ -298,6 +316,31 @@ export class AnnouncementsService {
 
     const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, ...restDto } = dto;
     const data: Prisma.AnnouncementUpdateInput = { ...restDto } as Prisma.AnnouncementUpdateInput;
+
+    const nextPrice = dto.price ?? announcement.price;
+    const nextDiscount = dto.discount ?? announcement.discount;
+    const nextPriceDisplayMode =
+      dto.priceDisplayMode ?? announcement.priceDisplayMode;
+    const nextCategoryId = dto.categoryId ?? announcement.categoryId;
+    const shouldRecalculatePricing =
+      dto.price !== undefined ||
+      dto.discount !== undefined ||
+      dto.priceDisplayMode !== undefined ||
+      dto.categoryId !== undefined;
+
+    if (shouldRecalculatePricing) {
+      const pricingState =
+        await this.priceDisplayService.calculatePricingStateFromFinalPrice(
+          nextPrice,
+          nextDiscount,
+          nextPriceDisplayMode,
+          nextCategoryId,
+          announcement.pricingRefs,
+        );
+
+      data.price = pricingState.priceDisplay.finalPrice;
+      data.pricingRefs = pricingState.pricingRefs as Prisma.InputJsonValue;
+    }
 
     if (dto.freeDelivery !== undefined) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DTO validé (Transform toBoolean)
@@ -335,7 +378,10 @@ export class AnnouncementsService {
       updatedAt: updatedAnnouncement.updatedAt
     }, `announcement-${updatedAnnouncement.id}`);
 
-    const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(updatedAnnouncement);
+    const announcementWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPriceForAnnouncement(
+        updatedAnnouncement,
+      );
 
     return apiResponse({
       data: announcementWithPriceDisplay,
@@ -512,7 +558,10 @@ export class AnnouncementsService {
     );
 
     // Optimisation : calculer les prix en lot pour toutes les annonces
-    const resultsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(results);
+    const resultsWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPricesForAnnouncements(
+        results,
+      );
 
     const resultsWithFavorite = await Promise.all(
       resultsWithPriceDisplay.map(async (a) => {
@@ -544,21 +593,21 @@ export class AnnouncementsService {
     });
   }
 
-  /**
-   * Calcule le prix d'affichage pour une annonce
-   * @param price Prix original
-   * @param discount Remise
-   * @param priceDisplayMode Mode d'affichage
-   * @param categoryId ID de la catégorie
-   * @returns Résultat du calcul des prix
-   */
-  calculatePriceDisplay(
-    price: number,
-    discount: number = 0,
-    priceDisplayMode: string = 'without_commission',
-    categoryId?: string,
-  ) {
-    return this.priceDisplayService.calculateDisplayPrice(price, discount, priceDisplayMode, categoryId);
+  async previewPricing(dto: PreviewAnnouncementPricingDto) {
+    const pricingState = await this.priceDisplayService.calculatePricingState(
+      dto.price,
+      dto.discount || 0,
+      dto.priceDisplayMode || 'without_commission',
+      dto.categoryId,
+      dto.pricingRefs,
+    );
+
+    return apiResponse({
+      data: {
+        ...pricingState.priceDisplay,
+        pricingRefs: pricingState.pricingRefs,
+      },
+    });
   }
 
   async incrementViewCount(announcementId: string) {
@@ -599,7 +648,10 @@ export class AnnouncementsService {
     }
 
     // Optimisation : calculer les prix en lot pour toutes les annonces
-    const announcementsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(announcements);
+    const announcementsWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPricesForAnnouncements(
+        announcements,
+      );
 
     return Promise.all(
       announcementsWithPriceDisplay.map(async (a) => {

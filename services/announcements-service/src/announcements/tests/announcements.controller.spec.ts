@@ -7,7 +7,6 @@ import { SearchAnnouncementDto } from '../dtos/search-announcement.dto';
 import { Readable } from 'stream';
 import { createMock } from '@golevelup/ts-jest';
 import { PromotionsService } from '../promotions/promotions.service';
-import { CommissionService } from '../commission.service';
 
 describe('AnnouncementsController', () => {
   let controller: AnnouncementsController;
@@ -75,10 +74,6 @@ describe('AnnouncementsController', () => {
         {
           provide: PromotionsService,
           useValue: createMock<PromotionsService>(),
-        },
-        {
-          provide: CommissionService,
-          useValue: createMock<CommissionService>(),
         },
       ],
     }).compile();
