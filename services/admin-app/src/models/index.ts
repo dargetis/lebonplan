@@ -140,136 +140,23 @@ export interface AgencyPricing {
 // PRICING REVISIONS (payments-service/pricing_versions)
 // ============================================
 
-export type PricingFamily =
-    | 'ANNOUNCEMENT_PRICING'
-    | 'PAYMENT_PROVIDER_PRICING'
-    | 'TRANSPORTER_PRICING'
-    | 'RELAY_POINT_PRICING'
-    | 'AGENCY_ROUTE_PRICING'
-    | 'PAYOUT_PROVIDER_PRICING';
-
-export type PricingScopeType = 'GLOBAL' | 'AGENCY';
-export type PricingRevisionStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-
-export interface PricingDefaultTier {
-    id: string;
-    minValueFcfa: number;
-    maxValueFcfa: number | null;
-}
-
-export interface AnnouncementPricingRules {
-    currency: 'XAF';
-    tiers: Array<{
-        default: PricingDefaultTier & {
-            platformPercent: number;
-        };
-        byCategory: Array<{
-            categoryId: string;
-            platformPercent: number;
-        }>;
-    }>;
-}
-
-export interface PaymentProviderPricingRules {
-    currency: 'XAF';
-    providers: Array<{
-        provider: 'MOMO' | 'OM';
-        paymentPercent: number;
-    }>;
-}
-
-export interface TransporterPricingRules {
-    currency: 'XAF';
-    distanceUnit: 'KM';
-    tiers: Array<{
-        default: PricingDefaultTier & {
-            pricePerKmFcfa: number;
-        };
-        byCategory: Array<{
-            categoryId: string;
-            pricePerKmFcfa: number;
-        }>;
-    }>;
-}
-
-export interface RelayPointPricingRules {
-    currency: 'XAF';
-    tiers: Array<{
-        default: PricingDefaultTier & {
-            relayPercent: number;
-        };
-        byCategory: Array<{
-            categoryId: string;
-            relayPercent: number;
-        }>;
-    }>;
-}
-
-export interface AgencyRoutePricingRules {
-    currency: 'XAF';
-    routeKey: string;
-    packageTypes: Array<{
-        packageType: 'FRAGILE' | 'HEAVY' | 'BULKY';
-        tiers: Array<{
-            default: PricingDefaultTier & {
-                agencyPercent: number;
-            };
-            byCategory: Array<{
-                categoryId: string;
-                agencyPercent: number;
-            }>;
-        }>;
-    }>;
-}
-
-export interface PayoutProviderPricingRules {
-    currency: 'XAF';
-    minimumPayoutFcfa: number;
-    providers: Array<{
-        provider: 'MOMO' | 'OM';
-        payoutPercent: number;
-    }>;
-}
-
-export type PricingRulesByFamily = {
-    ANNOUNCEMENT_PRICING: AnnouncementPricingRules;
-    PAYMENT_PROVIDER_PRICING: PaymentProviderPricingRules;
-    TRANSPORTER_PRICING: TransporterPricingRules;
-    RELAY_POINT_PRICING: RelayPointPricingRules;
-    AGENCY_ROUTE_PRICING: AgencyRoutePricingRules;
-    PAYOUT_PROVIDER_PRICING: PayoutProviderPricingRules;
-};
-
-export interface PricingRevisionSummary {
-    id: string;
-    family: PricingFamily;
-    scopeType: PricingScopeType;
-    scopeId: string | null;
-    revision: number;
-    status: PricingRevisionStatus;
-    createdAt: string;
-    createdBy: string;
-    updatedAt: string;
-    updatedBy: string;
-    publishedAt: string | null;
-    publishedBy: string | null;
-}
-
-export interface PricingRevisionDetail extends PricingRevisionSummary {
-    rules: PricingRulesByFamily[PricingFamily];
-}
-
-export interface PricingRevisionPicker {
-    publishedRevisionId: string | null;
-    revisions: PricingRevisionSummary[];
-}
-
-export interface InitializeDefaultPricingResponse {
-    mode: 'INITIALIZE' | 'RESET';
-    deletedVersionsCount: number;
-    createdVersions: PricingRevisionSummary[];
-    warning?: string;
-}
+export type {
+    AgencyRoutePricingRules,
+    AnnouncementPricingRules,
+    InitializeDefaultPricingResponse,
+    PaymentProviderPricingRules,
+    PayoutProviderPricingRules,
+    PricingDefaultTier,
+    PricingFamily,
+    PricingRevisionDetail,
+    PricingRevisionPicker,
+    PricingRevisionStatus,
+    PricingRevisionSummary,
+    PricingRulesByFamily,
+    PricingScopeType,
+    RelayPointPricingRules,
+    TransporterPricingRules,
+} from '@lebonplan/shared-pricing';
 
 // ============================================
 // ANNOUNCEMENTS (announcements-service - MongoDB/Prisma)

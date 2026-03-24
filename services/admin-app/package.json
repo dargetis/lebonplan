@@ -15,6 +15,7 @@
   "dependencies": {
     "@faker-js/faker": "^9.9.0",
     "@lebonplan/shared-address-selector": "workspace:*",
+    "@lebonplan/shared-pricing": "workspace:*",
     "@refinedev/cli": "2.16.51",
     "@refinedev/core": "5.0.10",
     "@refinedev/devtools": "2.0.4",

@@ -39,6 +39,7 @@
     "@lebonplan/shared-auth": "workspace:*",
     "@lebonplan/shared-kafka": "workspace:*",
     "@lebonplan/shared-logging": "workspace:*",
+    "@lebonplan/shared-pricing": "workspace:*",
     "@lebonplan/shared-ynote": "workspace:*",
     "@nestjs/common": "^11.1.6",
     "@nestjs/config": "^4.0.2",

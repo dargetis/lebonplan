@@ -2,6 +2,10 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import {
   CreatePricingRevisionDto,
   InitializeDefaultPricingResponseDto,
+  PricingResolveManyDto,
+  PricingResolveManyResponseDto,
+  PricingResolveQueryDto,
+  PricingResolveResultDto,
   PricingRevisionDetailDto,
   PricingRevisionPickerDto,
   PricingRevisionSummaryDto,
@@ -58,7 +62,10 @@ export class PricingVersionService {
     return {
       publishedRevisionId: publishedRevision?.id ?? null,
       revisions: revisions
-        .sort((left, right) => this.statusOrder(left.status) - this.statusOrder(right.status) || right.version - left.version)
+        .sort(
+          (left, right) =>
+            this.statusOrder(left.status) - this.statusOrder(right.status) || right.version - left.version,
+        )
         .map((revision) => this.toSummary(revision)),
     };
   }
@@ -67,6 +74,25 @@ export class PricingVersionService {
     const pricingVersion = await this.mustFindRevision(id);
     this.assertScopeAccess(pricingVersion.scopeType, canManageGlobal);
     return this.toDetail(pricingVersion);
+  }
+
+  /**
+   * The pricing service resolves exactly what the caller requested.
+   * It never performs a hidden fallback to the active revision.
+   * Consumers must request both their preferred revision and the active one,
+   * then consciously choose the fallback they want to keep.
+   */
+  async resolveMany(
+    input: PricingResolveManyDto,
+    canManageGlobal: boolean,
+  ): Promise<PricingResolveManyResponseDto> {
+    const results = await Promise.all(
+      input.queries.map((query) => this.resolveQuery(query, canManageGlobal)),
+    );
+
+    return {
+      results: Object.fromEntries(results.map((result) => [result.key, result])),
+    };
   }
 
   async createDraft(
@@ -111,10 +137,7 @@ export class PricingVersionService {
       throw new BadRequestException('Only draft revisions can be edited');
     }
 
-    const validatedRules = this.pricingRulesValidator.validate(
-      existingRevision.family,
-      input.rules,
-    );
+    const validatedRules = this.pricingRulesValidator.validate(existingRevision.family, input.rules);
 
     const updatedRevision = await this.pricingVersionRepository.updateDraft(
       id,
@@ -214,6 +237,74 @@ export class PricingVersionService {
     }
 
     return pricingVersion;
+  }
+
+  private async resolveQuery(
+    query: PricingResolveQueryDto,
+    canManageGlobal: boolean,
+  ): Promise<PricingResolveResultDto> {
+    if (query.mode === 'ACTIVE') {
+      if (!query.scopeType) {
+        throw new BadRequestException(`scopeType is required for ACTIVE query ${query.key}`);
+      }
+
+      const normalizedScopeId = this.normalizeScope(query.scopeType, query.scopeId);
+      this.assertScopeAccess(query.scopeType, canManageGlobal);
+
+      const pricingVersion = await this.pricingVersionRepository.findPublished(
+        query.family,
+        query.scopeType,
+        normalizedScopeId,
+      );
+
+      if (!pricingVersion) {
+        return {
+          key: query.key,
+          family: query.family,
+          mode: query.mode,
+          found: false,
+        };
+      }
+
+      return {
+        key: query.key,
+        family: query.family,
+        mode: query.mode,
+        found: true,
+        revision: this.toDetail(pricingVersion),
+      };
+    }
+
+    if (!query.revisionId) {
+      throw new BadRequestException(`revisionId is required for REVISION query ${query.key}`);
+    }
+
+    const pricingVersion = await this.pricingVersionRepository.findById(query.revisionId);
+
+    if (!pricingVersion) {
+      return {
+        key: query.key,
+        family: query.family,
+        mode: query.mode,
+        found: false,
+      };
+    }
+
+    if (pricingVersion.family !== query.family) {
+      throw new BadRequestException(
+        `Pricing revision ${query.revisionId} does not belong to ${query.family}`,
+      );
+    }
+
+    this.assertScopeAccess(pricingVersion.scopeType, canManageGlobal);
+
+    return {
+      key: query.key,
+      family: query.family,
+      mode: query.mode,
+      found: true,
+      revision: this.toDetail(pricingVersion),
+    };
   }
 
   private assertScopeAccess(scopeType: string, canManageGlobal: boolean): void {

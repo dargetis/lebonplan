@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsNotEmpty,
@@ -7,15 +9,19 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  ValidateNested,
 } from 'class-validator';
 import {
   PRICING_FAMILIES,
+  PRICING_RESOLVE_MODES,
   PRICING_SCOPE_TYPES,
   PRICING_VERSION_STATUSES,
   PricingFamily,
+  PricingResolveMode,
   PricingScopeType,
   PricingVersionStatus,
 } from '../../domain/pricing/pricing.types';
+import { Type } from 'class-transformer';
 
 export class PricingScopeQueryDto {
   @ApiProperty({ enum: PRICING_FAMILIES })
@@ -85,6 +91,57 @@ export class InitializeDefaultPricingDto {
   erase?: boolean;
 }
 
+export class PricingResolveQueryDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  key: string;
+
+  @ApiProperty({ enum: PRICING_FAMILIES })
+  @IsString()
+  @IsIn(PRICING_FAMILIES)
+  family: PricingFamily;
+
+  @ApiProperty({ enum: PRICING_RESOLVE_MODES })
+  @IsString()
+  @IsIn(PRICING_RESOLVE_MODES)
+  mode: PricingResolveMode;
+
+  @ApiPropertyOptional({
+    description: 'Required when mode is ACTIVE',
+    enum: PRICING_SCOPE_TYPES,
+  })
+  @IsOptional()
+  @IsString()
+  @IsIn(PRICING_SCOPE_TYPES)
+  scopeType?: PricingScopeType;
+
+  @ApiPropertyOptional({
+    description: 'Required when mode is ACTIVE and scopeType is AGENCY',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  scopeId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Required when mode is REVISION',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  revisionId?: string;
+}
+
+export class PricingResolveManyDto {
+  @ApiProperty({ type: [PricingResolveQueryDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => PricingResolveQueryDto)
+  queries: PricingResolveQueryDto[];
+}
+
 export class PricingRevisionSummaryDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -126,6 +183,33 @@ export class PricingRevisionSummaryDto {
 export class PricingRevisionDetailDto extends PricingRevisionSummaryDto {
   @ApiProperty({ type: 'object', additionalProperties: true })
   rules: Record<string, unknown>;
+}
+
+export class PricingResolveResultDto {
+  @ApiProperty()
+  key: string;
+
+  @ApiProperty({ enum: PRICING_FAMILIES })
+  family: PricingFamily;
+
+  @ApiProperty({ enum: PRICING_RESOLVE_MODES })
+  mode: PricingResolveMode;
+
+  @ApiProperty()
+  found: boolean;
+
+  @ApiPropertyOptional({ type: PricingRevisionDetailDto })
+  revision?: PricingRevisionDetailDto;
+}
+
+export class PricingResolveManyResponseDto {
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: {
+      $ref: '#/components/schemas/PricingResolveResultDto',
+    },
+  })
+  results: Record<string, PricingResolveResultDto>;
 }
 
 export class PricingRevisionPickerDto {

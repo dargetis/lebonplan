@@ -116,6 +116,12 @@ importers:
         specifier: ^5.9.2
         version: 5.9.2
 
+  packages/shared-pricing:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
+
   packages/shared-ynote:
     dependencies:
       '@types/request':
@@ -146,6 +152,9 @@ importers:
       '@lebonplan/shared-address-selector':
         specifier: workspace:*
         version: link:../../packages/shared-address-selector
+      '@lebonplan/shared-pricing':
+        specifier: workspace:*
+        version: link:../../packages/shared-pricing
       '@refinedev/cli':
         specifier: 2.16.51
         version: 2.16.51(@types/node@18.19.127)(@types/react-dom@19.2.3(@types/react@19.2.6))(@types/react@19.2.6)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -273,6 +282,9 @@ importers:
       '@lebonplan/shared-logging':
         specifier: workspace:*
         version: link:../../packages/shared-logging
+      '@lebonplan/shared-pricing':
+        specifier: workspace:*
+        version: link:../../packages/shared-pricing
       '@nestjs/common':
         specifier: ^11.0.1
         version: 11.1.6(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -1119,6 +1131,9 @@ importers:
       '@lebonplan/shared-logging':
         specifier: workspace:*
         version: link:../../packages/shared-logging
+      '@lebonplan/shared-pricing':
+        specifier: workspace:*
+        version: link:../../packages/shared-pricing
       '@lebonplan/shared-ynote':
         specifier: workspace:*
         version: link:../../packages/shared-ynote

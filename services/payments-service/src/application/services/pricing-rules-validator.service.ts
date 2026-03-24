@@ -34,7 +34,7 @@ export class PricingRulesValidatorService {
       case 'PAYOUT_PROVIDER_PRICING':
         return this.validatePayoutProviderPricingRules(rawRules) as PricingRulesByFamily[TFamily];
       default:
-        throw new BadRequestException(`Unsupported pricing family: ${family satisfies never}`);
+        throw new BadRequestException(`Unsupported pricing family: ${String(family)}`);
     }
   }
 

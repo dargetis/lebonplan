@@ -18,11 +18,13 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Roles } from '@lebonplan/shared-auth';
+import { Public, Roles } from '@lebonplan/shared-auth';
 import {
   CreatePricingRevisionDto,
   InitializeDefaultPricingDto,
   InitializeDefaultPricingResponseDto,
+  PricingResolveManyDto,
+  PricingResolveManyResponseDto,
   PricingRevisionDetailDto,
   PricingRevisionPickerDto,
   PricingScopeQueryDto,
@@ -38,6 +40,7 @@ export class PricingController {
   constructor(private readonly pricingVersionService: PricingVersionService) {}
 
   @Get('active')
+  @Public()
   @ApiOperation({ summary: 'Resolve the currently published pricing revision for a family and scope' })
   @ApiQuery({ name: 'family', required: true })
   @ApiQuery({ name: 'scopeType', required: true })
@@ -45,6 +48,22 @@ export class PricingController {
   @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
   async getActive(@Query() query: PricingScopeQueryDto, @Req() req: any): Promise<PricingRevisionDetailDto> {
     return this.pricingVersionService.getPublished(query, this.isAdmin(req.user?.roles));
+  }
+
+  @Post('resolve')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Resolve several pricing queries in one request without hidden fallback. Consumers remain owner of fallback policy.',
+  })
+  @ApiBody({ type: PricingResolveManyDto })
+  @ApiResponse({ status: 200, type: PricingResolveManyResponseDto })
+  async resolveMany(
+    @Body() body: PricingResolveManyDto,
+    @Req() req: any,
+  ): Promise<PricingResolveManyResponseDto> {
+    return this.pricingVersionService.resolveMany(body, this.isAdmin(req.user?.roles));
   }
 
   @Get('revisions')
@@ -58,6 +77,7 @@ export class PricingController {
   }
 
   @Get('revisions/:id')
+  @Public()
   @ApiOperation({ summary: 'Get a pricing revision by id' })
   @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
   async getRevisionById(
