@@ -57,7 +57,7 @@ export const SettingCategorySection: React.FC<SettingCategorySectionProps> = ({
           <div className="collapse-content">
             <div className="space-y-4 mt-4">
               {Object.entries(settings)
-                .filter(([key]) => key !== 'timestamp' && key !== 'INTRA_CITY_PRICE_TIERS_FCFA') // Exclure timestamp et pricing (géré séparément)
+                .filter(([key]) => key !== 'timestamp')
                 .sort(([keyA], [keyB]) => keyA.localeCompare(keyB)) // Tri alphabétique
                 .map(([key, value]) => (
                   <SettingCard

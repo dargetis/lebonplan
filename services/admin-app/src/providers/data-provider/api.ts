@@ -30,8 +30,6 @@ const resourceToService: Record<string, ResourceMapping> = {
     'relay-points': { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'relay-points' },
     // depots utilise l'endpoint "admin/relay-points" pour la gestion globale admin
     depots: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/relay-points' },
-    // agency-pricings pour admin utilise l'endpoint "admin/agency-pricings" pour la gestion globale admin
-    'agency-pricings': { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/agency-pricings' },
     announcements: { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'announcements' },
     'announcement-categories': { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'categories' },
     // Commandes utilise l'endpoint "admin/orders" dans escrow-sales-service (pour admin)
@@ -275,24 +273,6 @@ export const dataProvider: DataProvider = {
             // Gestion spéciale pour transporters (admin/transporters)
             // Logistics GET /admin/transporters retourne Transporter[]
             if (resource === 'transporters') {
-                if (Array.isArray(response.data)) {
-                    return {
-                        data: response.data,
-                        total: response.data.length,
-                    };
-                }
-                // Fallback si format différent
-                if (response.data.data && Array.isArray(response.data.data)) {
-                    return {
-                        data: response.data.data,
-                        total: response.data.total || response.data.data.length,
-                    };
-                }
-            }
-
-            // Gestion spéciale pour agency-pricings (admin/agency-pricings)
-            // Logistics GET /admin/agency-pricings retourne AgencyPricing[]
-            if (resource === 'agency-pricings') {
                 if (Array.isArray(response.data)) {
                     return {
                         data: response.data,

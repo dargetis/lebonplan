@@ -66,7 +66,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const canListAgencies = isAdmin;
     const canListTransporters = isAdmin;
     const canListRelayPoints = isAdmin;
-    const canListAgencyPricingsGlobal = isAdmin;
     const canManagePricingCatalog = isAdmin;
     const canListDeliveriesGlobal = isAdmin;
     const canAccessMyAgency = isAgencyOwner;
@@ -199,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
 
                     {/* === LOGISTIQUE GLOBALE (Admin) === */}
                     {renderItem(
-                        canListAgencies || canListTransporters || canListRelayPoints || canListAgencyPricingsGlobal || canListDeliveriesGlobal,
+                        canListAgencies || canListTransporters || canListRelayPoints || canListDeliveriesGlobal,
                         <li>
                             <details open>
                                 <summary>
@@ -240,18 +239,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                             >
                                                 <MapPin size={18} />
                                                 Tous les Points Relais
-                                            </Link>
-                                        </li>,
-                                    )}
-                                    {renderItem(
-                                        canListAgencyPricingsGlobal,
-                                        <li>
-                                            <Link
-                                                href={`/${locale}/agency-pricings`}
-                                                className={isActive('/agency-pricings') ? 'active' : ''}
-                                            >
-                                                <DollarSign size={18} />
-                                                Tous les Tarifs
                                             </Link>
                                         </li>,
                                     )}
@@ -310,15 +297,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         >
                                             <MapPin size={18} />
                                             Mes Points Relais
-                                        </Link>
-                                    </li>
-                                    <li>
-                                        <Link
-                                            href={`/${locale}/my-agency/pricing`}
-                                            className={isActive('/my-agency/pricing') ? 'active' : ''}
-                                        >
-                                            <DollarSign size={18} />
-                                            Mes Tarifs
                                         </Link>
                                     </li>
                                     {renderItem(
