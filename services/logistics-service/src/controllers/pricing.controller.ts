@@ -27,7 +27,7 @@ export class PricingController {
     description: 'Session ID (required) to avoid recalculation',
     required: true
   })
-  @ApiResponse({
+      @ApiResponse({
     status: 200,
     description: 'Routes calculated successfully',
     schema: {
@@ -62,7 +62,7 @@ export class PricingController {
                         city: { type: 'string' }
                       }
                     },
-                    stepPriceFCFA: { type: 'number', example: 0 },
+                    priceFcfa: { type: 'number', example: 0 },
                     paidBy: {
                       type: 'string',
                       enum: ['BUYER', 'SELLER', 'FREE'],
@@ -175,12 +175,12 @@ export class PricingController {
   async calculateCost(@Body() dto: CalculateCostDto) {
     this.logger.info('Calculating logistics cost', {
       calculatedRoutesId: dto.calculatedRoutesId,
-      selectedRouteIds: dto.selectedRouteIds
+      selectedRoutes: dto.selectedRoutes
     });
 
     const totalLogisticsCost = await this.deliveryPricingService.calculateLogisticsCost(
       dto.calculatedRoutesId,
-      dto.selectedRouteIds
+      dto.selectedRoutes
     );
 
     return {

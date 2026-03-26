@@ -6,7 +6,6 @@ export * from './delivery-steps.schema';
 export * from './agencies.schema';
 export * from './agency-transporter.schema';
 export * from './agency-relay-point.schema';
-export * from './agency-pricings.schema';
 export * from './settings.schema';
 export * from './addresses.schema';
 export * from './calculated-routes.schema';

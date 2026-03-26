@@ -2,7 +2,7 @@ export interface AnnounceInfo {
     id: string;
     sellerId: string;
     title: string;
-    price: number; // Prix en centimes FCFA
+    price: number; // Prix final en FCFA
     isAvailable: boolean;
     categoryId: string;
     city: string; // Ville de l'annonce (obligatoire)
@@ -19,3 +19,4 @@ export interface AnnounceService {
     getAnnounceById(announceId: string): Promise<AnnounceInfo | null>;
     getMultipleAnnounces(announceIds: string[]): Promise<AnnounceInfo[]>;
 }
+

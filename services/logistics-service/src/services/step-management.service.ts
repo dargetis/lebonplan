@@ -14,6 +14,9 @@ export interface CreateStepData {
   description?: string;
   relayPointId?: string;
   customLocation?: string;
+  priceFcfa?: number;
+  paidBy?: 'BUYER' | 'SELLER' | 'FREE';
+  pricingRefs?: Array<Record<string, unknown>>;
 }
 
 @Injectable()
@@ -50,6 +53,9 @@ export class StepManagementService {
         description: stepData.description,
         relayPointId: stepData.relayPointId,
         customLocation: stepData.customLocation,
+        priceFcfa: stepData.priceFcfa ?? 0,
+        paidBy: stepData.paidBy ?? 'FREE',
+        pricingRefs: stepData.pricingRefs ?? [],
         previousStepId: lastStep[0]?.id || null,
         nextStepId: null
       };
@@ -105,6 +111,9 @@ export class StepManagementService {
         description: stepData.description,
         relayPointId: stepData.relayPointId,
         customLocation: stepData.customLocation,
+        priceFcfa: stepData.priceFcfa ?? 0,
+        paidBy: stepData.paidBy ?? 'FREE',
+        pricingRefs: stepData.pricingRefs ?? [],
         previousStepId: null, // Cette étape devient la première
         nextStepId: currentFirstStep?.id || null // Elle pointe vers l'ancienne première étape
       };
@@ -176,6 +185,9 @@ export class StepManagementService {
         description: stepData.description,
         relayPointId: stepData.relayPointId,
         customLocation: stepData.customLocation,
+        priceFcfa: stepData.priceFcfa ?? 0,
+        paidBy: stepData.paidBy ?? 'FREE',
+        pricingRefs: stepData.pricingRefs ?? [],
         previousStepId,
         nextStepId
       };
@@ -477,6 +489,53 @@ export class StepManagementService {
         });
         return null;
       }
+    });
+  }
+
+  async replaceSteps(deliveryId: string, stepsData: CreateStepData[]): Promise<DeliveryStep[]> {
+    this.logger.info('Replacing delivery steps', { deliveryId, stepsCount: stepsData.length });
+
+    return await this.db.transaction(async (tx) => {
+      await tx.delete(deliverySteps).where(eq(deliverySteps.deliveryId, deliveryId));
+
+      const createdSteps: DeliveryStep[] = [];
+
+      for (let index = 0; index < stepsData.length; index++) {
+        const stepData = stepsData[index];
+        const previousStep = createdSteps[index - 1];
+
+        const [createdStep] = await tx
+          .insert(deliverySteps)
+          .values({
+            deliveryId,
+            handlerType: stepData.handlerType,
+            handlerId: stepData.handlerId,
+            recipientType: stepData.recipientType,
+            recipientId: stepData.recipientId,
+            isMandatory: stepData.isMandatory ?? false,
+            description: stepData.description,
+            relayPointId: stepData.relayPointId,
+            customLocation: stepData.customLocation,
+            priceFcfa: stepData.priceFcfa ?? 0,
+            paidBy: stepData.paidBy ?? 'FREE',
+            pricingRefs: stepData.pricingRefs ?? [],
+            previousStepId: previousStep?.id ?? null,
+            nextStepId: null,
+            status: 'pending',
+          })
+          .returning();
+
+        if (previousStep) {
+          await tx
+            .update(deliverySteps)
+            .set({ nextStepId: createdStep.id })
+            .where(eq(deliverySteps.id, previousStep.id));
+        }
+
+        createdSteps.push(createdStep as DeliveryStep);
+      }
+
+      return createdSteps;
     });
   }
 

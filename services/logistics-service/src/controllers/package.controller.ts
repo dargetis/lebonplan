@@ -38,6 +38,8 @@ import {
   PackageStatus,
   DeliveryInfoDto,
   InitiateDeliveryDto,
+  ChangeInitialRelayPointDto,
+  ChangeInitialRelayPointResponseDto,
   ScanQRCodeDto,
   ScanQRCodeResponseDto,
   ManualScanDto,
@@ -130,7 +132,10 @@ export class PackageController {
             status: step.status,
             description: step.description || '',
             relayPointId: step.relayPointId || undefined,
-            isMandatory: step.isMandatory
+            isMandatory: step.isMandatory,
+            priceFcfa: step.priceFcfa ?? 0,
+            paidBy: step.paidBy ?? 'FREE',
+            pricingRefs: Array.isArray(step.pricingRefs) ? step.pricingRefs : [],
           })),
           estimatedEnd: delivery.estimatedEnd?.toISOString(),
           createdAt: delivery.createdAt.toISOString()
@@ -880,11 +885,11 @@ export class PackageController {
   @ApiOperation({
     summary: 'Initier la livraison d\'un package (vendeur uniquement)',
     description: '**Permet au vendeur de démarrer le processus de livraison**\n\n' +
-      '🚀 **Workflow d\'initiation :** Création de l\'étape initiale de livraison\n\n' +
+      '🚀 **Workflow d\'initiation :** activation de la première étape déjà confirmée\n\n' +
       '🔄 **Processus automatique :**\n' +
       '1. Validation que l\'utilisateur est le vendeur du package\n' +
-      '2. Mise à jour du package avec le point relais initial choisi\n' +
-      '3. Création de l\'étape initiale SELLER → RELAY_POINT\n' +
+      '2. Vérification que le point relais initial a déjà été confirmé\n' +
+      '3. Activation de la première étape de delivery\n' +
       '4. Publication d\'événements Kafka (DELIVERY_INITIATED)\n\n' +
       '👤 **Accès :** Vendeur uniquement (propriétaire du package)'
   })
@@ -944,6 +949,31 @@ export class PackageController {
       );
       throw error;
     }
+  }
+
+  @Post(':id/initial-relay-point')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Prévisualiser ou confirmer le changement du point relais initial vendeur',
+    description: 'Le vendeur ajuste son point de départ réel après paiement. En mode preview, aucun effet de bord. En mode confirm, les steps finaux de la delivery sont persistés.'
+  })
+  @ApiBody({ type: ChangeInitialRelayPointDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Prévisualisation ou confirmation effectuée',
+    type: ChangeInitialRelayPointResponseDto
+  })
+  @UsePipes(new ValidationPipe({ transform: true }))
+  async changeInitialRelayPoint(
+    @Param('id') packageId: string,
+    @Body() dto: ChangeInitialRelayPointDto,
+    @CurrentUser() user: AuthPayload,
+  ): Promise<ChangeInitialRelayPointResponseDto> {
+    return this.packageService.changeInitialRelayPoint(
+      packageId,
+      dto,
+      String(user.id),
+    );
   }
 
   /**

@@ -13,7 +13,7 @@ export interface PaymentCompletedEvent {
   buyerId: string;
   relayPointId: string; // BUG FIX: Récupéré depuis order.relayPointId 
   calculatedRoutesId: string; // ✅ AJOUTÉ
-  selectedRouteIds: string; // ✅ AJOUTÉ (JSON string: { "sellerId": "routeId" })
+  selectedRoutes: string;
   paymentId: string;
   amount: number;
   status: string;
@@ -50,13 +50,16 @@ export class OrderPaymentCompletedConsumer {
     try {
       // ✅ NOUVEAU : Mettre à jour calculated_routes avec orderId pour protéger de l'expiration
       if (event.calculatedRoutesId) {
-        await this.calculatedRoutesRepository.updateOrderId(
+        const parsedSelectedRoutes = this.parseSelectedRoutes(event.selectedRoutes);
+        await this.calculatedRoutesRepository.attachOrderSelection(
           event.calculatedRoutesId,
-          event.orderId
+          event.orderId,
+          parsedSelectedRoutes
         );
         this.logger.info('Updated calculated_routes with orderId', {
           calculatedRoutesId: event.calculatedRoutesId,
-          orderId: event.orderId
+          orderId: event.orderId,
+          selectedRoutesCount: parsedSelectedRoutes.length
         });
       }
 
@@ -167,6 +170,28 @@ export class OrderPaymentCompletedConsumer {
         heightCm: 10,
         widthCm: 15
       };
+    }
+  }
+
+  private parseSelectedRoutes(raw: string): Array<{ sellerId: string; routeId: string }> {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item): item is { sellerId: string; routeId: string } => {
+            return Boolean(item && typeof item.sellerId === 'string' && typeof item.routeId === 'string');
+          });
+      }
+
+      if (parsed && typeof parsed === 'object') {
+        return Object.entries(parsed)
+          .filter((entry): entry is [string, string] => typeof entry[0] === 'string' && typeof entry[1] === 'string')
+          .map(([sellerId, routeId]) => ({ sellerId, routeId }));
+      }
+
+      return [];
+    } catch {
+      return [];
     }
   }
 

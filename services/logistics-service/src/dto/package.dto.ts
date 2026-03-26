@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsOptional,
+  IsIn,
   IsUUID,
   MaxLength,
   Min,
@@ -76,6 +77,24 @@ export class DeliveryStepInfoDto {
     example: true
   })
   isMandatory: boolean;
+
+  @ApiProperty({
+    description: 'Montant porté par ce step en FCFA',
+    example: 1500
+  })
+  priceFcfa: number;
+
+  @ApiProperty({
+    description: 'Acteur qui supporte ce coût',
+    example: 'SELLER'
+  })
+  paidBy: string;
+
+  @ApiProperty({
+    description: 'Révisions pricing figées sur ce step',
+    example: [{ family: 'TRANSPORTER_PRICING', revisionId: 'uuid-r1', revision: 3 }]
+  })
+  pricingRefs: Array<Record<string, unknown>>;
 }
 
 // DTO pour les informations complètes de delivery
@@ -557,51 +576,60 @@ export class InitiateDeliveryDto {
   @IsString()
   @IsNotEmpty()
   initialRelayPointId: string;
+}
 
-  // TODO: Une fois la communication avec announces-service implémentée,
-  // ces champs deviendront optionnels car les dimensions seront récupérées automatiquement
+export class ChangeInitialRelayPointDto {
   @ApiProperty({
-    description: 'Poids réel du package en grammes (limite alignée schéma DB: integer)',
-    example: 2500,
-    minimum: 1,
-    maximum: 100_000_000
+    description: 'ID du nouveau point relais initial choisi par le vendeur',
+    example: 'uuid-v4-initial-relay-point-id'
   })
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  @Max(100_000_000)
-  weightGrams: number;
-
-  @ApiProperty({
-    description: 'Hauteur réelle du package en cm (limite alignée schéma DB: integer)',
-    example: 15,
-    minimum: 1,
-    maximum: 50_000
-  })
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  @Max(50_000)
-  heightCm: number;
-
-  @ApiProperty({
-    description: 'Largeur réelle du package en cm (limite alignée schéma DB: integer)',
-    example: 25,
-    minimum: 1,
-    maximum: 50_000
-  })
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  @Max(50_000)
-  widthCm: number;
-
-  @ApiPropertyOptional({
-    description: 'Instructions spéciales pour la livraison',
-    example: 'Fragile - manipuler avec précaution'
-  })
-  @IsOptional()
   @IsString()
-  @MaxLength(500)
-  specialInstructions?: string;
+  @IsNotEmpty()
+  newInitialRelayPointId: string;
+
+  @ApiProperty({
+    description: 'Mode de l’opération: simulation ou persistance',
+    example: 'preview',
+    enum: ['preview', 'confirm']
+  })
+  @IsString()
+  @IsIn(['preview', 'confirm'])
+  mode: 'preview' | 'confirm';
+}
+
+export class ChangeInitialRelayPointResponseDto {
+  @ApiProperty({ example: true })
+  success: boolean;
+
+  @ApiProperty({ example: 'preview' })
+  mode: 'preview' | 'confirm';
+
+  @ApiProperty({ example: 'package-uuid-v4' })
+  packageId: string;
+
+  @ApiProperty({ example: 'delivery-uuid-v4' })
+  deliveryId: string;
+
+  @ApiProperty({ example: 'relay-old' })
+  originalInitialRelayPointId: string;
+
+  @ApiProperty({ example: 'relay-new' })
+  selectedInitialRelayPointId: string;
+
+  @ApiProperty({ example: 0 })
+  previousSellerPriceFcfa: number;
+
+  @ApiProperty({ example: 1500 })
+  sellerPriceFcfa: number;
+
+  @ApiProperty({ example: 1500 })
+  additionalSellerCostFcfa: number;
+
+  @ApiProperty({ type: [DeliveryStepInfoDto] })
+  steps: DeliveryStepInfoDto[];
+
+  @ApiProperty({
+    example: 'Le changement ajoute un transfert intra-ville payé par le vendeur.'
+  })
+  message: string;
 }

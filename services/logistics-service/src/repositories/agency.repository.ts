@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, and, ilike } from 'drizzle-orm';
+import { eq, desc, and, ilike, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { agencies, NewAgency, Agency, agencyTransporter, agencyRelayPoint, relayPoints, RelayPoint } from '../database/schema';
@@ -231,5 +231,33 @@ export class AgencyRepository {
       .where(eq(agencyRelayPoint.relayPointId, relayPointId))
       .limit(1);
     return result?.agencyId || null;
+  }
+
+  async findActiveAgencyRelayPointsByCity(
+    city: string,
+  ): Promise<Array<{ agencyId: string; relayPoint: RelayPoint }>> {
+    const normalizedCity = city.trim().toLowerCase();
+
+    const rows = await this.db
+      .select({
+        agencyId: agencyRelayPoint.agencyId,
+        relayPoint: relayPoints,
+      })
+      .from(agencyRelayPoint)
+      .innerJoin(agencies, eq(agencyRelayPoint.agencyId, agencies.id))
+      .innerJoin(relayPoints, eq(agencyRelayPoint.relayPointId, relayPoints.id))
+      .where(
+        and(
+          eq(agencies.isActive, true),
+          eq(relayPoints.status, 'active'),
+          sql`lower(trim(${relayPoints.city})) = ${normalizedCity}`,
+        ),
+      )
+      .orderBy(relayPoints.name);
+
+    return rows.map((row) => ({
+      agencyId: row.agencyId,
+      relayPoint: row.relayPoint,
+    }));
   }
 }

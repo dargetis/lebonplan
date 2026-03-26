@@ -1,5 +1,18 @@
-import { IsString, IsNotEmpty, IsObject } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsArray, IsNotEmpty, IsString, ValidateNested } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+
+export class SelectedRouteDto {
+    @ApiProperty({ example: 'seller-123' })
+    @IsString()
+    @IsNotEmpty()
+    sellerId: string;
+
+    @ApiProperty({ example: 'route-uuid-456' })
+    @IsString()
+    @IsNotEmpty()
+    routeId: string;
+}
 
 export class CalculateCostDto {
     @ApiProperty({
@@ -11,16 +24,16 @@ export class CalculateCostDto {
     calculatedRoutesId: string;
 
     @ApiProperty({
-        description: 'Selected route IDs grouped by seller (JSON object: { "sellerId": "routeId" })',
-        example: { 'seller-123': 'route-uuid-456', 'seller-789': 'route-uuid-012' },
-        type: 'object',
-        additionalProperties: {
-            type: 'string'
-        }
+        description: 'Selected routes, one explicit tuple per seller',
+        type: [SelectedRouteDto],
+        example: [
+            { sellerId: 'seller-123', routeId: 'route-uuid-456' },
+            { sellerId: 'seller-789', routeId: 'route-uuid-012' }
+        ]
     })
-    @IsObject()
-    @IsNotEmpty()
-    selectedRouteIds: Record<string, string>;
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => SelectedRouteDto)
+    selectedRoutes: SelectedRouteDto[];
 }
-
 

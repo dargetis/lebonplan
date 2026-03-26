@@ -103,7 +103,7 @@ export class AnnounceHttpService implements AnnounceService {
                 id: announcementData.id,
                 sellerId: announcementData.seller.id.toString(),
                 title: announcementData.title,
-                price: Math.round(announcementData.price * 100),
+                price: announcementData.price,
                 isAvailable: announcementData.stockQuantity > 0,
                 categoryId: announcementData.categoryId,
                 city: announcementData.city || '',
@@ -157,7 +157,7 @@ export class AnnounceHttpService implements AnnounceService {
                 id: announcement.id,
                 sellerId: announcement.seller.id.toString(),
                 title: announcement.title,
-                price: Math.round(announcement.price * 100),
+                price: announcement.price,
                 isAvailable: announcement.stockQuantity > 0,
                 categoryId: announcement.categoryId,
                 city: announcement.city || '',
@@ -243,3 +243,4 @@ export class AnnounceHttpService implements AnnounceService {
         }
     }
 }
+
