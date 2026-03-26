@@ -45,6 +45,7 @@ export class PricingController {
   @ApiQuery({ name: 'family', required: true })
   @ApiQuery({ name: 'scopeType', required: true })
   @ApiQuery({ name: 'scopeId', required: false })
+  @ApiQuery({ name: 'scopeDetail', required: false })
   @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
   async getActive(@Query() query: PricingScopeQueryDto, @Req() req: any): Promise<PricingRevisionDetailDto> {
     return this.pricingVersionService.getPublished(query, this.isAdmin(req.user?.roles));
@@ -68,6 +69,10 @@ export class PricingController {
 
   @Get('revisions')
   @ApiOperation({ summary: 'List available pricing revisions for a family and scope' })
+  @ApiQuery({ name: 'family', required: true })
+  @ApiQuery({ name: 'scopeType', required: true })
+  @ApiQuery({ name: 'scopeId', required: false })
+  @ApiQuery({ name: 'scopeDetail', required: false })
   @ApiResponse({ status: 200, type: PricingRevisionPickerDto })
   async getRevisions(
     @Query() query: PricingScopeQueryDto,
@@ -174,3 +179,4 @@ export class PricingController {
     return Array.isArray(roles) && roles.includes('admin');
   }
 }
+

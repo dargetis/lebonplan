@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, isNull, max } from 'drizzle-orm';
+import { and, asc, desc, eq, like, max } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
@@ -8,7 +8,7 @@ import {
   pricingVersions,
   PricingVersion,
 } from '../database/schema/pricing-versions.schema';
-import { PricingFamily, PricingScopeType } from '../domain/pricing/pricing.types';
+import { PricingFamily } from '../domain/pricing/pricing.types';
 
 @Injectable()
 export class PricingVersionRepository {
@@ -24,8 +24,7 @@ export class PricingVersionRepository {
     this.logger.info('Pricing revision created', {
       pricingVersionId: pricingVersion.id,
       family: pricingVersion.family,
-      scopeType: pricingVersion.scopeType,
-      scopeId: pricingVersion.scopeId,
+      scope: pricingVersion.scope,
       version: pricingVersion.version,
       status: pricingVersion.status,
     });
@@ -43,28 +42,24 @@ export class PricingVersionRepository {
     return pricingVersion ?? null;
   }
 
-  async findLatestVersion(
-    family: PricingFamily,
-    scopeType: PricingScopeType,
-    scopeId: string | null,
-  ): Promise<number> {
+  async findLatestVersion(family: PricingFamily, scope: string): Promise<number> {
     const [result] = await this.db
       .select({ value: max(pricingVersions.version) })
       .from(pricingVersions)
-      .where(this.byScope(family, scopeType, scopeId));
+      .where(this.byScope(family, scope));
 
     return result?.value ?? 0;
   }
 
   async findByScope(
     family: PricingFamily,
-    scopeType: PricingScopeType,
-    scopeId: string | null,
+    scope: string,
+    options?: { prefix?: boolean },
   ): Promise<PricingVersion[]> {
     return this.db
       .select()
       .from(pricingVersions)
-      .where(this.byScope(family, scopeType, scopeId))
+      .where(this.byScope(family, scope, options))
       .orderBy(
         desc(pricingVersions.status),
         desc(pricingVersions.publishedAt),
@@ -74,19 +69,12 @@ export class PricingVersionRepository {
       );
   }
 
-  async findPublished(
-    family: PricingFamily,
-    scopeType: PricingScopeType,
-    scopeId: string | null,
-  ): Promise<PricingVersion | null> {
+  async findPublished(family: PricingFamily, scope: string): Promise<PricingVersion | null> {
     const [pricingVersion] = await this.db
       .select()
       .from(pricingVersions)
       .where(
-        and(
-          this.byScope(family, scopeType, scopeId),
-          eq(pricingVersions.status, 'PUBLISHED'),
-        ),
+        and(this.byScope(family, scope), eq(pricingVersions.status, 'PUBLISHED')),
       )
       .orderBy(desc(pricingVersions.version))
       .limit(1);
@@ -133,7 +121,7 @@ export class PricingVersionRepository {
         })
         .where(
           and(
-            this.byScope(targetVersion.family, targetVersion.scopeType, targetVersion.scopeId),
+            this.byScope(targetVersion.family, targetVersion.scope),
             eq(pricingVersions.status, 'PUBLISHED'),
           ),
         );
@@ -153,8 +141,7 @@ export class PricingVersionRepository {
       this.logger.info('Pricing revision published', {
         pricingVersionId: publishedVersion.id,
         family: publishedVersion.family,
-        scopeType: publishedVersion.scopeType,
-        scopeId: publishedVersion.scopeId,
+        scope: publishedVersion.scope,
         version: publishedVersion.version,
       });
 
@@ -189,19 +176,11 @@ export class PricingVersionRepository {
 
   private byScope(
     family: PricingFamily,
-    scopeType: PricingScopeType,
-    scopeId: string | null,
+    scope: string,
+    options?: { prefix?: boolean },
   ) {
-    return scopeId
-      ? and(
-          eq(pricingVersions.family, family),
-          eq(pricingVersions.scopeType, scopeType),
-          eq(pricingVersions.scopeId, scopeId),
-        )
-      : and(
-          eq(pricingVersions.family, family),
-          eq(pricingVersions.scopeType, scopeType),
-          isNull(pricingVersions.scopeId),
-        );
+    return options?.prefix
+      ? and(eq(pricingVersions.family, family), like(pricingVersions.scope, `${scope}~%`))
+      : and(eq(pricingVersions.family, family), eq(pricingVersions.scope, scope));
   }
 }

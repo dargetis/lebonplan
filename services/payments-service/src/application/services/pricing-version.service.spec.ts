@@ -44,8 +44,7 @@ describe('PricingVersionService', () => {
     repository.create.mockResolvedValue({
       id: 'pricing-version-id',
       family: 'ANNOUNCEMENT_PRICING',
-      scopeType: 'GLOBAL',
-      scopeId: null,
+      scope: 'GLOBAL',
       version: 3,
       status: 'DRAFT',
       rules: {
@@ -76,7 +75,7 @@ describe('PricingVersionService', () => {
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         version: 3,
-        scopeId: null,
+        scope: 'GLOBAL',
         status: 'DRAFT',
         createdBy: 'admin@lebonplan.cm',
         updatedBy: 'admin@lebonplan.cm',
@@ -111,8 +110,7 @@ describe('PricingVersionService', () => {
     repository.findById.mockResolvedValue({
       id: 'published-id',
       family: 'ANNOUNCEMENT_PRICING',
-      scopeType: 'GLOBAL',
-      scopeId: null,
+      scope: 'GLOBAL',
       version: 1,
       status: 'PUBLISHED',
       rules: {},

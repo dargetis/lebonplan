@@ -1,5 +1,10 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  normalizeSymmetricRouteKey,
+  parsePricingScope,
+  serializePricingScope,
+} from '@lebonplan/shared-pricing';
+import {
   CreatePricingRevisionDto,
   InitializeDefaultPricingResponseDto,
   PricingResolveManyDto,
@@ -16,6 +21,7 @@ import { PricingVersionRepository } from '../../repositories/pricing-version.rep
 import { PricingDefaultsService } from './pricing-defaults.service';
 import { PricingRulesValidatorService } from './pricing-rules-validator.service';
 import { PricingVersion } from '../../database/schema/pricing-versions.schema';
+import { PricingFamily, PricingScopeType } from '../../domain/pricing/pricing.types';
 
 @Injectable()
 export class PricingVersionService {
@@ -26,19 +32,13 @@ export class PricingVersionService {
   ) {}
 
   async getPublished(input: PricingScopeQueryDto, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
-    const normalizedScopeId = this.normalizeScope(input.scopeType, input.scopeId);
+    const scope = this.buildScopeForLookup(input.family, input.scopeType, input.scopeId, input.scopeDetail);
     this.assertScopeAccess(input.scopeType, canManageGlobal);
 
-    const pricingVersion = await this.pricingVersionRepository.findPublished(
-      input.family,
-      input.scopeType,
-      normalizedScopeId,
-    );
+    const pricingVersion = await this.pricingVersionRepository.findPublished(input.family, scope);
 
     if (!pricingVersion) {
-      throw new NotFoundException(
-        `No published pricing revision found for ${input.family}/${input.scopeType}`,
-      );
+      throw new NotFoundException(`No published pricing revision found for ${input.family}/${scope}`);
     }
 
     return this.toDetail(pricingVersion);
@@ -48,16 +48,25 @@ export class PricingVersionService {
     input: PricingScopeQueryDto,
     canManageGlobal: boolean,
   ): Promise<PricingRevisionPickerDto> {
-    const normalizedScopeId = this.normalizeScope(input.scopeType, input.scopeId);
     this.assertScopeAccess(input.scopeType, canManageGlobal);
 
-    const revisions = await this.pricingVersionRepository.findByScope(
-      input.family,
-      input.scopeType,
-      normalizedScopeId,
-    );
+    const useScopedPrefixListing =
+      input.family === 'AGENCY_ROUTE_PRICING' &&
+      input.scopeType === 'AGENCY' &&
+      Boolean(input.scopeId) &&
+      !input.scopeDetail;
 
-    const publishedRevision = revisions.find((revision) => revision.status === 'PUBLISHED') ?? null;
+    const scope = useScopedPrefixListing
+      ? this.buildScopeForAgencyBase(input.scopeId!)
+      : this.buildScopeForLookup(input.family, input.scopeType, input.scopeId, input.scopeDetail);
+
+    const revisions = await this.pricingVersionRepository.findByScope(input.family, scope, {
+      prefix: useScopedPrefixListing,
+    });
+
+    const publishedRevision = useScopedPrefixListing
+      ? null
+      : revisions.find((revision) => revision.status === 'PUBLISHED') ?? null;
 
     return {
       publishedRevisionId: publishedRevision?.id ?? null,
@@ -72,23 +81,15 @@ export class PricingVersionService {
 
   async getRevisionById(id: string, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
     const pricingVersion = await this.mustFindRevision(id);
-    this.assertScopeAccess(pricingVersion.scopeType, canManageGlobal);
+    this.assertScopeAccess(parsePricingScope(pricingVersion.scope).scopeType, canManageGlobal);
     return this.toDetail(pricingVersion);
   }
 
-  /**
-   * The pricing service resolves exactly what the caller requested.
-   * It never performs a hidden fallback to the active revision.
-   * Consumers must request both their preferred revision and the active one,
-   * then consciously choose the fallback they want to keep.
-   */
   async resolveMany(
     input: PricingResolveManyDto,
     canManageGlobal: boolean,
   ): Promise<PricingResolveManyResponseDto> {
-    const results = await Promise.all(
-      input.queries.map((query) => this.resolveQuery(query, canManageGlobal)),
-    );
+    const results = await Promise.all(input.queries.map((query) => this.resolveQuery(query, canManageGlobal)));
 
     return {
       results: Object.fromEntries(results.map((result) => [result.key, result])),
@@ -100,20 +101,22 @@ export class PricingVersionService {
     actor: string,
     canManageGlobal: boolean,
   ): Promise<PricingRevisionDetailDto> {
-    const normalizedScopeId = this.normalizeScope(input.scopeType, input.scopeId);
     this.assertScopeAccess(input.scopeType, canManageGlobal);
 
     const validatedRules = this.pricingRulesValidator.validate(input.family, input.rules);
-    const latestVersion = await this.pricingVersionRepository.findLatestVersion(
+    const scope = this.buildScopeForCreate(
       input.family,
       input.scopeType,
-      normalizedScopeId,
+      input.scopeId,
+      input.scopeDetail,
+      validatedRules as Record<string, unknown>,
     );
+
+    const latestVersion = await this.pricingVersionRepository.findLatestVersion(input.family, scope);
 
     const createdVersion = await this.pricingVersionRepository.create({
       family: input.family,
-      scopeType: input.scopeType,
-      scopeId: normalizedScopeId,
+      scope,
       version: latestVersion + 1,
       status: 'DRAFT',
       rules: validatedRules,
@@ -131,13 +134,25 @@ export class PricingVersionService {
     canManageGlobal: boolean,
   ): Promise<PricingRevisionDetailDto> {
     const existingRevision = await this.mustFindRevision(id);
-    this.assertScopeAccess(existingRevision.scopeType, canManageGlobal);
+    const existingScope = parsePricingScope(existingRevision.scope);
+    this.assertScopeAccess(existingScope.scopeType, canManageGlobal);
 
     if (existingRevision.status !== 'DRAFT') {
       throw new BadRequestException('Only draft revisions can be edited');
     }
 
     const validatedRules = this.pricingRulesValidator.validate(existingRevision.family, input.rules);
+    const computedScope = this.buildScopeForCreate(
+      existingRevision.family,
+      existingScope.scopeType,
+      existingScope.scopeId ?? undefined,
+      existingScope.scopeDetail ?? undefined,
+      validatedRules as Record<string, unknown>,
+    );
+
+    if (computedScope !== existingRevision.scope) {
+      throw new BadRequestException('Draft scope cannot change after creation');
+    }
 
     const updatedRevision = await this.pricingVersionRepository.updateDraft(
       id,
@@ -150,7 +165,7 @@ export class PricingVersionService {
 
   async publish(id: string, actor: string, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
     const targetVersion = await this.mustFindRevision(id);
-    this.assertScopeAccess(targetVersion.scopeType, canManageGlobal);
+    this.assertScopeAccess(parsePricingScope(targetVersion.scope).scopeType, canManageGlobal);
 
     if (targetVersion.status === 'PUBLISHED') {
       return this.toDetail(targetVersion);
@@ -162,7 +177,7 @@ export class PricingVersionService {
 
   async archive(id: string, actor: string, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
     const targetVersion = await this.mustFindRevision(id);
-    this.assertScopeAccess(targetVersion.scopeType, canManageGlobal);
+    this.assertScopeAccess(parsePricingScope(targetVersion.scope).scopeType, canManageGlobal);
 
     if (targetVersion.status === 'PUBLISHED') {
       throw new BadRequestException(
@@ -199,15 +214,11 @@ export class PricingVersionService {
     const defaults = this.pricingDefaultsService.getGlobalDefaults();
 
     for (const defaultRevision of defaults) {
-      const validatedRules = this.pricingRulesValidator.validate(
-        defaultRevision.family,
-        defaultRevision.rules,
-      );
+      const validatedRules = this.pricingRulesValidator.validate(defaultRevision.family, defaultRevision.rules);
 
       const createdDraft = await this.pricingVersionRepository.create({
         family: defaultRevision.family,
-        scopeType: 'GLOBAL',
-        scopeId: null,
+        scope: serializePricingScope({ scopeType: 'GLOBAL' }),
         version: 1,
         status: 'DRAFT',
         rules: validatedRules,
@@ -248,14 +259,10 @@ export class PricingVersionService {
         throw new BadRequestException(`scopeType is required for ACTIVE query ${query.key}`);
       }
 
-      const normalizedScopeId = this.normalizeScope(query.scopeType, query.scopeId);
+      const scope = this.buildScopeForLookup(query.family, query.scopeType, query.scopeId, query.scopeDetail);
       this.assertScopeAccess(query.scopeType, canManageGlobal);
 
-      const pricingVersion = await this.pricingVersionRepository.findPublished(
-        query.family,
-        query.scopeType,
-        normalizedScopeId,
-      );
+      const pricingVersion = await this.pricingVersionRepository.findPublished(query.family, scope);
 
       if (!pricingVersion) {
         return {
@@ -291,12 +298,10 @@ export class PricingVersionService {
     }
 
     if (pricingVersion.family !== query.family) {
-      throw new BadRequestException(
-        `Pricing revision ${query.revisionId} does not belong to ${query.family}`,
-      );
+      throw new BadRequestException(`Pricing revision ${query.revisionId} does not belong to ${query.family}`);
     }
 
-    this.assertScopeAccess(pricingVersion.scopeType, canManageGlobal);
+    this.assertScopeAccess(parsePricingScope(pricingVersion.scope).scopeType, canManageGlobal);
 
     return {
       key: query.key,
@@ -307,19 +312,79 @@ export class PricingVersionService {
     };
   }
 
-  private assertScopeAccess(scopeType: string, canManageGlobal: boolean): void {
+  private assertScopeAccess(scopeType: PricingScopeType, canManageGlobal: boolean): void {
     if (!canManageGlobal && scopeType !== 'AGENCY') {
       throw new ForbiddenException('Only platform admins can manage GLOBAL pricing revisions');
     }
   }
 
-  private normalizeScope(scopeType: string, scopeId?: string): string | null {
-    if (scopeType === 'GLOBAL') {
-      if (scopeId) {
-        throw new BadRequestException('scopeId must be omitted for GLOBAL scope');
+  private buildScopeForLookup(
+    family: PricingFamily,
+    scopeType: PricingScopeType,
+    scopeId?: string,
+    scopeDetail?: string,
+  ): string {
+    if (family === 'AGENCY_ROUTE_PRICING') {
+      const agencyScopeId = this.requireAgencyScopeId(scopeType, scopeId);
+      if (!scopeDetail) {
+        throw new BadRequestException('scopeDetail is required for AGENCY_ROUTE_PRICING lookup');
       }
 
-      return null;
+      return serializePricingScope({
+        scopeType,
+        scopeId: agencyScopeId,
+        scopeDetail: normalizeSymmetricRouteKey(scopeDetail),
+      });
+    }
+
+    if (scopeType === 'GLOBAL') {
+      if (scopeId || scopeDetail) {
+        throw new BadRequestException('GLOBAL scope cannot contain scopeId or scopeDetail');
+      }
+      return serializePricingScope({ scopeType: 'GLOBAL' });
+    }
+
+    const agencyScopeId = this.requireAgencyScopeId(scopeType, scopeId);
+    if (scopeDetail) {
+      throw new BadRequestException('scopeDetail is not supported for this pricing family');
+    }
+
+    return serializePricingScope({ scopeType, scopeId: agencyScopeId });
+  }
+
+  private buildScopeForCreate(
+    family: PricingFamily,
+    scopeType: PricingScopeType,
+    scopeId: string | undefined,
+    scopeDetail: string | undefined,
+    rules: Record<string, unknown>,
+  ): string {
+    if (family === 'AGENCY_ROUTE_PRICING') {
+      const agencyScopeId = this.requireAgencyScopeId(scopeType, scopeId);
+      const routeKey = this.extractRouteKeyFromRules(rules);
+      const normalizedRouteKey = normalizeSymmetricRouteKey(routeKey);
+
+      if (scopeDetail && normalizeSymmetricRouteKey(scopeDetail) !== normalizedRouteKey) {
+        throw new BadRequestException('scopeDetail must match rules.routeKey for AGENCY_ROUTE_PRICING');
+      }
+
+      return serializePricingScope({
+        scopeType,
+        scopeId: agencyScopeId,
+        scopeDetail: normalizedRouteKey,
+      });
+    }
+
+    return this.buildScopeForLookup(family, scopeType, scopeId, scopeDetail);
+  }
+
+  private buildScopeForAgencyBase(scopeId: string): string {
+    return serializePricingScope({ scopeType: 'AGENCY', scopeId });
+  }
+
+  private requireAgencyScopeId(scopeType: PricingScopeType, scopeId?: string): string {
+    if (scopeType === 'GLOBAL') {
+      throw new BadRequestException('GLOBAL scope cannot be used here');
     }
 
     if (!scopeId) {
@@ -329,12 +394,24 @@ export class PricingVersionService {
     return scopeId;
   }
 
+  private extractRouteKeyFromRules(rules: Record<string, unknown>): string {
+    const routeKey = rules.routeKey;
+    if (typeof routeKey !== 'string' || !routeKey.trim()) {
+      throw new BadRequestException('rules.routeKey is required for AGENCY_ROUTE_PRICING');
+    }
+
+    return routeKey;
+  }
+
   private toSummary(pricingVersion: PricingVersion): PricingRevisionSummaryDto {
+    const parsedScope = parsePricingScope(pricingVersion.scope);
+
     return {
       id: pricingVersion.id,
       family: pricingVersion.family,
-      scopeType: pricingVersion.scopeType,
-      scopeId: pricingVersion.scopeId,
+      scopeType: parsedScope.scopeType,
+      scopeId: parsedScope.scopeId ?? null,
+      scopeDetail: parsedScope.scopeDetail ?? null,
       revision: pricingVersion.version,
       status: pricingVersion.status,
       createdAt: pricingVersion.createdAt,

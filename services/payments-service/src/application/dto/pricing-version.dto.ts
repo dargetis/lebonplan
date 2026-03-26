@@ -41,6 +41,14 @@ export class PricingScopeQueryDto {
   @IsOptional()
   @IsUUID()
   scopeId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Optional scope detail. Required for AGENCY_ROUTE_PRICING exact resolution.',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  scopeDetail?: string;
 }
 
 export class CreatePricingRevisionDto {
@@ -61,6 +69,14 @@ export class CreatePricingRevisionDto {
   @IsOptional()
   @IsUUID()
   scopeId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Optional scope detail. If provided for AGENCY_ROUTE_PRICING, it must match rules.routeKey after normalization.',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  scopeDetail?: string;
 
   @ApiProperty({
     description: 'Business rules payload validated according to family',
@@ -125,6 +141,14 @@ export class PricingResolveQueryDto {
   scopeId?: string;
 
   @ApiPropertyOptional({
+    description: 'Optional scope detail. Required for AGENCY_ROUTE_PRICING ACTIVE resolution.',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  scopeDetail?: string;
+
+  @ApiPropertyOptional({
     description: 'Required when mode is REVISION',
     format: 'uuid',
   })
@@ -154,6 +178,9 @@ export class PricingRevisionSummaryDto {
 
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
   scopeId: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  scopeDetail: string | null;
 
   @ApiProperty({ description: 'Monotonic revision number for a family + scope' })
   revision: number;
