@@ -59,13 +59,11 @@ export interface Translation {
         commandes: string;
         payments: string;
         depots: string;
-        agencyPricings: string;
         pricingCatalog: string;
         myAgency: string;
         myAgencyProfile: string;
         myAgencyTransporters: string;
         myAgencyRelayPoints: string;
-        myAgencyPricing: string;
         myAgencyPricingV2: string;
         myDeliveries: string;
         myRelayPoint: string;
@@ -199,20 +197,6 @@ export interface Translation {
         coordinates: string;
         representative: string;
         contact: string;
-    };
-    agencyPricings: {
-        title: string;
-        route: string;
-        fromCity: string;
-        toCity: string;
-        pricePerGram: string;
-        maxWeight: string;
-        estimatedDays: string;
-        transporter: string;
-        agency: string;
-        status: string;
-        active: string;
-        inactive: string;
     };
     roles: {
         title: string;

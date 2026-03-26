@@ -120,23 +120,6 @@ export interface RelayPoint {
 }
 
 // ============================================
-// AGENCY PRICINGS (logistics-service/agency-pricings.schema.ts)
-// ============================================
-
-export interface AgencyPricing {
-    id: string;
-    agencyId: string; // FK → agencies
-    fromRelayPointId: string; // FK → relay_points
-    toRelayPointId: string; // FK → relay_points
-    pricePerGramFCFA: number;
-    maxWeightGrams: number;
-    estimatedDays?: number;
-    isActive: boolean;
-    createdAt: string;
-    updatedAt: string;
-}
-
-// ============================================
 // PRICING REVISIONS (payments-service/pricing_versions)
 // ============================================
 
