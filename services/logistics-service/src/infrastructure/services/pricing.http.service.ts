@@ -1,0 +1,44 @@
+import { Injectable } from '@nestjs/common';
+import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
+import {
+  PricingResolveManyRequest,
+  PricingResolveManyResponse,
+} from '@lebonplan/shared-pricing';
+
+@Injectable()
+export class PricingHttpService {
+  private readonly baseUrl: string;
+  private readonly client;
+
+  constructor() {
+    const paymentsBase = (process.env.PAYMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3006').replace(/\/+$/, '');
+    const paymentsPrefix = (process.env.PAYMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
+    this.baseUrl = paymentsPrefix ? `${paymentsBase}/${paymentsPrefix}` : paymentsBase;
+
+    this.client = createSharedHttpClient({
+      serviceName: 'logistics-service',
+      baseUrl: this.baseUrl,
+      timeoutMs: 5000,
+      retry: {
+        retries: 2,
+        baseDelayMs: 300,
+      },
+      breaker: {
+        enabled: true,
+        errorThresholdPercentage: 50,
+        resetTimeoutMs: 15000,
+      },
+    });
+  }
+
+  async resolveMany(body: PricingResolveManyRequest): Promise<PricingResolveManyResponse> {
+    try {
+      return await this.client.post<PricingResolveManyResponse>('/pricing/resolve', body);
+    } catch (error) {
+      if (error instanceof SharedHttpError && error.status === 404) {
+        throw new Error('pricing catalog endpoint not found');
+      }
+      throw error;
+    }
+  }
+}

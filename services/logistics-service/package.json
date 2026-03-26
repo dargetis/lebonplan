@@ -39,6 +39,7 @@
   "dependencies": {
     "@lebonplan/shared-auth": "workspace:*",
     "@lebonplan/shared-http": "workspace:*",
+    "@lebonplan/shared-pricing": "workspace:*",
     "@lebonplan/shared-kafka": "workspace:*",
     "@lebonplan/shared-logging": "workspace:*",
     "@nestjs/common": "^11.1.6",
