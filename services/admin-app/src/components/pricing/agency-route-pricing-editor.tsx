@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AgencyRoutePricingRules, Category } from '@/models';
+import { normalizeSymmetricRouteKey } from '@lebonplan/shared-pricing';
 import { DecimalInput } from './decimal-input';
 import { TieredPricingEditor } from './tiered-pricing-editor';
 
@@ -53,7 +54,20 @@ export const AgencyRoutePricingEditor: React.FC<Props> = ({
             className="input input-bordered w-full"
             value={rules.routeKey}
             disabled={!canEdit}
-            onChange={(event) => onChange({ ...rules, routeKey: event.target.value })}
+            onChange={(event) => {
+              const nextRouteKey = event.target.value;
+
+              if (!nextRouteKey.trim()) {
+                onChange({ ...rules, routeKey: '' });
+                return;
+              }
+
+              try {
+                onChange({ ...rules, routeKey: normalizeSymmetricRouteKey(nextRouteKey) });
+              } catch {
+                onChange({ ...rules, routeKey: nextRouteKey.toLowerCase() });
+              }
+            }}
           />
         </label>
       </div>

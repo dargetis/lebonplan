@@ -67,9 +67,10 @@ type ScopeParams = {
   family: PricingFamily;
   scopeType: PricingScopeType;
   scopeId?: string | null;
+  scopeDetail?: string | null;
 };
 
-const buildScopeQuery = ({ family, scopeType, scopeId }: ScopeParams): URLSearchParams => {
+const buildScopeQuery = ({ family, scopeType, scopeId, scopeDetail }: ScopeParams): URLSearchParams => {
   const params = new URLSearchParams({
     family,
     scopeType,
@@ -77,6 +78,10 @@ const buildScopeQuery = ({ family, scopeType, scopeId }: ScopeParams): URLSearch
 
   if (scopeType === 'AGENCY' && scopeId) {
     params.set('scopeId', scopeId);
+  }
+
+  if (scopeDetail) {
+    params.set('scopeDetail', scopeDetail);
   }
 
   return params;
@@ -110,6 +115,7 @@ export const createPricingRevision = async (
     family: params.family,
     scopeType: params.scopeType,
     scopeId: params.scopeId ?? undefined,
+    scopeDetail: params.scopeDetail ?? undefined,
     rules: params.rules,
   });
 

@@ -17,6 +17,7 @@ import {
   PricingRulesByFamily,
   PricingScopeType,
 } from '@/models';
+import { normalizeSymmetricRouteKey } from '@lebonplan/shared-pricing';
 import {
   archivePricingRevision,
   createPricingRevision,
@@ -105,6 +106,7 @@ const normalizeRulesForSave = (
       const typedRules = rules as PricingRulesByFamily['AGENCY_ROUTE_PRICING'];
       return {
         ...typedRules,
+        routeKey: typedRules.routeKey ? normalizeSymmetricRouteKey(typedRules.routeKey) : typedRules.routeKey,
         packageTypes: typedRules.packageTypes.map((packageType) => ({
           ...packageType,
           tiers: normalizeTierRows(packageType.tiers),
@@ -542,3 +544,4 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
     </section>
   );
 };
+
