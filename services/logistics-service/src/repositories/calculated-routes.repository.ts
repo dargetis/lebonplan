@@ -67,40 +67,6 @@ export class CalculatedRoutesRepository {
     }
 
     /**
-     * Update steps for a specific route in calculated routes
-     * Used when seller changes initial relay point without changing prices
-     */
-    async updateRouteSteps(
-        calculatedRoutesId: string,
-        routeId: string,
-        newSteps: any[]
-    ): Promise<boolean> {
-        const route = await this.findById(calculatedRoutesId);
-        if (!route) {
-            return false;
-        }
-
-        const routes = route.routes as any[];
-        const routeIndex = routes.findIndex((r: any) => r.routeId === routeId);
-        if (routeIndex === -1) {
-            return false;
-        }
-
-        // Update only the steps, keep all other fields (prices, etc.)
-        routes[routeIndex] = {
-            ...routes[routeIndex],
-            steps: newSteps
-        };
-
-        await this.db
-            .update(calculatedRoutes)
-            .set({ routes: routes as any })
-            .where(eq(calculatedRoutes.id, calculatedRoutesId));
-
-        return true;
-    }
-
-    /**
      * Find calculated routes by orderId
      * Used in initiateDelivery to retrieve routes even if expired (protected by orderId)
      */
@@ -117,10 +83,14 @@ export class CalculatedRoutesRepository {
      * Update calculated routes with orderId when payment is confirmed
      * This protects the route from expiration cleanup
      */
-    async updateOrderId(calculatedRoutesId: string, orderId: string): Promise<boolean> {
+    async attachOrderSelection(
+        calculatedRoutesId: string,
+        orderId: string,
+        selectedRoutes: Array<{ sellerId: string; routeId: string }>
+    ): Promise<boolean> {
         const [updated] = await this.db
             .update(calculatedRoutes)
-            .set({ orderId })
+            .set({ orderId, selectedRoutes })
             .where(eq(calculatedRoutes.id, calculatedRoutesId))
             .returning();
         return updated !== undefined;
@@ -143,4 +113,3 @@ export class CalculatedRoutesRepository {
         return Number(result[0]?.count || 0);
     }
 }
-

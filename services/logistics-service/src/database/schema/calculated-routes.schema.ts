@@ -16,6 +16,10 @@ export const calculatedRoutes = pgTable('calculated_routes', {
         estimatedDays: number;
         metadata?: any;
     }>>(), // Array of calculated routes with routeId, prices, and metadata per seller
+    selectedRoutes: jsonb('selected_routes').$type<Array<{
+        sellerId: string;
+        routeId: string;
+    }>>(),
     orderId: varchar('order_id', { length: 255 }), // NULLABLE - rempli quand paiement confirmé (protège la route de l'expiration)
     expiresAt: timestamp('expires_at').notNull(), // Expiration timestamp (1h after creation)
     createdAt: timestamp('created_at').defaultNow().notNull(),
