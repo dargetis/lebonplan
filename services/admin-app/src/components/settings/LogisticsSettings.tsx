@@ -3,9 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { getSettingsByService, initializeDefaults, SettingsByCategory } from '@/services/settings-service';
 import { SettingCategorySection } from '@/components/settings/SettingCategorySection';
-import { PriceTiersEditor } from '@/components/settings/PriceTiersEditor';
-import { Truck, RefreshCw } from 'lucide-react';
-import { PriceTier } from '@/schemas/settings-schemas';
+import { RefreshCw } from 'lucide-react';
 
 interface LogisticsSettingsProps {
   onRefresh?: () => void;
@@ -62,9 +60,6 @@ export const LogisticsSettings: React.FC<LogisticsSettingsProps> = ({ onRefresh 
     );
   }
 
-  const pricingSettings = settings.pricing || {};
-  const priceTiers = pricingSettings.INTRA_CITY_PRICE_TIERS_FCFA as PriceTier[] | undefined;
-
   return (
     <div>
       <div className="mb-4 flex gap-2">
@@ -102,21 +97,7 @@ export const LogisticsSettings: React.FC<LogisticsSettingsProps> = ({ onRefresh 
         </button>
       </div>
 
-      {/* Price Tiers Editor spécialisé */}
-      {priceTiers && Array.isArray(priceTiers) && priceTiers.length > 0 ? (
-        <div className="mb-8">
-          <PriceTiersEditor
-            initialTiers={priceTiers}
-            onSave={loadSettings}
-          />
-        </div>
-      ) : pricingSettings.INTRA_CITY_PRICE_TIERS_FCFA !== undefined ? (
-        <div className="alert alert-warning mb-8">
-          <span>Format de paliers de prix invalide. Veuillez contacter l&apos;administrateur.</span>
-        </div>
-      ) : null}
-
-      {/* Autres catégories (exclure pricing et timestamp) */}
+      {/* Autres catégories (exclure pricing legacy et timestamp) */}
       {Object.entries(settings)
         .filter(([category]) => category !== 'pricing' && category !== 'timestamp')
         .sort(([categoryA], [categoryB]) => categoryA.localeCompare(categoryB)) // Tri alphabétique des catégories
@@ -130,7 +111,7 @@ export const LogisticsSettings: React.FC<LogisticsSettingsProps> = ({ onRefresh 
           />
         ))}
 
-      {Object.keys(settings).filter(cat => cat !== 'pricing' && cat !== 'timestamp').length === 0 && !priceTiers && (
+      {Object.keys(settings).filter(cat => cat !== 'pricing' && cat !== 'timestamp').length === 0 && (
         <div className="alert alert-info">
           <span>Aucun paramètre logistique configuré</span>
         </div>
