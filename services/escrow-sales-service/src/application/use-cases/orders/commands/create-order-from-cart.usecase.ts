@@ -87,12 +87,12 @@ export class CreateOrderFromCartUseCase {
             // 3. Calculer le coût logistique via Logistics Service
             logger.info('Calculating logistics cost', {
                 calculatedRoutesId: command.calculatedRoutesId,
-                selectedRouteIds: command.selectedRouteIds
+                selectedRoutes: command.selectedRoutes
             });
 
             const totalLogisticsCost = await this.logisticsService.calculateLogisticsCost(
                 command.calculatedRoutesId,
-                command.selectedRouteIds
+                command.selectedRoutes
             );
 
             logger.info('Logistics cost calculated', {
@@ -129,7 +129,7 @@ export class CreateOrderFromCartUseCase {
                 // ✅ NOUVEAUX CHAMPS
                 command.buyerAddressId,
                 command.calculatedRoutesId,
-                JSON.stringify(command.selectedRouteIds),
+                JSON.stringify(command.selectedRoutes),
                 itemsTotalAmount,
                 totalLogisticsCost
             );

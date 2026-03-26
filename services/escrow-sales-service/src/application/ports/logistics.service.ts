@@ -24,7 +24,7 @@ export interface LogisticsService {
      */
     calculateLogisticsCost(
         calculatedRoutesId: string,
-        selectedRouteIds: Record<string, string>
+        selectedRoutes: Array<{ sellerId: string; routeId: string }>
     ): Promise<number>;
 }
 

@@ -114,11 +114,11 @@ export class LogisticsHttpService implements LogisticsService {
 
     async calculateLogisticsCost(
         calculatedRoutesId: string,
-        selectedRouteIds: Record<string, string>
+        selectedRoutes: Array<{ sellerId: string; routeId: string }>
     ): Promise<number> {
         this.logger.info('Calculating logistics cost via HTTP', {
             calculatedRoutesId,
-            selectedRouteIds,
+            selectedRoutes,
             baseUrl: this.baseUrl,
         });
 
@@ -127,7 +127,7 @@ export class LogisticsHttpService implements LogisticsService {
                 '/delivery/routes/calculate-cost',
                 {
                     calculatedRoutesId,
-                    selectedRouteIds,
+                    selectedRoutes,
                 },
             );
             return data.totalLogisticsCost;
@@ -157,7 +157,7 @@ export class LogisticsHttpService implements LogisticsService {
 
                 this.logger.warn('Invalid request for cost calculation', {
                     calculatedRoutesId,
-                    selectedRouteIds,
+                    selectedRoutes,
                     status: error.status,
                     error: error.details,
                 });
@@ -176,7 +176,7 @@ export class LogisticsHttpService implements LogisticsService {
 
             this.logger.error('HTTP error calculating logistics cost', error as Error, {
                 calculatedRoutesId,
-                selectedRouteIds,
+                selectedRoutes,
                 baseUrl: this.baseUrl,
             });
             throw new HttpException(

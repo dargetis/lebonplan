@@ -16,7 +16,7 @@ export class Order {
         // ✅ NOUVEAUX CHAMPS (optionnels pour compatibilité avec les anciennes instances)
         public readonly buyerAddressId?: string,
         public readonly calculatedRoutesId?: string,
-        public readonly selectedRouteIds?: string,
+        public readonly selectedRoutes?: string,
         public readonly itemsTotalAmount?: number,
         public readonly totalLogisticsCost?: number
     ) {
@@ -131,7 +131,7 @@ export class Order {
             new Date(),
             this.buyerAddressId,
             this.calculatedRoutesId,
-            this.selectedRouteIds,
+            this.selectedRoutes,
             this.itemsTotalAmount,
             this.totalLogisticsCost
         );
@@ -155,7 +155,7 @@ export class Order {
             new Date(),
             this.buyerAddressId,
             this.calculatedRoutesId,
-            this.selectedRouteIds,
+            this.selectedRoutes,
             this.itemsTotalAmount,
             this.totalLogisticsCost
         );
@@ -179,7 +179,7 @@ export class Order {
             new Date(),
             this.buyerAddressId,
             this.calculatedRoutesId,
-            this.selectedRouteIds,
+            this.selectedRoutes,
             this.itemsTotalAmount,
             this.totalLogisticsCost
         );

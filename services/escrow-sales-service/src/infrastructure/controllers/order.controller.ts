@@ -98,7 +98,7 @@ export class OrderController {
                 request.relayPointId,
                 request.buyerAddressId,
                 request.calculatedRoutesId,
-                request.selectedRouteIds
+                request.selectedRoutes
             );
 
             // Execute use case

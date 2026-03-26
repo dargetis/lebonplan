@@ -1,5 +1,31 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, Length, Matches, IsObject } from 'class-validator';
+import {
+    IsArray,
+    IsNotEmpty,
+    IsString,
+    Length,
+    Matches,
+    ValidateNested
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class SelectedRouteRequestDto {
+    @ApiProperty({
+        description: 'Seller owning the selected route',
+        example: 'seller-123'
+    })
+    @IsString()
+    @IsNotEmpty()
+    sellerId: string;
+
+    @ApiProperty({
+        description: 'Selected route identifier for this seller',
+        example: 'route-uuid-456'
+    })
+    @IsString()
+    @IsNotEmpty()
+    routeId: string;
+}
 
 export class CreateOrderFromCartRequest {
     @ApiProperty({
@@ -41,14 +67,15 @@ export class CreateOrderFromCartRequest {
     calculatedRoutesId: string;
 
     @ApiProperty({
-        description: 'Selected route IDs by seller (JSON object: { "sellerId": "routeId" })',
-        example: { 'seller-123': 'route-uuid-456', 'seller-789': 'route-uuid-012' },
-        type: 'object',
-        additionalProperties: {
-            type: 'string'
-        }
+        description: 'Selected routes, one explicit tuple per seller',
+        type: [SelectedRouteRequestDto],
+        example: [
+            { sellerId: 'seller-123', routeId: 'route-uuid-456' },
+            { sellerId: 'seller-789', routeId: 'route-uuid-012' }
+        ]
     })
-    @IsObject()
-    @IsNotEmpty()
-    selectedRouteIds: Record<string, string>;
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => SelectedRouteRequestDto)
+    selectedRoutes: SelectedRouteRequestDto[];
 }

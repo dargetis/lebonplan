@@ -280,17 +280,17 @@ export class ConfirmPaymentUseCase {
             // Récupérer les announceIds par vendeur depuis les items de la commande
             const announceIdsBySeller = this.getAnnounceIdsBySeller(order.items);
 
-            // ✅ Récupérer calculatedRoutesId et selectedRouteIds depuis le repository
+            // ✅ Récupérer calculatedRoutesId et selectedRoutes depuis le repository
             const logisticsInfo = await this.orderRepository.getLogisticsInfo(order.id);
             const calculatedRoutesId = logisticsInfo?.calculatedRoutesId || '';
-            const selectedRouteIds = logisticsInfo?.selectedRouteIds || '{}';
+            const selectedRoutes = logisticsInfo?.selectedRoutes || '[]';
 
             const payload = {
                 orderId: order.id,
                 buyerId: order.buyerId,
                 relayPointId: order.relayPointId, // BUG FIX: Inclure le relayPointId de la commande
                 calculatedRoutesId, // ✅ AJOUTÉ
-                selectedRouteIds, // ✅ AJOUTÉ (JSON string)
+                selectedRoutes,
                 paymentId,
                 amount: order.totalAmount,
                 status: order.status,
