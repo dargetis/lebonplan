@@ -6,7 +6,6 @@ import { RelayPointRepository } from './relay-point.repository';
 import { TransporterRepository } from './transporter.repository';
 import { DeliveryStepRepository } from './delivery-step.repository';
 import { SettingsRepository } from './settings.repository';
-import { AgencyPricingRepository } from './agency-pricing.repository';
 import { AgencyRepository } from './agency.repository';
 import { AddressRepository } from './address.repository';
 import { CalculatedRoutesRepository } from './calculated-routes.repository';
@@ -20,7 +19,6 @@ import { CalculatedRoutesRepository } from './calculated-routes.repository';
     TransporterRepository,
     DeliveryStepRepository,
     SettingsRepository,
-    AgencyPricingRepository,
     AgencyRepository,
     AddressRepository,
     CalculatedRoutesRepository,
@@ -32,7 +30,6 @@ import { CalculatedRoutesRepository } from './calculated-routes.repository';
     TransporterRepository,
     DeliveryStepRepository,
     SettingsRepository,
-    AgencyPricingRepository,
     AgencyRepository,
     AddressRepository,
     CalculatedRoutesRepository,

@@ -14,13 +14,12 @@ import { StepValidationService } from './step-validation.service';
 import { ConfigHierarchyService } from './config-hierarchy.service';
 import { GeocodingService } from './geocoding.service';
 import { DistanceService } from './distance.service';
-import { PricingTiersService } from './pricing-tiers.service';
 import { DeliveryPricingService } from './delivery-pricing.service';
 import { TransporterService } from './transporter.service';
-import { AgencyPricingService } from './agency-pricing.service';
 import { AgencyService } from './agency.service';
 import { AddressService } from './address.service';
 import { CalculatedRoutesCleanupScheduler } from './calculated-routes-cleanup.scheduler';
+import { PricingHttpService } from '../infrastructure/services/pricing.http.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -38,10 +37,9 @@ import { CalculatedRoutesCleanupScheduler } from './calculated-routes-cleanup.sc
     ConfigHierarchyService,
     GeocodingService,
     DistanceService,
-    PricingTiersService,
     DeliveryPricingService,
+    PricingHttpService,
     TransporterService,
-    AgencyPricingService,
     AgencyService,
     AddressService,
     CalculatedRoutesCleanupScheduler,
@@ -60,12 +58,11 @@ import { CalculatedRoutesCleanupScheduler } from './calculated-routes-cleanup.sc
     ConfigHierarchyService,
     GeocodingService,
     DistanceService,
-    PricingTiersService,
     DeliveryPricingService,
+    PricingHttpService,
     TransporterService,
-    AgencyPricingService,
     AgencyService,
     AddressService,
   ],
 })
-export class ServicesModule { }
+export class ServicesModule {}

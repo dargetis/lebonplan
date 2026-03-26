@@ -10,20 +10,6 @@ export async function seedInitialSettings(db: NodePgDatabase<typeof schema>) {
 
   const initialSettings = [
     {
-      key: 'INTRA_CITY_PRICE_TIERS_FCFA',
-      value: JSON.stringify([
-        { minWeightGrams: 0, maxWeightGrams: 1000, pricePerKm: 150 },
-        { minWeightGrams: 1000, maxWeightGrams: 3000, pricePerKm: 200 },
-        { minWeightGrams: 3000, maxWeightGrams: 5000, pricePerKm: 250 },
-        { minWeightGrams: 5000, maxWeightGrams: 10000, pricePerKm: 300 },
-        { minWeightGrams: 10000, maxWeightGrams: null, pricePerKm: 350 }
-      ]),
-      description: 'Paliers de prix par km pour livraisons intra-ville (JSON)',
-      category: 'pricing',
-      priority: 0,
-      isActive: true
-    },
-    {
       key: 'GOOGLE_MAPS_API_KEY',
       value: '',
       description: 'Clé API Google Maps (Geocoding + Distance Matrix)',

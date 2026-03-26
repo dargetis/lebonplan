@@ -119,19 +119,6 @@ export class ConfigHierarchyService {
   async initializeDefaults(erase: boolean = false): Promise<void> {
     const defaults = [
       {
-        key: 'INTRA_CITY_PRICE_TIERS_FCFA',
-        value: JSON.stringify([
-          { minWeightGrams: 0, maxWeightGrams: 1000, pricePerKm: 150 },
-          { minWeightGrams: 1000, maxWeightGrams: 3000, pricePerKm: 200 },
-          { minWeightGrams: 3000, maxWeightGrams: 5000, pricePerKm: 250 },
-          { minWeightGrams: 5000, maxWeightGrams: 10000, pricePerKm: 300 },
-          { minWeightGrams: 10000, maxWeightGrams: null, pricePerKm: 350 }
-        ]),
-        category: 'pricing',
-        description: 'Paliers de prix par km pour livraisons intra-ville (JSON)',
-        priority: 0
-      },
-      {
         key: 'GOOGLE_GEOCODING_CACHE_TTL_DAYS',
         value: '30',
         category: 'google',
