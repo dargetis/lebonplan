@@ -1,16 +1,18 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PackageRepository } from '../repositories/package.repository';
 import { DeliveryRepository } from '../repositories/delivery.repository';
+import { AgencyRepository } from '../repositories/agency.repository';
 import { QRCodeService } from './qrcode.service';
 import { StepManagementService } from './step-management.service';
 import { DeliveryService } from './delivery.service';
 import { RelayPointService } from './relay-point.service';
-import { DeliveryPricingService } from './delivery-pricing.service';
+import { DeliveryRoute, DeliveryStep as RouteStep } from './delivery-pricing.service';
+import { DistanceService } from './distance.service';
 import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
 import { NewPackage, Package, NewDelivery } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
-import { CreatePackageDto, InitiateDeliveryDto } from '../dto/package.dto';
+import { CreatePackageDto, ChangeInitialRelayPointDto } from '../dto/package.dto';
 
 // DTO pour création package depuis événement payment.confirmed
 interface CreatePackageFromPaymentDto {
@@ -36,16 +38,28 @@ interface InternalCreatePackageDto {
   description?: string;
 }
 
+interface SelectedRoute {
+  sellerId: string;
+  routeId: string;
+}
+
+interface InitialRelayPointChangeResult {
+  steps: RouteStep[];
+  sellerPriceFcfa: number;
+  originalInitialRelayPointId: string;
+}
+
 @Injectable()
 export class PackageService {
   constructor(
     private readonly packageRepo: PackageRepository,
     private readonly deliveryRepo: DeliveryRepository,
+    private readonly agencyRepository: AgencyRepository,
     private readonly qrCodeService: QRCodeService,
     private readonly stepManagementService: StepManagementService,
     private readonly deliveryService: DeliveryService,
     private readonly relayPointService: RelayPointService,
-    private readonly deliveryPricingService: DeliveryPricingService,
+    private readonly distanceService: DistanceService,
     private readonly calculatedRoutesRepository: CalculatedRoutesRepository,
     private readonly logger: LoggerService,
     private readonly kafkaProducer: KafkaProducerService
@@ -326,103 +340,30 @@ export class PackageService {
       throw new ForbiddenException('Only the seller can initiate delivery for this package');
     }
 
-    // 2. Vérifier que la livraison n'a pas déjà été initiée
-    this.logger.info('Package data check', {
-      packageId: packageData.id,
-      currentInitialRelayPointId: packageData.initialRelayPointId,
-      newInitialRelayPointId: dto.initialRelayPointId
-    });
-
-    if (packageData.initialRelayPointId) {
-      this.logger.error(
-        'Delivery already initiated',
-        new Error('Delivery already initiated for this package'),
-        { packageId, existingRelayPointId: packageData.initialRelayPointId }
-      );
-      throw new BadRequestException('Delivery already initiated for this package');
+    if (!packageData.initialRelayPointId) {
+      throw new BadRequestException('Initial relay point must be confirmed before initiating delivery');
     }
 
-    // 3. ✅ Récupérer calculated_routes via orderId
-    const calculatedRoutes = await this.calculatedRoutesRepository.findByOrderId(packageData.orderId);
-    if (!calculatedRoutes) {
-      throw new NotFoundException(`Calculated routes not found for order ${packageData.orderId}`);
+    if (dto.initialRelayPointId !== packageData.initialRelayPointId) {
+      throw new BadRequestException('Initial relay point does not match the confirmed seller choice');
     }
 
-    // 4. ✅ Trouver la route du vendeur depuis calculatedRoutes.routes
-    const originalRoute = (calculatedRoutes.routes as any[]).find((r: any) => r.sellerId === sellerId);
-    if (!originalRoute) {
-      throw new NotFoundException(`Route not found for seller ${sellerId}`);
-    }
-
-    // 5. ✅ Vérifier si le point relais initial change
-    const originalFirstStep = originalRoute.steps[0];
-    const originalInitialRelayPointId = originalFirstStep?.relayPoint?.id;
-
-    // 6. ✅ Si différent, recalculer les steps (sans changer les prix)
-    if (dto.initialRelayPointId !== originalInitialRelayPointId) {
-      this.logger.info('Initial relay point changed, recalculating route steps', {
-        original: originalInitialRelayPointId,
-        new: dto.initialRelayPointId
-      });
-
-      if (!packageData.finalRelayPointId) {
-        throw new NotFoundException(`Package ${packageId} has no final relay point`);
-      }
-
-      const buyerRelayPoint = await this.relayPointService.findById(packageData.finalRelayPointId);
-      if (!buyerRelayPoint) {
-        throw new NotFoundException(`Buyer relay point ${packageData.finalRelayPointId} not found`);
-      }
-
-      const newSteps = await this.deliveryPricingService.recalculateRouteSteps({
-        originalRoute,
-        newInitialRelayPointId: dto.initialRelayPointId,
-        buyerRelayPoint
-      });
-
-      // Mettre à jour les steps dans calculated_routes
-      await this.deliveryPricingService.updateRouteSteps(
-        calculatedRoutes.id,
-        originalRoute.routeId,
-        newSteps
-      );
-
-      this.logger.info('Route steps recalculated and updated', {
-        calculatedRoutesId: calculatedRoutes.id,
-        routeId: originalRoute.routeId
-      });
-    }
-
-    // 7. Vérifier que le point relais initial existe
-    const relayPoint = await this.relayPointService.findById(dto.initialRelayPointId);
-    if (!relayPoint) {
-      throw new NotFoundException(`Relay point with ID ${dto.initialRelayPointId} not found`);
-    }
-
-    // 8. Mettre à jour le package avec le point relais initial
-    await this.packageRepo.update(packageId, {
-      initialRelayPointId: dto.initialRelayPointId
-    });
-
-    // 9. Récupérer la delivery existante
+    // 2. Récupérer la delivery existante
     const delivery = await this.deliveryService.findByPackageId(packageId);
     if (!delivery) {
       throw new NotFoundException(`Delivery not found for package ${packageId}`);
     }
 
-    // 10. Créer l'étape initiale SELLER → RELAY_POINT au début de la chaîne
-    const initialStep = await this.stepManagementService.createInitialStep(delivery.id, {
-      handlerType: 'SELLER',
-      handlerId: sellerId, // User ID du vendeur
-      recipientType: 'RELAY_POINT',
-      recipientId: dto.initialRelayPointId, // ID du relay point
-      isMandatory: true,
-      description: 'Dépôt initial par le vendeur',
-      relayPointId: dto.initialRelayPointId
-    });
+    const currentStep = await this.stepManagementService.findCurrentStep(delivery.id);
+    if (currentStep || delivery.status !== 'pending') {
+      throw new BadRequestException('Delivery already initiated for this package');
+    }
 
-    // 11. Activer l'étape initiale pour qu'elle soit scannable
-    await this.stepManagementService.advanceToNextStep(delivery.id);
+    const initialStep = await this.stepManagementService.advanceToNextStep(delivery.id);
+    if (!initialStep) {
+      throw new BadRequestException('No confirmed delivery steps found for this package');
+    }
+
     this.logger.info('Initial delivery step activated', {
       deliveryId: delivery.id,
       initialStepId: initialStep.id
@@ -433,7 +374,7 @@ export class PackageService {
       await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].DELIVERY_INITIATED, {
         packageId,
         deliveryId: delivery.id,
-        initialRelayPointId: dto.initialRelayPointId,
+        initialRelayPointId: packageData.initialRelayPointId,
         sellerId,
         timestamp: new Date(),
         initialStepId: initialStep.id
@@ -471,12 +412,344 @@ export class PackageService {
     };
   }
 
+  async changeInitialRelayPoint(
+    packageId: string,
+    dto: ChangeInitialRelayPointDto,
+    sellerId: string,
+  ): Promise<any> {
+    const packageData = await this.packageRepo.findById(packageId);
+    if (!packageData) {
+      throw new NotFoundException(`Package with ID ${packageId} not found`);
+    }
+
+    if (packageData.sellerId !== sellerId) {
+      throw new ForbiddenException('Only the seller can update the initial relay point for this package');
+    }
+
+    const delivery = await this.deliveryService.findByPackageId(packageId);
+    if (!delivery) {
+      throw new NotFoundException(`Delivery not found for package ${packageId}`);
+    }
+
+    const currentStep = await this.stepManagementService.findCurrentStep(delivery.id);
+    if (currentStep || delivery.status !== 'pending') {
+      throw new BadRequestException('Initial relay point can no longer be changed after delivery start');
+    }
+
+    const calculatedRoutes = await this.calculatedRoutesRepository.findByOrderId(packageData.orderId);
+    if (!calculatedRoutes) {
+      throw new NotFoundException(`Calculated routes not found for order ${packageData.orderId}`);
+    }
+
+    const originalRoute = this.resolveSelectedRouteForSeller(calculatedRoutes, sellerId) as DeliveryRoute | null;
+    if (!originalRoute) {
+      throw new NotFoundException(`Selected route not found for seller ${sellerId}`);
+    }
+
+    const preview = await this.previewInitialRelayPointChange(packageData, originalRoute, dto.newInitialRelayPointId);
+    const currentState = await this.getCurrentInitialRelayPointState(packageData, delivery.id, originalRoute);
+    const additionalSellerCostFcfa = preview.sellerPriceFcfa - currentState.sellerPriceFcfa;
+
+    if (dto.mode === 'confirm') {
+      await this.stepManagementService.replaceSteps(
+        delivery.id,
+        preview.steps.map((step) => this.mapRouteStepToCreateStepData(step, packageData)),
+      );
+
+      await this.packageRepo.update(packageId, {
+        initialRelayPointId: dto.newInitialRelayPointId,
+      });
+    }
+
+    return {
+      success: true,
+      mode: dto.mode,
+      packageId,
+      deliveryId: delivery.id,
+      originalInitialRelayPointId: currentState.initialRelayPointId,
+      selectedInitialRelayPointId: dto.newInitialRelayPointId,
+      previousSellerPriceFcfa: currentState.sellerPriceFcfa,
+      sellerPriceFcfa: preview.sellerPriceFcfa,
+      additionalSellerCostFcfa,
+      steps: preview.steps.map((step) => this.mapRouteStepToResponseStep(step, packageData)),
+      message: additionalSellerCostFcfa > 0
+        ? 'Le changement ajoute un transfert intra-ville payé par le vendeur.'
+        : additionalSellerCostFcfa < 0
+          ? 'Le changement réduit le coût vendeur confirmé.'
+          : 'Le changement ne modifie pas le coût vendeur.'
+    };
+  }
+
   private generateTrackingCode(): string {
     // Generate unique tracking code format: LBP-YYYYMMDD-XXXXXX
     const date = new Date();
     const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
     const random = Math.random().toString(36).substr(2, 6).toUpperCase();
     return `LBP-${dateStr}-${random}`;
+  }
+
+  private resolveSelectedRouteForSeller(calculatedRoutes: any, sellerId: string): any | null {
+    const routes = Array.isArray(calculatedRoutes.routes) ? calculatedRoutes.routes : [];
+    const selections = Array.isArray(calculatedRoutes.selectedRoutes)
+      ? (calculatedRoutes.selectedRoutes as SelectedRoute[])
+      : [];
+
+    const selectedRouteId = selections.find((selection) => selection.sellerId === sellerId)?.routeId;
+    if (selectedRouteId) {
+      return routes.find((route: any) => route.sellerId === sellerId && route.routeId === selectedRouteId) || null;
+    }
+
+    const sellerRoutes = routes.filter((route: any) => route.sellerId === sellerId);
+    if (sellerRoutes.length === 1) {
+      return sellerRoutes[0];
+    }
+
+    return null;
+  }
+
+  private async previewInitialRelayPointChange(
+    packageData: Package,
+    originalRoute: DeliveryRoute,
+    newInitialRelayPointId: string,
+  ): Promise<InitialRelayPointChangeResult> {
+    const originalInitialRelayPointId = originalRoute.steps[0]?.relayPoint?.id;
+    if (!originalInitialRelayPointId) {
+      throw new BadRequestException('Selected route has no initial relay point');
+    }
+
+    const originalInitialRelayPoint = await this.relayPointService.findById(originalInitialRelayPointId);
+    const newInitialRelayPoint = await this.relayPointService.findById(newInitialRelayPointId);
+    if (!originalInitialRelayPoint || !newInitialRelayPoint) {
+      throw new NotFoundException('Initial relay point not found');
+    }
+
+    if (originalInitialRelayPoint.city.trim().toLowerCase() !== newInitialRelayPoint.city.trim().toLowerCase()) {
+      throw new BadRequestException('Initial relay point change must remain in the same city');
+    }
+
+    if (newInitialRelayPointId === originalInitialRelayPointId) {
+      return {
+        steps: this.renumberRouteSteps(
+          originalRoute.steps.map((step, index) => index === 0
+            ? {
+              ...step,
+              relayPoint: {
+                id: newInitialRelayPoint.id,
+                name: newInitialRelayPoint.name,
+                address: newInitialRelayPoint.address,
+                city: newInitialRelayPoint.city,
+              },
+            }
+            : step),
+        ),
+        sellerPriceFcfa: originalRoute.sellerPriceFCFA,
+        originalInitialRelayPointId,
+      };
+    }
+
+    const adjustedSteps: RouteStep[] = [
+      {
+        ...originalRoute.steps[0],
+        relayPoint: {
+          id: newInitialRelayPoint.id,
+          name: newInitialRelayPoint.name,
+          address: newInitialRelayPoint.address,
+          city: newInitialRelayPoint.city,
+        },
+        priceFcfa: 0,
+        paidBy: 'FREE',
+      },
+    ];
+
+    let additionalSellerCostFcfa = 0;
+    const sameAgencySwap = await this.isSameAgencyRelaySwap(
+      originalInitialRelayPointId,
+      newInitialRelayPointId,
+      originalInitialRelayPoint.city,
+      newInitialRelayPoint.city,
+    );
+
+    if (!sameAgencySwap) {
+      const connectionStep = await this.buildSellerConnectionStep(
+        originalRoute,
+        newInitialRelayPoint,
+        originalInitialRelayPoint,
+      );
+      adjustedSteps.push(connectionStep);
+      additionalSellerCostFcfa += connectionStep.priceFcfa;
+    }
+
+    adjustedSteps.push(...originalRoute.steps.slice(1));
+
+    return {
+      steps: this.renumberRouteSteps(adjustedSteps),
+      sellerPriceFcfa: originalRoute.sellerPriceFCFA + additionalSellerCostFcfa,
+      originalInitialRelayPointId,
+    };
+  }
+
+  private async getCurrentInitialRelayPointState(
+    packageData: Package,
+    deliveryId: string,
+    originalRoute: DeliveryRoute,
+  ): Promise<{ initialRelayPointId: string; sellerPriceFcfa: number }> {
+    const fallbackInitialRelayPointId = originalRoute.steps[0]?.relayPoint?.id;
+    if (!fallbackInitialRelayPointId) {
+      throw new BadRequestException('Selected route has no initial relay point');
+    }
+
+    if (!packageData.initialRelayPointId) {
+      return {
+        initialRelayPointId: fallbackInitialRelayPointId,
+        sellerPriceFcfa: originalRoute.sellerPriceFCFA,
+      };
+    }
+
+    const existingSteps = await this.stepManagementService.getStepsInOrder(deliveryId);
+    if (existingSteps.length === 0) {
+      return {
+        initialRelayPointId: packageData.initialRelayPointId,
+        sellerPriceFcfa: originalRoute.sellerPriceFCFA,
+      };
+    }
+
+    return {
+      initialRelayPointId: existingSteps[0]?.relayPointId || packageData.initialRelayPointId,
+      sellerPriceFcfa: existingSteps.reduce((sum, step) => {
+        return sum + (step.paidBy === 'SELLER' ? step.priceFcfa ?? 0 : 0);
+      }, 0),
+    };
+  }
+
+  private async buildSellerConnectionStep(
+    originalRoute: DeliveryRoute,
+    newInitialRelayPoint: any,
+    originalInitialRelayPoint: any,
+  ): Promise<RouteStep> {
+    const pricedTransferStep = originalRoute.steps.find(
+      (step) => step.type === 'INTRA_CITY_TRANSFER' && typeof step.pricePerKm === 'number',
+    );
+
+    if (!pricedTransferStep?.pricePerKm) {
+      throw new BadRequestException('Cannot compute seller adjustment because no transporter pricing basis is available on the selected route');
+    }
+
+    const distance = await this.distanceService.calculateDistance(
+      Number(newInitialRelayPoint.latitude),
+      Number(newInitialRelayPoint.longitude),
+      Number(originalInitialRelayPoint.latitude),
+      Number(originalInitialRelayPoint.longitude),
+    );
+
+    return {
+      step: 0,
+      type: 'INTRA_CITY_TRANSFER',
+      description: `Transfert vers ${originalInitialRelayPoint.name}`,
+      from: {
+        id: newInitialRelayPoint.id,
+        name: newInitialRelayPoint.name,
+        city: newInitialRelayPoint.city,
+      },
+      to: {
+        id: originalInitialRelayPoint.id,
+        name: originalInitialRelayPoint.name,
+        city: originalInitialRelayPoint.city,
+      },
+      priceFcfa: Math.round(distance.distanceKm * pricedTransferStep.pricePerKm),
+      paidBy: 'SELLER',
+      distanceKm: distance.distanceKm,
+      distanceText: distance.distanceText,
+      pricePerKm: pricedTransferStep.pricePerKm,
+      pricingRefs: Array.isArray(pricedTransferStep.pricingRefs) ? pricedTransferStep.pricingRefs : [],
+    };
+  }
+
+  private async isSameAgencyRelaySwap(
+    originalRelayPointId: string,
+    newRelayPointId: string,
+    originalCity: string,
+    newCity: string,
+  ): Promise<boolean> {
+    if (originalCity.trim().toLowerCase() !== newCity.trim().toLowerCase()) {
+      return false;
+    }
+
+    const [originalAgencyId, newAgencyId] = await Promise.all([
+      this.agencyRepository.findAgencyByRelayPointId(originalRelayPointId),
+      this.agencyRepository.findAgencyByRelayPointId(newRelayPointId),
+    ]);
+
+    return Boolean(originalAgencyId && newAgencyId && originalAgencyId === newAgencyId);
+  }
+
+  private renumberRouteSteps(steps: RouteStep[]): RouteStep[] {
+    return steps.map((step, index) => ({
+      ...step,
+      step: index + 1,
+    }));
+  }
+
+  private mapRouteStepToCreateStepData(step: RouteStep, packageData: Package) {
+    if (step.type === 'SELLER_DEPOSIT' && step.relayPoint) {
+      return {
+        handlerType: 'SELLER' as const,
+        handlerId: packageData.sellerId,
+        recipientType: 'RELAY_POINT' as const,
+        recipientId: step.relayPoint.id,
+        relayPointId: step.relayPoint.id,
+        isMandatory: true,
+        description: step.description,
+        priceFcfa: step.priceFcfa,
+        paidBy: step.paidBy,
+        pricingRefs: (step.pricingRefs as Array<Record<string, unknown>>) ?? [],
+      };
+    }
+
+    if (step.type === 'BUYER_PICKUP' && step.relayPoint) {
+      return {
+        handlerType: 'RELAY_POINT' as const,
+        handlerId: step.relayPoint.id,
+        recipientType: 'BUYER' as const,
+        recipientId: packageData.buyerId,
+        relayPointId: step.relayPoint.id,
+        isMandatory: true,
+        description: step.description,
+        priceFcfa: step.priceFcfa,
+        paidBy: step.paidBy,
+        pricingRefs: (step.pricingRefs as Array<Record<string, unknown>>) ?? [],
+      };
+    }
+
+    return {
+      handlerType: 'RELAY_POINT' as const,
+      handlerId: step.from?.id || packageData.initialRelayPointId || packageData.finalRelayPointId || packageData.sellerId,
+      recipientType: 'RELAY_POINT' as const,
+      recipientId: step.to?.id || packageData.finalRelayPointId || packageData.buyerId,
+      relayPointId: step.to?.id || step.from?.id,
+      isMandatory: true,
+      description: step.description,
+      priceFcfa: step.priceFcfa,
+      paidBy: step.paidBy,
+      pricingRefs: (step.pricingRefs as Array<Record<string, unknown>>) ?? [],
+    };
+  }
+
+  private mapRouteStepToResponseStep(step: RouteStep, packageData: Package) {
+    const mapped = this.mapRouteStepToCreateStepData(step, packageData);
+    return {
+      id: `${step.type}-${step.step}`,
+      handlerType: mapped.handlerType,
+      handlerId: mapped.handlerId,
+      recipientType: mapped.recipientType,
+      recipientId: mapped.recipientId,
+      status: 'pending',
+      description: mapped.description || '',
+      relayPointId: mapped.relayPointId,
+      isMandatory: mapped.isMandatory ?? true,
+      priceFcfa: mapped.priceFcfa ?? 0,
+      paidBy: mapped.paidBy ?? 'FREE',
+      pricingRefs: mapped.pricingRefs ?? [],
+    };
   }
 
 }
