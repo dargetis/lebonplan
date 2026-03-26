@@ -78,8 +78,6 @@ aliases:
   setup-ui: accessory exec --reuse -i ui setup
   open-cr: accessory exec --reuse -i cr sh
   boot-cr: accessory boot cr
-  logs-cr: accessory logs cr -f
-  logs-ui: accessory logs ui -f
   boot-all: accessory boot all
   boot-ui: accessory boot ui
   reboot-cr: accessory reboot cr

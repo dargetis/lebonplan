@@ -9,11 +9,6 @@ export const pricingFamilyEnum = pgEnum('pricing_family', [
   'PAYOUT_PROVIDER_PRICING',
 ]);
 
-export const pricingScopeTypeEnum = pgEnum('pricing_scope_type', [
-  'GLOBAL',
-  'AGENCY',
-]);
-
 export const pricingVersionStatusEnum = pgEnum('pricing_version_status', [
   'DRAFT',
   'PUBLISHED',
@@ -25,8 +20,7 @@ export const pricingVersions = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     family: pricingFamilyEnum('family').notNull(),
-    scopeType: pricingScopeTypeEnum('scope_type').notNull(),
-    scopeId: uuid('scope_id'),
+    scope: varchar('scope', { length: 512 }).notNull(),
     version: integer('version').notNull(),
     status: pricingVersionStatusEnum('status').notNull().default('DRAFT'),
     rules: jsonb('rules').notNull(),
@@ -40,14 +34,12 @@ export const pricingVersions = pgTable(
   (table) => [
     unique('pricing_versions_family_scope_version_unique').on(
       table.family,
-      table.scopeType,
-      table.scopeId,
+      table.scope,
       table.version,
     ),
     index('pricing_versions_lookup_idx').on(
       table.family,
-      table.scopeType,
-      table.scopeId,
+      table.scope,
       table.status,
       table.version,
     ),

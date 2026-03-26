@@ -9,10 +9,137 @@ export const PRICING_FAMILIES = [
 
 export const PRICING_SCOPE_TYPES = ['GLOBAL', 'AGENCY'] as const;
 export const PRICING_VERSION_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
+export const PRICING_PACKAGE_TYPES = ['FRAGILE', 'HEAVY', 'BULKY'] as const;
+export const PRICING_SCOPE_SEPARATOR = '~';
 
 export type PricingFamily = (typeof PRICING_FAMILIES)[number];
 export type PricingScopeType = (typeof PRICING_SCOPE_TYPES)[number];
 export type PricingRevisionStatus = (typeof PRICING_VERSION_STATUSES)[number];
+export type PricingPackageType = (typeof PRICING_PACKAGE_TYPES)[number];
+
+export type PricingScopeObject = {
+  scopeType: PricingScopeType;
+  scopeId?: string | null;
+  scopeDetail?: string | null;
+};
+
+const normalizeRouteCityName = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+const normalizeCountryCode = (value: string): string =>
+  value.trim().toLowerCase().replace(/[^a-z]/g, '');
+
+const assertScopeSegment = (value: string, field: string): string => {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    throw new Error(`${field} cannot be empty`);
+  }
+  if (trimmed.includes(PRICING_SCOPE_SEPARATOR)) {
+    throw new Error(`${field} cannot contain ${PRICING_SCOPE_SEPARATOR}`);
+  }
+  return trimmed;
+};
+
+export const serializePricingScope = ({
+  scopeType,
+  scopeId,
+  scopeDetail,
+}: PricingScopeObject): string => {
+  if (scopeType === 'GLOBAL') {
+    if (scopeId || scopeDetail) {
+      throw new Error('GLOBAL scope cannot contain scopeId or scopeDetail');
+    }
+    return 'GLOBAL';
+  }
+
+  const normalizedScopeId = assertScopeSegment(scopeId ?? '', 'scopeId');
+  if (!scopeDetail) {
+    return `${scopeType}${PRICING_SCOPE_SEPARATOR}${normalizedScopeId}`;
+  }
+
+  const normalizedScopeDetail = assertScopeSegment(scopeDetail, 'scopeDetail');
+  return `${scopeType}${PRICING_SCOPE_SEPARATOR}${normalizedScopeId}${PRICING_SCOPE_SEPARATOR}${normalizedScopeDetail}`;
+};
+
+export const parsePricingScope = (scope: string): PricingScopeObject => {
+  const parts = scope.split(PRICING_SCOPE_SEPARATOR);
+  if (parts.length === 1) {
+    const [scopeType] = parts;
+    if (scopeType !== 'GLOBAL') {
+      throw new Error(`Invalid pricing scope: ${scope}`);
+    }
+    return { scopeType: 'GLOBAL' };
+  }
+
+  if (parts.length === 2) {
+    const [scopeType, scopeId] = parts;
+    if (!PRICING_SCOPE_TYPES.includes(scopeType as PricingScopeType)) {
+      throw new Error(`Invalid pricing scopeType in scope: ${scope}`);
+    }
+    return {
+      scopeType: scopeType as PricingScopeType,
+      scopeId,
+    };
+  }
+
+  if (parts.length === 3) {
+    const [scopeType, scopeId, scopeDetail] = parts;
+    if (!PRICING_SCOPE_TYPES.includes(scopeType as PricingScopeType)) {
+      throw new Error(`Invalid pricing scopeType in scope: ${scope}`);
+    }
+    return {
+      scopeType: scopeType as PricingScopeType,
+      scopeId,
+      scopeDetail,
+    };
+  }
+
+  throw new Error(`Invalid pricing scope: ${scope}`);
+};
+
+export const buildRouteKeySegment = (countryCode: string, cityNameInEnglish: string): string => {
+  const normalizedCountryCode = normalizeCountryCode(countryCode);
+  const normalizedCityName = normalizeRouteCityName(cityNameInEnglish);
+
+  if (!normalizedCountryCode || !normalizedCityName) {
+    throw new Error('countryCode and cityNameInEnglish are required to build a route key segment');
+  }
+
+  return `${normalizedCountryCode}:${normalizedCityName}`;
+};
+
+export const normalizeSymmetricRouteKey = (value: string): string => {
+  const segments = value
+    .split('|')
+    .map((segment) => segment.trim())
+    .filter(Boolean)
+    .map((segment) => {
+      const [countryCode = '', cityName = ''] = segment.split(':', 2);
+      return buildRouteKeySegment(countryCode, cityName);
+    })
+    .sort();
+
+  if (segments.length < 2) {
+    throw new Error('routeKey must contain at least two segments formatted as countrycode:cityname');
+  }
+
+  return segments.join('|');
+};
+
+export const buildSymmetricRouteKey = (
+  left: { countryCode: string; cityNameInEnglish: string },
+  right: { countryCode: string; cityNameInEnglish: string },
+): string =>
+  normalizeSymmetricRouteKey(
+    `${buildRouteKeySegment(left.countryCode, left.cityNameInEnglish)}|${buildRouteKeySegment(
+      right.countryCode,
+      right.cityNameInEnglish,
+    )}`,
+  );
 
 export type PricingDefaultTier = {
   id: string;
@@ -72,7 +199,7 @@ export type AgencyRoutePricingRules = {
   currency: 'XAF';
   routeKey: string;
   packageTypes: Array<{
-    packageType: 'FRAGILE' | 'HEAVY' | 'BULKY';
+    packageType: PricingPackageType;
     tiers: Array<{
       default: PricingDefaultTier & {
         agencyPercent: number;
@@ -110,6 +237,7 @@ export type PricingRevisionRef = {
   revisionId: string;
   scopeType: PricingScopeType;
   scopeId: string | null;
+  scopeDetail?: string | null;
 };
 
 export type AnnouncementPriceDisplayMode =
@@ -127,6 +255,7 @@ export type PricingResolveQuery =
       mode: 'ACTIVE';
       scopeType: PricingScopeType;
       scopeId: string | null;
+      scopeDetail?: string | null;
     }
   | {
       key: string;
@@ -163,6 +292,7 @@ export type PricingRevisionSummary = {
   family: PricingFamily;
   scopeType: PricingScopeType;
   scopeId: string | null;
+  scopeDetail?: string | null;
   revision: number;
   status: PricingRevisionStatus;
   createdAt: string | Date;
