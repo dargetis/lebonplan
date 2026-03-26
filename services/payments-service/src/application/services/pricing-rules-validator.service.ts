@@ -9,6 +9,7 @@ import {
   RelayPointPricingRules,
   TransporterPricingRules,
 } from '../../domain/pricing/pricing.types';
+import { normalizeSymmetricRouteKey } from '@lebonplan/shared-pricing';
 
 @Injectable()
 export class PricingRulesValidatorService {
@@ -173,7 +174,8 @@ export class PricingRulesValidatorService {
   ): AgencyRoutePricingRules {
     this.assertOnlyAllowedKeys(rules, ['currency', 'routeKey', 'packageTypes'], 'rules');
     this.assertCurrency(rules.currency);
-    this.assertString(rules.routeKey, 'routeKey');
+    const normalizedRouteKey = this.assertNormalizedRouteKey(rules.routeKey, 'routeKey');
+    rules.routeKey = normalizedRouteKey;
 
     const packageTypes = this.assertArray(rules.packageTypes, 'packageTypes');
     packageTypes.forEach((packageType, packageIndex) => {
@@ -350,6 +352,26 @@ export class PricingRulesValidatorService {
     return value;
   }
 
+  private assertNormalizedRouteKey(value: unknown, field: string): string {
+    const routeKey = this.assertStringAndReturn(value, field);
+
+    try {
+      const normalized = normalizeSymmetricRouteKey(routeKey);
+      if (normalized !== routeKey) {
+        throw new BadRequestException(`${field} must already be normalized as ${normalized}`);
+      }
+
+      return normalized;
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
+      throw new BadRequestException(
+        `${field} must match countrycode:cityname|countrycode:cityname in lowercase english`,
+      );
+    }
+  }
   private assertString(value: unknown, field: string): void {
     this.assertStringAndReturn(value, field);
   }
@@ -433,3 +455,4 @@ export class PricingRulesValidatorService {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 }
+
