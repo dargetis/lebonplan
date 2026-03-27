@@ -19,6 +19,7 @@
     "opossum": "^9.0.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "@types/opossum": "^8.1.8"
   }
 }
