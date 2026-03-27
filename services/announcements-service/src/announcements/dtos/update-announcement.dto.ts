@@ -12,6 +12,7 @@ import {
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
 import { Transform, Type } from 'class-transformer';
+import type { AnnouncementPriceDisplayMode } from '@lebonplan/shared-pricing';
 
 function toBoolean(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
@@ -205,7 +206,7 @@ export class UpdateAnnouncementDto {
   })
   @IsOptional()
   @IsString({ message: validationMessages.isString('Mode d\'affichage du prix') })
-  priceDisplayMode?: string;
+  priceDisplayMode?: AnnouncementPriceDisplayMode;
 
   @ApiPropertyOptional({
     description: 'ID de l\'adresse de dépôt du vendeur',

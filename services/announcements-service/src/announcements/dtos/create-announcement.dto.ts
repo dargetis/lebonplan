@@ -14,6 +14,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
 import { Transform, Type } from 'class-transformer';
 import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
+import type { AnnouncementPriceDisplayMode } from '@lebonplan/shared-pricing';
 
 function toBoolean(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
@@ -192,7 +193,7 @@ export class CreateAnnouncementDto {
   })
   @IsOptional()
   @VString({ message: validationMessages.isString('Mode d\'affichage du prix') })
-  priceDisplayMode?: string;
+  priceDisplayMode?: AnnouncementPriceDisplayMode;
 
   /** Vendeur (contexte admin) : champs éclatés. Si aucun n’est envoyé, on utilise l’utilisateur connecté. Si l’un est envoyé, sellerId, sellerUsername et sellerEmail sont requis. */
   @ApiPropertyOptional({ example: 42, description: 'ID du vendeur' })
