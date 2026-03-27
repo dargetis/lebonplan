@@ -145,14 +145,6 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
         await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED, payload, correlationId);
     }
 
-    async sendPackageDeposited(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_DEPOSITED, payload, correlationId);
-    }
-
-    async sendPackageInTransit(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_IN_TRANSIT, payload, correlationId);
-    }
-
     async sendPackageDelivered(payload: any, correlationId?: string): Promise<void> {
         await this.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED, payload, correlationId);
     }
