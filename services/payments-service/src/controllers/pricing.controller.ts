@@ -35,7 +35,6 @@ import { PricingVersionService } from '../application/services/pricing-version.s
 @ApiTags('Pricing')
 @ApiBearerAuth('access-token')
 @Controller('pricing')
-@Roles('admin', 'agency_owner')
 export class PricingController {
   constructor(private readonly pricingVersionService: PricingVersionService) {}
 
@@ -68,6 +67,7 @@ export class PricingController {
   }
 
   @Get('revisions')
+  @Roles('admin', 'agency_owner')
   @ApiOperation({ summary: 'List available pricing revisions for a family and scope' })
   @ApiQuery({ name: 'family', required: true })
   @ApiQuery({ name: 'scopeType', required: true })
@@ -93,6 +93,7 @@ export class PricingController {
   }
 
   @Post('revisions')
+  @Roles('admin', 'agency_owner')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a draft pricing revision' })
   @ApiBody({ type: CreatePricingRevisionDto })
@@ -109,6 +110,7 @@ export class PricingController {
   }
 
   @Patch('revisions/:id')
+  @Roles('admin', 'agency_owner')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Update a draft pricing revision' })
   @ApiBody({ type: UpdatePricingRevisionDto })
@@ -127,6 +129,7 @@ export class PricingController {
   }
 
   @Post('revisions/:id/publish')
+  @Roles('admin', 'agency_owner')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Publish a draft or archived revision and archive the previous published one' })
   @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
@@ -142,6 +145,7 @@ export class PricingController {
   }
 
   @Post('revisions/:id/archive')
+  @Roles('admin', 'agency_owner')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Archive a draft or archived revision' })
   @ApiResponse({ status: 200, type: PricingRevisionDetailDto })

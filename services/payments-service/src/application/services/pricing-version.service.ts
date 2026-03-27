@@ -33,7 +33,7 @@ export class PricingVersionService {
 
   async getPublished(input: PricingScopeQueryDto, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
     const scope = this.buildScopeForLookup(input.family, input.scopeType, input.scopeId, input.scopeDetail);
-    this.assertScopeAccess(input.scopeType, canManageGlobal);
+    this.assertScopeReadAccess(input.scopeType, canManageGlobal);
 
     const pricingVersion = await this.pricingVersionRepository.findPublished(input.family, scope);
 
@@ -48,7 +48,7 @@ export class PricingVersionService {
     input: PricingScopeQueryDto,
     canManageGlobal: boolean,
   ): Promise<PricingRevisionPickerDto> {
-    this.assertScopeAccess(input.scopeType, canManageGlobal);
+    this.assertScopeManageAccess(input.scopeType, canManageGlobal);
 
     const useScopedPrefixListing =
       input.family === 'AGENCY_ROUTE_PRICING' &&
@@ -81,7 +81,7 @@ export class PricingVersionService {
 
   async getRevisionById(id: string, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
     const pricingVersion = await this.mustFindRevision(id);
-    this.assertScopeAccess(parsePricingScope(pricingVersion.scope).scopeType, canManageGlobal);
+    this.assertScopeReadAccess(parsePricingScope(pricingVersion.scope).scopeType, canManageGlobal);
     return this.toDetail(pricingVersion);
   }
 
@@ -101,7 +101,7 @@ export class PricingVersionService {
     actor: string,
     canManageGlobal: boolean,
   ): Promise<PricingRevisionDetailDto> {
-    this.assertScopeAccess(input.scopeType, canManageGlobal);
+    this.assertScopeManageAccess(input.scopeType, canManageGlobal);
 
     const validatedRules = this.pricingRulesValidator.validate(input.family, input.rules);
     const scope = this.buildScopeForCreate(
@@ -135,7 +135,7 @@ export class PricingVersionService {
   ): Promise<PricingRevisionDetailDto> {
     const existingRevision = await this.mustFindRevision(id);
     const existingScope = parsePricingScope(existingRevision.scope);
-    this.assertScopeAccess(existingScope.scopeType, canManageGlobal);
+    this.assertScopeManageAccess(existingScope.scopeType, canManageGlobal);
 
     if (existingRevision.status !== 'DRAFT') {
       throw new BadRequestException('Only draft revisions can be edited');
@@ -165,7 +165,7 @@ export class PricingVersionService {
 
   async publish(id: string, actor: string, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
     const targetVersion = await this.mustFindRevision(id);
-    this.assertScopeAccess(parsePricingScope(targetVersion.scope).scopeType, canManageGlobal);
+    this.assertScopeManageAccess(parsePricingScope(targetVersion.scope).scopeType, canManageGlobal);
 
     if (targetVersion.status === 'PUBLISHED') {
       return this.toDetail(targetVersion);
@@ -177,7 +177,7 @@ export class PricingVersionService {
 
   async archive(id: string, actor: string, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
     const targetVersion = await this.mustFindRevision(id);
-    this.assertScopeAccess(parsePricingScope(targetVersion.scope).scopeType, canManageGlobal);
+    this.assertScopeManageAccess(parsePricingScope(targetVersion.scope).scopeType, canManageGlobal);
 
     if (targetVersion.status === 'PUBLISHED') {
       throw new BadRequestException(
@@ -260,7 +260,7 @@ export class PricingVersionService {
       }
 
       const scope = this.buildScopeForLookup(query.family, query.scopeType, query.scopeId, query.scopeDetail);
-      this.assertScopeAccess(query.scopeType, canManageGlobal);
+      this.assertScopeReadAccess(query.scopeType, canManageGlobal);
 
       const pricingVersion = await this.pricingVersionRepository.findPublished(query.family, scope);
 
@@ -301,7 +301,7 @@ export class PricingVersionService {
       throw new BadRequestException(`Pricing revision ${query.revisionId} does not belong to ${query.family}`);
     }
 
-    this.assertScopeAccess(parsePricingScope(pricingVersion.scope).scopeType, canManageGlobal);
+    this.assertScopeReadAccess(parsePricingScope(pricingVersion.scope).scopeType, canManageGlobal);
 
     return {
       key: query.key,
@@ -312,10 +312,18 @@ export class PricingVersionService {
     };
   }
 
-  private assertScopeAccess(scopeType: PricingScopeType, canManageGlobal: boolean): void {
+  private assertScopeManageAccess(scopeType: PricingScopeType, canManageGlobal: boolean): void {
     if (!canManageGlobal && scopeType !== 'AGENCY') {
       throw new ForbiddenException('Only platform admins can manage GLOBAL pricing revisions');
     }
+  }
+
+  private assertScopeReadAccess(scopeType: PricingScopeType, canManageGlobal: boolean): void {
+    if (scopeType === 'GLOBAL') {
+      return;
+    }
+
+    this.assertScopeManageAccess(scopeType, canManageGlobal);
   }
 
   private buildScopeForLookup(
