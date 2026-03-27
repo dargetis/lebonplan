@@ -34,8 +34,6 @@ const STATUS_COLORS = {
 
 const PACKAGE_STATUS_LABELS = {
   CREATED: "Créé",
-  DEPOSITED: "Déposé",
-  IN_TRANSIT: "En transit",
   DELIVERED: "Livré",
   RETURNED: "Retourné",
 };

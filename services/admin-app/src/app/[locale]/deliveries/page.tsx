@@ -14,7 +14,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { Eye, Edit, FileEdit } from 'lucide-react';
 import { Delivery, DeliveryStatus } from '@/models';
 
-// Statuts réels supportés par le backend (définis dans deliveryStatusEnum)
+// Statuts exposés par le backend pour la projection de delivery
 const DELIVERY_STATUSES: DeliveryStatus[] = ['pending', 'in_progress', 'completed', 'failed', 'cancelled'];
 
 const DeliveriesPage = () => {
@@ -27,7 +27,7 @@ const DeliveriesPage = () => {
     const [pageSize] = useState(10);
     const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
 
-    // Filtres basés sur les statuts réels du backend (définis dans deliveryStatusEnum)
+    // Filtres basés sur les statuts exposés par le backend
     // L'endpoint admin/deliveries supporte le paramètre 'status' pour filtrer
     const statusFilterOptions = [
         { key: 'all', label: t.deliveries.all },

@@ -333,7 +333,7 @@ export interface GetPaymentsResponse {
 // PACKAGES & DELIVERIES (logistics-service)
 // ============================================
 
-export type PackageStatus = 'CREATED' | 'DEPOSITED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED';
+export type PackageStatus = 'CREATED' | 'DELIVERED' | 'RETURNED';
 export type DeliveryStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled';
 export type StepStatus = 'pending' | 'active' | 'completed' | 'failed' | 'skipped';
 export type HandlerType = 'SELLER' | 'BUYER' | 'TRANSPORTER' | 'RELAY_POINT';

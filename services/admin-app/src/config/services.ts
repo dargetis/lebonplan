@@ -1,7 +1,7 @@
 // Configuration centralisée des URLs des microservices
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.lebonplan.cm").replace(/\/+$/, "");
-const API_URL_PREFIX = (process.env.NEXT_PUBLIC_API_URL_PREFIX || "v1").replace(/^\/+|\/+$/g, "");
+const API_URL_PREFIX = (process.env.NEXT_PUBLIC_API_URL_PREFIX || "").replace(/^\/+|\/+$/g, "");
 
 const buildServiceUrl = (serviceName: string): string => {
     const normalizedServiceName = serviceName.replace(/^\/+|\/+$/g, "");
@@ -36,3 +36,4 @@ export const SERVICES = {
     PAYMENTS: PAYMENTS_SERVICE_URL,
     NOTIFICATIONS: NOTIFICATIONS_SERVICE_URL,
 };
+
