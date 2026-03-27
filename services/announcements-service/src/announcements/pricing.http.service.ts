@@ -1,5 +1,9 @@
 import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
+import {
+  createSharedHttpClient,
+  SharedHttpClient,
+  SharedHttpError,
+} from '@lebonplan/shared-http';
 import type {
   PricingResolveManyRequest,
   PricingResolveManyResponse,
@@ -9,7 +13,7 @@ import type {
 export class PricingHttpService {
   private readonly logger = new Logger(PricingHttpService.name);
   private readonly baseUrl: string;
-  private readonly client;
+  private readonly client: SharedHttpClient;
 
   constructor() {
     const paymentsServiceBaseUrl = (
