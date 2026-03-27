@@ -74,11 +74,12 @@ export class PackageController {
     summary: 'Créer un colis (package) manuellement',
     description: '**Créer un nouveau colis physique avec génération automatique de QR code sécurisé**\n\n' +
       '🔗 **Relation avec les livraisons :** Un colis créé déclenchera automatiquement la création d\'une livraison (delivery) associée.\n\n' +
-      '📦 **Package (Colis) :** Entité physique contenant :\n' +
+      '📦 **Package (Colis) :** Entité physique et support technique contenant :\n' +
       '- Code de tracking unique (format: LBP-YYYYMMDD-XXXXXX)\n' +
       '- Dimensions et poids\n' +
       '- QR code sécurisé pour le workflow de scan\n' +
-      '- Références vers vendeur, acheteur et point relais final\n\n' +
+      '- Références vers vendeur, acheteur et point relais final\n' +
+      '- Un statut de synthèse dérivé de la progression logistique\n\n' +
       '🚚 **Workflow automatique :** Colis → Livraison → Étapes de livraison'
   })
   @ApiBody({ type: CreatePackageDto })
@@ -185,11 +186,12 @@ export class PackageController {
     description: '**Récupère l\'historique détaillé des événements de suivi via Pure LinkedList**\n\n' +
       '🔍 **Tracking (Suivi) :** Suivi en temps réel basé sur les étapes de livraison (delivery steps)\n\n' +
       '📊 **Informations retournées :**\n' +
-      '- Statut actuel du colis (CREATED, DEPOSITED, IN_TRANSIT, DELIVERED, RETURNED)\n' +
+      '- Statut de suivi dérivé des delivery steps\n' +
       '- Localisation courante (point relais, transporteur)\n' +
       '- Historique chronologique de toutes les étapes franchies\n' +
       '- Estimation de livraison basée sur les étapes restantes\n\n' +
-      '🔗 **Architecture :** Package → Delivery → Delivery Steps (LinkedList) → Events de tracking\n\n' +
+      '🔗 **Architecture :** Package → Delivery → Delivery Steps (LinkedList) → Events de tracking\n' +
+      '💡 **La vérité métier du flux reste portée par les delivery steps ; le package sert de support technique et de résumé.**\n\n' +
       '💡 **Chaque événement correspond à une étape de livraison complétée par scan QR**'
   })
   @ApiParam({
@@ -713,8 +715,29 @@ export class PackageController {
       const eventPayload = {
         packageId,
         deliveryId: delivery.id,
+        orderId: packageData.orderId,
+        sellerId: packageData.sellerId,
+        buyerId: packageData.buyerId,
         previousStepId: currentStep.id,
+        previousStepDescription: currentStep.description,
+        previousStepHandlerId: currentStep.handlerId,
+        previousStepRecipientType: currentStep.recipientType,
+        previousStepRecipientId: currentStep.recipientId,
+        previousStepHandlerType: currentStep.handlerType,
+        previousStepRelayPointId: currentStep.relayPointId || null,
+        previousStepPriceFcfa: currentStep.priceFcfa ?? 0,
+        previousStepPaidBy: currentStep.paidBy ?? 'FREE',
+        previousStepPricingRefs: currentStep.pricingRefs ?? [],
         nextStepId: nextStep?.id || null,
+        nextStepDescription: nextStep?.description || null,
+        nextStepHandlerId: nextStep?.handlerId || null,
+        nextStepHandlerType: nextStep?.handlerType || null,
+        nextStepRecipientType: nextStep?.recipientType || null,
+        nextStepRecipientId: nextStep?.recipientId || null,
+        nextStepRelayPointId: nextStep?.relayPointId || null,
+        nextStepPriceFcfa: nextStep?.priceFcfa ?? 0,
+        nextStepPaidBy: nextStep?.paidBy ?? 'FREE',
+        nextStepPricingRefs: nextStep?.pricingRefs ?? [],
         scannerId: userId,
         scannerRole: this.getUserBusinessRole(userId, currentStep),
         location,
@@ -736,9 +759,14 @@ export class PackageController {
             await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED, {
               packageId,
               deliveryId: delivery.id,
+              orderId: packageData.orderId,
+              sellerId: packageData.sellerId,
+              buyerId: packageData.buyerId,
               completedAt: new Date(),
+              deliveredAt: new Date().toISOString(),
               finalScannerId: userId,
-              trackingCode: packageData.code
+              trackingCode: packageData.code,
+              relayPointId: packageData.finalRelayPointId || null
             });
             logger.info('Package marked as delivered - buyer final scan completed', { packageId, trackingCode: packageData.code });
           } else {
