@@ -1,38 +1,13 @@
 import { Controller, Inject } from '@nestjs/common';
-import { EventPattern, Payload, Ctx, KafkaContext, MessagePattern } from '@nestjs/microservices';
+import { EventPattern, MessagePattern, Payload } from '@nestjs/microservices';
+import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 
-import { ConfirmShippingUseCase } from '../../application/use-cases/escrows/commands/confirm-shipping.usecase';
-import { ConfirmDeliveryUseCase } from '../../application/use-cases/escrows/commands/confirm-delivery.usecase';
-import { ConfirmShippingCommand } from '../../application/use-cases/escrows/commands/confirm-shipping.command';
-import { ConfirmDeliveryCommand } from '../../application/use-cases/escrows/commands/confirm-delivery.command';
+import { ESCROW_REPOSITORY, ORDER_REPOSITORY } from '../../application/common/injection-tokens';
 import { EscrowRepository } from '../../application/ports/escrow.repository';
-import { ESCROW_REPOSITORY } from '../../application/common/injection-tokens';
-
-interface PackageShippedEvent {
-    shippingId: string;
-    escrowId: string;
-    orderId: string;
-    sellerId: string;
-    trackingNumber: string;
-    shippedAt: string;
-    estimatedDeliveryDate?: string;
-    transporterName?: string;
-    relayPointId: string;
-}
-
-interface PackageDeliveredEvent {
-    shippingId: string;
-    escrowId: string;
-    orderId: string;
-    buyerId: string;
-    sellerId: string;
-    deliveredAt: string;
-    confirmedBy: string;
-    relayPointId: string;
-    signature?: string;
-}
+import { OrderRepository } from '../../application/ports/order.repository';
+import { Escrow } from '../../domain/entities/escrow.entity';
+import { Order } from '../../domain/entities/order.entity';
 
 interface PackageGeneratedEvent {
     packageId: string;
@@ -48,157 +23,59 @@ interface PackageGeneratedEvent {
     timestamp: Date;
 }
 
+interface PackageStepCompletedEvent {
+    packageId: string;
+    deliveryId: string;
+    orderId: string;
+    sellerId: string;
+    buyerId: string;
+    previousStepId: string;
+    previousStepDescription?: string;
+    previousStepHandlerId?: string;
+    previousStepRecipientType?: string;
+    previousStepRecipientId?: string;
+    previousStepHandlerType?: string;
+    previousStepRelayPointId?: string | null;
+    previousStepPriceFcfa?: number;
+    previousStepPaidBy?: 'BUYER' | 'SELLER' | 'FREE';
+    previousStepPricingRefs?: Array<Record<string, unknown>>;
+    nextStepId?: string | null;
+    nextStepDescription?: string | null;
+    nextStepHandlerId?: string | null;
+    nextStepHandlerType?: string | null;
+    nextStepRecipientType?: string | null;
+    nextStepRecipientId?: string | null;
+    nextStepRelayPointId?: string | null;
+    nextStepPriceFcfa?: number;
+    nextStepPaidBy?: 'BUYER' | 'SELLER' | 'FREE';
+    nextStepPricingRefs?: Array<Record<string, unknown>>;
+    scannerId: string;
+    scannerRole: string;
+    location?: string;
+    timestamp: Date;
+}
+
+interface PackageDeliveredEvent {
+    packageId: string;
+    deliveryId: string;
+    orderId: string;
+    buyerId: string;
+    sellerId: string;
+    deliveredAt?: string;
+    completedAt?: string;
+    finalScannerId: string;
+    trackingCode: string;
+    relayPointId?: string | null;
+}
+
 @Controller()
 export class LogisticsEventHandler {
     constructor(
-        private readonly confirmShippingUseCase: ConfirmShippingUseCase,
-        private readonly confirmDeliveryUseCase: ConfirmDeliveryUseCase,
         @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
+        @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
+        private readonly kafkaProducer: KafkaProducerService,
         private readonly logger: LoggerService
     ) { }
-
-    @EventPattern('logistics.package.shipped')
-    async handlePackageShipped(
-        @Payload() event: PackageShippedEvent,
-        @Ctx() _context: KafkaContext
-    ): Promise<void> {
-        // Validation du payload
-        if (!event || typeof event !== 'object') {
-            this.logger.error('Invalid package shipped event payload', new Error('Event payload is null or not an object'));
-            throw new Error('Invalid event payload');
-        }
-
-        const requiredFields = ['shippingId', 'escrowId', 'orderId', 'sellerId', 'shippedAt'];
-        const missingFields = requiredFields.filter(field => !event[field]);
-
-        if (missingFields.length > 0) {
-            this.logger.error('Missing required fields in package shipped event', new Error(`Missing fields: ${missingFields.join(', ')}`));
-            throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
-        }
-
-        this.logger.info('Package shipped event received', {
-            shippingId: event.shippingId,
-            escrowId: event.escrowId,
-            orderId: event.orderId,
-            sellerId: event.sellerId,
-            trackingNumber: event.trackingNumber
-        });
-
-        try {
-            // Créer la commande
-            const command = new ConfirmShippingCommand(
-                event.escrowId,
-                event.shippingId,
-                event.trackingNumber,
-                new Date(event.shippedAt),
-                event.transporterName,
-                event.estimatedDeliveryDate ? new Date(event.estimatedDeliveryDate) : undefined
-            );
-
-            // Exécuter le Use Case
-            const result = await this.confirmShippingUseCase.execute(command, this.logger);
-
-            if (result.isFailure) {
-                this.logger.error('Failed to confirm shipping', new Error(result.error), {
-                    escrowId: event.escrowId,
-                    shippingId: event.shippingId,
-                    error: new Error(result.error)
-                });
-                throw new Error(`Shipping confirmation failed: ${result.error}`);
-            }
-
-            this.logger.info('Package shipping confirmed successfully', {
-                escrowId: result.value.escrowId,
-                orderId: result.value.orderId,
-                sellerId: result.value.sellerId,
-                status: result.value.status,
-                trackingNumber: result.value.trackingNumber
-            });
-
-        } catch (error) {
-            this.logger.error('Error processing package shipped event', error as Error, {
-                escrowId: event.escrowId,
-                shippingId: event.shippingId,
-                orderId: event.orderId
-            });
-            throw error;
-        }
-    }
-
-    @EventPattern('logistics.package.delivered')
-    async handlePackageDelivered(
-        @Payload() event: PackageDeliveredEvent,
-        @Ctx() _context: KafkaContext
-    ): Promise<void> {
-        // Validation du payload
-        if (!event || typeof event !== 'object') {
-            this.logger.error('Invalid package delivered event payload', new Error('Event payload is null or not an object'));
-            throw new Error('Invalid event payload');
-        }
-
-        const requiredFields = ['shippingId', 'escrowId', 'orderId', 'buyerId', 'sellerId', 'deliveredAt'];
-        const missingFields = requiredFields.filter(field => !event[field]);
-
-        if (missingFields.length > 0) {
-            this.logger.error('Missing required fields in package delivered event', new Error(`Missing fields: ${missingFields.join(', ')}`));
-            throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
-        }
-
-        this.logger.info('Package delivered event received', {
-            shippingId: event.shippingId,
-            escrowId: event.escrowId,
-            orderId: event.orderId,
-            buyerId: event.buyerId,
-            sellerId: event.sellerId,
-            confirmedBy: event.confirmedBy
-        });
-
-        try {
-            // Créer la commande
-            const command = new ConfirmDeliveryCommand(
-                event.escrowId,
-                event.shippingId,
-                event.buyerId,
-                event.sellerId,
-                new Date(event.deliveredAt),
-                event.confirmedBy,
-                event.signature,
-                event.relayPointId
-            );
-
-            // Exécuter le Use Case
-            const result = await this.confirmDeliveryUseCase.execute(command, this.logger);
-
-            if (result.isFailure) {
-                this.logger.error('Failed to confirm delivery', new Error(result.error), {
-                    escrowId: event.escrowId,
-                    shippingId: event.shippingId,
-                    error: new Error(result.error)
-                });
-                throw new Error(`Delivery confirmation failed: ${result.error}`);
-            }
-
-            this.logger.info('Package delivery confirmed successfully', {
-                escrowId: result.value.escrowId,
-                orderId: result.value.orderId,
-                buyerId: result.value.buyerId,
-                sellerId: result.value.sellerId,
-                status: result.value.status,
-                amount: result.value.amount,
-                amountInFCFA: result.value.amountInFCFA,
-                transferId: result.value.transferId,
-                transferStatus: result.value.transferStatus
-            });
-
-        } catch (error) {
-            this.logger.error('Error processing package delivered event', error as Error, {
-                escrowId: event.escrowId,
-                shippingId: event.shippingId,
-                orderId: event.orderId
-            });
-            throw error;
-        }
-    }
 
     @MessagePattern(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED)
     async handlePackageGenerated(@Payload() event: PackageGeneratedEvent): Promise<void> {
@@ -210,11 +87,7 @@ export class LogisticsEventHandler {
         });
 
         try {
-            // Trouver l'escrow correspondant à cette commande et ce vendeur
-            const escrow = await this.escrowRepository.findByOrderAndSeller(
-                event.orderId,
-                event.sellerId
-            );
+            const escrow = await this.escrowRepository.findByOrderAndSeller(event.orderId, event.sellerId);
 
             if (!escrow) {
                 this.logger.warn('No escrow found for package generated event', {
@@ -225,7 +98,15 @@ export class LogisticsEventHandler {
                 return;
             }
 
-            // Assigner le deliveryId comme shippingId à l'escrow
+            if (escrow.shippingId === event.deliveryId) {
+                this.logger.info('Escrow already linked to delivery ID', {
+                    escrowId: escrow.id,
+                    packageId: event.packageId,
+                    deliveryId: event.deliveryId
+                });
+                return;
+            }
+
             const escrowWithShipping = escrow.assignShipping(event.deliveryId);
             await this.escrowRepository.update(escrowWithShipping);
 
@@ -236,7 +117,6 @@ export class LogisticsEventHandler {
                 orderId: event.orderId,
                 sellerId: event.sellerId
             });
-
         } catch (error) {
             this.logger.error('Failed to process package generated event', error as Error, {
                 packageId: event.packageId,
@@ -245,5 +125,242 @@ export class LogisticsEventHandler {
             });
             throw error;
         }
+    }
+
+    @EventPattern(KAFKA_EVENTS['logistics-service'].PACKAGE_STEP_COMPLETED)
+    async handlePackageStepCompleted(@Payload() event: PackageStepCompletedEvent): Promise<void> {
+        const requiredFields = ['packageId', 'deliveryId', 'orderId', 'sellerId', 'buyerId', 'previousStepId'];
+        const missingFields = requiredFields.filter(field => !event?.[field]);
+
+        if (missingFields.length > 0) {
+            this.logger.error(
+                'Missing required fields in package step completed event',
+                new Error(`Missing fields: ${missingFields.join(', ')}`)
+            );
+            throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
+        }
+
+        this.logger.info('Package step completed event received', {
+            packageId: event.packageId,
+            deliveryId: event.deliveryId,
+            orderId: event.orderId,
+            sellerId: event.sellerId,
+            previousStepId: event.previousStepId,
+            previousStepRecipientType: event.previousStepRecipientType,
+            previousStepPriceFcfa: event.previousStepPriceFcfa,
+            previousStepPaidBy: event.previousStepPaidBy
+        });
+
+        try {
+            const escrow = await this.escrowRepository.findByOrderAndSeller(event.orderId, event.sellerId);
+
+            if (escrow) {
+                const shippedEscrow = this.projectEscrowAsShipped(escrow, event.deliveryId);
+
+                if (shippedEscrow.status !== escrow.status || shippedEscrow.shippingId !== escrow.shippingId) {
+                    await this.escrowRepository.update(shippedEscrow);
+                }
+            }
+
+            if (event.previousStepRecipientType === 'BUYER') {
+                return;
+            }
+
+            const order = await this.orderRepository.findById(event.orderId);
+            if (!order) {
+                this.logger.warn('Order not found while projecting partial shipment', {
+                    orderId: event.orderId,
+                    packageId: event.packageId
+                });
+                return;
+            }
+
+            if (order.isPaymentConfirmed) {
+                await this.orderRepository.update(order.markAsPartiallyShipped());
+
+                this.logger.info('Order projected to PARTIALLY_SHIPPED', {
+                    orderId: order.id,
+                    packageId: event.packageId,
+                    sellerId: event.sellerId
+                });
+            }
+        } catch (error) {
+            this.logger.error('Error processing package step completed event', error as Error, {
+                packageId: event.packageId,
+                deliveryId: event.deliveryId,
+                orderId: event.orderId
+            });
+            throw error;
+        }
+    }
+
+    @EventPattern(KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED)
+    async handlePackageDelivered(@Payload() event: PackageDeliveredEvent): Promise<void> {
+        const requiredFields = ['packageId', 'deliveryId', 'orderId', 'buyerId', 'sellerId', 'finalScannerId'];
+        const missingFields = requiredFields.filter(field => !event?.[field]);
+
+        if (missingFields.length > 0) {
+            this.logger.error(
+                'Missing required fields in package delivered event',
+                new Error(`Missing fields: ${missingFields.join(', ')}`)
+            );
+            throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
+        }
+
+        this.logger.info('Package delivered event received', {
+            packageId: event.packageId,
+            deliveryId: event.deliveryId,
+            orderId: event.orderId,
+            buyerId: event.buyerId,
+            sellerId: event.sellerId,
+            trackingCode: event.trackingCode
+        });
+
+        try {
+            const escrow = await this.escrowRepository.findByOrderAndSeller(event.orderId, event.sellerId);
+
+            if (!escrow) {
+                this.logger.warn('No escrow found for package delivered event', {
+                    packageId: event.packageId,
+                    orderId: event.orderId,
+                    sellerId: event.sellerId
+                });
+                return;
+            }
+
+            const wasFundsReleased = escrow.isFundsReleased;
+            const releasedEscrow = await this.releaseEscrowFromDeliveryEvent(escrow, event);
+            const order = await this.orderRepository.findById(event.orderId);
+
+            if (!order) {
+                this.logger.warn('Order not found while projecting delivery status', {
+                    orderId: event.orderId,
+                    packageId: event.packageId
+                });
+                return;
+            }
+
+            const escrows = await this.escrowRepository.findByOrderId(order.id);
+            await this.projectOrderFromEscrows(order, escrows);
+
+            if (!wasFundsReleased && releasedEscrow.isFundsReleased) {
+                await this.kafkaProducer.sendEscrowFundsReleased({
+                    escrowId: releasedEscrow.id,
+                    orderId: releasedEscrow.orderId,
+                    buyerId: releasedEscrow.buyerId,
+                    sellerId: releasedEscrow.sellerId,
+                    financialOwnerType: 'USER',
+                    financialOwnerId: releasedEscrow.sellerId,
+                    counterpartyType: 'USER',
+                    counterpartyId: releasedEscrow.buyerId,
+                    platformOwnerId: 'lebonplan',
+                    amount: releasedEscrow.amount,
+                    amountInFCFA: releasedEscrow.amountInFCFA,
+                    shippingId: releasedEscrow.shippingId,
+                    packageId: event.packageId,
+                    deliveryId: event.deliveryId,
+                    releasedAt: releasedEscrow.fundsReleasedAt?.toISOString(),
+                    confirmedBy: event.finalScannerId,
+                    relayPointId: event.relayPointId ?? null,
+                    sourceEvent: KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED
+                });
+            }
+        } catch (error) {
+            this.logger.error('Error processing package delivered event', error as Error, {
+                packageId: event.packageId,
+                deliveryId: event.deliveryId,
+                orderId: event.orderId
+            });
+            throw error;
+        }
+    }
+
+    private projectEscrowAsShipped(escrow: Escrow, deliveryId: string): Escrow {
+        let projectedEscrow = escrow;
+
+        if (!projectedEscrow.shippingId && projectedEscrow.isFundsLocked) {
+            projectedEscrow = projectedEscrow.assignShipping(deliveryId);
+        }
+
+        if (projectedEscrow.isFundsLocked) {
+            projectedEscrow = projectedEscrow.markAsShipped();
+        }
+
+        return projectedEscrow;
+    }
+
+    private async releaseEscrowFromDeliveryEvent(
+        escrow: Escrow,
+        event: PackageDeliveredEvent
+    ): Promise<Escrow> {
+        let projectedEscrow = this.projectEscrowAsShipped(escrow, event.deliveryId);
+
+        if (projectedEscrow.isShipped) {
+            projectedEscrow = projectedEscrow.markAsDelivered();
+        }
+
+        if (projectedEscrow.isDelivered) {
+            projectedEscrow = projectedEscrow.releaseFunds();
+        }
+
+        if (
+            projectedEscrow.status !== escrow.status ||
+            projectedEscrow.shippingId !== escrow.shippingId ||
+            projectedEscrow.fundsReleasedAt?.getTime() !== escrow.fundsReleasedAt?.getTime()
+        ) {
+            projectedEscrow = await this.escrowRepository.update(projectedEscrow);
+        }
+
+        this.logger.info('Escrow projected from package delivery event', {
+            escrowId: projectedEscrow.id,
+            orderId: projectedEscrow.orderId,
+            sellerId: projectedEscrow.sellerId,
+            status: projectedEscrow.status,
+            shippingId: projectedEscrow.shippingId
+        });
+
+        return projectedEscrow;
+    }
+
+    private async projectOrderFromEscrows(order: Order, escrows: Escrow[]): Promise<void> {
+        if (escrows.length === 0) {
+            return;
+        }
+
+        const shippedCount = escrows.filter(escrow =>
+            ['SHIPPED', 'DELIVERED', 'FUNDS_RELEASED'].includes(escrow.status)
+        ).length;
+        const deliveredCount = escrows.filter(escrow =>
+            ['DELIVERED', 'FUNDS_RELEASED'].includes(escrow.status)
+        ).length;
+        const releasedCount = escrows.filter(escrow => escrow.status === 'FUNDS_RELEASED').length;
+        const totalEscrows = escrows.length;
+
+        let projectedOrder = order;
+
+        if (shippedCount > 0 && projectedOrder.isPaymentConfirmed) {
+            projectedOrder = await this.orderRepository.update(projectedOrder.markAsPartiallyShipped());
+        }
+
+        if (deliveredCount > 0 && deliveredCount < totalEscrows && !projectedOrder.isPartiallyDelivered) {
+            projectedOrder = await this.orderRepository.update(projectedOrder.markAsPartiallyDelivered());
+        }
+
+        if (deliveredCount === totalEscrows && !projectedOrder.isFullyDelivered && !projectedOrder.isCompleted) {
+            projectedOrder = await this.orderRepository.update(projectedOrder.markAsFullyDelivered());
+        }
+
+        if (releasedCount === totalEscrows && projectedOrder.isFullyDelivered) {
+            projectedOrder = await this.orderRepository.update(projectedOrder.complete());
+        }
+
+        this.logger.info('Order projected from escrow aggregate', {
+            orderId: projectedOrder.id,
+            status: projectedOrder.status,
+            shippedCount,
+            deliveredCount,
+            releasedCount,
+            totalEscrows
+        });
     }
 }

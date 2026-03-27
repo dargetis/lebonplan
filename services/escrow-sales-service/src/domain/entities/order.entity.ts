@@ -104,12 +104,28 @@ export class Order {
         return this.status === 'PAYMENT_CONFIRMED';
     }
 
+    get isPartiallyShipped(): boolean {
+        return this.status === 'PARTIALLY_SHIPPED';
+    }
+
+    get isPartiallyDelivered(): boolean {
+        return this.status === 'PARTIALLY_DELIVERED';
+    }
+
+    get isFullyDelivered(): boolean {
+        return this.status === 'FULLY_DELIVERED';
+    }
+
     get isCompleted(): boolean {
         return this.status === 'COMPLETED';
     }
 
     get isCancelled(): boolean {
         return this.status === 'CANCELLED';
+    }
+
+    get isDisputed(): boolean {
+        return this.status === 'DISPUTED';
     }
 
     // Méthodes métier
@@ -142,23 +158,39 @@ export class Order {
             throw new DomainError('Can only confirm payment for payment-requested orders');
         }
 
-        return new Order(
-            this.id,
-            this.buyerId,
-            this.totalAmount,
-            this.buyerPhone,
-            this.buyerEmail,
-            this.relayPointId,
-            'PAYMENT_CONFIRMED',
-            this.items,
-            this.createdAt,
-            new Date(),
-            this.buyerAddressId,
-            this.calculatedRoutesId,
-            this.selectedRoutes,
-            this.itemsTotalAmount,
-            this.totalLogisticsCost
-        );
+        return this.withStatus('PAYMENT_CONFIRMED');
+    }
+
+    markAsPartiallyShipped(): Order {
+        if (!this.isPaymentConfirmed) {
+            throw new DomainError('Can only mark as partially shipped after payment confirmation');
+        }
+
+        return this.withStatus('PARTIALLY_SHIPPED');
+    }
+
+    markAsPartiallyDelivered(): Order {
+        if (!this.isPaymentConfirmed && !this.isPartiallyShipped) {
+            throw new DomainError('Can only mark as partially delivered after shipment has started');
+        }
+
+        return this.withStatus('PARTIALLY_DELIVERED');
+    }
+
+    markAsFullyDelivered(): Order {
+        if (!this.isPaymentConfirmed && !this.isPartiallyShipped && !this.isPartiallyDelivered) {
+            throw new DomainError('Can only mark as fully delivered after payment confirmation');
+        }
+
+        return this.withStatus('FULLY_DELIVERED');
+    }
+
+    complete(): Order {
+        if (!this.isFullyDelivered) {
+            throw new DomainError('Can only complete a fully delivered order');
+        }
+
+        return this.withStatus('COMPLETED');
     }
 
     cancel(): Order {
@@ -166,23 +198,7 @@ export class Order {
             throw new DomainError('Cannot cancel confirmed or completed orders');
         }
 
-        return new Order(
-            this.id,
-            this.buyerId,
-            this.totalAmount,
-            this.buyerPhone,
-            this.buyerEmail,
-            this.relayPointId,
-            'CANCELLED',
-            this.items,
-            this.createdAt,
-            new Date(),
-            this.buyerAddressId,
-            this.calculatedRoutesId,
-            this.selectedRoutes,
-            this.itemsTotalAmount,
-            this.totalLogisticsCost
-        );
+        return this.withStatus('CANCELLED');
     }
 
     // Validation business
@@ -220,6 +236,26 @@ export class Order {
             relayPointId,
             'PENDING',
             orderItems
+        );
+    }
+
+    private withStatus(status: string): Order {
+        return new Order(
+            this.id,
+            this.buyerId,
+            this.totalAmount,
+            this.buyerPhone,
+            this.buyerEmail,
+            this.relayPointId,
+            status,
+            this.items,
+            this.createdAt,
+            new Date(),
+            this.buyerAddressId,
+            this.calculatedRoutesId,
+            this.selectedRoutes,
+            this.itemsTotalAmount,
+            this.totalLogisticsCost
         );
     }
 }
