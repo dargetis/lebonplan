@@ -22,6 +22,32 @@
       ],
       "persistent": true
     },
+    "logistics-service#dev:setup": {
+      "cache": false,
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-http#build",
+        "@lebonplan/shared-pricing#build"
+      ],
+      "persistent": true
+    },
+    "announcements-service#dev:setup": {
+      "cache": false,
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-http#build",
+        "@lebonplan/shared-pricing#build"
+      ],
+      "persistent": true
+    },
+    "payments-service#dev:setup": {
+      "cache": false,
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-pricing#build"
+      ],
+      "persistent": true
+    },
     "dev:escrow": {
       "cache": false,
       "dependsOn": [
@@ -82,6 +108,35 @@
     "build": {
       "dependsOn": [
         "^build"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "logistics-service#build": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-http#build",
+        "@lebonplan/shared-pricing#build"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "announcements-service#build": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-http#build",
+        "@lebonplan/shared-pricing#build"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "payments-service#build": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-pricing#build"
       ],
       "outputs": [
         "dist/**"
