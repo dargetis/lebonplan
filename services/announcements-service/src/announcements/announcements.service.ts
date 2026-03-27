@@ -19,6 +19,7 @@ import { PriceDisplayService } from './price-display.service';
 import { ExtendedAuthPayload } from './common/interfaces/extended-auth-payload.interface';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
+import type { AnnouncementPriceDisplayMode } from '@lebonplan/shared-pricing';
 
 type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
 
@@ -319,8 +320,11 @@ export class AnnouncementsService {
 
     const nextPrice = dto.price ?? announcement.price;
     const nextDiscount = dto.discount ?? announcement.discount;
-    const nextPriceDisplayMode =
-      dto.priceDisplayMode ?? announcement.priceDisplayMode;
+    const nextPriceDisplayMode: AnnouncementPriceDisplayMode =
+      dto.priceDisplayMode ??
+      (announcement.priceDisplayMode === 'with_commission'
+        ? 'with_commission'
+        : 'without_commission');
     const nextCategoryId = dto.categoryId ?? announcement.categoryId;
     const shouldRecalculatePricing =
       dto.price !== undefined ||
