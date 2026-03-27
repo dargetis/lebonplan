@@ -4,6 +4,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { deliverySteps, deliveries, packages, NewDeliveryStep, DeliveryStep } from '../database/schema';
 import { eq, and, isNull, sql } from 'drizzle-orm';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { DeliveryStatus, resolveDeliveryStatusFromSteps } from './delivery-status.resolver';
 
 export interface CreateStepData {
   handlerType: 'SELLER' | 'BUYER' | 'TRANSPORTER' | 'RELAY_POINT';
@@ -80,6 +81,8 @@ export class StepManagementService {
         deliveryId
       });
 
+      await this.syncDeliveryProjection(tx, deliveryId);
+
       return newStep;
     });
   }
@@ -138,6 +141,8 @@ export class StepManagementService {
         stepId: newStep.id,
         previousFirstStepId: currentFirstStep?.id
       });
+
+      await this.syncDeliveryProjection(tx, deliveryId);
 
       return newStep as DeliveryStep;
     });
@@ -219,6 +224,8 @@ export class StepManagementService {
         deliveryId
       });
 
+      await this.syncDeliveryProjection(tx, deliveryId);
+
       return newStep;
     });
   }
@@ -282,6 +289,8 @@ export class StepManagementService {
         .where(eq(deliverySteps.id, stepId));
 
       this.logger.info('Step removed successfully', { stepId });
+
+      await this.syncDeliveryProjection(tx, stepToDelete.deliveryId);
     });
   }
 
@@ -394,12 +403,18 @@ export class StepManagementService {
 
         const firstStep = firstStepResult[0] as DeliveryStep;
         if (firstStep) {
-          await tx
+          const [activatedStep] = await tx
             .update(deliverySteps)
-            .set({ status: 'active' })
-            .where(eq(deliverySteps.id, firstStep.id));
+            .set({
+              status: 'active',
+              startedAt: firstStep.startedAt ?? new Date(),
+            })
+            .where(eq(deliverySteps.id, firstStep.id))
+            .returning();
 
-          return firstStep;
+          await this.syncDeliveryProjection(tx, deliveryId);
+
+          return (activatedStep as DeliveryStep) || firstStep;
         }
         return null;
       }
@@ -415,21 +430,16 @@ export class StepManagementService {
 
       // Passer à l'étape suivante
       if (currentStep.nextStepId) {
-        await tx
+        const [nextStep] = await tx
           .update(deliverySteps)
           .set({
             status: 'active',
             startedAt: new Date()
           })
-          .where(eq(deliverySteps.id, currentStep.nextStepId));
-
-        const nextStepResult = await tx
-          .select()
-          .from(deliverySteps)
           .where(eq(deliverySteps.id, currentStep.nextStepId))
-          .limit(1);
+          .returning();
 
-        const nextStep = nextStepResult[0] as DeliveryStep;
+        await this.syncDeliveryProjection(tx, deliveryId);
 
         this.logger.info('Advanced to next step', {
           deliveryId,
@@ -440,15 +450,6 @@ export class StepManagementService {
       } else {
         // Pas d'étape suivante - vérifier si package vraiment livré
         if (currentStep.recipientType === 'BUYER') {
-          // Package livré : acheteur final a scanné
-          await tx
-            .update(deliveries)
-            .set({
-              status: 'completed',
-              completedAt: new Date()
-            })
-            .where(eq(deliveries.id, deliveryId));
-
           // Mettre à jour le statut du package à DELIVERED
           const delivery = await tx
             .select()
@@ -468,20 +469,13 @@ export class StepManagementService {
 
           this.logger.info('Package delivered - buyer final scan completed', { deliveryId, packageId: delivery[0]?.packageId });
         } else {
-          // Étape finale mais pas par acheteur - workflow incomplet
-          await tx
-            .update(deliveries)
-            .set({
-              status: 'completed',
-              completedAt: new Date()
-            })
-            .where(eq(deliveries.id, deliveryId));
-
           this.logger.warn('Delivery completed but package not delivered - final step not scanned by buyer', {
             deliveryId,
             finalStepRecipientType: currentStep.recipientType
           });
         }
+
+        await this.syncDeliveryProjection(tx, deliveryId);
 
         this.logger.info('No next step - returning null', {
           deliveryId,
@@ -504,7 +498,7 @@ export class StepManagementService {
         const stepData = stepsData[index];
         const previousStep = createdSteps[index - 1];
 
-        const [createdStep] = await tx
+        const createdStepResult = await tx
           .insert(deliverySteps)
           .values({
             deliveryId,
@@ -525,6 +519,14 @@ export class StepManagementService {
           })
           .returning();
 
+        const createdStep = Array.isArray(createdStepResult)
+          ? createdStepResult[0]
+          : (createdStepResult.rows?.[0] as DeliveryStep | undefined);
+
+        if (!createdStep) {
+          throw new NotFoundException('Failed to create delivery step');
+        }
+
         if (previousStep) {
           await tx
             .update(deliverySteps)
@@ -534,6 +536,8 @@ export class StepManagementService {
 
         createdSteps.push(createdStep as DeliveryStep);
       }
+
+      await this.syncDeliveryProjection(tx, deliveryId);
 
       return createdSteps;
     });
@@ -606,17 +610,20 @@ export class StepManagementService {
       throw new BadRequestException("Impossible de modifier une étape terminée (COMPLETED/FAILED/SKIPPED)");
     }
 
-    const [updatedStep] = await this.db
-      .update(deliverySteps)
-      .set(updateData)
-      .where(eq(deliverySteps.id, id))
-      .returning();
+    return await this.db.transaction(async (tx) => {
+      const [updatedStep] = await tx
+        .update(deliverySteps)
+        .set(updateData)
+        .where(eq(deliverySteps.id, id))
+        .returning();
 
-    if (updatedStep) {
-      this.logger.info('Delivery step updated', { stepId: id });
-    }
+      if (updatedStep) {
+        await this.syncDeliveryProjection(tx, existingStep.deliveryId);
+        this.logger.info('Delivery step updated', { stepId: id });
+      }
 
-    return (updatedStep as DeliveryStep) || null;
+      return (updatedStep as DeliveryStep) || null;
+    });
   }
 
   /**
@@ -723,5 +730,81 @@ export class StepManagementService {
   canModifyStep(step: DeliveryStep): boolean {
     // Seules les étapes PENDING et ACTIVE peuvent être modifiées
     return step.status === 'pending' || step.status === 'active';
+  }
+
+  private async getOrderedStepsInTransaction(tx: any, deliveryId: string) {
+    const result = await tx.execute(sql`
+      WITH RECURSIVE step_chain AS (
+        SELECT *, 1 as position
+        FROM delivery_steps
+        WHERE delivery_id = ${deliveryId} AND previous_step_id IS NULL
+
+        UNION ALL
+
+        SELECT ds.*, sc.position + 1
+        FROM delivery_steps ds
+        JOIN step_chain sc ON ds.previous_step_id = sc.id
+      )
+      SELECT
+        id as "stepId",
+        position,
+        handler_type as "handlerType",
+        handler_id as "handlerId",
+        recipient_type as "recipientType",
+        recipient_id as "recipientId",
+        description,
+        status,
+        is_mandatory as "isMandatory",
+        started_at as "startedAt",
+        completed_at as "completedAt",
+        relay_point_id as "relayPointId",
+        custom_location as "customLocation"
+      FROM step_chain
+      ORDER BY position
+    `);
+
+    return Array.isArray(result) ? result : (result?.rows || []);
+  }
+
+  private async syncDeliveryProjection(tx: any, deliveryId: string): Promise<void> {
+    const [delivery] = await tx
+      .select()
+      .from(deliveries)
+      .where(eq(deliveries.id, deliveryId))
+      .limit(1);
+
+    if (!delivery) {
+      throw new NotFoundException(`Delivery ${deliveryId} not found`);
+    }
+
+    const steps = await this.getOrderedStepsInTransaction(tx, deliveryId);
+    const status = resolveDeliveryStatusFromSteps(steps as any);
+    const startedCandidates = steps
+      .flatMap((step: any) => [step.startedAt, step.completedAt])
+      .filter(Boolean) as Date[];
+    const completedCandidates = steps
+      .map((step: any) => step.completedAt)
+      .filter(Boolean) as Date[];
+
+    const startedAt =
+      status === DeliveryStatus.PENDING
+        ? null
+        : startedCandidates[0] ?? delivery.startedAt ?? null;
+    const completedAt =
+      status === DeliveryStatus.COMPLETED ||
+      status === DeliveryStatus.FAILED ||
+      status === DeliveryStatus.CANCELLED
+        ? completedCandidates[completedCandidates.length - 1] ?? delivery.completedAt ?? null
+        : null;
+
+    await tx
+      .update(deliveries)
+      .set({
+        status,
+        startedAt,
+        completedAt,
+        updatedAt: new Date(),
+      })
+      .where(eq(deliveries.id, deliveryId));
   }
 }
