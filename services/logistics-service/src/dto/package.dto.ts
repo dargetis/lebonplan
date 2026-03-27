@@ -12,11 +12,10 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
-// Enum pour les statuts de package
+// Statut technique de synthèse du package.
+// La progression métier fine reste portée par les delivery steps.
 export enum PackageStatus {
   CREATED = 'CREATED',
-  DEPOSITED = 'DEPOSITED',
-  IN_TRANSIT = 'IN_TRANSIT',
   DELIVERED = 'DELIVERED',
   RETURNED = 'RETURNED'
 }
@@ -420,7 +419,7 @@ export class PackageResponseDto {
   finalRelayPointId?: string | null;
 
   @ApiProperty({
-    description: 'Statut actuel du package',
+    description: 'Statut minimal du package',
     enum: PackageStatus,
     example: PackageStatus.CREATED
   })
@@ -535,9 +534,8 @@ export class TrackingResponseDto {
   trackingCode: string;
 
   @ApiProperty({
-    description: 'Statut actuel',
-    enum: PackageStatus,
-    example: PackageStatus.IN_TRANSIT
+    description: 'Statut de suivi dérivé des delivery steps',
+    example: 'SELLER_HANDOFF_IN_PROGRESS'
   })
   currentStatus: string;
 

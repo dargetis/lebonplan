@@ -3,8 +3,6 @@ import { relayPoints } from './relay-points.schema';
 
 export const packageStatusEnum = pgEnum('package_status', [
   'CREATED',
-  'DEPOSITED', 
-  'IN_TRANSIT',
   'DELIVERED',
   'RETURNED'
 ]);
