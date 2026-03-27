@@ -2,7 +2,7 @@
 // src/app/[locale]/announcements/page.tsx
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { CrudFilters, useList, useCustom, useDelete, useCustomMutation } from '@refinedev/core';
@@ -20,6 +20,7 @@ import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
+import { axiosInstance } from '@/utils/axios-instance';
 
 // Composant pour le formulaire de création/édition d'annonce
 interface CreateAnnouncementFormProps {
@@ -85,8 +86,13 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         sellerReceives: number;
         commission: number;
         commissionPercentage: number;
+        originalPrice?: number;
+        discountedInputPrice?: number;
+        discount?: number;
         priceDisplayMode: string;
     }>(null);
+    const [isPricingPreviewLoading, setIsPricingPreviewLoading] = useState(false);
+    const pricingPreviewDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Modal création d'adresse pour le vendeur (admin peut créer une adresse pour l'utilisateur sélectionné)
     const [isCreateAddressModalOpen, setIsCreateAddressModalOpen] = useState(false);
@@ -206,37 +212,78 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     };
 
     const allCategories = flattenCategories(categoriesTree);
+    const findCategoryById = useCallback((id: string) => {
+        return allCategories.find((cat) => String(cat.id) === String(id)) ?? null;
+    }, [allCategories]);
+    const searchCategories = useCallback(async (inputValue: string) => {
+        const query = inputValue.trim().toLowerCase();
+        const filtered = !query
+            ? allCategories.slice(0, 20)
+            : allCategories.filter((cat) => String(cat.name ?? '').toLowerCase().includes(query)).slice(0, 20);
+        return filtered;
+    }, [allCategories]);
+    const schedulePricingPreview = useCallback((nextFormData: typeof formData) => {
+        const previewPrice = Number(nextFormData.price || 0);
+        const previewDiscount = Number(nextFormData.discount || 0);
+        const canPreviewPricing =
+            !!nextFormData.categoryId
+            && Number.isFinite(previewPrice)
+            && Number.isFinite(previewDiscount)
+            && previewPrice >= 0
+            && previewDiscount >= 0;
 
-    const previewPrice = Number(formData.price || 0);
-    const previewDiscount = Number(formData.discount || 0);
-    const canPreviewPricing =
-        !!formData.categoryId && Number.isFinite(previewPrice) && Number.isFinite(previewDiscount) && previewPrice >= 0 && previewDiscount >= 0;
+        if (pricingPreviewDebounceRef.current) {
+            clearTimeout(pricingPreviewDebounceRef.current);
+        }
 
-    const { result: pricingPreviewResult } = useCustom<any>({
-        url: `${ANNOUNCEMENTS_SERVICE_URL}/announcements/pricing/preview`,
-        method: 'post',
-        config: {
-            payload: {
-                price: previewPrice,
-                discount: previewDiscount,
-                priceDisplayMode: formData.priceDisplayMode,
-                categoryId: formData.categoryId,
-            },
-        },
-        queryOptions: {
-            enabled: canPreviewPricing,
-            retry: false,
-        },
-    });
-
-    useEffect(() => {
         if (!canPreviewPricing) {
+            setIsPricingPreviewLoading(false);
             setPricingPreview(null);
             return;
         }
 
-        setPricingPreview(pricingPreviewResult?.data ?? null);
-    }, [canPreviewPricing, pricingPreviewResult]);
+        pricingPreviewDebounceRef.current = setTimeout(() => {
+            setIsPricingPreviewLoading(true);
+
+            axiosInstance
+                .post(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/pricing/preview`, {
+                    price: previewPrice,
+                    discount: previewDiscount,
+                    priceDisplayMode: nextFormData.priceDisplayMode,
+                    categoryId: nextFormData.categoryId,
+                })
+                .then((response) => {
+                    const previewPayload =
+                        response?.data?.data ??
+                        response?.data ??
+                        response ??
+                        null;
+
+                    setPricingPreview(previewPayload);
+                })
+                .catch(() => {
+                    setPricingPreview(null);
+                })
+                .finally(() => {
+                    setIsPricingPreviewLoading(false);
+                });
+        }, 350);
+    }, [runCustomMutation]);
+    const updatePricingField = useCallback((patch: Partial<typeof formData>) => {
+        setFormData((prev) => {
+            const next = { ...prev, ...patch };
+            schedulePricingPreview(next);
+            return next;
+        });
+    }, [schedulePricingPreview]);
+
+    useEffect(() => {
+        return () => {
+            if (pricingPreviewDebounceRef.current) {
+                clearTimeout(pricingPreviewDebounceRef.current);
+            }
+        };
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -417,19 +464,18 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                             <span className="label-text">Catégorie *</span>
                         </label>
                         <div className="flex gap-2">
-                            <select
-                                className="select select-bordered flex-1"
-                                value={formData.categoryId}
-                                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
-                                required
-                            >
-                                <option value="">Sélectionner une catégorie</option>
-                                {allCategories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
+                            <ResourceSearchSelect<any>
+                                value={formData.categoryId || undefined}
+                                onChange={(categoryId) => updatePricingField({ categoryId: categoryId || '' })}
+                                useCustomResourceSearch={searchCategories}
+                                useCustomResourceGetOne={async (id) => findCategoryById(id)}
+                                getOptionLabel={(category) => category.name}
+                                getOptionValue={(category) => String(category.id)}
+                                placeholder="Rechercher une catégorie..."
+                                minSearchChars={0}
+                                className="flex-1"
+                                instanceId="announcement-category-select"
+                            />
                             <Link
                                 href={`/${locale}/announcement-categories`}
                                 target="_blank"
@@ -481,7 +527,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                             step="0.01"
                             className="input input-bordered w-full"
                             value={formData.price}
-                            onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                            onChange={(e) => updatePricingField({ price: e.target.value })}
                             required
                             placeholder="0.00"
                         />
@@ -489,17 +535,16 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
 
                     <div className="form-control w-full">
                         <label className="label">
-                            <span className="label-text">Remise (%)</span>
+                            <span className="label-text">Remise (FCFA)</span>
                         </label>
                         <input
                             type="number"
                             step="0.01"
                             min="0"
-                            max="100"
                             className="input input-bordered w-full"
                             value={formData.discount}
-                            onChange={(e) => setFormData({ ...formData, discount: e.target.value })}
-                            placeholder="0"
+                            onChange={(e) => updatePricingField({ discount: e.target.value })}
+                            placeholder="Montant de la remise"
                         />
                     </div>
 
@@ -521,50 +566,92 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                 <div className="mt-4 grid grid-cols-1 gap-4">
                     <div className="form-control w-full">
                         <label className="label">
-                            <span className="label-text">Mode de prix</span>
+                            <span className="label-text">Affichage du prix</span>
                         </label>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <label className={`cursor-pointer rounded-lg border p-3 ${formData.priceDisplayMode === 'without_commission' ? 'border-green-500 bg-green-50' : 'border-base-300'}`}>
+                            <label className={`flex items-start gap-3 cursor-pointer rounded-lg border p-3 text-base-content transition-colors ${formData.priceDisplayMode === 'without_commission' ? 'border-green-500 bg-green-50 text-green-900 dark:border-green-600 dark:bg-green-950/40 dark:text-green-100' : 'border-base-300 bg-base-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'}`}>
                                 <input
                                     type="radio"
                                     name="priceDisplayMode"
-                                    className="radio radio-primary mr-3"
+                                    className="radio radio-primary mt-0.5 shrink-0"
                                     checked={formData.priceDisplayMode === 'without_commission'}
-                                    onChange={() => setFormData({ ...formData, priceDisplayMode: 'without_commission' })}
+                                    onChange={() => updatePricingField({ priceDisplayMode: 'without_commission' })}
                                 />
-                                <span className="font-medium">Prix sans commission</span>
+                                <div className="flex min-w-0 flex-col">
+                                    <span className="font-medium">Prix affiché = prix vendeur</span>
+                                    <span className="opacity-70 mt-1 text-xs">L’annonce affiche le montant saisi par le vendeur.</span>
+                                </div>
                             </label>
-                            <label className={`cursor-pointer rounded-lg border p-3 ${formData.priceDisplayMode === 'with_commission' ? 'border-blue-500 bg-blue-50' : 'border-base-300'}`}>
+                            <label className={`flex items-start gap-3 cursor-pointer rounded-lg border p-3 text-base-content transition-colors ${formData.priceDisplayMode === 'with_commission' ? 'border-blue-500 bg-blue-50 text-blue-900 dark:border-blue-600 dark:bg-blue-950/40 dark:text-blue-100' : 'border-base-300 bg-base-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'}`}>
                                 <input
                                     type="radio"
                                     name="priceDisplayMode"
-                                    className="radio radio-primary mr-3"
+                                    className="radio radio-primary mt-0.5 shrink-0"
                                     checked={formData.priceDisplayMode === 'with_commission'}
-                                    onChange={() => setFormData({ ...formData, priceDisplayMode: 'with_commission' })}
+                                    onChange={() => updatePricingField({ priceDisplayMode: 'with_commission' })}
                                 />
-                                <span className="font-medium">Prix avec commission</span>
+                                <div className="flex min-w-0 flex-col">
+                                    <span className="font-medium">Prix affiché = prix final acheteur</span>
+                                    <span className="opacity-70 mt-1 text-xs">L’annonce affiche directement le montant payé par l’acheteur.</span>
+                                </div>
                             </label>
                         </div>
                     </div>
 
-                    <div className="rounded-lg border border-base-300 p-4 bg-base-100">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                    <div className="rounded-xl border border-base-300 bg-base-100 p-4 dark:border-slate-700 dark:bg-slate-900">
+                        <div className="mb-3 flex items-start justify-between gap-3">
                             <div>
-                                <div className="opacity-60">Commission</div>
-                                <div className="font-medium">{(pricingPreview?.commission ?? 0).toLocaleString()} FCFA</div>
+                                <div className="font-medium text-sm">Aperçu du résultat</div>
+                                <div className="opacity-60 text-xs">Vérifie le montant affiché sur l’annonce et le net vendeur.</div>
                             </div>
-                            <div>
-                                <div className="opacity-60">Taux</div>
-                                <div className="font-medium">{(pricingPreview?.commissionPercentage ?? 0).toLocaleString()}%</div>
-                            </div>
-                            <div>
-                                <div className="opacity-60">Prix final acheteur</div>
-                                <div className="font-medium">{(pricingPreview?.displayPrice ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
+                            <div className="opacity-60 text-xs">
+                                {isPricingPreviewLoading ? 'Actualisation...' : 'Aperçu à jour'}
                             </div>
                         </div>
-                        <div className="mt-3 text-sm">
-                            <span className="opacity-60">Vendeur reçoit :</span>{' '}
-                            <span className="font-medium">{(pricingPreview?.sellerReceives ?? Number(formData.price || 0)).toLocaleString()} FCFA</span>
+
+                        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 text-sm">
+                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
+                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Prix saisi</div>
+                                <div className="font-medium">{(pricingPreview?.originalPrice ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
+                            </div>
+                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
+                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Après remise</div>
+                                <div className="font-medium">{(pricingPreview?.discountedInputPrice ?? Math.max(Number(formData.price || 0) - Number(formData.discount || 0), 0)).toLocaleString()} FCFA</div>
+                            </div>
+                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
+                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Commission plateforme</div>
+                                <div className="font-medium">{(pricingPreview?.commission ?? 0).toLocaleString()} FCFA</div>
+                            </div>
+                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
+                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Taux appliqué</div>
+                                <div className="font-medium">{(pricingPreview?.commissionPercentage ?? 0).toLocaleString()}%</div>
+                            </div>
+                        </div>
+
+                        <div className={`mt-4 rounded-xl border p-4 ${formData.priceDisplayMode === 'without_commission' ? 'border-green-200 bg-green-50/80 dark:border-green-900 dark:bg-green-950/20' : 'border-blue-200 bg-blue-50/80 dark:border-blue-900 dark:bg-blue-950/20'}`}>
+                            <div className="mb-3">
+                                <div className="font-medium text-sm">
+                                    {formData.priceDisplayMode === 'without_commission'
+                                        ? 'Mode prix vendeur'
+                                        : 'Mode prix final acheteur'}
+                                </div>
+                                <div className="opacity-70 text-xs">
+                                    {formData.priceDisplayMode === 'without_commission'
+                                        ? 'Le prix affiché reprend le prix vendeur. La commission est calculée à part.'
+                                        : 'Le prix affiché inclut déjà la commission. Le net vendeur est calculé automatiquement.'}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <div className="rounded-lg bg-white/80 p-4 dark:bg-slate-950/70">
+                                    <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Prix affiché</div>
+                                    <div className="font-semibold text-lg">{(pricingPreview?.displayPrice ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
+                                </div>
+                                <div className="rounded-lg bg-white/80 p-4 dark:bg-slate-950/70">
+                                    <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Net vendeur</div>
+                                    <div className="font-semibold text-lg">{(pricingPreview?.sellerReceives ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -631,7 +718,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                             {userAddresses.length > 0 ? (
                                 <div className="flex flex-col gap-2">
                                     <select
-                                        className="select select-bordered w-full"
+                                        className="select select-bordered w-full bg-base-100 text-base-content dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700"
                                         value={selectedAddressId}
                                         onChange={(e) => {
                                             const addressId = e.target.value;
@@ -688,7 +775,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                             <span className="label-text">État *</span>
                         </label>
                         <select
-                            className="select select-bordered w-full"
+                            className="select select-bordered w-full bg-base-100 text-base-content dark:bg-slate-900 dark:text-slate-100 dark:border-slate-700"
                             value={formData.condition}
                             onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
                             required
@@ -1491,32 +1578,153 @@ const AnnouncementsPage = () => {
                             )}
 
                             {/* Détails de l'annonce */}
-                            <div className="grid grid-cols-2 gap-4 mt-4">
-                                <div>
-                                    <p className="text-sm font-semibold">Prix</p>
-                                    <p className="text-lg font-bold text-primary">
-                                        {((selectedAnnouncement as any).priceDisplay?.displayPrice || selectedAnnouncement.price || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
-                                    </p>
+                            <div className="mt-4 space-y-4">
+                                <div className="rounded-xl border border-base-300 bg-base-100 p-4">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div>
+                                            <p className="text-sm font-semibold">Prix affiché</p>
+                                            <p className="text-2xl font-bold text-primary">
+                                                {((selectedAnnouncement as any).priceDisplay?.displayPrice || selectedAnnouncement.price || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                            </p>
+                                            <p className="mt-1 text-xs text-base-content/60">
+                                                Mode : {(selectedAnnouncement as any).priceDisplay?.priceDisplayMode === 'with_commission'
+                                                    ? 'prix final acheteur'
+                                                    : 'prix vendeur'}
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="badge badge-ghost">{(selectedAnnouncement as any).category?.name || 'Sans catégorie'}</span>
+                                            <span className="badge badge-outline">{selectedAnnouncement.condition}</span>
+                                            <span className="badge badge-success">Stock: {selectedAnnouncement.stockQuantity || 0}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                                        <div className="rounded-lg border border-base-200 bg-base-100 p-3">
+                                            <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Prix saisi</div>
+                                            <div className="font-medium">
+                                                {(((selectedAnnouncement as any).priceDisplay?.originalPrice ?? selectedAnnouncement.price) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                            </div>
+                                        </div>
+                                        <div className="rounded-lg border border-base-200 bg-base-100 p-3">
+                                            <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Après remise</div>
+                                            <div className="font-medium">
+                                                {(((selectedAnnouncement as any).priceDisplay?.discountedInputPrice ?? selectedAnnouncement.price) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                            </div>
+                                        </div>
+                                        <div className="rounded-lg border border-base-200 bg-base-100 p-3">
+                                            <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Commission plateforme</div>
+                                            <div className="font-medium">
+                                                {(((selectedAnnouncement as any).priceDisplay?.commission ?? 0) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                            </div>
+                                        </div>
+                                        <div className="rounded-lg border border-base-200 bg-base-100 p-3">
+                                            <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Net vendeur</div>
+                                            <div className="font-medium">
+                                                {(((selectedAnnouncement as any).priceDisplay?.sellerReceives ?? selectedAnnouncement.price) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Catégorie</p>
-                                    <p>{(selectedAnnouncement as any).category?.name || '-'}</p>
+
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    <div className="rounded-xl border border-base-300 bg-base-100 p-4">
+                                        <p className="mb-3 text-sm font-semibold">Informations commerciales</p>
+                                        <div className="grid grid-cols-2 gap-3 text-sm">
+                                            <div>
+                                                <p className="text-base-content/60">Vendeur</p>
+                                                <p>{selectedAnnouncement.seller?.username || selectedAnnouncement.seller?.email || '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Catégorie</p>
+                                                <p>{(selectedAnnouncement as any).category?.name || '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Marque</p>
+                                                <p>{selectedAnnouncement.brand || '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Remise</p>
+                                                <p>{(selectedAnnouncement.discount || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Créée le</p>
+                                                <p>{new Date(selectedAnnouncement.createdAt).toLocaleString()}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Mise à jour</p>
+                                                <p>{new Date(selectedAnnouncement.updatedAt).toLocaleString()}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-xl border border-base-300 bg-base-100 p-4">
+                                        <p className="mb-3 text-sm font-semibold">Logistique</p>
+                                        <div className="grid grid-cols-2 gap-3 text-sm">
+                                            <div>
+                                                <p className="text-base-content/60">Localisation</p>
+                                                <p>{selectedAnnouncement.city}{selectedAnnouncement.district ? `, ${selectedAnnouncement.district}` : ''}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Adresse de dépôt</p>
+                                                <p>{selectedAnnouncement.depositAddressId ? 'Renseignée' : '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Poids</p>
+                                                <p>{selectedAnnouncement.weightGrams != null ? `${selectedAnnouncement.weightGrams} g` : '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Longueur</p>
+                                                <p>{selectedAnnouncement.lengthCm != null ? `${selectedAnnouncement.lengthCm} cm` : '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Épaisseur</p>
+                                                <p>{selectedAnnouncement.thicknessCm != null ? `${selectedAnnouncement.thicknessCm} cm` : '-'}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-base-content/60">Livraison</p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {selectedAnnouncement.freeDelivery && <span className="badge badge-success badge-sm">Livraison gratuite</span>}
+                                                    {selectedAnnouncement.acceptHandDelivery && <span className="badge badge-info badge-sm">Remise en main propre</span>}
+                                                    {!selectedAnnouncement.freeDelivery && !selectedAnnouncement.acceptHandDelivery && <span>-</span>}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Ville</p>
-                                    <p>{selectedAnnouncement.city}{selectedAnnouncement.district ? `, ${selectedAnnouncement.district}` : ''}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">État</p>
-                                    <p>{selectedAnnouncement.condition}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Stock</p>
-                                    <p>{selectedAnnouncement.stockQuantity || 0}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Vendeur</p>
-                                    <p>{selectedAnnouncement.seller?.username || selectedAnnouncement.seller?.email || '-'}</p>
+
+                                <div className="rounded-xl border border-base-300 bg-base-100 p-4">
+                                    <p className="mb-3 text-sm font-semibold">Activité et visibilité</p>
+                                    <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+                                        <div>
+                                            <p className="text-base-content/60">Vues</p>
+                                            <p>{(selectedAnnouncement.viewCount || 0).toLocaleString()}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-base-content/60">Interactions</p>
+                                            <p>{(selectedAnnouncement.interactionCount || 0).toLocaleString()}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-base-content/60">Ajouts panier</p>
+                                            <p>{(selectedAnnouncement.cartCount || 0).toLocaleString()}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-base-content/60">Favori</p>
+                                            <p>{selectedAnnouncement.isFavorite ? 'Oui' : 'Non'}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-base-content/60">Promo active</p>
+                                            <p>{selectedAnnouncement.hasActivePromotion ? 'Oui' : 'Non'}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-base-content/60">Tags</p>
+                                            <div className="flex flex-wrap gap-1">
+                                                {Array.isArray(selectedAnnouncement.tags) && selectedAnnouncement.tags.length > 0 ? selectedAnnouncement.tags.map((tag: string) => (
+                                                    <span key={tag} className="badge badge-ghost badge-sm">{tag}</span>
+                                                )) : <span>-</span>}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 

@@ -1,5 +1,5 @@
 // src/components/ui/resource-search-select.tsx
-import React, { useMemo, useCallback, useState, useEffect } from 'react';
+import React, { useMemo, useCallback, useState, useEffect, useId } from 'react';
 import { useList, useOne, useCustom, useDataProvider, BaseRecord, type HttpError } from '@refinedev/core';
 import AsyncSelect from 'react-select/async';
 import type { StylesConfig, Props as SelectProps } from 'react-select';
@@ -87,6 +87,9 @@ export function ResourceSearchSelect<TData extends BaseRecord = BaseRecord>({
         disabled = false,
         ...otherReactSelectProps
     } = reactSelectProps as any;
+    const generatedId = useId();
+    const stableInstanceId = (otherReactSelectProps.instanceId as string | undefined)
+        ?? `resource-search-${generatedId.replace(/:/g, '')}`;
 
     const getLabel = getOptionLabel ?? ((r: TData) => String(r.id));
     const getVal = getOptionValue ?? ((r: TData) => String(r.id));
@@ -97,6 +100,37 @@ export function ResourceSearchSelect<TData extends BaseRecord = BaseRecord>({
     // Toujours multi en interne ; single = selectedItems[0]
     const [selectedItems, setSelectedItems] = useState<TData[]>([]);
     const [loadingOne, setLoadingOne] = useState(false);
+    const [isDarkTheme, setIsDarkTheme] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+
+        const computeIsDark = () => {
+            const htmlTheme = document.documentElement.getAttribute('data-theme')?.toLowerCase() ?? '';
+            const bodyTheme = document.body.getAttribute('data-theme')?.toLowerCase() ?? '';
+            const themeValue = `${htmlTheme} ${bodyTheme}`;
+            if (themeValue.includes('dark')) return true;
+            if (themeValue.includes('light')) return false;
+            return false;
+        };
+
+        const updateTheme = () => setIsDarkTheme(computeIsDark());
+
+        updateTheme();
+        const observer = new MutationObserver(updateTheme);
+        observer.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme', 'class'],
+        });
+        observer.observe(document.body, {
+            attributes: true,
+            attributeFilter: ['data-theme', 'class'],
+        });
+
+        return () => {
+            observer.disconnect();
+        };
+    }, []);
 
     const getDataProvider = useDataProvider();
     const dataProvider = getDataProvider(dataProviderName);
@@ -207,7 +241,7 @@ export function ResourceSearchSelect<TData extends BaseRecord = BaseRecord>({
     }, [value, useRefineCustom, customOneData, customOneLoading, isCustomMode, useCustomResourceGetOne, oneData, allOptions, getVal]);
 
     const currentOption = selectedItems[0] ?? null;
-    const isDisabled = disabled || (!!value && (oneLoading || loadingOne));
+    const isDisabled = disabled;
     const defaultOptionsValue = isCustomMode
         ? (currentOption ? [currentOption] : false)
         : mergeDistinctById(getVal, selectedItems, allOptions.slice(0, 10));
@@ -216,50 +250,103 @@ export function ResourceSearchSelect<TData extends BaseRecord = BaseRecord>({
         control: (base, state) => ({
             ...base,
             minHeight: '3rem',
-            borderColor: state.isFocused ? '#570df8' : 'rgba(0, 0, 0, 0.2)',
-            boxShadow: state.isFocused ? '0 0 0 2px rgba(87, 13, 248, 0.2)' : 'none',
-            backgroundColor: '#ffffff',
-            '&:hover': { borderColor: '#570df8' },
+            borderColor: state.isFocused
+                ? (isDarkTheme ? '#60a5fa' : '#570df8')
+                : (isDarkTheme ? '#475569' : 'rgba(0, 0, 0, 0.2)'),
+            boxShadow: state.isFocused
+                ? (isDarkTheme ? '0 0 0 2px rgba(96, 165, 250, 0.25)' : '0 0 0 2px rgba(87, 13, 248, 0.2)')
+                : 'none',
+            backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff',
+            color: isDarkTheme ? '#f8fafc' : '#1f2937',
+            '&:hover': { borderColor: isDarkTheme ? '#60a5fa' : '#570df8' },
         }),
         menu: (base) => ({
             ...base,
             zIndex: 9999,
-            backgroundColor: '#ffffff',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3)',
-            border: '1px solid rgba(0, 0, 0, 0.15)',
+            backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff',
+            boxShadow: isDarkTheme
+                ? '0 16px 32px -8px rgba(2, 6, 23, 0.75)'
+                : '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3)',
+            border: isDarkTheme
+                ? '1px solid rgba(148, 163, 184, 0.22)'
+                : '1px solid rgba(0, 0, 0, 0.15)',
             borderRadius: '0.5rem',
         }),
-        menuList: (base) => ({ ...base, backgroundColor: '#ffffff', padding: '0.5rem', borderRadius: '0.5rem' }),
+        menuList: (base) => ({
+            ...base,
+            backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff',
+            padding: '0.5rem',
+            borderRadius: '0.5rem',
+        }),
         option: (base, state) => {
-            const bg = state.isSelected ? '#570df8' : state.isFocused ? '#f3f4f6' : '#ffffff';
+            const bg = state.isSelected
+                ? (isDarkTheme ? '#1d4ed8' : '#570df8')
+                : state.isFocused
+                    ? (isDarkTheme ? '#1e293b' : '#f3f4f6')
+                    : (isDarkTheme ? '#0f172a' : '#ffffff');
             return {
                 ...base,
                 backgroundColor: bg,
-                color: state.isSelected ? '#ffffff' : '#1f2937',
+                color: state.isSelected ? '#ffffff' : (isDarkTheme ? '#e2e8f0' : '#1f2937'),
                 cursor: 'pointer',
                 padding: '0.75rem 1rem',
                 borderRadius: '0.375rem',
                 margin: '0.125rem 0',
                 transition: 'all 0.15s ease',
                 fontWeight: state.isSelected ? '600' : '400',
-                '&:active': { backgroundColor: state.isSelected ? '#4506cb' : '#e5e7eb' },
+                '&:active': {
+                    backgroundColor: state.isSelected
+                        ? (isDarkTheme ? '#1e40af' : '#4506cb')
+                        : (isDarkTheme ? '#334155' : '#e5e7eb'),
+                },
             };
         },
-        placeholder: (base) => ({ ...base, color: 'rgba(0, 0, 0, 0.4)' }),
-        singleValue: (base) => ({ ...base, color: '#1f2937', fontWeight: '500' }),
-        input: (base) => ({ ...base, color: '#1f2937' }),
-        valueContainer: (base) => ({ ...base, backgroundColor: '#ffffff', padding: '0.25rem 0.75rem' }),
-        indicatorsContainer: (base) => ({ ...base, backgroundColor: '#ffffff' }),
-        indicatorSeparator: (base) => ({ ...base, backgroundColor: 'rgba(0, 0, 0, 0.2)' }),
-        loadingIndicator: (base) => ({ ...base, color: '#570df8' }),
-        noOptionsMessage: (base) => ({ ...base, color: 'rgba(0, 0, 0, 0.5)', padding: '1rem', backgroundColor: '#ffffff' }),
-        loadingMessage: (base) => ({ ...base, color: 'rgba(0, 0, 0, 0.5)', padding: '1rem', backgroundColor: '#ffffff' }),
+        placeholder: (base) => ({ ...base, color: isDarkTheme ? 'rgba(226, 232, 240, 0.55)' : 'rgba(0, 0, 0, 0.4)' }),
+        singleValue: (base) => ({ ...base, color: isDarkTheme ? '#f8fafc' : '#1f2937', fontWeight: '500' }),
+        input: (base) => ({ ...base, color: isDarkTheme ? '#f8fafc' : '#1f2937' }),
+        valueContainer: (base) => ({
+            ...base,
+            backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff',
+            padding: '0.25rem 0.75rem',
+        }),
+        indicatorsContainer: (base) => ({ ...base, backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff' }),
+        dropdownIndicator: (base, state) => ({
+            ...base,
+            color: state.isFocused
+                ? (isDarkTheme ? '#93c5fd' : '#570df8')
+                : (isDarkTheme ? '#cbd5e1' : '#4b5563'),
+            '&:hover': {
+                color: isDarkTheme ? '#bfdbfe' : '#570df8',
+            },
+        }),
+        clearIndicator: (base) => ({
+            ...base,
+            color: isDarkTheme ? '#cbd5e1' : '#4b5563',
+            '&:hover': {
+                color: isDarkTheme ? '#f8fafc' : '#111827',
+            },
+        }),
+        indicatorSeparator: (base) => ({ ...base, backgroundColor: isDarkTheme ? 'rgba(148, 163, 184, 0.28)' : 'rgba(0, 0, 0, 0.2)' }),
+        loadingIndicator: (base) => ({ ...base, color: isDarkTheme ? '#93c5fd' : '#570df8' }),
+        noOptionsMessage: (base) => ({
+            ...base,
+            color: isDarkTheme ? 'rgba(226, 232, 240, 0.68)' : 'rgba(0, 0, 0, 0.5)',
+            padding: '1rem',
+            backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff',
+        }),
+        loadingMessage: (base) => ({
+            ...base,
+            color: isDarkTheme ? 'rgba(226, 232, 240, 0.68)' : 'rgba(0, 0, 0, 0.5)',
+            padding: '1rem',
+            backgroundColor: isDarkTheme ? '#0f172a' : '#ffffff',
+        }),
     };
 
     return (
         <div className={className}>
             <AsyncSelect<TData, false>
                 {...otherReactSelectProps}
+                instanceId={stableInstanceId}
                 value={currentOption}
                 onChange={(option) => {
                     setSelectedItems(option ? [option] : []);
