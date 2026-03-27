@@ -7,6 +7,7 @@ import { StepManagementService } from './step-management.service';
 import { DeliveryService } from './delivery.service';
 import { RelayPointService } from './relay-point.service';
 import { DeliveryRoute, DeliveryStep as RouteStep } from './delivery-pricing.service';
+import { DeliveryStatus } from './delivery-status.resolver';
 import { DistanceService } from './distance.service';
 import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
 import { NewPackage, Package, NewDelivery } from '../database/schema';
@@ -113,7 +114,6 @@ export class PackageService {
     // Créer delivery
     const deliveryData: NewDelivery = {
       packageId: newPackage.id,
-      status: 'pending'
     };
 
     const delivery = await this.deliveryRepo.create(deliveryData);
@@ -294,7 +294,6 @@ export class PackageService {
     // Créer automatiquement la delivery associée (règle métier)
     const deliveryData: NewDelivery = {
       packageId: newPackage.id,
-      status: 'pending'
     };
     const delivery = await this.deliveryRepo.create(deliveryData);
 
@@ -355,7 +354,7 @@ export class PackageService {
     }
 
     const currentStep = await this.stepManagementService.findCurrentStep(delivery.id);
-    if (currentStep || delivery.status !== 'pending') {
+    if (currentStep || delivery.status !== DeliveryStatus.PENDING) {
       throw new BadRequestException('Delivery already initiated for this package');
     }
 
@@ -432,7 +431,7 @@ export class PackageService {
     }
 
     const currentStep = await this.stepManagementService.findCurrentStep(delivery.id);
-    if (currentStep || delivery.status !== 'pending') {
+    if (currentStep || delivery.status !== DeliveryStatus.PENDING) {
       throw new BadRequestException('Initial relay point can no longer be changed after delivery start');
     }
 

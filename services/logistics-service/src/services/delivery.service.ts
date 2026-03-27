@@ -1,16 +1,15 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { DeliveryRepository } from '../repositories/delivery.repository';
 import { PackageRepository } from '../repositories/package.repository';
-import { TransporterRepository } from '../repositories/transporter.repository';
 import { NewDelivery, Delivery } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { DeliveryStatus } from './delivery-status.resolver';
 
 @Injectable()
 export class DeliveryService {
   constructor(
     private readonly deliveryRepo: DeliveryRepository,
     private readonly packageRepo: PackageRepository,
-    private readonly transporterRepo: TransporterRepository,
     private readonly logger: LoggerService
   ) { }
 
@@ -31,7 +30,6 @@ export class DeliveryService {
 
     const deliveryData: NewDelivery = {
       packageId,
-      status: 'pending',
       estimatedEnd: this.calculateEstimatedDeliveryTime()
     };
 
@@ -78,51 +76,21 @@ export class DeliveryService {
   //   throw new BadRequestException('Use step-based transport assignment through delivery steps');
   // }
 
-  async updateDeliveryStatus(deliveryId: string, status: any): Promise<Delivery> {
-    const updatedDelivery = await this.deliveryRepo.updateStatus(deliveryId, status);
-    if (!updatedDelivery) {
-      throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
-    }
-
-    this.logger.info('Delivery status updated', {
-      deliveryId,
-      newStatus: status
-    });
-
-    return updatedDelivery;
-  }
-
   async startDelivery(deliveryId: string): Promise<Delivery> {
     const delivery = await this.getDeliveryById(deliveryId);
-
-    if (delivery.status !== 'pending') {
+    if (delivery.status !== DeliveryStatus.PENDING) {
       throw new BadRequestException(`Cannot start delivery with status ${delivery.status}`);
     }
 
-    const updatedDelivery = await this.deliveryRepo.updateStatus(deliveryId, 'in_progress');
-    if (!updatedDelivery) {
-      throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
-    }
-
-    // Update package status to in_transit
-    await this.packageRepo.updateStatus(delivery.packageId, 'IN_TRANSIT');
-
     this.logger.info('Delivery started', { deliveryId });
 
-    return updatedDelivery;
+    return delivery;
   }
 
   async completeDelivery(deliveryId: string): Promise<Delivery> {
     const delivery = await this.getDeliveryById(deliveryId);
-
-    if (delivery.status !== 'in_progress') {
+    if (delivery.status !== DeliveryStatus.IN_PROGRESS) {
       throw new BadRequestException(`Cannot complete delivery with status ${delivery.status}`);
-    }
-
-    // Complete the delivery
-    const completedDelivery = await this.deliveryRepo.completeDelivery(deliveryId);
-    if (!completedDelivery) {
-      throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
     }
 
     // Update package status to delivered
@@ -135,7 +103,7 @@ export class DeliveryService {
       packageId: delivery.packageId
     });
 
-    return completedDelivery;
+    return delivery;
   }
 
   async updateEstimatedDeliveryTime(deliveryId: string, newEstimatedEnd: Date): Promise<Delivery> {
@@ -176,12 +144,6 @@ export class DeliveryService {
   async failDelivery(deliveryId: string, reason: string): Promise<Delivery> {
     const delivery = await this.getDeliveryById(deliveryId);
 
-    // Update delivery status to failed
-    const failedDelivery = await this.deliveryRepo.updateStatus(deliveryId, 'failed');
-    if (!failedDelivery) {
-      throw new NotFoundException(`Delivery with ID ${deliveryId} not found`);
-    }
-
     // Update package status to returned
     await this.packageRepo.updateStatus(delivery.packageId, 'RETURNED');
 
@@ -192,7 +154,7 @@ export class DeliveryService {
       reason
     });
 
-    return failedDelivery;
+    return delivery;
   }
 
   private calculateEstimatedDeliveryTime(): Date {
