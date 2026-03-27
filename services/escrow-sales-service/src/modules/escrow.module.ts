@@ -5,9 +5,6 @@ import { SharedModule } from './shared.module';
 
 // Application Layer - Escrow Use Cases
 import { CreateEscrowUseCase } from '../application/use-cases/escrows/commands/create-escrow.usecase';
-import { ConfirmShippingUseCase } from '../application/use-cases/escrows/commands/confirm-shipping.usecase';
-import { ConfirmDeliveryUseCase } from '../application/use-cases/escrows/commands/confirm-delivery.usecase';
-import { SendMoneyToSellerUseCase } from '../application/use-cases/escrows/commands/send-money-to-seller.usecase';
 
 // Infrastructure Layer - Event Handlers
 import { LogisticsEventHandler } from '../infrastructure/event-handlers/logistics.event-handler';
@@ -53,17 +50,11 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../applica
 
         // Use Cases - Escrows
         CreateEscrowUseCase,
-        ConfirmShippingUseCase,
-        ConfirmDeliveryUseCase,
-        SendMoneyToSellerUseCase,
     ],
 
     exports: [
         // Exporter les Use Cases pour appels inter-modules
         CreateEscrowUseCase,
-        ConfirmShippingUseCase,
-        ConfirmDeliveryUseCase,
-        SendMoneyToSellerUseCase,
         ESCROW_REPOSITORY,
         ORDER_REPOSITORY,
         PAYMENT_SERVICE,
