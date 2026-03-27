@@ -15,7 +15,11 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
+import {
+    createSharedHttpClient,
+    SharedHttpClient,
+    SharedHttpError,
+} from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import {
@@ -37,7 +41,7 @@ interface PaymentRequestResponse {
 export class PaymentHttpService implements PaymentService {
     private readonly baseUrl: string;
     private readonly apiToken: string;
-    private readonly httpClient;
+    private readonly httpClient: SharedHttpClient;
 
     constructor(private readonly logger: LoggerService) {
         const paymentServiceBaseUrl = (process.env.PAYMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3006').replace(/\/+$/, '');

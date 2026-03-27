@@ -16,7 +16,11 @@
 
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
-import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
+import {
+  createSharedHttpClient,
+  SharedHttpClient,
+  SharedHttpError,
+} from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { AnnounceService, AnnounceInfo } from '../../application/ports/announce.service';
 
@@ -48,7 +52,7 @@ interface AnnouncementApiResponse {
 @Injectable()
 export class AnnounceHttpService implements AnnounceService {
   private readonly announceServiceUrl: string;
-  private readonly httpClient;
+  private readonly httpClient: SharedHttpClient;
 
   constructor(private readonly logger: LoggerService) {
     const announcementsServiceBaseUrl = (process.env.ANNOUNCEMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3003').replace(/\/+$/, '');
