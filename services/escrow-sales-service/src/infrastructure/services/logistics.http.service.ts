@@ -16,7 +16,11 @@
  */
 
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
-import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
+import {
+    createSharedHttpClient,
+    SharedHttpClient,
+    SharedHttpError,
+} from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 import {
     LogisticsService,
@@ -26,7 +30,7 @@ import {
 @Injectable()
 export class LogisticsHttpService implements LogisticsService {
     private readonly baseUrl: string;
-    private readonly httpClient;
+    private readonly httpClient: SharedHttpClient;
 
     constructor(private readonly logger: LoggerService) {
         const logisticsServiceBaseUrl = (process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005').replace(/\/+$/, '');
@@ -159,7 +163,7 @@ export class LogisticsHttpService implements LogisticsService {
                     calculatedRoutesId,
                     selectedRoutes,
                     status: error.status,
-                    error: error.details,
+                    errorDetails: error.details,
                 });
                 throw new HttpException(message, HttpStatus.BAD_REQUEST);
             }
