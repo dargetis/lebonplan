@@ -15,6 +15,13 @@
       "when": 1774532695619,
       "tag": "0001_overrated_lorna_dane",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1774563484019,
+      "tag": "0002_chunky_christian_walker",
+      "breakpoints": true
     }
   ]
 }
