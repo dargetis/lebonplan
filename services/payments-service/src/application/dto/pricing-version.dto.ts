@@ -13,14 +13,13 @@ import {
 } from 'class-validator';
 import {
   PRICING_FAMILIES,
-  PRICING_RESOLVE_MODES,
   PRICING_SCOPE_TYPES,
   PRICING_VERSION_STATUSES,
   PricingFamily,
-  PricingResolveMode,
   PricingScopeType,
   PricingVersionStatus,
 } from '../../domain/pricing/pricing.types';
+import { PRICING_RESOLVE_MODES, PricingResolveMode } from '@lebonplan/shared-pricing';
 import { Type } from 'class-transformer';
 
 export class PricingScopeQueryDto {
