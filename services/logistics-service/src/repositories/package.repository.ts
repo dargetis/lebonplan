@@ -46,7 +46,7 @@ export class PackageRepository {
       .orderBy(desc(packages.createdAt));
   }
 
-  async findByStatus(status: 'CREATED' | 'DEPOSITED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED'): Promise<Package[]> {
+  async findByStatus(status: 'CREATED' | 'DELIVERED' | 'RETURNED'): Promise<Package[]> {
     return await this.db
       .select()
       .from(packages)

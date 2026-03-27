@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
+import {
+  createSharedHttpClient,
+  SharedHttpClient,
+  SharedHttpError,
+} from '@lebonplan/shared-http';
 import {
   PricingResolveManyRequest,
   PricingResolveManyResponse,
@@ -8,7 +12,7 @@ import {
 @Injectable()
 export class PricingHttpService {
   private readonly baseUrl: string;
-  private readonly client;
+  private readonly client: SharedHttpClient;
 
   constructor() {
     const paymentsBase = (process.env.PAYMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3006').replace(/\/+$/, '');

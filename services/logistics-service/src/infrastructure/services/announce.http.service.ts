@@ -15,7 +15,11 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { createSharedHttpClient, SharedHttpError } from '@lebonplan/shared-http';
+import {
+    createSharedHttpClient,
+    SharedHttpClient,
+    SharedHttpError,
+} from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { AnnounceService, AnnounceInfo } from '../../application/ports/announce.service';
 
@@ -55,7 +59,7 @@ interface BatchAnnouncementApiResponse {
 @Injectable()
 export class AnnounceHttpService implements AnnounceService {
     private readonly announceServiceUrl: string;
-    private readonly httpClient;
+    private readonly httpClient: SharedHttpClient;
 
     constructor(private readonly logger: LoggerService) {
         const announcementsServiceBaseUrl = (process.env.ANNOUNCEMENTS_SERVICE_BASE_URL || 'http://localhost:3003').replace(/\/+$/, '');

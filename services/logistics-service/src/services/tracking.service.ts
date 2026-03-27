@@ -3,9 +3,7 @@ import { PackageRepository } from '../repositories/package.repository';
 import { DeliveryRepository } from '../repositories/delivery.repository';
 import { DeliveryStepRepository, StepHistoryItem } from '../repositories/delivery-step.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
-// Suppression des imports DB - on utilise maintenant les repositories
-import { DeliveryStep } from '../database/schema';
+import { DeliveryStatus } from './delivery-status.resolver';
 
 export interface TrackingEvent {
   step: string;
@@ -43,8 +41,7 @@ export class TrackingService {
     private readonly packageRepo: PackageRepository,
     private readonly deliveryRepo: DeliveryRepository,
     private readonly deliveryStepRepo: DeliveryStepRepository,
-    private readonly logger: LoggerService,
-    private readonly kafkaProducer: KafkaProducerService
+    private readonly logger: LoggerService
   ) {}
 
   /**
@@ -116,7 +113,7 @@ export class TrackingService {
     return {
       packageId: packageData.id,
       trackingCode: packageData.code,
-      currentStatus: this.mapDeliveryStatusToPackageStatus(delivery.status),
+      currentStatus: this.buildTrackingStatus(delivery.status as DeliveryStatus, deliveryProgress.currentStepDescription),
       currentLocation,
       estimatedDelivery: estimatedDelivery || undefined,
       events,
@@ -263,12 +260,6 @@ export class TrackingService {
     return `${step.handlerType} → ${step.recipientType}`;
   }
 
-  private async calculateStepEstimation(step: StepHistoryItem): Promise<Date | undefined> {
-    const hours = this.getEstimatedHoursForStepType(step.handlerType, step.recipientType);
-    const now = new Date();
-    return new Date(now.getTime() + (hours * 60 * 60 * 1000));
-  }
-
   private getEstimatedHoursForStepType(handlerType: string, recipientType: string): number {
     const estimationMap: Record<string, number> = {
       'SELLER-RELAY_POINT': 24,      // Vendeur dépose sous 24h
@@ -281,16 +272,26 @@ export class TrackingService {
     return estimationMap[key] || 8; // 8h par défaut
   }
 
-  private mapDeliveryStatusToPackageStatus(deliveryStatus: string): string {
-    const statusMap: Record<string, string> = {
-      'pending': 'CREATED',
-      'in_progress': 'IN_TRANSIT',
-      'completed': 'DELIVERED',
-      'failed': 'RETURNED',
-      'cancelled': 'RETURNED'
-    };
+  private buildTrackingStatus(
+    deliveryStatus: DeliveryStatus,
+    currentStepDescription?: string
+  ): string {
+    if (deliveryStatus === DeliveryStatus.COMPLETED) {
+      return 'DELIVERED';
+    }
 
-    return statusMap[deliveryStatus] || 'CREATED';
+    if (
+      deliveryStatus === DeliveryStatus.FAILED ||
+      deliveryStatus === DeliveryStatus.CANCELLED
+    ) {
+      return 'RETURNED';
+    }
+
+    if (currentStepDescription) {
+      return currentStepDescription;
+    }
+
+    return 'CREATED';
   }
 
   private async getCurrentLocation(deliveryId: string): Promise<string | undefined> {
@@ -303,26 +304,4 @@ export class TrackingService {
     return this.getLocationFromStep(currentStep);
   }
 
-  private getPackageStatusFromStep(step: string): 'CREATED' | 'DEPOSITED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED' | null {
-    const statusMap: Record<string, 'CREATED' | 'DEPOSITED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED'> = {
-      'deposited_at_relay': 'DEPOSITED',
-      'picked_up_by_transporter': 'IN_TRANSIT',
-      'delivered_to_relay': 'IN_TRANSIT',
-      'picked_up_by_buyer': 'DELIVERED'
-    };
-
-    return statusMap[step] || null;
-  }
-
-  private getBaseDeliveryHours(status: string): number | null {
-    const hoursMap: Record<string, number> = {
-      'CREATED': 48,
-      'DEPOSITED': 24, 
-      'IN_TRANSIT': 12,
-      'DELIVERED': 0,
-      'RETURNED': 72
-    };
-
-    return hoursMap[status] || null;
-  }
 }

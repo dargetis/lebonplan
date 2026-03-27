@@ -3,7 +3,7 @@ import { DrizzleAsyncProvider } from '../database/drizzle.provider';
 import { eq, desc, or, and, sql, count } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
-import { deliveries, NewDelivery, Delivery, deliveryStatusEnum, deliverySteps, packages } from '../database/schema';
+import { deliveries, NewDelivery, Delivery, deliverySteps, packages } from '../database/schema';
 
 @Injectable()
 export class DeliveryRepository {
@@ -65,18 +65,6 @@ export class DeliveryRepository {
   //     .orderBy(desc(deliveries.createdAt));
   // }
 
-  async updateStatus(id: string, status: typeof deliveryStatusEnum.enumValues[number]): Promise<Delivery | null> {
-    const [updated] = await this.db
-      .update(deliveries)
-      .set({
-        status,
-        updatedAt: new Date()
-      })
-      .where(eq(deliveries.id, id))
-      .returning();
-    return updated || null;
-  }
-
   // Deprecated: Use step-based delivery management instead
   // async startDelivery(id: string, transporterId: string): Promise<Delivery | null> {
   //   const [updated] = await this.db
@@ -91,19 +79,6 @@ export class DeliveryRepository {
   //     .returning();
   //   return updated || null;
   // }
-
-  async completeDelivery(id: string): Promise<Delivery | null> {
-    const [updated] = await this.db
-      .update(deliveries)
-      .set({
-        status: 'completed',
-        completedAt: new Date(),
-        updatedAt: new Date()
-      })
-      .where(eq(deliveries.id, id))
-      .returning();
-    return updated || null;
-  }
 
   async updateEstimatedEnd(id: string, estimatedEnd: Date): Promise<Delivery | null> {
     const [updated] = await this.db
@@ -142,7 +117,7 @@ export class DeliveryRepository {
   async findAll(
     limit: number = 10,
     offset: number = 0,
-    status?: typeof deliveryStatusEnum.enumValues[number]
+    status?: 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled'
   ): Promise<Delivery[]> {
     let query = this.db
       .select()
@@ -152,17 +127,19 @@ export class DeliveryRepository {
       query = query.where(eq(deliveries.status, status)) as any;
     }
 
-    return await query
+    const rows = await query
       .orderBy(desc(deliveries.createdAt))
       .limit(limit)
       .offset(offset);
+
+    return rows.map((row: any) => row.deliveries ?? row);
   }
 
   /**
    * Count all deliveries (for admin pagination)
    * @param status Optional status filter
    */
-  async count(status?: typeof deliveryStatusEnum.enumValues[number]): Promise<number> {
+  async count(status?: 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled'): Promise<number> {
     let query = this.db
       .select({ count: count() })
       .from(deliveries);
