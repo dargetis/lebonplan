@@ -24,6 +24,7 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import { RateSellerDto } from './dto/rate-seller.dto';
 import { ApiRateSeller } from './decorators/user.swagger';
 import { SearchUserDto } from './dto/search-user.dto';
+import { Public } from '../common/decorators/public.decorator';
 
 @ApiBearerAuth('access-token')
 @Controller('users')
@@ -47,6 +48,12 @@ export class UsersController {
   async getProfile(@Req() req: RequestWithUser) {
     const userId = req.user.id;
     return this.usersService.findById(userId);
+  }
+
+  @Public()
+  @Get('public/:id')
+  async findPublicById(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.findPublicById(id);
   }
 
   @Get('check-username')

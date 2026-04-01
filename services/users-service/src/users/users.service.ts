@@ -8,6 +8,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { UserDto } from './dto/user.dto';
+import { PublicUserDto } from './dto/public-user.dto';
 import { plainToInstance } from 'class-transformer';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
@@ -217,6 +218,27 @@ export class UsersService {
     });
     if (!user) throw new NotFoundException('Utilisateur non trouvé');
     return plainToInstance(UserDto, user);
+  }
+
+  async findPublicById(id: number): Promise<PublicUserDto> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        username: true,
+        profilePicture: true,
+        rate: true,
+        rateCount: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Utilisateur non trouvé');
+    }
+
+    return plainToInstance(PublicUserDto, user);
   }
 
   /**
