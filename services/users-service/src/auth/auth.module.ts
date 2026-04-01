@@ -33,6 +33,6 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
       useClass: DVerify,
     },
   ],
-  exports: [AuthService],
+  exports: [AuthService, 'DATA_VERIFIER'],
 })
 export class AuthModule { }

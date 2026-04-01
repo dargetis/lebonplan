@@ -6,10 +6,12 @@ import { PrismaService } from 'src/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { OutboxProcessor } from './outbox.processor';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
     ScheduleModule.forRoot(),
+    AuthModule,
   ],
   providers: [UsersService, PrismaService, JwtService, OutboxProcessor],
   controllers: [UsersController, DashboardController],
