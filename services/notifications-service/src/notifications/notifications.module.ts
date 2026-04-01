@@ -5,10 +5,12 @@ import { PrismaService } from '../prisma.service';
 import { NotificationsService } from './notifications.service';
 import { NotificationsController } from './notifications.controller';
 import { NotificationEventHandler } from './events/notification.event-handler';
+import { RealtimeNotificationsService } from './realtime-notifications.service';
 
 @Module({
   providers: [
     NotificationsService,
+    RealtimeNotificationsService,
     EmailNotificationService,
     SMSNotificationService,
     PrismaService,
@@ -16,6 +18,7 @@ import { NotificationEventHandler } from './events/notification.event-handler';
   controllers: [NotificationsController, NotificationEventHandler],
   exports: [
     NotificationsService,
+    RealtimeNotificationsService,
     EmailNotificationService,
     SMSNotificationService,
   ],

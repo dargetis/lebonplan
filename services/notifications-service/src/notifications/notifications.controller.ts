@@ -2,20 +2,38 @@ import {
   Controller,
   Post,
   Get,
+  Sse,
   Body,
   Param,
   ParseIntPipe,
   Query,
+  MessageEvent,
+  Logger,
 } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { CurrentUser, Public, AuthPayload } from '@lebonplan/shared-auth';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Observable } from 'rxjs';
+import { RealtimeNotificationsService } from './realtime-notifications.service';
 
 @ApiTags('Notifications')
 @Controller('notifications')
 export class NotificationsController {
-  constructor(private readonly notificationsService: NotificationsService) { }
+  private readonly logger = new Logger(NotificationsController.name);
+
+  constructor(
+    private readonly notificationsService: NotificationsService,
+    private readonly realtimeNotificationsService: RealtimeNotificationsService,
+  ) { }
+
+  @Sse('stream')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Stream realtime notifications for the authenticated user' })
+  streamNotifications(@CurrentUser() user: AuthPayload): Observable<MessageEvent> {
+    this.logger.log(`SSE stream subscribed for user ${String(user.id)}`);
+    return this.realtimeNotificationsService.streamForUser(String(user.id));
+  }
 
   @Post()
   @Public()

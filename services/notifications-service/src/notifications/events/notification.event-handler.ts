@@ -1,15 +1,17 @@
 import { Controller, Logger } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { EventPattern, MessagePattern, Payload } from '@nestjs/microservices';
 import { KAFKA_EVENTS, KafkaMessage } from '@lebonplan/shared-kafka';
 import { NotificationsService } from '../notifications.service';
 import { EmailNotificationService } from '../email-notification.service';
 import { SMSNotificationService } from '../sms-notification.service';
+import { RealtimeNotificationsService } from '../realtime-notifications.service';
 
 @Controller()
 export class NotificationEventHandler {
-  private loger = new Logger(NotificationEventHandler.name);
+  private readonly logger = new Logger(NotificationEventHandler.name);
   constructor(
     private notificationsService: NotificationsService,
+    private realtimeNotificationsService: RealtimeNotificationsService,
     private emailService: EmailNotificationService,
     private smsService: SMSNotificationService,
   ) { }
@@ -30,7 +32,9 @@ export class NotificationEventHandler {
       }
     };
 
-    this.loger.log('Received Kafka event:', event.type, event.action ? `(${event.action})` : '');
+    this.logger.log(
+      `Received notifications Kafka event ${event.type}${event.action ? ` (${event.action})` : ''}`,
+    );
 
     if (event.type === 'EMAIL') {
       // event should contain: { userId, templateName, variables }
@@ -57,5 +61,56 @@ export class NotificationEventHandler {
         event.data.message,
       );
     }
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].CONVERSATION_MESSAGE_SENT)
+  async handleConversationMessageSent(@Payload() message: KafkaMessage) {
+    this.logger.log(
+      `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].CONVERSATION_MESSAGE_SENT} for conversation ${message.payload.conversationId}`,
+    );
+
+    this.realtimeNotificationsService.publishToUsers(
+      [message.payload.senderId, message.payload.receiverId],
+      {
+        type: 'message.sent',
+        conversationId: message.payload.conversationId,
+        negotiationId: message.payload.negotiationId,
+        messageId: message.payload.messageId,
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].COUPON_GENERATED)
+  async handleCouponGenerated(@Payload() message: KafkaMessage) {
+    this.logger.log(
+      `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].COUPON_GENERATED} for negotiation ${message.payload.negotiationId}`,
+    );
+
+    this.realtimeNotificationsService.publishToUsers(
+      [message.payload.sellerId, message.payload.buyerId],
+      {
+        type: 'coupon.created',
+        conversationId: message.payload.conversationId,
+        negotiationId: message.payload.negotiationId,
+        couponId: message.payload.couponId,
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].COUPON_UPDATED)
+  async handleCouponUpdated(@Payload() message: KafkaMessage) {
+    this.logger.log(
+      `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].COUPON_UPDATED} for negotiation ${message.payload.negotiationId}`,
+    );
+
+    this.realtimeNotificationsService.publishToUsers(
+      [message.payload.sellerId, message.payload.buyerId],
+      {
+        type: 'coupon.updated',
+        conversationId: message.payload.conversationId,
+        negotiationId: message.payload.negotiationId,
+        couponId: message.payload.couponId,
+      },
+    );
   }
 }
