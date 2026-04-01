@@ -9,18 +9,15 @@ export const PRICING_FAMILIES = [
 
 export const PRICING_SCOPE_TYPES = ['GLOBAL', 'AGENCY'] as const;
 export const PRICING_VERSION_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
-export const PRICING_PACKAGE_TYPES = ['FRAGILE', 'HEAVY', 'BULKY'] as const;
 export const PRICING_SCOPE_SEPARATOR = '~';
 
 export type PricingFamily = (typeof PRICING_FAMILIES)[number];
 export type PricingScopeType = (typeof PRICING_SCOPE_TYPES)[number];
 export type PricingRevisionStatus = (typeof PRICING_VERSION_STATUSES)[number];
-export type PricingPackageType = (typeof PRICING_PACKAGE_TYPES)[number];
 
 export type PricingScopeObject = {
   scopeType: PricingScopeType;
   scopeId?: string | null;
-  scopeDetail?: string | null;
 };
 
 const normalizeRouteCityName = (value: string): string =>
@@ -44,25 +41,16 @@ const assertScopeSegment = (value: string, field: string): string => {
   return trimmed;
 };
 
-export const serializePricingScope = ({
-  scopeType,
-  scopeId,
-  scopeDetail,
-}: PricingScopeObject): string => {
+export const serializePricingScope = ({ scopeType, scopeId }: PricingScopeObject): string => {
   if (scopeType === 'GLOBAL') {
-    if (scopeId || scopeDetail) {
-      throw new Error('GLOBAL scope cannot contain scopeId or scopeDetail');
+    if (scopeId) {
+      throw new Error('GLOBAL scope cannot contain scopeId');
     }
     return 'GLOBAL';
   }
 
   const normalizedScopeId = assertScopeSegment(scopeId ?? '', 'scopeId');
-  if (!scopeDetail) {
-    return `${scopeType}${PRICING_SCOPE_SEPARATOR}${normalizedScopeId}`;
-  }
-
-  const normalizedScopeDetail = assertScopeSegment(scopeDetail, 'scopeDetail');
-  return `${scopeType}${PRICING_SCOPE_SEPARATOR}${normalizedScopeId}${PRICING_SCOPE_SEPARATOR}${normalizedScopeDetail}`;
+  return `${scopeType}${PRICING_SCOPE_SEPARATOR}${normalizedScopeId}`;
 };
 
 export const parsePricingScope = (scope: string): PricingScopeObject => {
@@ -83,18 +71,6 @@ export const parsePricingScope = (scope: string): PricingScopeObject => {
     return {
       scopeType: scopeType as PricingScopeType,
       scopeId,
-    };
-  }
-
-  if (parts.length === 3) {
-    const [scopeType, scopeId, scopeDetail] = parts;
-    if (!PRICING_SCOPE_TYPES.includes(scopeType as PricingScopeType)) {
-      throw new Error(`Invalid pricing scopeType in scope: ${scope}`);
-    }
-    return {
-      scopeType: scopeType as PricingScopeType,
-      scopeId,
-      scopeDetail,
     };
   }
 
@@ -197,9 +173,8 @@ export type RelayPointPricingRules = {
 
 export type AgencyRoutePricingRules = {
   currency: 'XAF';
-  routeKey: string;
-  packageTypes: Array<{
-    packageType: PricingPackageType;
+  routes: Array<{
+    routeKey: string;
     tiers: Array<{
       default: PricingDefaultTier & {
         agencyPercent: number;
@@ -237,7 +212,6 @@ export type PricingRevisionRef = {
   revisionId: string;
   scopeType: PricingScopeType;
   scopeId: string | null;
-  scopeDetail?: string | null;
 };
 
 export type AnnouncementPriceDisplayMode =
@@ -255,7 +229,6 @@ export type PricingResolveQuery =
       mode: 'ACTIVE';
       scopeType: PricingScopeType;
       scopeId: string | null;
-      scopeDetail?: string | null;
     }
   | {
       key: string;
@@ -292,7 +265,6 @@ export type PricingRevisionSummary = {
   family: PricingFamily;
   scopeType: PricingScopeType;
   scopeId: string | null;
-  scopeDetail?: string | null;
   revision: number;
   status: PricingRevisionStatus;
   createdAt: string | Date;

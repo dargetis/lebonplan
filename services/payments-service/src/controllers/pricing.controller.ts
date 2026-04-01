@@ -21,6 +21,7 @@ import {
 import { Public, Roles } from '@lebonplan/shared-auth';
 import {
   CreatePricingRevisionDto,
+  FindAgencyRoutePricingsDto,
   InitializeDefaultPricingDto,
   InitializeDefaultPricingResponseDto,
   PricingResolveManyDto,
@@ -28,6 +29,8 @@ import {
   PricingRevisionDetailDto,
   PricingRevisionPickerDto,
   PricingScopeQueryDto,
+  ResetPricingScopeDto,
+  ResetPricingScopeResponseDto,
   UpdatePricingRevisionDto,
 } from '../application/dto/pricing-version.dto';
 import { PricingVersionService } from '../application/services/pricing-version.service';
@@ -44,7 +47,6 @@ export class PricingController {
   @ApiQuery({ name: 'family', required: true })
   @ApiQuery({ name: 'scopeType', required: true })
   @ApiQuery({ name: 'scopeId', required: false })
-  @ApiQuery({ name: 'scopeDetail', required: false })
   @ApiResponse({ status: 200, type: PricingRevisionDetailDto })
   async getActive(@Query() query: PricingScopeQueryDto, @Req() req: any): Promise<PricingRevisionDetailDto> {
     return this.pricingVersionService.getPublished(query, this.isAdmin(req.user?.roles));
@@ -66,13 +68,28 @@ export class PricingController {
     return this.pricingVersionService.resolveMany(body, this.isAdmin(req.user?.roles));
   }
 
+  @Post('agency-route/search')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Resolve published agency route pricings for a candidate agency subset' })
+  @ApiBody({ type: FindAgencyRoutePricingsDto })
+  @ApiResponse({ status: 200, type: [PricingRevisionDetailDto] })
+  async findAgencyRoutePricings(
+    @Body() body: FindAgencyRoutePricingsDto,
+    @Req() req: any,
+  ): Promise<PricingRevisionDetailDto[]> {
+    return this.pricingVersionService.findPublishedAgencyRoutePricings(
+      body,
+      this.isAdmin(req.user?.roles),
+    );
+  }
+
   @Get('revisions')
   @Roles('admin', 'agency_owner')
   @ApiOperation({ summary: 'List available pricing revisions for a family and scope' })
   @ApiQuery({ name: 'family', required: true })
   @ApiQuery({ name: 'scopeType', required: true })
   @ApiQuery({ name: 'scopeId', required: false })
-  @ApiQuery({ name: 'scopeDetail', required: false })
   @ApiResponse({ status: 200, type: PricingRevisionPickerDto })
   async getRevisions(
     @Query() query: PricingScopeQueryDto,
@@ -107,6 +124,19 @@ export class PricingController {
       this.getActor(req.user),
       this.isAdmin(req.user?.roles),
     );
+  }
+
+  @Post('revisions/reset-scope')
+  @Roles('admin', 'agency_owner')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Delete every pricing revision for a family and scope' })
+  @ApiBody({ type: ResetPricingScopeDto })
+  @ApiResponse({ status: 200, type: ResetPricingScopeResponseDto })
+  async resetRevisionScope(
+    @Body() body: ResetPricingScopeDto,
+    @Req() req: any,
+  ): Promise<ResetPricingScopeResponseDto> {
+    return this.pricingVersionService.resetScope(body, this.isAdmin(req.user?.roles));
   }
 
   @Patch('revisions/:id')

@@ -172,28 +172,31 @@ export class PricingRulesValidatorService {
   private validateAgencyRoutePricingRules(
     rules: Record<string, unknown>,
   ): AgencyRoutePricingRules {
-    this.assertOnlyAllowedKeys(rules, ['currency', 'routeKey', 'packageTypes'], 'rules');
+    this.assertOnlyAllowedKeys(rules, ['currency', 'routes'], 'rules');
     this.assertCurrency(rules.currency);
-    const normalizedRouteKey = this.assertNormalizedRouteKey(rules.routeKey, 'routeKey');
-    rules.routeKey = normalizedRouteKey;
+    const routes = this.assertArray(rules.routes, 'routes');
+    if (routes.length === 0) {
+      throw new BadRequestException('routes must contain at least one route');
+    }
 
-    const packageTypes = this.assertArray(rules.packageTypes, 'packageTypes');
-    packageTypes.forEach((packageType, packageIndex) => {
-      const packageRecord = this.assertRecord(packageType, `packageTypes[${packageIndex}]`);
-      this.assertOnlyAllowedKeys(
-        packageRecord,
-        ['packageType', 'tiers'],
-        `packageTypes[${packageIndex}]`,
+    const seenRouteKeys = new Set<string>();
+    routes.forEach((route, routeIndex) => {
+      const routeRecord = this.assertRecord(route, `routes[${routeIndex}]`);
+      this.assertOnlyAllowedKeys(routeRecord, ['routeKey', 'tiers'], `routes[${routeIndex}]`);
+
+      const normalizedRouteKey = this.assertNormalizedRouteKey(
+        routeRecord.routeKey,
+        `routes[${routeIndex}].routeKey`,
       );
-      this.assertEnum(
-        packageRecord.packageType,
-        ['FRAGILE', 'HEAVY', 'BULKY'],
-        `packageTypes[${packageIndex}].packageType`,
-      );
+      if (seenRouteKeys.has(normalizedRouteKey)) {
+        throw new BadRequestException(`routes[${routeIndex}].routeKey is duplicated`);
+      }
+      seenRouteKeys.add(normalizedRouteKey);
+      routeRecord.routeKey = normalizedRouteKey;
 
       this.validateTierList(
-        packageRecord.tiers,
-        `packageTypes[${packageIndex}].tiers`,
+        routeRecord.tiers,
+        `routes[${routeIndex}].tiers`,
         (tierRecord, fieldPrefix) => {
           this.assertOnlyAllowedKeys(
             tierRecord,
@@ -208,10 +211,7 @@ export class PricingRulesValidatorService {
             ['categoryId', 'agencyPercent'],
             fieldPrefix,
           );
-          this.assertNonNegativeNumber(
-            overrideRecord.agencyPercent,
-            `${fieldPrefix}.agencyPercent`,
-          );
+          this.assertNonNegativeNumber(overrideRecord.agencyPercent, `${fieldPrefix}.agencyPercent`);
         },
       );
     });

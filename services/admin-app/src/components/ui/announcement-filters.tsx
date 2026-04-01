@@ -189,50 +189,50 @@ export const AnnouncementFilters: React.FC<AnnouncementFiltersProps> = ({
                 {/* Tri par date */}
                 <div className="divider text-xs">Trier par date</div>
                 <div className="form-control gap-2">
-                    <label className="flex gap-2 cursor-pointer label-text text-xs">
+                    <label className="label cursor-pointer justify-start gap-2 py-1.5 min-h-0">
+                        <span className="label-text text-xs">Plus récent</span>
                         <input
                             type="radio"
                             name="sortDate"
-                            className="radio radio-xs"
+                            className="radio radio-xs shrink-0"
                             checked={filters.sortBy === 'date' && filters.sortOrder === 'desc'}
                             onChange={() => handleSortChange('date', 'desc')}
                         />
-                        <span className="text-xs">Plus récent</span>
                     </label>
-                    <label className="flex gap-2 cursor-pointer label-text text-xs">
+                    <label className="label cursor-pointer justify-start gap-2 py-1.5 min-h-0">
+                        <span className="label-text text-xs">Plus ancien</span>
                         <input
                             type="radio"
                             name="sortDate"
-                            className="radio radio-xs"
+                            className="radio radio-xs shrink-0"
                             checked={filters.sortBy === 'date' && filters.sortOrder === 'asc'}
                             onChange={() => handleSortChange('date', 'asc')}
                         />
-                        <span className="text-xs">Plus ancien</span>
                     </label>
                 </div>
 
                 {/* Tri par prix */}
                 <div className="divider text-xs">Trier par prix</div>
                 <div className="form-control gap-2">
-                    <label className="flex gap-2 cursor-pointer label-text text-xs">
+                    <label className="label cursor-pointer justify-start gap-2 py-1.5 min-h-0">
+                        <span className="label-text text-xs">Plus cher</span>
                         <input
                             type="radio"
                             name="sortPrice"
-                            className="radio radio-xs"
+                            className="radio radio-xs shrink-0"
                             checked={filters.sortBy === 'price' && filters.sortOrder === 'desc'}
                             onChange={() => handleSortChange('price', 'desc')}
                         />
-                        <span className="text-xs">Plus cher</span>
                     </label>
-                    <label className="flex gap-2 cursor-pointer label-text text-xs">
+                    <label className="label cursor-pointer justify-start gap-2 py-1.5 min-h-0">
+                        <span className="label-text text-xs">Moins cher</span>
                         <input
                             type="radio"
                             name="sortPrice"
-                            className="radio radio-xs"
+                            className="radio radio-xs shrink-0"
                             checked={filters.sortBy === 'price' && filters.sortOrder === 'asc'}
                             onChange={() => handleSortChange('price', 'asc')}
                         />
-                        <span className="text-xs">Moins cher</span>
                     </label>
                 </div>
 

@@ -53,8 +53,12 @@ export const EMPTY_PRICING_RULES: PricingRulesByFamily = {
   } satisfies RelayPointPricingRules,
   AGENCY_ROUTE_PRICING: {
     currency: 'XAF',
-    routeKey: '',
-    packageTypes: [],
+    routes: [
+      {
+        routeKey: '',
+        tiers: [],
+      },
+    ],
   } satisfies AgencyRoutePricingRules,
   PAYOUT_PROVIDER_PRICING: {
     currency: 'XAF',
@@ -67,10 +71,9 @@ type ScopeParams = {
   family: PricingFamily;
   scopeType: PricingScopeType;
   scopeId?: string | null;
-  scopeDetail?: string | null;
 };
 
-const buildScopeQuery = ({ family, scopeType, scopeId, scopeDetail }: ScopeParams): URLSearchParams => {
+const buildScopeQuery = ({ family, scopeType, scopeId }: ScopeParams): URLSearchParams => {
   const params = new URLSearchParams({
     family,
     scopeType,
@@ -78,10 +81,6 @@ const buildScopeQuery = ({ family, scopeType, scopeId, scopeDetail }: ScopeParam
 
   if (scopeType === 'AGENCY' && scopeId) {
     params.set('scopeId', scopeId);
-  }
-
-  if (scopeDetail) {
-    params.set('scopeDetail', scopeDetail);
   }
 
   return params;
@@ -115,7 +114,6 @@ export const createPricingRevision = async (
     family: params.family,
     scopeType: params.scopeType,
     scopeId: params.scopeId ?? undefined,
-    scopeDetail: params.scopeDetail ?? undefined,
     rules: params.rules,
   });
 

@@ -440,10 +440,7 @@ export class PriceDisplayService {
         entry.family === family &&
         typeof entry.revisionId === 'string' &&
         (entry.scopeType === 'GLOBAL' || entry.scopeType === 'AGENCY') &&
-        (entry.scopeId === null || typeof entry.scopeId === 'string') &&
-        (entry.scopeDetail === undefined ||
-          entry.scopeDetail === null ||
-          typeof entry.scopeDetail === 'string')
+        (entry.scopeId === null || typeof entry.scopeId === 'string')
       );
     });
   }
@@ -454,7 +451,6 @@ export class PriceDisplayService {
       revisionId: revision.id,
       scopeType: revision.scopeType,
       scopeId: revision.scopeId,
-      scopeDetail: revision.scopeDetail ?? null,
     };
   }
 

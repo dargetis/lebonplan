@@ -7,7 +7,13 @@ import {
 import {
   PricingResolveManyRequest,
   PricingResolveManyResponse,
+  PricingRevisionDetail,
 } from '@lebonplan/shared-pricing';
+
+type FindAgencyRoutePricingsRequest = {
+  routeKey: string;
+  agencyIds: string[];
+};
 
 @Injectable()
 export class PricingHttpService {
@@ -41,6 +47,19 @@ export class PricingHttpService {
     } catch (error) {
       if (error instanceof SharedHttpError && error.status === 404) {
         throw new Error('pricing catalog endpoint not found');
+      }
+      throw error;
+    }
+  }
+
+  async findAgencyRoutePricings(
+    body: FindAgencyRoutePricingsRequest,
+  ): Promise<PricingRevisionDetail[]> {
+    try {
+      return await this.client.post<PricingRevisionDetail[]>('/pricing/agency-route/search', body);
+    } catch (error) {
+      if (error instanceof SharedHttpError && error.status === 404) {
+        throw new Error('pricing agency route search endpoint not found');
       }
       throw error;
     }

@@ -39,22 +39,23 @@ const MyAgencyPricingV2Page = () => {
         <section className="rounded-[2rem] border border-base-300 bg-gradient-to-br from-base-100 via-base-100 to-base-200 p-6 shadow-sm">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-3">
-              <div className="badge badge-outline badge-secondary gap-2">
+              <div className="badge gap-2 border border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-200">
                 <Building2 size={14} />
-                Pricing V2
+                Tarifs agence
               </div>
               <div>
-                <h1 className="text-3xl font-bold">Pricing agence versionne</h1>
+                <h1 className="text-3xl font-bold">Tarification agence versionnée</h1>
                 <p className="mt-2 max-w-3xl text-sm text-base-content/70">
-                  Cette page gere uniquement `AGENCY_ROUTE_PRICING` pour ton agence. Tu retrouves la
-                  revision publiee par defaut, puis les brouillons et archives via le selecteur.
+                  Définis ici les tarifs de livraison de ton agence pour chaque itinéraire.
+                  Tu peux préparer un brouillon unique par agence, y ajouter plusieurs routes,
+                  puis publier la version à utiliser.
                 </p>
               </div>
             </div>
 
             {agencyName ? (
               <div className="rounded-2xl border border-base-300 bg-base-100 px-4 py-3 text-right">
-                <p className="text-xs uppercase tracking-[0.24em] text-base-content/50">Scope</p>
+                <p className="text-xs uppercase tracking-[0.24em] text-base-content/50">Agence</p>
                 <p className="font-semibold">{agencyName}</p>
               </div>
             ) : null}

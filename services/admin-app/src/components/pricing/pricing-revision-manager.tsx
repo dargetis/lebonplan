@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCustom, useCustomMutation } from '@refinedev/core';
 import {
   Archive,
   FilePlus2,
@@ -17,18 +18,8 @@ import {
   PricingRulesByFamily,
   PricingScopeType,
 } from '@/models';
+import { ANNOUNCEMENTS_SERVICE_URL, PAYMENTS_SERVICE_URL } from '@/config/services';
 import { normalizeSymmetricRouteKey } from '@lebonplan/shared-pricing';
-import {
-  archivePricingRevision,
-  createPricingRevision,
-  EMPTY_PRICING_RULES,
-  getAnnouncementCategories,
-  getPricingRevision,
-  getPricingRevisionPicker,
-  PRICING_FAMILY_LABELS,
-  publishPricingRevision,
-  updatePricingRevision,
-} from '@/services/pricing-service';
 import { AnnouncementPricingEditor } from './announcement-pricing-editor';
 import { PaymentProviderPricingEditor } from './payment-provider-pricing-editor';
 import { TransporterPricingEditor } from './transporter-pricing-editor';
@@ -44,19 +35,47 @@ type PricingRevisionManagerProps = {
   refreshToken?: number;
 };
 
-const cloneRules = <TFamily extends PricingFamily>(
-  rules: PricingRulesByFamily[TFamily],
-): PricingRulesByFamily[TFamily] => JSON.parse(JSON.stringify(rules));
+const EMPTY_PRICING_RULES: PricingRulesByFamily = {
+  ANNOUNCEMENT_PRICING: {
+    currency: 'XAF',
+    tiers: [],
+  },
+  PAYMENT_PROVIDER_PRICING: {
+    currency: 'XAF',
+    providers: [],
+  },
+  TRANSPORTER_PRICING: {
+    currency: 'XAF',
+    distanceUnit: 'KM',
+    tiers: [],
+  },
+  RELAY_POINT_PRICING: {
+    currency: 'XAF',
+    tiers: [],
+  },
+  AGENCY_ROUTE_PRICING: {
+    currency: 'XAF',
+    routes: [
+      {
+        routeKey: '',
+        tiers: [],
+      },
+    ],
+  },
+  PAYOUT_PROVIDER_PRICING: {
+    currency: 'XAF',
+    minimumPayoutFcfa: 0,
+    providers: [],
+  },
+};
 
-const formatDateTime = (value: string | null) => {
-  if (!value) {
-    return 'Non publiee';
-  }
-
-  return new Intl.DateTimeFormat('fr-FR', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
+const PRICING_FAMILY_LABELS: Record<PricingFamily, string> = {
+  ANNOUNCEMENT_PRICING: 'Pricing annonce',
+  PAYMENT_PROVIDER_PRICING: 'Frais de paiement',
+  TRANSPORTER_PRICING: 'Pricing transporteur',
+  RELAY_POINT_PRICING: 'Pricing point relais',
+  AGENCY_ROUTE_PRICING: 'Pricing agence',
+  PAYOUT_PROVIDER_PRICING: 'Frais de payout',
 };
 
 const FAMILY_EDITOR_DESCRIPTION: Record<PricingFamily, string> = {
@@ -69,16 +88,64 @@ const FAMILY_EDITOR_DESCRIPTION: Record<PricingFamily, string> = {
   RELAY_POINT_PRICING:
     'Tu regles la remuneration des points relais: pourcentage par tranche de valeur du colis, avec surcharge par categorie.',
   AGENCY_ROUTE_PRICING:
-    'Tu regles les tarifs agence par itineraire et type de colis, avec surcharge par categorie.',
+    'Tu regles les tarifs agence dans une famille unique par agence, avec un onglet par itineraire et des overrides par categorie.',
   PAYOUT_PROVIDER_PRICING:
     'Tu regles les frais de retrait (payout) et le montant minimum de retrait par provider (MOMO/OM).',
 };
+
+const cloneRules = <TFamily extends PricingFamily>(
+  family: TFamily,
+  rules?: PricingRulesByFamily[TFamily] | null,
+): PricingRulesByFamily[TFamily] => {
+  const fallback =
+    EMPTY_PRICING_RULES[family] ??
+    ({
+      currency: 'XAF',
+      routes: [{ routeKey: '', tiers: [] }],
+    } as PricingRulesByFamily[TFamily]);
+
+  const source = rules ?? fallback;
+
+  if (source === undefined) {
+    return fallback;
+  }
+
+  return JSON.parse(JSON.stringify(source)) as PricingRulesByFamily[TFamily];
+};
+
+const formatDateTime = (value: string | Date | null) => {
+  if (!value) {
+    return 'Non publiee';
+  }
+
+  return new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value));
+};
+
+const flattenCategories = (nodes: any[]): Category[] =>
+  nodes.flatMap((node) => [
+    {
+      id: node.id,
+      name: node.name,
+      description: node.description,
+      image: node.image,
+      parentId: node.parentId,
+      createdAt: node.createdAt,
+      updatedAt: node.updatedAt,
+    },
+    ...(Array.isArray(node.children) ? flattenCategories(node.children) : []),
+  ]);
+
+const getErrorMessage = (error: any, fallback: string): string =>
+  error?.response?.data?.message ?? error?.message ?? fallback;
 
 const normalizeRulesForSave = (
   family: PricingFamily,
   inputRules: PricingRulesByFamily[PricingFamily],
 ): PricingRulesByFamily[PricingFamily] => {
-  const rules = cloneRules(inputRules);
+  const rules = cloneRules(family, inputRules);
 
   switch (family) {
     case 'ANNOUNCEMENT_PRICING': {
@@ -106,10 +173,10 @@ const normalizeRulesForSave = (
       const typedRules = rules as PricingRulesByFamily['AGENCY_ROUTE_PRICING'];
       return {
         ...typedRules,
-        routeKey: typedRules.routeKey ? normalizeSymmetricRouteKey(typedRules.routeKey) : typedRules.routeKey,
-        packageTypes: typedRules.packageTypes.map((packageType) => ({
-          ...packageType,
-          tiers: normalizeTierRows(packageType.tiers),
+        routes: typedRules.routes.map((route) => ({
+          ...route,
+          routeKey: route.routeKey ? normalizeSymmetricRouteKey(route.routeKey) : route.routeKey,
+          tiers: normalizeTierRows(route.tiers),
         })),
       };
     }
@@ -118,116 +185,203 @@ const normalizeRulesForSave = (
   }
 };
 
+const hasAtLeastOneConfiguredAgencyRoute = (
+  family: PricingFamily,
+  inputRules: PricingRulesByFamily[PricingFamily],
+): boolean => {
+  if (family !== 'AGENCY_ROUTE_PRICING') {
+    return true;
+  }
+
+  const typedRules = inputRules as PricingRulesByFamily['AGENCY_ROUTE_PRICING'];
+  return typedRules.routes.some((route) => route.routeKey.trim().length > 0);
+};
+
+const buildRevisionPickerUrl = (
+  family: PricingFamily,
+  scopeType: PricingScopeType,
+  scopeId?: string | null,
+): string => {
+  const params = new URLSearchParams({ family, scopeType });
+  if (scopeType === 'AGENCY' && scopeId) {
+    params.set('scopeId', scopeId);
+  }
+  return `${PAYMENTS_SERVICE_URL}/pricing/revisions?${params.toString()}`;
+};
+
 export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
   family,
   scopeType,
   scopeId,
   refreshToken = 0,
 }) => {
-  const [picker, setPicker] = useState<PricingRevisionPicker | null>(null);
-  const [selectedRevisionId, setSelectedRevisionId] = useState<string>('');
-  const [selectedRevision, setSelectedRevision] = useState<PricingRevisionDetail | null>(null);
-  const [rules, setRules] = useState<PricingRulesByFamily[PricingFamily]>(cloneRules(EMPTY_PRICING_RULES[family]));
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { mutate: customMutation } = useCustomMutation();
+  const [selectedRevisionId, setSelectedRevisionId] = useState('');
+  const [rules, setRules] = useState<PricingRulesByFamily[PricingFamily]>(
+    cloneRules(family, EMPTY_PRICING_RULES[family]),
+  );
+  const rulesRef = React.useRef<PricingRulesByFamily[PricingFamily]>(
+    cloneRules(family, EMPTY_PRICING_RULES[family]),
+  );
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const loadPicker = async (preferredRevisionId?: string) => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const revisionPicker = await getPricingRevisionPicker({ family, scopeType, scopeId });
-      setPicker(revisionPicker);
-
-      const nextRevisionId =
-        preferredRevisionId ??
-        revisionPicker.publishedRevisionId ??
-        revisionPicker.revisions[0]?.id ??
-        '';
-
-      setSelectedRevisionId(nextRevisionId);
-
-      if (!nextRevisionId) {
-        setSelectedRevision(null);
-        setRules(cloneRules(EMPTY_PRICING_RULES[family]));
-        return;
-      }
-
-      const revision = await getPricingRevision(nextRevisionId);
-      setSelectedRevision(revision);
-      setRules(cloneRules(revision.rules));
-    } catch (caughtError: any) {
-      setError(
-        caughtError?.response?.data?.message ??
-          caughtError?.message ??
-          'Impossible de charger les revisions pricing.',
-      );
-      setPicker({ publishedRevisionId: null, revisions: [] });
-      setSelectedRevision(null);
-      setRules(cloneRules(EMPTY_PRICING_RULES[family]));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadPicker();
-  }, [family, scopeType, scopeId, refreshToken]);
-
-  useEffect(() => {
-    setRules(cloneRules(EMPTY_PRICING_RULES[family]));
-    setValidationErrors([]);
-  }, [family]);
-
-  useEffect(() => {
-    void getAnnouncementCategories()
-      .then(setCategories)
-      .catch(() => setCategories([]));
+  const updateRules = React.useCallback((nextRules: PricingRulesByFamily[PricingFamily]) => {
+    rulesRef.current = nextRules;
+    setRules(nextRules);
   }, []);
 
-  const loadRevision = async (revisionId: string) => {
-    setBusy(true);
-    setError(null);
+  const pickerUrl = useMemo(
+    () => buildRevisionPickerUrl(family, scopeType, scopeId),
+    [family, scopeType, scopeId, refreshToken],
+  );
 
-    try {
-      const revision = await getPricingRevision(revisionId);
-      setSelectedRevision(revision);
-      setSelectedRevisionId(revisionId);
-      setRules(cloneRules(revision.rules));
-    } catch (caughtError: any) {
-      setError(
-        caughtError?.response?.data?.message ??
-          caughtError?.message ??
-          'Impossible de charger cette revision.',
+  const { result: pickerResult, query: pickerQuery } = useCustom<PricingRevisionPicker>({
+    url: pickerUrl,
+    method: 'get',
+    queryOptions: {
+      refetchOnWindowFocus: false,
+      retry: false,
+    },
+  });
+
+  const picker = pickerResult?.data ?? null;
+
+  const { result: categoriesResult } = useCustom<any>({
+    url: `${ANNOUNCEMENTS_SERVICE_URL}/categories`,
+    method: 'get',
+    queryOptions: {
+      refetchOnWindowFocus: false,
+      retry: false,
+    },
+  });
+
+  const categories = useMemo<Category[]>(() => {
+    const raw = categoriesResult?.data?.data ?? categoriesResult?.data;
+    return Array.isArray(raw) ? flattenCategories(raw) : [];
+  }, [categoriesResult]);
+
+  useEffect(() => {
+    const nextRules = cloneRules(family, EMPTY_PRICING_RULES[family]);
+    updateRules(nextRules);
+    setValidationErrors([]);
+    setSelectedRevisionId('');
+    setActionError(null);
+    void pickerQuery.refetch();
+  }, [family, scopeType, scopeId, refreshToken, pickerQuery.refetch, updateRules]);
+
+  useEffect(() => {
+    if (!picker) {
+      return;
+    }
+
+    const revisions = picker.revisions ?? [];
+    if (revisions.length === 0) {
+      if (selectedRevisionId) {
+        setSelectedRevisionId('');
+      }
+      return;
+    }
+
+    if (selectedRevisionId && revisions.some((revision) => revision.id === selectedRevisionId)) {
+      return;
+    }
+
+    const nextRevisionId = picker.publishedRevisionId ?? revisions[0]?.id ?? '';
+    if (nextRevisionId !== selectedRevisionId) {
+      setSelectedRevisionId(nextRevisionId);
+    }
+  }, [picker, selectedRevisionId]);
+
+  const revisionUrl = selectedRevisionId
+    ? `${PAYMENTS_SERVICE_URL}/pricing/revisions/${selectedRevisionId}`
+    : '';
+
+  const { result: revisionResult, query: revisionQuery } = useCustom<PricingRevisionDetail>({
+    url: revisionUrl,
+    method: 'get',
+    queryOptions: {
+      enabled: !!selectedRevisionId,
+      refetchOnWindowFocus: false,
+      retry: false,
+    },
+  });
+
+  const selectedRevision = selectedRevisionId ? revisionResult?.data ?? null : null;
+
+  useEffect(() => {
+    if (selectedRevision) {
+      updateRules(
+        cloneRules(family, selectedRevision.rules as PricingRulesByFamily[PricingFamily]),
       );
-    } finally {
-      setBusy(false);
+    } else if (!selectedRevisionId) {
+      updateRules(cloneRules(family, EMPTY_PRICING_RULES[family]));
+    }
+  }, [family, selectedRevision, selectedRevisionId, updateRules]);
+
+  const runMutation = React.useCallback(
+    function executeCustomMutation<TData>(params: {
+      url: string;
+      method: 'post' | 'patch';
+      values: Record<string, unknown>;
+    }) {
+      return new Promise<TData>((resolve, reject) => {
+        customMutation(params, {
+          onSuccess: (response: any) => resolve(response?.data as TData),
+          onError: reject,
+        });
+      });
+    },
+    [customMutation],
+  );
+
+  const loading =
+    pickerQuery.isPending ||
+    pickerQuery.isFetching ||
+    (!!selectedRevisionId && (revisionQuery.isPending || revisionQuery.isFetching));
+
+  const queryError =
+    pickerQuery.error ??
+    revisionQuery.error;
+
+  const displayError = actionError ?? (queryError ? getErrorMessage(queryError, 'Chargement impossible.') : null);
+
+  const handleRefresh = async () => {
+    setActionError(null);
+    await pickerQuery.refetch();
+    if (selectedRevisionId) {
+      await revisionQuery.refetch();
     }
   };
 
-  const handleDuplicate = async () => {
+  const handleSelectRevision = async (revisionId: string) => {
+    setActionError(null);
+    setSelectedRevisionId(revisionId);
+  };
+
+  const handleCreateDraft = async () => {
     setBusy(true);
-    setError(null);
+    setActionError(null);
 
     try {
-      const normalizedRules = normalizeRulesForSave(family, rules);
-      const created = await createPricingRevision({
-        family,
-        scopeType,
-        scopeId,
-        rules: normalizedRules,
+      const normalizedRules = normalizeRulesForSave(family, rulesRef.current);
+      const created = await runMutation<PricingRevisionDetail>({
+        url: `${PAYMENTS_SERVICE_URL}/pricing/revisions`,
+        method: 'post',
+        values: {
+          family,
+          scopeType,
+          scopeId: scopeId ?? undefined,
+          rules: normalizedRules,
+        },
       });
 
-      await loadPicker(created.id);
-    } catch (caughtError: any) {
-      setError(
-        caughtError?.response?.data?.message ??
-          caughtError?.message ??
-          'Impossible de creer le brouillon.',
-      );
+      setSelectedRevisionId(created.id);
+      updateRules(cloneRules(family, created.rules as PricingRulesByFamily[PricingFamily]));
+      await pickerQuery.refetch();
+    } catch (error: any) {
+      setActionError(getErrorMessage(error, 'Impossible de creer le brouillon.'));
     } finally {
       setBusy(false);
     }
@@ -239,20 +393,20 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
     }
 
     setBusy(true);
-    setError(null);
+    setActionError(null);
 
     try {
-      const normalizedRules = normalizeRulesForSave(family, rules);
-      const updated = await updatePricingRevision(selectedRevision.id, normalizedRules);
-      setSelectedRevision(updated);
-      setRules(cloneRules(updated.rules));
-      await loadPicker(updated.id);
-    } catch (caughtError: any) {
-      setError(
-        caughtError?.response?.data?.message ??
-          caughtError?.message ??
-          'Impossible d’enregistrer cette revision.',
-      );
+      const normalizedRules = normalizeRulesForSave(family, rulesRef.current);
+      const updated = await runMutation<PricingRevisionDetail>({
+        url: `${PAYMENTS_SERVICE_URL}/pricing/revisions/${selectedRevision.id}`,
+        method: 'patch',
+        values: { rules: normalizedRules },
+      });
+
+      updateRules(cloneRules(family, updated.rules as PricingRulesByFamily[PricingFamily]));
+      await Promise.all([pickerQuery.refetch(), revisionQuery.refetch()]);
+    } catch (error: any) {
+      setActionError(getErrorMessage(error, 'Impossible d’enregistrer cette revision.'));
     } finally {
       setBusy(false);
     }
@@ -264,17 +418,20 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
     }
 
     setBusy(true);
-    setError(null);
+    setActionError(null);
 
     try {
-      const published = await publishPricingRevision(selectedRevision.id);
-      await loadPicker(published.id);
-    } catch (caughtError: any) {
-      setError(
-        caughtError?.response?.data?.message ??
-          caughtError?.message ??
-          'Impossible de publier cette revision.',
-      );
+      const published = await runMutation<PricingRevisionDetail>({
+        url: `${PAYMENTS_SERVICE_URL}/pricing/revisions/${selectedRevision.id}/publish`,
+        method: 'post',
+        values: {},
+      });
+
+      setSelectedRevisionId(published.id);
+      updateRules(cloneRules(family, published.rules as PricingRulesByFamily[PricingFamily]));
+      await Promise.all([pickerQuery.refetch(), revisionQuery.refetch()]);
+    } catch (error: any) {
+      setActionError(getErrorMessage(error, 'Impossible de publier cette revision.'));
     } finally {
       setBusy(false);
     }
@@ -286,28 +443,68 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
     }
 
     setBusy(true);
-    setError(null);
+    setActionError(null);
 
     try {
-      const archived = await archivePricingRevision(selectedRevision.id);
-      await loadPicker(archived.id);
-    } catch (caughtError: any) {
-      setError(
-        caughtError?.response?.data?.message ??
-          caughtError?.message ??
-          'Impossible d’archiver cette revision.',
-      );
+      const archived = await runMutation<PricingRevisionDetail>({
+        url: `${PAYMENTS_SERVICE_URL}/pricing/revisions/${selectedRevision.id}/archive`,
+        method: 'post',
+        values: {},
+      });
+
+      setSelectedRevisionId(archived.id);
+      updateRules(cloneRules(family, archived.rules as PricingRulesByFamily[PricingFamily]));
+      await Promise.all([pickerQuery.refetch(), revisionQuery.refetch()]);
+    } catch (error: any) {
+      setActionError(getErrorMessage(error, 'Impossible d’archiver cette revision.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetScope = async () => {
+    if (!window.confirm('Supprimer toutes les revisions de cette famille et revenir a l’etat vide ?')) {
+      return;
+    }
+
+    setBusy(true);
+    setActionError(null);
+
+    try {
+      await runMutation({
+        url: `${PAYMENTS_SERVICE_URL}/pricing/revisions/reset-scope`,
+        method: 'post',
+        values: {
+          family,
+          scopeType,
+          scopeId: scopeId ?? undefined,
+        },
+      });
+
+      setSelectedRevisionId('');
+      updateRules(cloneRules(family, EMPTY_PRICING_RULES[family]));
+      await pickerQuery.refetch();
+    } catch (error: any) {
+      setActionError(getErrorMessage(error, 'Impossible de reinitialiser cette famille pricing.'));
     } finally {
       setBusy(false);
     }
   };
 
   const selectedStatus = selectedRevision?.status ?? null;
+  const isInitialAgencyEmptyState =
+    family === 'AGENCY_ROUTE_PRICING' &&
+    !loading &&
+    !selectedRevision &&
+    (picker?.revisions.length ?? 0) === 0;
+  const createDraftDisabledReason =
+    family === 'AGENCY_ROUTE_PRICING' && !hasAtLeastOneConfiguredAgencyRoute(family, rules)
+      ? 'Renseigne d’abord le premier itineraire pour creer le brouillon initial.'
+      : null;
+  const createDraftDisabled = busy || !!createDraftDisabledReason;
   const saveDisabled = busy || selectedStatus !== 'DRAFT' || validationErrors.length > 0;
   const publishedDisabledReason =
-    selectedStatus === 'PUBLISHED'
-      ? 'Cette revision est deja la version publiee.'
-      : null;
+    selectedStatus === 'PUBLISHED' ? 'Cette revision est deja la version publiee.' : null;
   const archiveDisabledReason =
     selectedStatus === 'PUBLISHED'
       ? 'Une revision publiee ne peut pas etre archivee directement. Publie une autre revision d’abord.'
@@ -325,7 +522,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
           <AnnouncementPricingEditor
             rules={rules as PricingRulesByFamily['ANNOUNCEMENT_PRICING']}
             categories={categories}
-            onChange={(next) => setRules(next)}
+            onChange={(next) => updateRules(next)}
             {...commonProps}
           />
         );
@@ -333,7 +530,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
         return (
           <PaymentProviderPricingEditor
             rules={rules as PricingRulesByFamily['PAYMENT_PROVIDER_PRICING']}
-            onChange={(next) => setRules(next)}
+            onChange={(next) => updateRules(next)}
             canEdit={selectedStatus === 'DRAFT'}
           />
         );
@@ -342,7 +539,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
           <TransporterPricingEditor
             rules={rules as PricingRulesByFamily['TRANSPORTER_PRICING']}
             categories={categories}
-            onChange={(next) => setRules(next)}
+            onChange={(next) => updateRules(next)}
             {...commonProps}
           />
         );
@@ -351,7 +548,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
           <RelayPointPricingEditor
             rules={rules as PricingRulesByFamily['RELAY_POINT_PRICING']}
             categories={categories}
-            onChange={(next) => setRules(next)}
+            onChange={(next) => updateRules(next)}
             {...commonProps}
           />
         );
@@ -360,7 +557,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
           <AgencyRoutePricingEditor
             rules={rules as PricingRulesByFamily['AGENCY_ROUTE_PRICING']}
             categories={categories}
-            onChange={(next) => setRules(next)}
+            onChange={(next) => updateRules(next)}
             {...commonProps}
           />
         );
@@ -368,7 +565,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
         return (
           <PayoutProviderPricingEditor
             rules={rules as PricingRulesByFamily['PAYOUT_PROVIDER_PRICING']}
-            onChange={(next) => setRules(next)}
+            onChange={(next) => updateRules(next)}
             canEdit={selectedStatus === 'DRAFT'}
           />
         );
@@ -381,8 +578,8 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
     <div className="flex flex-wrap items-center gap-2">
       <button
         className="btn btn-outline btn-sm"
-        onClick={() => void handleDuplicate()}
-        disabled={busy}
+        onClick={() => void handleCreateDraft()}
+        disabled={createDraftDisabled}
       >
         <FilePlus2 size={16} />
         Dupliquer
@@ -426,26 +623,70 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
     </div>
   );
 
+  if (isInitialAgencyEmptyState) {
+    return (
+      <section className="rounded-3xl border border-base-300 bg-base-100 shadow-sm">
+        <div className="px-6 py-8 lg:px-10 lg:py-10">
+          {displayError ? (
+            <div className="alert alert-error mb-6">
+              <span>{displayError}</span>
+            </div>
+          ) : null}
+
+          <div className="mx-auto max-w-4xl rounded-[2rem] border border-dashed border-base-300 bg-base-100 px-6 py-8 text-center shadow-sm lg:px-10">
+            <div className="mx-auto max-w-xl space-y-3">
+              <p className="text-2xl font-semibold text-base-content">Crée ton premier tarif d’itineraire</p>
+              <p className="text-sm leading-6 text-base-content/70">
+                Commence par indiquer le premier itineraire a tarifer. Le brouillon initial contiendra un seul
+                onglet, puis tu pourras dupliquer ou ajouter d’autres routes apres sa creation.
+              </p>
+            </div>
+
+            <div className="mx-auto mt-8 max-w-3xl text-left">
+              <AgencyRoutePricingEditor
+                rules={rules as PricingRulesByFamily['AGENCY_ROUTE_PRICING']}
+                categories={categories}
+                canEdit
+                canManageRouteTabs={false}
+                onChange={(next) => updateRules(next as PricingRulesByFamily[PricingFamily])}
+              />
+            </div>
+
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <button className="btn btn-primary" onClick={() => void handleCreateDraft()} disabled={createDraftDisabled}>
+                <GitBranchPlus size={16} />
+                Créer le premier brouillon
+              </button>
+
+              {createDraftDisabledReason ? (
+                <p className="text-sm text-base-content/60">{createDraftDisabledReason}</p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="rounded-3xl border border-base-300 bg-base-100 shadow-sm">
       <div className="flex flex-col gap-5 border-b border-base-300 px-6 py-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <div className="badge badge-outline badge-primary">{scopeType}</div>
           <h2 className="text-2xl font-semibold">{PRICING_FAMILY_LABELS[family]}</h2>
-          <p className="max-w-2xl text-sm text-base-content/70">
-            {FAMILY_EDITOR_DESCRIPTION[family]}
-          </p>
+          <p className="max-w-2xl text-sm text-base-content/70">{FAMILY_EDITOR_DESCRIPTION[family]}</p>
         </div>
 
         <div className="flex items-center gap-2">
-          <button className="btn btn-outline btn-sm" onClick={() => void loadPicker(selectedRevisionId)} disabled={busy}>
+          <button className="btn btn-outline btn-sm" onClick={() => void handleRefresh()} disabled={busy}>
             <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
-            Rafraichir
+            Rafraîchir
           </button>
-          <button className="btn btn-primary btn-sm" onClick={() => void handleDuplicate()} disabled={busy}>
-            <GitBranchPlus size={16} />
-            Nouveau brouillon
-          </button>
+          {family === 'AGENCY_ROUTE_PRICING' ? (
+            <button className="btn btn-outline btn-sm" onClick={() => void handleResetScope()} disabled={busy}>
+              Reset
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -453,19 +694,17 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
         <div className="space-y-4">
           <label className="form-control w-full">
             <div className="label">
-              <span className="label-text font-semibold">Revision</span>
+              <span className="label-text font-semibold">Révision</span>
             </div>
             <select
               className="select select-bordered w-full"
               disabled={loading || busy || (picker?.revisions.length ?? 0) === 0}
               value={selectedRevisionId}
-              onChange={(event) => void loadRevision(event.target.value)}
+              onChange={(event) => void handleSelectRevision(event.target.value)}
             >
               {(picker?.revisions ?? []).map((revision) => (
                 <option key={revision.id} value={revision.id}>
-                  {`${revision.status} v${revision.revision} · modifiee le ${formatDateTime(
-                    revision.updatedAt,
-                  )}`}
+                  {`${revision.status} v${revision.revision} · modifiée le ${formatDateTime(revision.updatedAt)}`}
                 </option>
               ))}
             </select>
@@ -480,13 +719,15 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
           ) : selectedRevision ? (
             <div className="mt-4 space-y-4 rounded-2xl border border-base-300 bg-base-200/40 p-5">
               <div className="flex items-center justify-between">
-                <span className={`badge ${
-                  selectedRevision.status === 'PUBLISHED'
-                    ? 'badge-success'
-                    : selectedRevision.status === 'DRAFT'
-                      ? 'badge-warning'
-                      : 'badge-neutral'
-                }`}>
+                <span
+                  className={`badge ${
+                    selectedRevision.status === 'PUBLISHED'
+                      ? 'badge-success'
+                      : selectedRevision.status === 'DRAFT'
+                        ? 'badge-warning'
+                        : 'badge-neutral'
+                  }`}
+                >
                   {selectedRevision.status}
                 </span>
                 <span className="text-sm font-semibold">Revision v{selectedRevision.revision}</span>
@@ -494,12 +735,12 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
 
               <div className="space-y-3 text-sm">
                 <p>
-                  <span className="font-semibold">Created:</span>{' '}
-                  {formatDateTime(selectedRevision.createdAt)} · {selectedRevision.createdBy}
+                  <span className="font-semibold">Created:</span> {formatDateTime(selectedRevision.createdAt)} ·{' '}
+                  {selectedRevision.createdBy}
                 </p>
                 <p>
-                  <span className="font-semibold">Updated:</span>{' '}
-                  {formatDateTime(selectedRevision.updatedAt)} · {selectedRevision.updatedBy}
+                  <span className="font-semibold">Updated:</span> {formatDateTime(selectedRevision.updatedAt)} ·{' '}
+                  {selectedRevision.updatedBy}
                 </p>
                 <p>
                   <span className="font-semibold">Published:</span>{' '}
@@ -508,11 +749,10 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
                     : 'Non publiee'}
                 </p>
               </div>
-
             </div>
           ) : (
-            <div className="mt-4 rounded-2xl border border-dashed border-base-300 p-5 text-sm text-base-content/70">
-              Aucune revision pour cette famille. Cree un brouillon ou initialise les pricings par defaut.
+            <div className="mt-4 rounded-[2rem] border border-dashed border-base-300 bg-base-100 px-6 py-8 text-center">
+              Aucune révision pour cette famille. Crée un brouillon pour commencer.
             </div>
           )}
 
@@ -521,6 +761,9 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
             {publishedDisabledReason ? (
               <p className="mt-2 text-xs text-base-content/60">{publishedDisabledReason}</p>
             ) : null}
+            {createDraftDisabledReason ? (
+              <p className="mt-1 text-xs text-base-content/60">{createDraftDisabledReason}</p>
+            ) : null}
             {archiveDisabledReason ? (
               <p className="mt-1 text-xs text-warning">{archiveDisabledReason}</p>
             ) : null}
@@ -528,20 +771,17 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
         </div>
 
         <div className="space-y-6">
-          {error ? (
+          {displayError ? (
             <div className="alert alert-error">
-              <span>{error}</span>
+              <span>{displayError}</span>
             </div>
           ) : null}
 
           {rulesEditor}
 
-          <div className="rounded-2xl border border-base-300 bg-base-200/40 px-4 py-3">
-            {fullActions}
-          </div>
+          <div className="rounded-2xl border border-base-300 bg-base-200/40 px-4 py-3">{fullActions}</div>
         </div>
       </div>
     </section>
   );
 };
-

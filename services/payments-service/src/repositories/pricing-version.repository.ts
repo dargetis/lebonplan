@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, like, max } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
@@ -51,15 +51,11 @@ export class PricingVersionRepository {
     return result?.value ?? 0;
   }
 
-  async findByScope(
-    family: PricingFamily,
-    scope: string,
-    options?: { prefix?: boolean },
-  ): Promise<PricingVersion[]> {
+  async findByScope(family: PricingFamily, scope: string): Promise<PricingVersion[]> {
     return this.db
       .select()
       .from(pricingVersions)
-      .where(this.byScope(family, scope, options))
+      .where(this.byScope(family, scope))
       .orderBy(
         desc(pricingVersions.status),
         desc(pricingVersions.publishedAt),
@@ -80,6 +76,45 @@ export class PricingVersionRepository {
       .limit(1);
 
     return pricingVersion ?? null;
+  }
+
+  async findPublishedAgencyRoutePricings(routeKey: string, scopes: string[]): Promise<PricingVersion[]> {
+    if (scopes.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .select()
+      .from(pricingVersions)
+      .where(
+        and(
+          eq(pricingVersions.family, 'AGENCY_ROUTE_PRICING'),
+          eq(pricingVersions.status, 'PUBLISHED'),
+          inArray(pricingVersions.scope, scopes),
+          sql<boolean>`
+            exists (
+              select 1
+              from jsonb_array_elements(coalesce(${pricingVersions.rules} -> 'routes', '[]'::jsonb)) as route
+              where route ->> 'routeKey' = ${routeKey}
+            )
+          `,
+        ),
+      )
+      .orderBy(desc(pricingVersions.version));
+  }
+
+  async deleteByScope(family: PricingFamily, scope: string): Promise<number> {
+    const existing = await this.db
+      .select({ id: pricingVersions.id })
+      .from(pricingVersions)
+      .where(this.byScope(family, scope));
+
+    if (existing.length === 0) {
+      return 0;
+    }
+
+    await this.db.delete(pricingVersions).where(this.byScope(family, scope));
+    return existing.length;
   }
 
   async updateDraft(
@@ -174,13 +209,7 @@ export class PricingVersionRepository {
     return existing;
   }
 
-  private byScope(
-    family: PricingFamily,
-    scope: string,
-    options?: { prefix?: boolean },
-  ) {
-    return options?.prefix
-      ? and(eq(pricingVersions.family, family), like(pricingVersions.scope, `${scope}~%`))
-      : and(eq(pricingVersions.family, family), eq(pricingVersions.scope, scope));
+  private byScope(family: PricingFamily, scope: string) {
+    return and(eq(pricingVersions.family, family), eq(pricingVersions.scope, scope));
   }
 }

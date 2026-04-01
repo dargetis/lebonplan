@@ -42,25 +42,35 @@ export const isValidDecimalDraftInputWithScale = (
 export const normalizeTierRows = <TRow extends { default: PricingDefaultTier }>(
   tiers: TRow[] = [],
 ): TRow[] =>
-  [...tiers].sort((left, right) => {
-    if (left.default.minValueFcfa !== right.default.minValueFcfa) {
-      return left.default.minValueFcfa - right.default.minValueFcfa;
-    }
+  [...tiers]
+    .map((tier) => ({
+      ...tier,
+      default: {
+        ...tier.default,
+        id: typeof tier.default.id === 'string' && tier.default.id.trim().length > 0
+          ? tier.default.id
+          : createTierId(),
+      },
+    }))
+    .sort((left, right) => {
+      if (left.default.minValueFcfa !== right.default.minValueFcfa) {
+        return left.default.minValueFcfa - right.default.minValueFcfa;
+      }
 
-    if (left.default.maxValueFcfa === null) {
-      return 1;
-    }
+      if (left.default.maxValueFcfa === null) {
+        return 1;
+      }
 
-    if (right.default.maxValueFcfa === null) {
-      return -1;
-    }
+      if (right.default.maxValueFcfa === null) {
+        return -1;
+      }
 
-    if (left.default.maxValueFcfa !== right.default.maxValueFcfa) {
-      return left.default.maxValueFcfa - right.default.maxValueFcfa;
-    }
+      if (left.default.maxValueFcfa !== right.default.maxValueFcfa) {
+        return left.default.maxValueFcfa - right.default.maxValueFcfa;
+      }
 
-    return left.default.id.localeCompare(right.default.id);
-  });
+      return left.default.id.localeCompare(right.default.id);
+    });
 
 export const validateDefaultTiers = (
   tiers: Array<{ default: PricingDefaultTier }> = [],

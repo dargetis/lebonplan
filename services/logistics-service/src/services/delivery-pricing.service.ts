@@ -513,7 +513,6 @@ export class DeliveryPricingService {
       revisionId: revision.id,
       scopeType: revision.scopeType,
       scopeId: revision.scopeId,
-      scopeDetail: revision.scopeDetail ?? null,
     };
   }
 
@@ -619,34 +618,41 @@ export class DeliveryPricingService {
     }
 
     const uniqueAgencyIds = Array.from(new Set(agencyIds));
-    const response = await this.pricingHttpService.resolveMany({
-      queries: uniqueAgencyIds.map((agencyId) => ({
-        key: `agency:${agencyId}`,
-        family: 'AGENCY_ROUTE_PRICING' as const,
-        mode: 'ACTIVE' as const,
-        scopeType: 'AGENCY' as const,
-        scopeId: agencyId,
-        scopeDetail: routeKey,
-      })),
+    const response = await this.pricingHttpService.findAgencyRoutePricings({
+      routeKey,
+      agencyIds: uniqueAgencyIds,
     });
 
     const result = new Map<string, PricingContextFamily<AgencyRoutePricingRules>>();
 
-    for (const agencyId of uniqueAgencyIds) {
-      const resolved = response.results[`agency:${agencyId}`] as PricingResolveResult | undefined;
-      if (!resolved?.found || !resolved.revision) {
+    for (const revision of response) {
+      if (!revision.scopeId) {
         continue;
       }
 
-      const agencyRules = resolved.revision.rules as AgencyRoutePricingRules;
+      const agencyRules = revision.rules as AgencyRoutePricingRules;
+      const matchedRoute = this.selectAgencyRouteDefinition(agencyRules, routeKey);
+      if (!matchedRoute) {
+        continue;
+      }
 
-      result.set(agencyId, {
-        rules: agencyRules,
-        ref: this.toPricingRef(resolved.revision),
+      result.set(revision.scopeId, {
+        rules: {
+          ...agencyRules,
+          routes: [matchedRoute],
+        },
+        ref: this.toPricingRef(revision),
       });
     }
 
     return result;
+  }
+
+  private selectAgencyRouteDefinition(
+    agencyPricing: AgencyRoutePricingRules,
+    routeKey: string,
+  ): AgencyRoutePricingRules['routes'][number] | null {
+    return agencyPricing.routes.find((route) => route.routeKey === routeKey) ?? null;
   }
 
   /**
@@ -924,13 +930,13 @@ export class DeliveryPricingService {
       currentStepNumber++;
     }
 
-    const agencyPackage = agencyPricing.rules.packageTypes[0];
-    if (!agencyPackage) {
-      throw new HttpException('Agency pricing definition lacks package types', HttpStatus.SERVICE_UNAVAILABLE);
+    const agencyRoute = agencyPricing.rules.routes[0];
+    if (!agencyRoute) {
+      throw new HttpException('Agency pricing definition lacks route tiers', HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     const agencyPercent = this.selectTierValue(
-      agencyPackage.tiers,
+      agencyRoute.tiers,
       pricingContext.declaredValue,
       pricingContext.categoryId,
       'agencyPercent',

@@ -6,6 +6,7 @@ import {
 } from '@lebonplan/shared-pricing';
 import {
   CreatePricingRevisionDto,
+  FindAgencyRoutePricingsDto,
   InitializeDefaultPricingResponseDto,
   PricingResolveManyDto,
   PricingResolveManyResponseDto,
@@ -15,6 +16,8 @@ import {
   PricingRevisionPickerDto,
   PricingRevisionSummaryDto,
   PricingScopeQueryDto,
+  ResetPricingScopeDto,
+  ResetPricingScopeResponseDto,
   UpdatePricingRevisionDto,
 } from '../dto/pricing-version.dto';
 import { PricingVersionRepository } from '../../repositories/pricing-version.repository';
@@ -32,7 +35,7 @@ export class PricingVersionService {
   ) {}
 
   async getPublished(input: PricingScopeQueryDto, canManageGlobal: boolean): Promise<PricingRevisionDetailDto> {
-    const scope = this.buildScopeForLookup(input.family, input.scopeType, input.scopeId, input.scopeDetail);
+    const scope = this.buildScopeForLookup(input.family, input.scopeType, input.scopeId);
     this.assertScopeReadAccess(input.scopeType, canManageGlobal);
 
     const pricingVersion = await this.pricingVersionRepository.findPublished(input.family, scope);
@@ -49,24 +52,9 @@ export class PricingVersionService {
     canManageGlobal: boolean,
   ): Promise<PricingRevisionPickerDto> {
     this.assertScopeManageAccess(input.scopeType, canManageGlobal);
-
-    const useScopedPrefixListing =
-      input.family === 'AGENCY_ROUTE_PRICING' &&
-      input.scopeType === 'AGENCY' &&
-      Boolean(input.scopeId) &&
-      !input.scopeDetail;
-
-    const scope = useScopedPrefixListing
-      ? this.buildScopeForAgencyBase(input.scopeId!)
-      : this.buildScopeForLookup(input.family, input.scopeType, input.scopeId, input.scopeDetail);
-
-    const revisions = await this.pricingVersionRepository.findByScope(input.family, scope, {
-      prefix: useScopedPrefixListing,
-    });
-
-    const publishedRevision = useScopedPrefixListing
-      ? null
-      : revisions.find((revision) => revision.status === 'PUBLISHED') ?? null;
+    const scope = this.buildScopeForLookup(input.family, input.scopeType, input.scopeId);
+    const revisions = await this.pricingVersionRepository.findByScope(input.family, scope);
+    const publishedRevision = revisions.find((revision) => revision.status === 'PUBLISHED') ?? null;
 
     return {
       publishedRevisionId: publishedRevision?.id ?? null,
@@ -96,6 +84,44 @@ export class PricingVersionService {
     };
   }
 
+  async findPublishedAgencyRoutePricings(
+    input: FindAgencyRoutePricingsDto,
+    canManageGlobal: boolean,
+  ): Promise<PricingRevisionDetailDto[]> {
+    this.assertScopeReadAccess('AGENCY', canManageGlobal);
+
+    let normalizedRouteKey: string;
+    try {
+      normalizedRouteKey = normalizeSymmetricRouteKey(input.routeKey);
+    } catch {
+      throw new BadRequestException('routeKey must match countrycode:cityname|countrycode:cityname in lowercase english');
+    }
+    const scopes = Array.from(
+      new Set(
+        input.agencyIds.map((agencyId) =>
+          serializePricingScope({ scopeType: 'AGENCY', scopeId: agencyId }),
+        ),
+      ),
+    );
+
+    const revisions = await this.pricingVersionRepository.findPublishedAgencyRoutePricings(
+      normalizedRouteKey,
+      scopes,
+    );
+
+    return revisions.map((revision) => this.toDetail(revision));
+  }
+
+  async resetScope(
+    input: ResetPricingScopeDto,
+    canManageGlobal: boolean,
+  ): Promise<ResetPricingScopeResponseDto> {
+    this.assertScopeManageAccess(input.scopeType, canManageGlobal);
+    const scope = this.buildScopeForLookup(input.family, input.scopeType, input.scopeId);
+    const deletedVersionsCount = await this.pricingVersionRepository.deleteByScope(input.family, scope);
+    return { deletedVersionsCount };
+  }
+
   async createDraft(
     input: CreatePricingRevisionDto,
     actor: string,
@@ -108,7 +134,6 @@ export class PricingVersionService {
       input.family,
       input.scopeType,
       input.scopeId,
-      input.scopeDetail,
       validatedRules as Record<string, unknown>,
     );
 
@@ -146,7 +171,6 @@ export class PricingVersionService {
       existingRevision.family,
       existingScope.scopeType,
       existingScope.scopeId ?? undefined,
-      existingScope.scopeDetail ?? undefined,
       validatedRules as Record<string, unknown>,
     );
 
@@ -259,7 +283,7 @@ export class PricingVersionService {
         throw new BadRequestException(`scopeType is required for ACTIVE query ${query.key}`);
       }
 
-      const scope = this.buildScopeForLookup(query.family, query.scopeType, query.scopeId, query.scopeDetail);
+      const scope = this.buildScopeForLookup(query.family, query.scopeType, query.scopeId);
       this.assertScopeReadAccess(query.scopeType, canManageGlobal);
 
       const pricingVersion = await this.pricingVersionRepository.findPublished(query.family, scope);
@@ -330,33 +354,20 @@ export class PricingVersionService {
     family: PricingFamily,
     scopeType: PricingScopeType,
     scopeId?: string,
-    scopeDetail?: string,
   ): string {
     if (family === 'AGENCY_ROUTE_PRICING') {
       const agencyScopeId = this.requireAgencyScopeId(scopeType, scopeId);
-      if (!scopeDetail) {
-        throw new BadRequestException('scopeDetail is required for AGENCY_ROUTE_PRICING lookup');
-      }
-
-      return serializePricingScope({
-        scopeType,
-        scopeId: agencyScopeId,
-        scopeDetail: normalizeSymmetricRouteKey(scopeDetail),
-      });
+      return serializePricingScope({ scopeType, scopeId: agencyScopeId });
     }
 
     if (scopeType === 'GLOBAL') {
-      if (scopeId || scopeDetail) {
-        throw new BadRequestException('GLOBAL scope cannot contain scopeId or scopeDetail');
+      if (scopeId) {
+        throw new BadRequestException('GLOBAL scope cannot contain scopeId');
       }
       return serializePricingScope({ scopeType: 'GLOBAL' });
     }
 
     const agencyScopeId = this.requireAgencyScopeId(scopeType, scopeId);
-    if (scopeDetail) {
-      throw new BadRequestException('scopeDetail is not supported for this pricing family');
-    }
-
     return serializePricingScope({ scopeType, scopeId: agencyScopeId });
   }
 
@@ -364,30 +375,14 @@ export class PricingVersionService {
     family: PricingFamily,
     scopeType: PricingScopeType,
     scopeId: string | undefined,
-    scopeDetail: string | undefined,
-    rules: Record<string, unknown>,
+    _rules: Record<string, unknown>,
   ): string {
     if (family === 'AGENCY_ROUTE_PRICING') {
       const agencyScopeId = this.requireAgencyScopeId(scopeType, scopeId);
-      const routeKey = this.extractRouteKeyFromRules(rules);
-      const normalizedRouteKey = normalizeSymmetricRouteKey(routeKey);
-
-      if (scopeDetail && normalizeSymmetricRouteKey(scopeDetail) !== normalizedRouteKey) {
-        throw new BadRequestException('scopeDetail must match rules.routeKey for AGENCY_ROUTE_PRICING');
-      }
-
-      return serializePricingScope({
-        scopeType,
-        scopeId: agencyScopeId,
-        scopeDetail: normalizedRouteKey,
-      });
+      return serializePricingScope({ scopeType, scopeId: agencyScopeId });
     }
 
-    return this.buildScopeForLookup(family, scopeType, scopeId, scopeDetail);
-  }
-
-  private buildScopeForAgencyBase(scopeId: string): string {
-    return serializePricingScope({ scopeType: 'AGENCY', scopeId });
+    return this.buildScopeForLookup(family, scopeType, scopeId);
   }
 
   private requireAgencyScopeId(scopeType: PricingScopeType, scopeId?: string): string {
@@ -402,15 +397,6 @@ export class PricingVersionService {
     return scopeId;
   }
 
-  private extractRouteKeyFromRules(rules: Record<string, unknown>): string {
-    const routeKey = rules.routeKey;
-    if (typeof routeKey !== 'string' || !routeKey.trim()) {
-      throw new BadRequestException('rules.routeKey is required for AGENCY_ROUTE_PRICING');
-    }
-
-    return routeKey;
-  }
-
   private toSummary(pricingVersion: PricingVersion): PricingRevisionSummaryDto {
     const parsedScope = parsePricingScope(pricingVersion.scope);
 
@@ -419,7 +405,6 @@ export class PricingVersionService {
       family: pricingVersion.family,
       scopeType: parsedScope.scopeType,
       scopeId: parsedScope.scopeId ?? null,
-      scopeDetail: parsedScope.scopeDetail ?? null,
       revision: pricingVersion.version,
       status: pricingVersion.status,
       createdAt: pricingVersion.createdAt,

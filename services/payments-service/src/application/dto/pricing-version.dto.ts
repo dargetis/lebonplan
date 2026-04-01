@@ -41,13 +41,6 @@ export class PricingScopeQueryDto {
   @IsUUID()
   scopeId?: string;
 
-  @ApiPropertyOptional({
-    description: 'Optional scope detail. Required for AGENCY_ROUTE_PRICING exact resolution.',
-  })
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  scopeDetail?: string;
 }
 
 export class CreatePricingRevisionDto {
@@ -68,14 +61,6 @@ export class CreatePricingRevisionDto {
   @IsOptional()
   @IsUUID()
   scopeId?: string;
-
-  @ApiPropertyOptional({
-    description: 'Optional scope detail. If provided for AGENCY_ROUTE_PRICING, it must match rules.routeKey after normalization.',
-  })
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  scopeDetail?: string;
 
   @ApiProperty({
     description: 'Business rules payload validated according to family',
@@ -140,14 +125,6 @@ export class PricingResolveQueryDto {
   scopeId?: string;
 
   @ApiPropertyOptional({
-    description: 'Optional scope detail. Required for AGENCY_ROUTE_PRICING ACTIVE resolution.',
-  })
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  scopeDetail?: string;
-
-  @ApiPropertyOptional({
     description: 'Required when mode is REVISION',
     format: 'uuid',
   })
@@ -165,6 +142,44 @@ export class PricingResolveManyDto {
   queries: PricingResolveQueryDto[];
 }
 
+export class FindAgencyRoutePricingsDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  routeKey: string;
+
+  @ApiProperty({ type: [String], format: 'uuid' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsUUID(undefined, { each: true })
+  agencyIds: string[];
+}
+
+export class ResetPricingScopeDto {
+  @ApiProperty({ enum: PRICING_FAMILIES })
+  @IsString()
+  @IsIn(PRICING_FAMILIES)
+  family: PricingFamily;
+
+  @ApiProperty({ enum: PRICING_SCOPE_TYPES })
+  @IsString()
+  @IsIn(PRICING_SCOPE_TYPES)
+  scopeType: PricingScopeType;
+
+  @ApiPropertyOptional({
+    description: 'Required when scopeType is AGENCY',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  scopeId?: string;
+}
+
+export class ResetPricingScopeResponseDto {
+  @ApiProperty()
+  deletedVersionsCount: number;
+}
+
 export class PricingRevisionSummaryDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -177,9 +192,6 @@ export class PricingRevisionSummaryDto {
 
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
   scopeId: string | null;
-
-  @ApiPropertyOptional({ nullable: true })
-  scopeDetail: string | null;
 
   @ApiProperty({ description: 'Monotonic revision number for a family + scope' })
   revision: number;
