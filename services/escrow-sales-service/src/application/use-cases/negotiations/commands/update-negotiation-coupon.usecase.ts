@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { NegotiationCoupon } from '../../../../domain/entities/negotiation-coupon.entity';
 import { Message } from '../../../../domain/entities/message.entity';
 import { MessageCoupon } from '../../../../domain/entities/message-coupon.entity';
+import { MessageNegotiation } from '../../../../domain/entities/message-negotiation.entity';
 import { DomainError } from '../../../../domain/errors/domain.error';
 import { Result } from '../../../common/result';
 import { UpdateNegotiationCouponCommand } from './update-negotiation-coupon.command';
@@ -15,10 +16,11 @@ import { NegotiationRepository } from '../../../ports/negotiation.repository';
 import { ConversationRepository } from '../../../ports/conversation.repository';
 import { MessageRepository } from '../../../ports/message.repository';
 import { MessageCouponRepository } from '../../../ports/message-coupon.repository';
+import { MessageNegotiationRepository } from '../../../ports/message-negotiation.repository';
 import { AnnounceService } from '../../../ports/announce.service';
 
 // Import tokens
-import { COUPON_REPOSITORY, NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, MESSAGE_REPOSITORY, MESSAGE_COUPON_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
+import { COUPON_REPOSITORY, NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, MESSAGE_REPOSITORY, MESSAGE_COUPON_REPOSITORY, MESSAGE_NEGOTIATION_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface UpdateNegotiationCouponResponse {
     couponId: string;
@@ -42,6 +44,7 @@ export class UpdateNegotiationCouponUseCase {
         @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(MESSAGE_REPOSITORY) private readonly messageRepository: MessageRepository,
         @Inject(MESSAGE_COUPON_REPOSITORY) private readonly messageCouponRepository: MessageCouponRepository,
+        @Inject(MESSAGE_NEGOTIATION_REPOSITORY) private readonly messageNegotiationRepository: MessageNegotiationRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
@@ -167,9 +170,12 @@ export class UpdateNegotiationCouponUseCase {
             );
 
             await this.messageCouponRepository.save(messageCoupon);
+            await this.messageNegotiationRepository.save(
+                MessageNegotiation.create(savedUpdateMessage.id, negotiation.id, uuidv4())
+            );
 
             // 10. Publier événement Kafka
-            await this.publishCouponUpdatedEvent(savedCoupon, negotiation, logger);
+            await this.publishCouponUpdatedEvent(savedCoupon, negotiation, conversation, logger);
 
             // 11. Préparer la réponse
             const response: UpdateNegotiationCouponResponse = {
@@ -233,6 +239,7 @@ export class UpdateNegotiationCouponUseCase {
     private async publishCouponUpdatedEvent(
         coupon: NegotiationCoupon,
         negotiation: any,
+        conversation: any,
         logger: LoggerService
     ): Promise<void> {
         try {
@@ -240,6 +247,8 @@ export class UpdateNegotiationCouponUseCase {
                 couponId: coupon.id,
                 negotiationId: negotiation.id,
                 conversationId: negotiation.conversationId,
+                sellerId: conversation.sellerId,
+                buyerId: conversation.buyerId,
                 code: coupon.code,
                 finalPrice: coupon.finalPrice,
                 finalPriceInFCFA: coupon.finalPriceInFCFA,

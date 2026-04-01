@@ -4,6 +4,9 @@ import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { v4 as uuidv4 } from 'uuid';
 
 import { NegotiationCoupon } from '../../../../domain/entities/negotiation-coupon.entity';
+import { Message } from '../../../../domain/entities/message.entity';
+import { MessageCoupon } from '../../../../domain/entities/message-coupon.entity';
+import { MessageNegotiation } from '../../../../domain/entities/message-negotiation.entity';
 import { DomainError } from '../../../../domain/errors/domain.error';
 import { Result } from '../../../common/result';
 import { CreateNegotiationCouponCommand } from './create-negotiation-coupon.command';
@@ -13,13 +16,19 @@ import { CouponRepository } from '../../../ports/coupon.repository';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
 import { ConversationRepository } from '../../../ports/conversation.repository';
 import { AnnounceService } from '../../../ports/announce.service';
+import { MessageRepository } from '../../../ports/message.repository';
+import { MessageCouponRepository } from '../../../ports/message-coupon.repository';
+import { MessageNegotiationRepository } from '../../../ports/message-negotiation.repository';
 
 // Import tokens
 import {
     COUPON_REPOSITORY,
     NEGOTIATION_REPOSITORY,
     CONVERSATION_REPOSITORY,
-    ANNOUNCE_SERVICE
+    ANNOUNCE_SERVICE,
+    MESSAGE_REPOSITORY,
+    MESSAGE_COUPON_REPOSITORY,
+    MESSAGE_NEGOTIATION_REPOSITORY
 } from '../../../common/injection-tokens';
 
 export interface CreateNegotiationCouponResponse {
@@ -44,6 +53,9 @@ export class CreateNegotiationCouponUseCase {
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
         @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
+        @Inject(MESSAGE_REPOSITORY) private readonly messageRepository: MessageRepository,
+        @Inject(MESSAGE_COUPON_REPOSITORY) private readonly messageCouponRepository: MessageCouponRepository,
+        @Inject(MESSAGE_NEGOTIATION_REPOSITORY) private readonly messageNegotiationRepository: MessageNegotiationRepository,
         private readonly updateNegotiationCouponUseCase: UpdateNegotiationCouponUseCase,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
@@ -186,10 +198,33 @@ export class CreateNegotiationCouponUseCase {
             // 9. Sauvegarder le coupon (remplace automatiquement l'ancien)
             const savedCoupon = await this.couponRepository.save(coupon);
 
-            // 10. Publier l'événement Kafka
+            // 10. Créer le message système et les associations message <-> coupon/négociation
+            const offerMessage = Message.createSystemMessage(
+                conversation.id,
+                this.buildCreateMessage(savedCoupon, announceInfo.title),
+                uuidv4()
+            );
+            const savedOfferMessage = await this.messageRepository.save(offerMessage);
+
+            const messageCoupon = MessageCoupon.create(
+                savedOfferMessage.id,
+                savedCoupon.id,
+                savedCoupon.version,
+                uuidv4()
+            );
+            await this.messageCouponRepository.save(messageCoupon);
+
+            const messageNegotiation = MessageNegotiation.create(
+                savedOfferMessage.id,
+                negotiation.id,
+                uuidv4()
+            );
+            await this.messageNegotiationRepository.save(messageNegotiation);
+
+            // 11. Publier l'événement Kafka
             await this.publishCouponCreatedEvent(savedCoupon, conversation, negotiation, announceInfo, logger);
 
-            // 11. Préparer la réponse
+            // 12. Préparer la réponse
             const response: CreateNegotiationCouponResponse = {
                 couponId: savedCoupon.id,
                 code: savedCoupon.code,
@@ -234,6 +269,11 @@ export class CreateNegotiationCouponUseCase {
         }
     }
 
+    private buildCreateMessage(coupon: NegotiationCoupon, announceTitle?: string): string {
+        const titlePart = announceTitle ? ` pour "${announceTitle}"` : '';
+        return `🎫 Nouvelle offre proposée${titlePart}: ${coupon.finalPriceInFCFA} FCFA avec le coupon ${coupon.code}`;
+    }
+
     private async publishCouponCreatedEvent(
         coupon: NegotiationCoupon,
         conversation: any,
@@ -246,6 +286,7 @@ export class CreateNegotiationCouponUseCase {
                 couponId: coupon.id,
                 code: coupon.code,
                 negotiationId: coupon.negotiationId,
+                conversationId: conversation.id,
                 sellerId: conversation.sellerId,
                 buyerId: conversation.buyerId,
                 announceId: negotiation.announceId,

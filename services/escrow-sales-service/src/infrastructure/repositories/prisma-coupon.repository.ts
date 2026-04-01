@@ -199,6 +199,34 @@ export class PrismaCouponRepository implements CouponRepository {
         }
     }
 
+    async findByNegotiationIds(negotiationIds: string[]): Promise<NegotiationCoupon[]> {
+        try {
+            if (negotiationIds.length === 0) {
+                return [];
+            }
+
+            this.logger.debug('Finding negotiation coupons by negotiation IDs', {
+                count: negotiationIds.length
+            });
+
+            const couponsData = await this.prisma.negotiationCoupon.findMany({
+                where: {
+                    negotiationId: {
+                        in: negotiationIds
+                    }
+                }
+            });
+
+            return couponsData.map((couponData) => this.mapToDomain(couponData));
+
+        } catch (error) {
+            this.logger.error('Error finding negotiation coupons by negotiation IDs', error as Error, {
+                count: negotiationIds.length
+            });
+            throw error;
+        }
+    }
+
     async findActiveByNegotiationId(negotiationId: string): Promise<NegotiationCoupon | null> {
         try {
             this.logger.debug('Finding active negotiation coupon by negotiation ID', { negotiationId });

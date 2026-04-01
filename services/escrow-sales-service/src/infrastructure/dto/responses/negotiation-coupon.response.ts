@@ -184,6 +184,12 @@ export class NegotiationCouponResponse {
     canBeUsed: boolean;
 
     @ApiProperty({
+        description: 'Current coupon version',
+        example: 2
+    })
+    version: number;
+
+    @ApiProperty({
         description: 'Coupon creation date',
         example: '2025-01-01T10:00:00.000Z'
     })

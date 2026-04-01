@@ -25,6 +25,7 @@ export interface CouponRepository {
     findDomainById(couponId: string): Promise<NegotiationCoupon | null>;
     findDomainByCode(code: string): Promise<NegotiationCoupon | null>;
     findByNegotiationId(negotiationId: string): Promise<NegotiationCoupon | null>;
+    findByNegotiationIds(negotiationIds: string[]): Promise<NegotiationCoupon[]>;
     findActiveByNegotiationId(negotiationId: string): Promise<NegotiationCoupon | null>;
     save(coupon: NegotiationCoupon): Promise<NegotiationCoupon>;
     markAsUsed(couponId: string): Promise<void>;

@@ -72,9 +72,7 @@ export class NegotiationCouponController {
     })
     @ApiStandardErrors()
     @ApiValidationErrors([
-        'negotiationId should not be empty',
         'finalPrice must be a positive number',
-        'Negotiation ID in URL must match negotiation ID in request body'
     ])
     @ApiError(403, 'Not authorized to create coupon for this negotiation')
     @ApiError(404, 'Negotiation not found')
@@ -96,14 +94,6 @@ export class NegotiationCouponController {
                 finalPriceInFCFA: request.finalPrice / 100
             });
 
-            // Validation de cohérence
-            if (negotiationId !== request.negotiationId) {
-                throw new HttpException(
-                    'Negotiation ID in URL must match negotiation ID in request body',
-                    HttpStatus.BAD_REQUEST
-                );
-            }
-
             // Validate parameters
             if (!negotiationId || negotiationId.trim().length === 0) {
                 throw new HttpException('Negotiation ID is required', HttpStatus.BAD_REQUEST);
@@ -111,7 +101,7 @@ export class NegotiationCouponController {
 
             // Create command with authenticated user ID
             const command = new CreateNegotiationCouponCommand(
-                request.negotiationId,
+                negotiationId,
                 sellerId,
                 request.finalPrice
             );
