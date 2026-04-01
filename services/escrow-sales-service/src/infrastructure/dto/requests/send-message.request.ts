@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, MaxLength } from 'class-validator';
+import { IsString, IsNotEmpty, MaxLength, IsOptional } from 'class-validator';
 
 export class SendMessageRequest {
     @ApiProperty({
@@ -21,4 +21,13 @@ export class SendMessageRequest {
     @IsNotEmpty()
     @MaxLength(1000)
     message: string;
+
+    @ApiProperty({
+        description: 'Optional negotiation ID when the message belongs to a specific negotiation',
+        example: 'nego_456',
+        required: false
+    })
+    @IsOptional()
+    @IsString()
+    negotiationId?: string;
 }

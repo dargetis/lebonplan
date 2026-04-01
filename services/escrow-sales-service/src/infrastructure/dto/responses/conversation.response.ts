@@ -60,6 +60,12 @@ export class ConversationSummary {
     sellerId: string;
 
     @ApiProperty({
+        description: 'Other participant ID for the requesting user',
+        example: 'user_789'
+    })
+    otherParticipantId: string;
+
+    @ApiProperty({
         description: 'Whether conversation is archived by the requesting user',
         example: false
     })

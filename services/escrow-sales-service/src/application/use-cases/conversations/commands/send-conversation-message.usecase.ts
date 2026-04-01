@@ -83,7 +83,31 @@ export class SendConversationMessageUseCase {
                 return Result.failure('Cannot send message to archived conversation');
             }
 
-            // 4. Créer le message
+            // 4. Si une négociation est fournie, vérifier qu'elle existe et appartient à la conversation
+            if (command.negotiationId) {
+                const negotiation = await this.negotiationRepository.findById(command.negotiationId);
+
+                if (!negotiation) {
+                    logger.warn('Negotiation not found for message association', {
+                        negotiationId: command.negotiationId,
+                        conversationId: command.conversationId,
+                        senderId: command.senderId
+                    });
+                    return Result.failure('Negotiation not found');
+                }
+
+                if (negotiation.conversationId !== command.conversationId) {
+                    logger.warn('Negotiation does not belong to conversation', {
+                        negotiationId: command.negotiationId,
+                        negotiationConversationId: negotiation.conversationId,
+                        conversationId: command.conversationId,
+                        senderId: command.senderId
+                    });
+                    return Result.failure('Negotiation does not belong to this conversation');
+                }
+            }
+
+            // 5. Créer le message
             const message = Message.createUserMessage(
                 command.conversationId,
                 command.senderId,
@@ -91,10 +115,10 @@ export class SendConversationMessageUseCase {
                 uuidv4()
             );
 
-            // 5. Sauvegarder le message
+            // 6. Sauvegarder le message
             const savedMessage = await this.messageRepository.save(message);
 
-            // 6. Si lié à une négociation, créer l'association
+            // 7. Si lié à une négociation, créer l'association
             if (command.negotiationId) {
                 const messageNegotiation = new MessageNegotiation(
                     uuidv4(),
@@ -104,10 +128,10 @@ export class SendConversationMessageUseCase {
                 await this.messageNegotiationRepository.save(messageNegotiation);
             }
 
-            // 7. Publier l'événement Kafka
+            // 8. Publier l'événement Kafka
             await this.publishMessageSentEvent(savedMessage, conversation, command.negotiationId, logger);
 
-            // 8. Préparer la réponse
+            // 9. Préparer la réponse
             const response: SendConversationMessageResponse = {
                 messageId: savedMessage.id,
                 conversationId: command.conversationId,

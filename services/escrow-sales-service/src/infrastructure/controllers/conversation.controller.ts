@@ -380,6 +380,7 @@ export class ConversationController {
                     conversationId: conv.conversationId,
                     buyerId: conv.buyerId, // ✅ Utiliser le vrai buyerId de la conversation
                     sellerId: conv.sellerId, // ✅ Utiliser le vrai sellerId de la conversation
+                    otherParticipantId: conv.otherParticipantId,
                     isArchivedByUser: conv.isArchivedByUser,
                     isArchivedByBoth: conv.isArchivedByBoth,
                     lastMessage: conv.lastMessage?.content,

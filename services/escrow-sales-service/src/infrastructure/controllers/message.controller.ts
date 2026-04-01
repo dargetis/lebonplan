@@ -88,7 +88,8 @@ export class MessageController {
             const command = new SendConversationMessageCommand(
                 request.conversationId,
                 senderId,
-                request.message
+                request.message,
+                request.negotiationId
             );
 
             // Execute use case

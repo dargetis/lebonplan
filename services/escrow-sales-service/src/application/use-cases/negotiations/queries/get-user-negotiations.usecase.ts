@@ -11,6 +11,7 @@ import { NEGOTIATION_REPOSITORY, CONVERSATION_REPOSITORY, ANNOUNCE_SERVICE } fro
 
 export interface UserNegotiationResponse {
     negotiationId: string;
+    conversationId: string;
     announceId: string;
     announceTitle: string;
     announceOriginalPrice: number;
@@ -79,6 +80,7 @@ export class GetUserNegotiationsUseCase {
 
                     const enrichedNegotiation: UserNegotiationResponse = {
                         negotiationId: negotiation.id,
+                        conversationId: negotiation.conversationId,
                         announceId: negotiation.announceId,
                         announceTitle: announceInfo.title,
                         announceOriginalPrice: announceInfo.price,

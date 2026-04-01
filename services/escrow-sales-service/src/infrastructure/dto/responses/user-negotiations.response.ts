@@ -8,6 +8,12 @@ export class UserNegotiationResponse {
     negotiationId: string;
 
     @ApiProperty({
+        description: 'Conversation ID associated with the negotiation',
+        example: 'conv_456'
+    })
+    conversationId: string;
+
+    @ApiProperty({
         description: 'Announce ID',
         example: 'announce_456'
     })

@@ -62,7 +62,7 @@ import { NegotiationCouponController } from '../infrastructure/controllers/negot
         // Use Cases - Negotiation Coupons
         CreateNegotiationCouponUseCase,
         UpdateNegotiationCouponUseCase,
-        GetNegotiationCouponUseCase
+        GetNegotiationCouponUseCase,
     ],
 
     exports: [
