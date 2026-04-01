@@ -27,6 +27,7 @@ import { ApiResponse } from '../common/responses/api-response.interface';
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  private static readonly MIN_AUTH_TOKEN_TTL_SECONDS = 2 * 60 * 60;
 
   constructor(
     private prisma: PrismaService,
@@ -98,7 +99,7 @@ export class AuthService {
       roles: user.roles.map((r) => r.roleName),
       purpose: 'auth',
     };
-    const token = await this.dataSigner.sign(payload, 3600);
+    const token = await this.dataSigner.sign(payload, this.getAuthTokenTtlSeconds());
 
     return apiResponse({
       data: {
@@ -324,5 +325,33 @@ export class AuthService {
       variables: event.data.variables
     });
     this.logger.log(`Notification (${action}) envoyée à ${user.email}`);
+  }
+
+  private getAuthTokenTtlSeconds(): number {
+    const configuredTtl = this.parseDurationToSeconds(process.env.JWT_EXPIRES_IN);
+
+    return Math.max(
+      configuredTtl ?? AuthService.MIN_AUTH_TOKEN_TTL_SECONDS,
+      AuthService.MIN_AUTH_TOKEN_TTL_SECONDS,
+    );
+  }
+
+  private parseDurationToSeconds(raw?: string): number | null {
+    if (!raw) return null;
+
+    const value = raw.trim().replace(/^['"]|['"]$/g, '');
+    const match = value.match(/^(\d+)([smhd])$/i);
+    if (!match) return null;
+
+    const amount = Number(match[1]);
+    const unit = match[2].toLowerCase();
+    const multiplierByUnit: Record<string, number> = {
+      s: 1,
+      m: 60,
+      h: 60 * 60,
+      d: 24 * 60 * 60,
+    };
+
+    return amount * multiplierByUnit[unit];
   }
 }
