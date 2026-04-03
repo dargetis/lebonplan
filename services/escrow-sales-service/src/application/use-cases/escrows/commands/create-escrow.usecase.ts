@@ -1,5 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
 import { v4 as uuidv4 } from 'uuid';
 
 import { DomainError } from '../../../../domain/errors/domain.error';
@@ -8,6 +9,7 @@ import { CreateEscrowCommand } from './create-escrow.command';
 import { EscrowRepository } from '../../../ports/escrow.repository';
 import { OrderRepository } from '../../../ports/order.repository';
 import { Escrow } from '../../../../domain/entities/escrow.entity';
+import { OrderPricingBreakdownService } from '../../../services/order-pricing-breakdown.service';
 
 import { ESCROW_REPOSITORY, ORDER_REPOSITORY } from '../../../common/injection-tokens';
 
@@ -29,6 +31,8 @@ export class CreateEscrowUseCase {
     constructor(
         @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
+        private readonly orderPricingBreakdownService: OrderPricingBreakdownService,
+        private readonly kafkaProducer: KafkaProducerService,
         private readonly logger: LoggerService
     ) { }
 
@@ -124,6 +128,28 @@ export class CreateEscrowUseCase {
                 escrowId: savedEscrow.id,
                 orderId: cleanOrderId,
                 sellerId: cleanSellerId
+            });
+
+            const orderPricingBreakdown = await this.orderPricingBreakdownService.calculate(order.items);
+
+            await this.kafkaProducer.sendEscrowFundsLocked({
+                escrowId: savedEscrow.id,
+                orderId: savedEscrow.orderId,
+                buyerId: savedEscrow.buyerId,
+                sellerId: savedEscrow.sellerId,
+                financialOwnerType: 'USER',
+                financialOwnerId: savedEscrow.sellerId,
+                counterpartyType: 'USER',
+                counterpartyId: savedEscrow.buyerId,
+                platformOwnerId: 'lebonplan',
+                amount: savedEscrow.amount,
+                amountInFCFA: savedEscrow.amountInFCFA,
+                platformFeeAmount:
+                    orderPricingBreakdown.platformAnnouncementFees.get(savedEscrow.sellerId) ?? 0,
+                shippingId: savedEscrow.shippingId ?? null,
+                relayPointId: order.relayPointId ?? null,
+                lockedAt: new Date().toISOString(),
+                sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED
             });
 
             // 8. Préparer la réponse

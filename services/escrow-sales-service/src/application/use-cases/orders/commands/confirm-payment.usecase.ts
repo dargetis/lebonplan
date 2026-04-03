@@ -8,6 +8,7 @@ import { ConfirmPaymentCommand } from './confirm-payment.command';
 import { OrderRepository } from '../../../ports/order.repository';
 import { CreateEscrowUseCase } from '../../escrows/commands/create-escrow.usecase';
 import { CreateEscrowCommand } from '../../escrows/commands/create-escrow.command';
+import { OrderPricingBreakdownService } from '../../../services/order-pricing-breakdown.service';
 
 import { ORDER_REPOSITORY } from '../../../common/injection-tokens';
 
@@ -33,6 +34,7 @@ export class ConfirmPaymentUseCase {
     constructor(
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
         private readonly createEscrowUseCase: CreateEscrowUseCase,
+        private readonly orderPricingBreakdownService: OrderPricingBreakdownService,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
     ) { }
@@ -165,18 +167,17 @@ export class ConfirmPaymentUseCase {
         const escrowsCreated: EscrowCreatedInfo[] = [];
 
         try {
-            // Vérifier que order.totalAmountBySeller existe et est itérable
-            if (!order.totalAmountBySeller || typeof order.totalAmountBySeller[Symbol.iterator] !== 'function') {
-                logger.warn('Order totalAmountBySeller is not iterable', {
+            const breakdown = await this.orderPricingBreakdownService.calculate(order.items);
+
+            if (breakdown.sellerNetAmounts.size === 0) {
+                logger.warn('No seller settlement amounts resolved for order', {
                     orderId: order.id,
-                    totalAmountBySeller: order.totalAmountBySeller,
-                    type: typeof order.totalAmountBySeller
                 });
                 return escrowsCreated;
             }
 
             // Créer un escrow pour chaque vendeur (appel direct)
-            for (const [sellerId, amount] of order.totalAmountBySeller) {
+            for (const [sellerId, amount] of breakdown.sellerNetAmounts) {
                 try {
                     // Validation des données du vendeur
                     if (!sellerId || typeof sellerId !== 'string' || sellerId.trim() === '') {
@@ -279,6 +280,7 @@ export class ConfirmPaymentUseCase {
         try {
             // Récupérer les announceIds par vendeur depuis les items de la commande
             const announceIdsBySeller = this.getAnnounceIdsBySeller(order.items);
+            const breakdown = await this.orderPricingBreakdownService.calculate(order.items);
 
             // ✅ Récupérer calculatedRoutesId et selectedRoutes depuis le repository
             const logisticsInfo = await this.orderRepository.getLogisticsInfo(order.id);
@@ -296,6 +298,8 @@ export class ConfirmPaymentUseCase {
                 status: order.status,
                 escrowsCreated,
                 uniqueSellers: order.uniqueSellers,
+                sellerSettlementAmounts: Object.fromEntries(breakdown.sellerNetAmounts),
+                sellerAnnouncementPlatformFees: Object.fromEntries(breakdown.platformAnnouncementFees),
                 announceIdsBySeller, // ✅ AJOUTÉ : announceIds par vendeur pour logistics
                 confirmedAt: new Date()
             };
