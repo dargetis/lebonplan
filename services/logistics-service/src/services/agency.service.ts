@@ -76,6 +76,18 @@ export class AgencyService {
     return agency;
   }
 
+  async findOptionalByOwnerId(ownerId: string): Promise<Agency | null> {
+    return this.agencyRepo.findByOwnerId(ownerId);
+  }
+
+  async findAgencyIdByRelayPointId(relayPointId: string): Promise<string | null> {
+    return this.agencyRepo.findAgencyByRelayPointId(relayPointId);
+  }
+
+  async findAgencyIdByTransporterId(transporterId: string): Promise<string | null> {
+    return this.agencyRepo.findAgencyByTransporterId(transporterId);
+  }
+
   /**
    * Lister toutes les agences (admin uniquement)
    */

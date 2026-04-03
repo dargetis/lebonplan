@@ -283,6 +283,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
+                                            href={`/${locale}/my-agency/wallet`}
+                                            className={isActive('/my-agency/wallet') ? 'active' : ''}
+                                        >
+                                            <CreditCard size={18} />
+                                            Portefeuille & Retraits
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
                                             href={`/${locale}/my-agency/transporters`}
                                             className={isActive('/my-agency/transporters') ? 'active' : ''}
                                         >
@@ -340,6 +349,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
+                                            href={`/${locale}/my-deliveries/wallet`}
+                                            className={isActive('/my-deliveries/wallet') ? 'active' : ''}
+                                        >
+                                            <CreditCard size={18} />
+                                            Portefeuille & Retraits
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
                                             href={`/${locale}/scan-qr`}
                                             className={isActive('/scan-qr') ? 'active' : ''}
                                         >
@@ -372,6 +390,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         >
                                             <Package size={18} />
                                             Colis au Point Relais
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${locale}/my-relay-point/wallet`}
+                                            className={isActive('/my-relay-point/wallet') ? 'active' : ''}
+                                        >
+                                            <CreditCard size={18} />
+                                            Portefeuille & Retraits
                                         </Link>
                                     </li>
                                     <li>

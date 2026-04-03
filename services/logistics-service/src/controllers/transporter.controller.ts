@@ -10,7 +10,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
-import { Roles, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { Public, Roles, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { TransporterService } from '../services/transporter.service';
 import { CreateTransporterDto } from '../dto/transporter.dto';
 
@@ -85,5 +85,22 @@ export class TransporterController {
     }
 
     return this.transporterService.getTransportersByRepresentant(representantId);
+  }
+
+  @Get('internal/by-representant/:representantId')
+  @Public()
+  @ApiOperation({
+    summary: 'Resolve transporters by representant ID for internal services',
+    description: 'Retourne les IDs des transporteurs gérés par un représentant.',
+  })
+  @ApiResponse({ status: 200, description: 'Transporteurs résolus' })
+  async getTransportersByRepresentantInternal(
+    @Param('representantId') representantId: string,
+  ): Promise<Array<{ id: string; representantId: string }>> {
+    const transporters = await this.transporterService.getTransportersByRepresentant(representantId);
+    return transporters.map((transporter) => ({
+      id: transporter.id,
+      representantId: transporter.representantId,
+    }));
   }
 }
