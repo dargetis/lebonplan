@@ -11,6 +11,18 @@ export interface OMConfig {
   pin: string; // Orange Money PIN
 }
 
+export interface OMCashoutConfig {
+  apiUrl: string; // https://omapi.ynote.africa
+  tokenUrl: string; // https://omapi-token.ynote.africa/oauth2/token
+  customerKey: string;
+  customerSecret: string;
+  clientId: string;
+  clientSecret: string;
+  refundEndpoint?: string; // configurable because the exact Paynote path may evolve
+  refundStatusPathTemplate?: string; // configurable because the exact Paynote path may evolve
+  refundMethod?: 'ORANGE_CMR';
+}
+
 export interface OMTokenResponse {
   access_token: string;
   scope: string;
@@ -78,4 +90,31 @@ export interface OMWebhookPayload {
   amount: string;
   message: string;
   timestamp: string; // ISO-8601
+}
+
+export interface OMCashoutRequest {
+  API_MUT: {
+    amount: string;
+    customersecret: string;
+    customerkey: string;
+    refund_method: 'ORANGE_CMR';
+    final_customer_phone: string;
+    transaction_id: string;
+    notifUrl?: string;
+    description?: string;
+  };
+}
+
+export interface OMCashoutResponse {
+  ErrorCode: number;
+  ErrorMessage?: string;
+  body?: string;
+  MessageId?: string;
+  Status?: string;
+}
+
+export interface OMCashoutStatusResponse {
+  status: string;
+  paymentRef?: string;
+  message?: string;
 }

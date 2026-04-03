@@ -238,4 +238,29 @@ export class HttpClient {
       Authorization: `Bearer ${token}`,
     };
   }
+
+  protected resolveRequestTarget(
+    baseUrl: string,
+    configuredTarget: string | undefined,
+    defaultEndpoint: string,
+  ): { baseUrl: string; endpoint: string } {
+    if (!configuredTarget) {
+      return { baseUrl, endpoint: defaultEndpoint };
+    }
+
+    if (/^https?:\/\//i.test(configuredTarget)) {
+      const url = new URL(configuredTarget);
+      const endpoint = `${url.pathname}${url.search}` || defaultEndpoint;
+      return {
+        baseUrl: `${url.protocol}//${url.host}`,
+        endpoint,
+      };
+    }
+
+    if (configuredTarget.startsWith('/')) {
+      return { baseUrl, endpoint: configuredTarget };
+    }
+
+    return { baseUrl, endpoint: `/${configuredTarget}` };
+  }
 }

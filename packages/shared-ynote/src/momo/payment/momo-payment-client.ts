@@ -128,14 +128,18 @@ export class MoMoPaymentClient extends HttpClient {
       'Authorization': `Basic ${encodedCredentials}`
     };
 
-    const tokenUrl = this.momoConfig.tokenUrl;
-    
+    const tokenTarget = this.resolveRequestTarget(
+      this.momoConfig.apiUrl,
+      this.momoConfig.tokenUrl,
+      '/oauth2/token',
+    );
+
     try {
       const tokenResponse = await this.post<MoMoTokenResponse>(
-        '/oauth2/token',
+        tokenTarget.endpoint,
         'grant_type=client_credentials', 
         headers,
-        'https://omapi-token.ynote.africa'
+        tokenTarget.baseUrl
       );
       
       

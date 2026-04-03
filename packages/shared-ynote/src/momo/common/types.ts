@@ -11,6 +11,12 @@ export interface MoMoConfig {
   clientSecret: string; // Pour l'authentification du token
 }
 
+export interface MoMoCashoutConfig extends MoMoConfig {
+  refundEndpoint?: string; // default: /prod/refund
+  refundStatusPathTemplate?: string; // default: /prod/refund/status/id/{id}
+  refundMethod?: 'MTN_CMR';
+}
+
 export interface MoMoPaymentRequest {
   amount: number;
   phone_number: string;
@@ -33,6 +39,8 @@ export interface MoMoPayoutRequest {
   phone_number: string;
   order_reference: string;
   description?: string;
+  callback_url?: string;
+  recipient_name?: string;
 }
 
 export interface MoMoPayoutResponse {
@@ -40,6 +48,27 @@ export interface MoMoPayoutResponse {
   transaction_id?: string;
   status: string;
   message?: string;
+}
+
+export interface MoMoRefundRequest {
+  API_MUT: {
+    amount: string;
+    customersecret: string;
+    customerkey: string;
+    refund_method: 'MTN_CMR';
+    final_customer_phone: string;
+    transaction_id: string;
+    notifUrl?: string;
+    description?: string;
+  };
+}
+
+export interface MoMoRefundResponse {
+  ErrorCode: number;
+  ErrorMessage?: string;
+  body?: string;
+  MessageId?: string;
+  Status?: string;
 }
 
 // Types pour les vraies APIs PayNote MTN

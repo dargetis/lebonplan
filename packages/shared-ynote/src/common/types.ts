@@ -33,10 +33,13 @@ export interface PayoutRequest {
   phoneNumber: string; // Numéro destinataire
   orderId: string; // Référence de commande
   description?: string; // Description du payout
+  callbackUrl?: string; // URL webhook optionnelle pour les updates asynchrones
+  recipientName?: string; // Nom complet optionnel du bénéficiaire
 }
 
 export interface PayoutResponse {
   payoutId: string; // ID unique du payout
+  externalPayoutId?: string; // ID optionnel côté provider/Paynote
   transactionId?: string; // ID de transaction
   status: 'pending' | 'processing' | 'success' | 'failed';
   message?: string; // Message d'état
