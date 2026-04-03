@@ -15,6 +15,13 @@
       "when": 1774529077187,
       "tag": "0001_living_moondragon",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1775220589414,
+      "tag": "0002_tiresome_big_bertha",
+      "breakpoints": true
     }
   ]
 }
