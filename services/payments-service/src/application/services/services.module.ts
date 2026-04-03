@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { EventSourcingModule } from '@ocoda/event-sourcing';
+import { PostgresEventStore } from '@ocoda/event-sourcing-postgres';
 import { RepositoriesModule } from '../../repositories/repositories.module';
 import { WebhookCaptureService } from './webhook-capture.service';
 import { ConfigHierarchyService } from './config-hierarchy.service';
@@ -8,9 +11,55 @@ import { CreatePaymentRequestUseCase } from '../use-cases/create-payment-request
 import { PricingRulesValidatorService } from './pricing-rules-validator.service';
 import { PricingVersionService } from './pricing-version.service';
 import { PricingDefaultsService } from './pricing-defaults.service';
+import { GetWalletUseCase } from '../use-cases/get-wallet.use-case';
+import { GetTransactionsUseCase } from '../use-cases/get-transactions.use-case';
+import { RequestCashoutUseCase } from '../use-cases/request-cashout.use-case';
+import { ActorOwnerResolutionService } from './actor-owner-resolution.service';
+import {
+  CashoutDebitedFinancialEvent,
+  CashoutFeeDebitedFinancialEvent,
+  CashoutFeeReversedFinancialEvent,
+  CashoutReversedFinancialEvent,
+  WalletCreditedFinancialEvent,
+  WalletDebitedFinancialEvent,
+  WalletPendingCreditReleasedFinancialEvent,
+  WalletTransactionRecordedFinancialEvent,
+  WalletTransactionStatusUpdatedFinancialEvent,
+} from '../../domain/events/financial-events';
+import { WalletProjectionsSubscriber } from '../subscribers/wallet-projections.subscriber';
 
 @Module({
-  imports: [RepositoriesModule],
+  imports: [
+    RepositoriesModule,
+    EventSourcingModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => {
+        const connectionString = configService.get<string>('POSTGRES_DATABASE_URL');
+        if (!connectionString) {
+          throw new Error('POSTGRES_DATABASE_URL is required for event sourcing');
+        }
+
+        return {
+          events: [
+            CashoutDebitedFinancialEvent,
+            CashoutFeeDebitedFinancialEvent,
+            CashoutReversedFinancialEvent,
+            CashoutFeeReversedFinancialEvent,
+            WalletCreditedFinancialEvent,
+            WalletDebitedFinancialEvent,
+            WalletPendingCreditReleasedFinancialEvent,
+            WalletTransactionRecordedFinancialEvent,
+            WalletTransactionStatusUpdatedFinancialEvent,
+          ],
+          eventStore: {
+            driver: PostgresEventStore,
+            connectionString,
+            useDefaultPool: true,
+          },
+        };
+      },
+    }),
+  ],
   providers: [
     WebhookCaptureService,
     ConfigHierarchyService,
@@ -20,6 +69,11 @@ import { PricingDefaultsService } from './pricing-defaults.service';
     PricingRulesValidatorService,
     PricingVersionService,
     PricingDefaultsService,
+    ActorOwnerResolutionService,
+    WalletProjectionsSubscriber,
+    GetWalletUseCase,
+    GetTransactionsUseCase,
+    RequestCashoutUseCase,
   ],
   exports: [
     WebhookCaptureService,
@@ -30,6 +84,10 @@ import { PricingDefaultsService } from './pricing-defaults.service';
     PricingRulesValidatorService,
     PricingVersionService,
     PricingDefaultsService,
+    ActorOwnerResolutionService,
+    GetWalletUseCase,
+    GetTransactionsUseCase,
+    RequestCashoutUseCase,
   ],
 })
 export class ServicesModule {}

@@ -37,10 +37,13 @@
   },
   "dependencies": {
     "@lebonplan/shared-auth": "workspace:*",
+    "@lebonplan/shared-http": "workspace:*",
     "@lebonplan/shared-kafka": "workspace:*",
     "@lebonplan/shared-logging": "workspace:*",
     "@lebonplan/shared-pricing": "workspace:*",
     "@lebonplan/shared-ynote": "workspace:*",
+    "@ocoda/event-sourcing": "^2.1.4",
+    "@ocoda/event-sourcing-postgres": "^2.1.4",
     "@nestjs/common": "^11.1.6",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.6",
