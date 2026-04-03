@@ -228,8 +228,11 @@ model Escrow {
 
   shippingId String? @map("shipping_id")
 
-  fundsLockedAt   DateTime? @map("funds_locked_at")
-  fundsReleasedAt DateTime? @map("funds_released_at")
+  fundsLockedAt        DateTime? @map("funds_locked_at")
+  underReviewAt        DateTime? @map("under_review_at")
+  readyForSettlementAt DateTime? @map("ready_for_settlement_at")
+  settlementStartedAt  DateTime? @map("settlement_started_at")
+  settledAt            DateTime? @map("settled_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -291,7 +294,10 @@ enum EscrowStatus {
   FUNDS_LOCKED // Argent bloqué
   SHIPPED // Vendeur a expédié
   DELIVERED // Acheteur confirme réception
-  FUNDS_RELEASED // Argent libéré vers vendeur
+  UNDER_REVIEW // Fenêtre de vérification après livraison
+  READY_FOR_SETTLEMENT // Prêt à lancer le paiement vendeur
+  SETTLEMENT_IN_PROGRESS // Paiement vendeur en cours de traitement
+  SETTLED // Paiement vendeur acté
   DISPUTE // Problème avec ce vendeur
   REFUNDED // Remboursé à l'acheteur
 

@@ -131,6 +131,29 @@ export class PrismaEscrowRepository implements EscrowRepository {
         }
     }
 
+    async findUnderReviewBefore(cutoff: Date): Promise<Escrow[]> {
+        try {
+            this.logger.debug('Finding under-review escrows before cutoff', { cutoff });
+
+            const escrowsData = await this.prisma.escrow.findMany({
+                where: {
+                    status: 'UNDER_REVIEW',
+                    underReviewAt: {
+                        lte: cutoff
+                    }
+                },
+                orderBy: { underReviewAt: 'asc' }
+            });
+
+            return escrowsData.map(data => this.mapToDomain(data));
+        } catch (error) {
+            this.logger.error('Error finding under-review escrows before cutoff', error as Error, {
+                cutoff
+            });
+            throw error;
+        }
+    }
+
     async findByParticipant(userId: string): Promise<Escrow[]> {
         try {
             this.logger.debug('Finding escrows by participant ID', { userId });
@@ -180,7 +203,10 @@ export class PrismaEscrowRepository implements EscrowRepository {
                     status: escrow.status as EscrowStatus,
                     shippingId: escrow.shippingId,
                     fundsLockedAt: escrow.fundsLockedAt,
-                    fundsReleasedAt: escrow.fundsReleasedAt,
+                    underReviewAt: escrow.underReviewAt,
+                    readyForSettlementAt: escrow.readyForSettlementAt,
+                    settlementStartedAt: escrow.settlementStartedAt,
+                    settledAt: escrow.settledAt,
                     createdAt: escrow.createdAt,
                     updatedAt: escrow.updatedAt
                 }
@@ -220,7 +246,10 @@ export class PrismaEscrowRepository implements EscrowRepository {
                     status: escrow.status as EscrowStatus,
                     shippingId: escrow.shippingId,
                     fundsLockedAt: escrow.fundsLockedAt,
-                    fundsReleasedAt: escrow.fundsReleasedAt,
+                    underReviewAt: escrow.underReviewAt,
+                    readyForSettlementAt: escrow.readyForSettlementAt,
+                    settlementStartedAt: escrow.settlementStartedAt,
+                    settledAt: escrow.settledAt,
                     updatedAt: escrow.updatedAt
                 }
             });
@@ -310,7 +339,10 @@ export class PrismaEscrowRepository implements EscrowRepository {
             escrowData.status,
             escrowData.shippingId,
             escrowData.fundsLockedAt,
-            escrowData.fundsReleasedAt,
+            escrowData.underReviewAt,
+            escrowData.readyForSettlementAt,
+            escrowData.settlementStartedAt,
+            escrowData.settledAt,
             escrowData.createdAt,
             escrowData.updatedAt
         );

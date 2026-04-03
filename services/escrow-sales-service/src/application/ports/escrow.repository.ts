@@ -27,6 +27,11 @@ export interface EscrowRepository {
     findBySellerId(sellerId: string): Promise<Escrow[]>;
 
     /**
+     * Trouve les escrows en revue depuis avant la date de cutoff.
+     */
+    findUnderReviewBefore(cutoff: Date): Promise<Escrow[]>;
+
+    /**
      * Trouve tous les escrows impliquant un utilisateur (acheteur ou vendeur)
      */
     findByParticipant(userId: string): Promise<Escrow[]>;

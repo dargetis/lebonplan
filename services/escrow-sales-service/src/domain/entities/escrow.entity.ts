@@ -6,11 +6,14 @@ export class Escrow {
         public readonly orderId: string,
         public readonly buyerId: string,
         public readonly sellerId: string,
-        public readonly amount: number, // En centimes FCFA
+        public readonly amount: number,
         public readonly status: string = 'PENDING',
         public readonly shippingId?: string,
         public readonly fundsLockedAt?: Date,
-        public readonly fundsReleasedAt?: Date,
+        public readonly underReviewAt?: Date,
+        public readonly readyForSettlementAt?: Date,
+        public readonly settlementStartedAt?: Date,
+        public readonly settledAt?: Date,
         public readonly createdAt: Date = new Date(),
         public readonly updatedAt: Date = new Date()
     ) {
@@ -38,18 +41,15 @@ export class Escrow {
             throw new DomainError('Escrow amount must be positive');
         }
 
-        // Validation business rule: un acheteur ne peut pas être son propre vendeur
         if (this.buyerId === this.sellerId) {
             throw new DomainError('Buyer and seller cannot be the same person');
         }
     }
 
-    // Getters calculés
     get amountInFCFA(): number {
         return this.amount / 100;
     }
 
-    // Méthodes d'état
     get isPending(): boolean {
         return this.status === 'PENDING';
     }
@@ -66,8 +66,20 @@ export class Escrow {
         return this.status === 'DELIVERED';
     }
 
-    get isFundsReleased(): boolean {
-        return this.status === 'FUNDS_RELEASED';
+    get isUnderReview(): boolean {
+        return this.status === 'UNDER_REVIEW';
+    }
+
+    get isReadyForSettlement(): boolean {
+        return this.status === 'READY_FOR_SETTLEMENT';
+    }
+
+    get isSettlementInProgress(): boolean {
+        return this.status === 'SETTLEMENT_IN_PROGRESS';
+    }
+
+    get isSettled(): boolean {
+        return this.status === 'SETTLED';
     }
 
     get isDispute(): boolean {
@@ -78,25 +90,15 @@ export class Escrow {
         return this.status === 'REFUNDED';
     }
 
-    // Méthodes métier
     lockFunds(): Escrow {
         if (!this.isPending) {
             throw new DomainError('Can only lock funds for pending escrows');
         }
 
-        return new Escrow(
-            this.id,
-            this.orderId,
-            this.buyerId,
-            this.sellerId,
-            this.amount,
-            'FUNDS_LOCKED',
-            this.shippingId,
-            new Date(), // fundsLockedAt
-            this.fundsReleasedAt,
-            this.createdAt,
-            new Date()
-        );
+        return this.copy({
+            status: 'FUNDS_LOCKED',
+            fundsLockedAt: new Date(),
+        });
     }
 
     assignShipping(shippingId: string): Escrow {
@@ -104,19 +106,9 @@ export class Escrow {
             throw new DomainError('Can only assign shipping when funds are locked');
         }
 
-        return new Escrow(
-            this.id,
-            this.orderId,
-            this.buyerId,
-            this.sellerId,
-            this.amount,
-            this.status,
+        return this.copy({
             shippingId,
-            this.fundsLockedAt,
-            this.fundsReleasedAt,
-            this.createdAt,
-            new Date()
-        );
+        });
     }
 
     markAsShipped(): Escrow {
@@ -124,19 +116,9 @@ export class Escrow {
             throw new DomainError('Can only mark as shipped when funds are locked');
         }
 
-        return new Escrow(
-            this.id,
-            this.orderId,
-            this.buyerId,
-            this.sellerId,
-            this.amount,
-            'SHIPPED',
-            this.shippingId,
-            this.fundsLockedAt,
-            this.fundsReleasedAt,
-            this.createdAt,
-            new Date()
-        );
+        return this.copy({
+            status: 'SHIPPED',
+        });
     }
 
     markAsDelivered(): Escrow {
@@ -144,82 +126,75 @@ export class Escrow {
             throw new DomainError('Can only mark as delivered when shipped');
         }
 
-        return new Escrow(
-            this.id,
-            this.orderId,
-            this.buyerId,
-            this.sellerId,
-            this.amount,
-            'DELIVERED',
-            this.shippingId,
-            this.fundsLockedAt,
-            this.fundsReleasedAt,
-            this.createdAt,
-            new Date()
-        );
+        return this.copy({
+            status: 'DELIVERED',
+        });
     }
 
-    releaseFunds(): Escrow {
+    startReview(): Escrow {
         if (!this.isDelivered) {
-            throw new DomainError('Can only release funds when delivered');
+            throw new DomainError('Can only start review after delivery');
         }
 
-        return new Escrow(
-            this.id,
-            this.orderId,
-            this.buyerId,
-            this.sellerId,
-            this.amount,
-            'FUNDS_RELEASED',
-            this.shippingId,
-            this.fundsLockedAt,
-            new Date(), // fundsReleasedAt
-            this.createdAt,
-            new Date()
-        );
+        return this.copy({
+            status: 'UNDER_REVIEW',
+            underReviewAt: new Date(),
+        });
+    }
+
+    markReadyForSettlement(): Escrow {
+        if (!this.isUnderReview) {
+            throw new DomainError('Can only mark escrow ready for settlement after review');
+        }
+
+        return this.copy({
+            status: 'READY_FOR_SETTLEMENT',
+            readyForSettlementAt: new Date(),
+        });
+    }
+
+    markSettlementInProgress(): Escrow {
+        if (!this.isReadyForSettlement) {
+            throw new DomainError('Can only start settlement from ready-for-settlement escrows');
+        }
+
+        return this.copy({
+            status: 'SETTLEMENT_IN_PROGRESS',
+            settlementStartedAt: new Date(),
+        });
+    }
+
+    settle(): Escrow {
+        if (!this.isSettlementInProgress && !this.isReadyForSettlement) {
+            throw new DomainError('Can only settle escrows already ready or in settlement progress');
+        }
+
+        return this.copy({
+            status: 'SETTLED',
+            settledAt: new Date(),
+        });
     }
 
     createDispute(): Escrow {
-        if (this.isFundsReleased || this.isRefunded) {
+        if (this.isSettled || this.isRefunded) {
             throw new DomainError('Cannot create dispute for completed escrows');
         }
 
-        return new Escrow(
-            this.id,
-            this.orderId,
-            this.buyerId,
-            this.sellerId,
-            this.amount,
-            'DISPUTE',
-            this.shippingId,
-            this.fundsLockedAt,
-            this.fundsReleasedAt,
-            this.createdAt,
-            new Date()
-        );
+        return this.copy({
+            status: 'DISPUTE',
+        });
     }
 
     refund(): Escrow {
-        if (!this.isDispute && !this.isFundsLocked) {
-            throw new DomainError('Can only refund disputed or funds-locked escrows');
+        if (!this.isDispute && !this.isFundsLocked && !this.isUnderReview && !this.isReadyForSettlement) {
+            throw new DomainError('Can only refund disputed, funds-locked or settlement-pending escrows');
         }
 
-        return new Escrow(
-            this.id,
-            this.orderId,
-            this.buyerId,
-            this.sellerId,
-            this.amount,
-            'REFUNDED',
-            this.shippingId,
-            this.fundsLockedAt,
-            new Date(), // fundsReleasedAt (remboursement)
-            this.createdAt,
-            new Date()
-        );
+        return this.copy({
+            status: 'REFUNDED',
+        });
     }
 
-    // Validation business
     canBeShipped(): boolean {
         return this.isFundsLocked;
     }
@@ -228,12 +203,24 @@ export class Escrow {
         return this.isShipped;
     }
 
-    canReleaseFunds(): boolean {
+    canStartReview(): boolean {
         return this.isDelivered;
     }
 
+    canBeMarkedReadyForSettlement(): boolean {
+        return this.isUnderReview;
+    }
+
+    canStartSettlement(): boolean {
+        return this.isReadyForSettlement;
+    }
+
+    canBeSettled(): boolean {
+        return this.isSettlementInProgress || this.isReadyForSettlement;
+    }
+
     canCreateDispute(): boolean {
-        return !this.isFundsReleased && !this.isRefunded;
+        return !this.isSettled && !this.isRefunded;
     }
 
     hasShipping(): boolean {
@@ -244,7 +231,6 @@ export class Escrow {
         return this.isFundsLocked && !this.hasShipping();
     }
 
-    // Méthode statique pour créer un escrow depuis une commande
     static create(
         id: string,
         orderId: string,
@@ -262,27 +248,30 @@ export class Escrow {
         );
     }
 
-    // Méthode pour calculer la durée d'escrow
-    get escrowDurationInDays(): number | null {
-        if (!this.fundsLockedAt) {
-            return null;
-        }
-
-        const endDate = this.fundsReleasedAt || new Date();
-        const diffTime = Math.abs(endDate.getTime() - this.fundsLockedAt.getTime());
-        return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    }
-
-    // Validation pour les participants
-    involvesBuyer(buyerId: string): boolean {
-        return this.buyerId === buyerId;
-    }
-
-    involvesSeller(sellerId: string): boolean {
-        return this.sellerId === sellerId;
-    }
-
-    involvesParticipant(userId: string): boolean {
-        return this.involvesBuyer(userId) || this.involvesSeller(userId);
+    private copy(overrides: {
+        status?: string;
+        shippingId?: string;
+        fundsLockedAt?: Date;
+        underReviewAt?: Date;
+        readyForSettlementAt?: Date;
+        settlementStartedAt?: Date;
+        settledAt?: Date;
+    }): Escrow {
+        return new Escrow(
+            this.id,
+            this.orderId,
+            this.buyerId,
+            this.sellerId,
+            this.amount,
+            overrides.status ?? this.status,
+            overrides.shippingId ?? this.shippingId,
+            overrides.fundsLockedAt ?? this.fundsLockedAt,
+            overrides.underReviewAt ?? this.underReviewAt,
+            overrides.readyForSettlementAt ?? this.readyForSettlementAt,
+            overrides.settlementStartedAt ?? this.settlementStartedAt,
+            overrides.settledAt ?? this.settledAt,
+            this.createdAt,
+            new Date()
+        );
     }
 }

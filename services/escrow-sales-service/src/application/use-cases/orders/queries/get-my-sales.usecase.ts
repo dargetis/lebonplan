@@ -37,7 +37,10 @@ export interface SalesSummaryResponse {
         amountInFCFA: number;
         status: string;
         fundsLockedAt?: Date;
-        fundsReleasedAt?: Date;
+        underReviewAt?: Date;
+        readyForSettlementAt?: Date;
+        settlementStartedAt?: Date;
+        settledAt?: Date;
         shippingId?: string;
         createdAt: Date;
         updatedAt: Date;
@@ -156,7 +159,10 @@ export class GetMySalesUseCase {
                         amountInFCFA: escrow.amountInFCFA,
                         status: escrow.status,
                         fundsLockedAt: escrow.fundsLockedAt,
-                        fundsReleasedAt: escrow.fundsReleasedAt,
+                        underReviewAt: escrow.underReviewAt,
+                        readyForSettlementAt: escrow.readyForSettlementAt,
+                        settlementStartedAt: escrow.settlementStartedAt,
+                        settledAt: escrow.settledAt,
                         shippingId: escrow.shippingId,
                         createdAt: escrow.createdAt,
                         updatedAt: escrow.updatedAt
