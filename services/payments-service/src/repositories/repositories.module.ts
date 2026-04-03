@@ -6,7 +6,6 @@ import { PricingVersionRepository } from './pricing-version.repository';
 import { CashoutRepository } from './cashout.repository';
 import { WalletRepository } from './wallet.repository';
 import { TransactionRepository } from './transaction.repository';
-import { WalletEventRepository } from './wallet-event.repository';
 
 @Module({
   providers: [
@@ -17,7 +16,6 @@ import { WalletEventRepository } from './wallet-event.repository';
     CashoutRepository,
     WalletRepository,
     TransactionRepository,
-    WalletEventRepository,
   ],
   exports: [
     WebhookRepositoryService,
@@ -27,7 +25,6 @@ import { WalletEventRepository } from './wallet-event.repository';
     CashoutRepository,
     WalletRepository,
     TransactionRepository,
-    WalletEventRepository,
   ],
 })
 export class RepositoriesModule {}

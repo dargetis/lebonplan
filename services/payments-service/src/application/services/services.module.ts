@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { EventSourcingModule } from '@ocoda/event-sourcing';
 import { PostgresEventStore } from '@ocoda/event-sourcing-postgres';
 import { RepositoriesModule } from '../../repositories/repositories.module';
+import { WalletEventRepository } from '../../repositories/wallet-event.repository';
 import { WebhookCaptureService } from './webhook-capture.service';
 import { ConfigHierarchyService } from './config-hierarchy.service';
 import { ServiceStatusService } from './service-status.service';
@@ -70,6 +71,7 @@ import { WalletProjectionsSubscriber } from '../subscribers/wallet-projections.s
     PricingVersionService,
     PricingDefaultsService,
     ActorOwnerResolutionService,
+    WalletEventRepository,
     WalletProjectionsSubscriber,
     GetWalletUseCase,
     GetTransactionsUseCase,
@@ -85,6 +87,7 @@ import { WalletProjectionsSubscriber } from '../subscribers/wallet-projections.s
     PricingVersionService,
     PricingDefaultsService,
     ActorOwnerResolutionService,
+    WalletEventRepository,
     GetWalletUseCase,
     GetTransactionsUseCase,
     RequestCashoutUseCase,
