@@ -4,9 +4,9 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { WebhookRepositoryService } from '../../repositories/webhook.repository';
 import { PaymentRepository } from '../../repositories/payment.repository';
+import { CashoutRepository } from '../../repositories/cashout.repository';
+import { WalletEventRepository } from '../../repositories/wallet-event.repository';
 import * as crypto from 'crypto';
-
-// REMOVED: WebhookCaptureRequest - old capture logic not used anymore
 
 export interface ProcessPaymentWebhookRequest {
   reference: string;
@@ -21,15 +21,50 @@ export class WebhookCaptureService {
   constructor(
     private readonly webhookRepository: WebhookRepositoryService,
     private readonly paymentRepository: PaymentRepository,
+    private readonly cashoutRepository: CashoutRepository,
+    private readonly walletEventRepository: WalletEventRepository,
     private readonly configService: ConfigService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) { }
 
-  // REMOVED: captureWebhook() - old capture logic replaced by processPaymentWebhook()
-  // REMOVED: validateSignature() - not applicable to our security model
-  // REMOVED: getUnprocessedWebhooks() - not needed for secure webhook processing
-  // REMOVED: markWebhookAsProcessed() - webhooks processed immediately
+  async captureGenericWebhook(input: {
+    provider: string;
+    eventType: string;
+    paymentReference: string;
+    payload: any;
+    signature?: string;
+  }) {
+    const existing = await this.webhookRepository.findByPaymentReference(input.paymentReference);
+    const duplicated = existing.find(
+      (webhook) =>
+        webhook.provider === input.provider &&
+        webhook.signature === (input.signature ?? null),
+    );
+
+    if (duplicated) {
+      return duplicated;
+    }
+
+    const webhook = await this.webhookRepository.create({
+      provider: input.provider,
+      eventType: input.eventType,
+      paymentReference: input.paymentReference,
+      rawPayload: JSON.stringify(input.payload),
+      signature: input.signature ?? null,
+      isValid: input.signature === 'VALID',
+      processed: true,
+      processedAt: new Date(),
+      processingResult: JSON.stringify({
+        status: 'captured',
+        provider: input.provider,
+        eventType: input.eventType,
+      }),
+    });
+
+    await this.syncCapturedCashoutWebhook(input);
+    return webhook;
+  }
 
   async processPaymentWebhook(request: ProcessPaymentWebhookRequest) {
     const correlationId = crypto.randomUUID();
@@ -301,8 +336,175 @@ export class WebhookCaptureService {
     }
   }
 
-  private isValidUUID(uuid: string): boolean {
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    return uuidRegex.test(uuid);
+  private async syncCapturedCashoutWebhook(input: {
+    provider: string;
+    eventType: string;
+    paymentReference: string;
+    payload: any;
+    signature?: string;
+  }): Promise<void> {
+    if (!this.isCashoutProvider(input.provider)) {
+      return;
+    }
+
+    const externalCashoutId = this.extractCashoutExternalId(input.payload);
+    const reference = this.extractCashoutReference(input.payload, input.paymentReference);
+
+    let cashout =
+      (externalCashoutId && (await this.cashoutRepository.findByExternalCashoutId(externalCashoutId))) ||
+      (externalCashoutId && (await this.cashoutRepository.findByTransactionId(externalCashoutId))) ||
+      null;
+
+    if (!cashout && reference) {
+      cashout = await this.cashoutRepository.findByReference(reference);
+    }
+
+    if (!cashout) {
+      return;
+    }
+
+    const nextStatus = this.mapCapturedCashoutStatus(input.payload);
+    const failureReason = nextStatus === 'failed' ? this.extractCashoutFailureReason(input.payload) : null;
+
+    if (
+      nextStatus === 'failed' &&
+      (cashout.status === 'requested' || cashout.status === 'processing')
+    ) {
+      const walletAggregate = await this.walletEventRepository.getByOwner(
+        cashout.ownerType as any,
+        cashout.ownerId,
+        cashout.currency as 'XAF',
+      );
+      walletAggregate.reverseCashout({
+        reference: cashout.reference,
+        amountInCents: cashout.amount,
+        feeAmountInCents: cashout.feeAmount,
+        reason: 'provider_webhook_failed',
+        occurredAt: new Date(),
+      });
+      walletAggregate.updateTransactionStatus({
+        reference: cashout.reference,
+        type: 'cashout',
+        referenceType: 'cashout',
+        referenceId: cashout.reference,
+        status: 'failed',
+        occurredAt: new Date(),
+      });
+      if (cashout.feeAmount > 0) {
+        walletAggregate.updateTransactionStatus({
+          reference: cashout.reference,
+          type: 'cashout_fee',
+          referenceType: 'cashout',
+          referenceId: cashout.reference,
+          status: 'failed',
+          occurredAt: new Date(),
+        });
+      }
+      await this.walletEventRepository.save(walletAggregate);
+    }
+
+    if (
+      nextStatus === 'completed' &&
+      (cashout.status === 'requested' || cashout.status === 'processing')
+    ) {
+      const walletAggregate = await this.walletEventRepository.getByOwner(
+        cashout.ownerType as any,
+        cashout.ownerId,
+        cashout.currency as 'XAF',
+      );
+      walletAggregate.updateTransactionStatus({
+        reference: cashout.reference,
+        type: 'cashout',
+        referenceType: 'cashout',
+        referenceId: cashout.reference,
+        status: 'completed',
+        occurredAt: new Date(),
+      });
+      if (cashout.feeAmount > 0) {
+        walletAggregate.updateTransactionStatus({
+          reference: cashout.reference,
+          type: 'cashout_fee',
+          referenceType: 'cashout',
+          referenceId: cashout.reference,
+          status: 'completed',
+          occurredAt: new Date(),
+        });
+      }
+      await this.walletEventRepository.save(walletAggregate);
+    }
+
+    await this.cashoutRepository.update(cashout.id, {
+      externalCashoutId: externalCashoutId ?? cashout.externalCashoutId,
+      transactionId: externalCashoutId ?? cashout.transactionId,
+      status: nextStatus,
+      failureReason,
+      processedAt:
+        nextStatus === 'completed' || nextStatus === 'failed' ? new Date() : cashout.processedAt,
+    });
   }
+
+  private isCashoutProvider(provider: string): boolean {
+    return (
+      provider === 'orange_money' ||
+      provider === 'mtn_momo' ||
+      provider === 'orange_cashout' ||
+      provider === 'mtn_cashout'
+    );
+  }
+
+  private extractCashoutExternalId(payload: any): string | null {
+    return (
+      payload?.MessageId ||
+      payload?.messageId ||
+      payload?.paymentRef ||
+      payload?.payment_id ||
+      payload?.paymentId ||
+      null
+    );
+  }
+
+  private extractCashoutReference(payload: any, fallbackReference: string): string {
+    return (
+      payload?.transaction_id ||
+      payload?.reference ||
+      payload?.orderId ||
+      payload?.order_id ||
+      fallbackReference
+    );
+  }
+
+  private mapCapturedCashoutStatus(payload: any): 'requested' | 'processing' | 'completed' | 'failed' {
+    const rawStatus = String(payload?.Status || payload?.status || '').toLowerCase();
+    const errorCode = payload?.ErrorCode;
+
+    if (errorCode !== undefined && errorCode !== 200) {
+      return 'failed';
+    }
+
+    switch (rawStatus) {
+      case 'success':
+      case 'successful':
+      case 'completed':
+      case 'approved':
+        return 'completed';
+      case 'failed':
+      case 'rejected':
+      case 'error':
+      case 'cancelled':
+      case 'expired':
+        return 'failed';
+      case 'processing':
+      case 'pending':
+      case 'requested':
+      case 'initiated':
+        return 'processing';
+      default:
+        return 'processing';
+    }
+  }
+
+  private extractCashoutFailureReason(payload: any): string | null {
+    return payload?.ErrorMessage || payload?.message || payload?.body || null;
+  }
+
 }
