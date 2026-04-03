@@ -61,6 +61,8 @@ env:
     USE_MICROSERVICES: 'true'
     ESCROW_SERVICE_BASE_URL: http://lebonplan-escrow-sales-service-web:3004
     ESCROW_SERVICE_URL_PREFIX: /
+    LOGISTICS_SERVICE_BASE_URL: http://lebonplan-logistics-service-web:3005
+    LOGISTICS_SERVICE_URL_PREFIX: /
     YNOTE_MTN_API_URL: https://omapi.ynote.africa
     YNOTE_MTN_TOKEN_URL: https://omapi-token.ynote.africa/oauth2/token
     YNOTE_ORANGE_API_URL: https://omapi.ynote.africa
