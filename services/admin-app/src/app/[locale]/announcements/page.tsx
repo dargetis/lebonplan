@@ -108,6 +108,14 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         values?: unknown;
         headers?: Record<string, string>;
     }) => new Promise<T>((resolve, reject) => {
+        if (params.method === 'get') {
+            axiosInstance
+                .get(params.url, { headers: params.headers })
+                .then((response) => resolve(response?.data ?? response))
+                .catch((error) => reject(error));
+            return;
+        }
+
         customMutation(
             {
                 url: params.url,
@@ -1201,6 +1209,14 @@ const AnnouncementsPage = () => {
         values?: unknown;
         headers?: Record<string, string>;
     }) => new Promise<T>((resolve, reject) => {
+        if (params.method === 'get') {
+            axiosInstance
+                .get(params.url, { headers: params.headers })
+                .then((response) => resolve(response?.data ?? response))
+                .catch((error) => reject(error));
+            return;
+        }
+
         customMutation(
             {
                 url: params.url,
