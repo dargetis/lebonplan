@@ -105,3 +105,4 @@ AGENTS.md
 **/.env.prod
 
 **/services/users-service/signer-db/lock.mdb
+scripts/commit-pricing-refactoring.ps1
