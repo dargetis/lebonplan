@@ -6,6 +6,8 @@ export interface AnnounceInfo {
     isAvailable: boolean;
     stockQuantity: number; // Quantité disponible en stock
     categoryId: string;
+    priceDisplayMode?: string;
+    pricingRefs?: Array<Record<string, unknown>>;
 }
 
 export interface AnnounceService {

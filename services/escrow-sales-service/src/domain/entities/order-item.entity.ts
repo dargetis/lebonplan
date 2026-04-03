@@ -124,7 +124,10 @@ export class OrderItem {
             {
                 // Métadonnées pour traçabilité
                 cartItemId: cartItem.id,
-                addedToCartAt: cartItem.createdAt
+                addedToCartAt: cartItem.createdAt,
+                categoryId: cartItem.categoryId,
+                priceDisplayMode: cartItem.priceDisplayMode || 'without_commission',
+                pricingRefs: Array.isArray(cartItem.pricingRefs) ? cartItem.pricingRefs : [],
             }
         );
     }

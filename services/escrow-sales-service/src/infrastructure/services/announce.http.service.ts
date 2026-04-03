@@ -40,6 +40,8 @@ interface AnnouncementData {
   price: number;
   stockQuantity: number;
   categoryId: string;
+  priceDisplayMode?: string;
+  pricingRefs?: Array<Record<string, unknown>>;
   seller: AnnouncementSeller;
 }
 
@@ -105,6 +107,10 @@ export class AnnounceHttpService implements AnnounceService {
         isAvailable: announcementData.stockQuantity > 0, // Basé sur stockQuantity
         stockQuantity: announcementData.stockQuantity,
         categoryId: announcementData.categoryId,
+        priceDisplayMode: announcementData.priceDisplayMode,
+        pricingRefs: Array.isArray(announcementData.pricingRefs)
+          ? announcementData.pricingRefs
+          : [],
       };
 
       this.logger.debug('Announce fetched via HTTP', {
@@ -160,6 +166,8 @@ export class AnnounceHttpService implements AnnounceService {
             isAvailable: announcement.stockQuantity > 0,
             stockQuantity: announcement.stockQuantity,
             categoryId: announcement.categoryId,
+            priceDisplayMode: announcement.priceDisplayMode,
+            pricingRefs: Array.isArray(announcement.pricingRefs) ? announcement.pricingRefs : [],
           };
         } catch (error) {
           this.logger.warn('Failed to fetch individual announcement', {
@@ -172,7 +180,7 @@ export class AnnounceHttpService implements AnnounceService {
 
       const results = await Promise.all(promises);
       const announceInfos = results.filter(
-        (announce): announce is AnnounceInfo => announce !== null,
+        (announce): announce is NonNullable<typeof announce> => announce !== null,
       );
 
       this.logger.debug('HTTP multiple announces fetched', {

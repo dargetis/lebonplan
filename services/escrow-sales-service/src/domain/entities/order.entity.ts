@@ -84,7 +84,7 @@ export class Order {
         const sellerAmounts = new Map<string, number>();
 
         this.sellerItemsMap.forEach((items, sellerId) => {
-            const total = items.reduce((sum, item) => sum + item.totalPrice, 0);
+            const total = items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
             sellerAmounts.set(sellerId, total);
         });
 

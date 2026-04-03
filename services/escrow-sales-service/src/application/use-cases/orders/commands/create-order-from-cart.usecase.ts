@@ -220,7 +220,10 @@ export class CreateOrderFromCartUseCase {
                     sellerId: announceInfo.sellerId,
                     name: announceInfo.title,
                     announceTitle: announceInfo.title,
-                    originalUnitPrice: cartItem.originalUnitPrice || announceInfo.price
+                    originalUnitPrice: cartItem.originalUnitPrice || announceInfo.price,
+                    categoryId: announceInfo.categoryId,
+                    priceDisplayMode: announceInfo.priceDisplayMode || 'without_commission',
+                    pricingRefs: announceInfo.pricingRefs || [],
                 };
 
                 enrichedItems.push(enrichedItem);
