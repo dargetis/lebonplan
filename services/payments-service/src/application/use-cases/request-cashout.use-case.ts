@@ -3,11 +3,11 @@ import { eq } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { LoggerService } from '@lebonplan/shared-logging';
 import {
+  MoMoPayoutClient,
+  OMPayoutClient,
   PayoutResponse,
   YNoteException,
 } from '@lebonplan/shared-ynote';
-import { MoMoPayoutClient } from '@lebonplan/shared-ynote/momo';
-import { OMPayoutClient } from '@lebonplan/shared-ynote/om';
 import { PaymentMethod } from '../../domain/enums/payment-method.enum';
 import { OwnerType } from '../../domain/enums/owner-type.enum';
 import { PhoneOperatorService } from '../services/phone-operator.service';
