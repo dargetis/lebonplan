@@ -42,6 +42,8 @@ export class SettingsController {
   private async getYNoteConfig(): Promise<{ payments: Record<string, any>; webhooks: Record<string, any> }> {
     const ynoteKeys = {
       payments: [
+        'YNOTE_ORANGE_API_URL',
+        'YNOTE_ORANGE_TOKEN_URL',
         'YNOTE_ORANGE_DIRECT_API_URL',
         'YNOTE_ORANGE_CUSTOMER_KEY',
         'YNOTE_ORANGE_CUSTOMER_SECRET',
