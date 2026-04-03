@@ -40,6 +40,15 @@
       ],
       "persistent": true
     },
+    "escrow-sales-service#dev:setup": {
+      "cache": false,
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-http#build",
+        "@lebonplan/shared-pricing#build"
+      ],
+      "persistent": true
+    },
     "payments-service#dev:setup": {
       "cache": false,
       "dependsOn": [
@@ -124,6 +133,16 @@
       ]
     },
     "announcements-service#build": {
+      "dependsOn": [
+        "^build",
+        "@lebonplan/shared-http#build",
+        "@lebonplan/shared-pricing#build"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "escrow-sales-service#build": {
       "dependsOn": [
         "^build",
         "@lebonplan/shared-http#build",
