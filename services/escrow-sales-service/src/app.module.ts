@@ -1,4 +1,5 @@
-import { Module, MiddlewareConsumer, NestModule, RequestMethod } from '@nestjs/common';
+import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 
 // Shared middleware
 import { CorrelationMiddleware } from '@lebonplan/shared-logging';
@@ -12,11 +13,11 @@ import { SharedModule } from './modules/shared.module';
 import { CartModule } from './modules/cart.module';
 import { NegotiationModule } from './modules/negotiation.module';
 import { OrderModule } from './modules/order.module';
-import { PaymentEventHandler } from './infrastructure/event-handlers/payment.event-handler';
 import { EscrowModule } from './modules/escrow.module';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     // Modules organisés par domaine métier
     SharedModule,     // Services partagés (DB, Auth, Kafka, Repositories)
     CartModule,       // Domaine Cart (Add, Remove, Get cart)

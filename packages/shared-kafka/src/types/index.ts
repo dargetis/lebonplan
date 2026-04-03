@@ -49,7 +49,10 @@ export const KAFKA_EVENTS = {
         PAYMENT_COMPLETED: 'escrow.payment.completed', // ✅ AJOUTÉ : événement émis par escrow vers logistics
         PAYMENT_FAILED: 'escrow.payment.failed',       // ✅ AJOUTÉ : événement émis par escrow vers logistics
         ESCROW_FUNDS_LOCKED: 'escrow.funds.locked',
-        ESCROW_FUNDS_RELEASED: 'escrow.funds.released',
+        ESCROW_UNDER_REVIEW: 'escrow.under.review',
+        ESCROW_READY_FOR_SETTLEMENT: 'escrow.ready.for.settlement',
+        ESCROW_SETTLEMENT_IN_PROGRESS: 'escrow.settlement.in.progress',
+        ESCROW_SETTLED: 'escrow.settled',
         ESCROW_FUNDS_REFUNDED: 'escrow.funds.refunded',
         ESCROW_DISPUTE_OPENED: 'escrow.dispute.opened',
         ESCROW_DISPUTE_RESOLVED: 'escrow.dispute.resolved',

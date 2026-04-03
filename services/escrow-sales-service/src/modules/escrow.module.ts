@@ -8,6 +8,8 @@ import { CreateEscrowUseCase } from '../application/use-cases/escrows/commands/c
 
 // Infrastructure Layer - Event Handlers
 import { LogisticsEventHandler } from '../infrastructure/event-handlers/logistics.event-handler';
+import { EscrowSettlementEventHandler } from '../infrastructure/event-handlers/escrow-settlement.event-handler';
+import { EscrowSettlementScheduler } from '../infrastructure/schedulers/escrow-settlement.scheduler';
 
 // Infrastructure Layer - Repositories
 import { PrismaEscrowRepository } from '../infrastructure/repositories/prisma-escrow.repository';
@@ -28,7 +30,8 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../applica
 
     controllers: [
         // Event Handlers - Logistics
-        LogisticsEventHandler
+        LogisticsEventHandler,
+        EscrowSettlementEventHandler
     ],
 
     providers: [
@@ -50,6 +53,7 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../applica
 
         // Use Cases - Escrows
         CreateEscrowUseCase,
+        EscrowSettlementScheduler,
     ],
 
     exports: [

@@ -31,6 +31,8 @@ import { AnnounceMockService } from '../infrastructure/services/announce.mock.se
 import { PaymentMockService } from '../infrastructure/services/payment.mock.service';
 import { PaymentHttpService } from '../infrastructure/services/payment.http.service';
 import { LogisticsHttpService } from '../infrastructure/services/logistics.http.service';
+import { PricingHttpService } from '../infrastructure/services/pricing.http.service';
+import { OrderPricingBreakdownService } from '../application/services/order-pricing-breakdown.service';
 
 // Application Ports (interfaces)
 import { CartRepository } from '../application/ports/cart.repository';
@@ -155,7 +157,10 @@ import {
         {
             provide: LOGISTICS_SERVICE,
             useClass: LogisticsHttpService // ✅ Vraie communication HTTP
-        }
+        },
+
+        PricingHttpService,
+        OrderPricingBreakdownService,
     ],
 
     exports: [
@@ -172,6 +177,8 @@ import {
         ANNOUNCE_SERVICE,
         PAYMENT_SERVICE,
         LOGISTICS_SERVICE,
+        PricingHttpService,
+        OrderPricingBreakdownService,
         LoggingModule,
         KafkaModule,
         'DATA_VERIFIER'  // OBLIGATOIRE pour OptionalDverifyMiddleware

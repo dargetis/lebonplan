@@ -68,6 +68,27 @@ interface PackageDeliveredEvent {
     relayPointId?: string | null;
 }
 
+type EscrowUnderReviewEventPayload = {
+    escrowId: string;
+    orderId: string;
+    buyerId: string;
+    sellerId: string;
+    financialOwnerType: 'USER';
+    financialOwnerId: string;
+    counterpartyType: 'USER';
+    counterpartyId: string;
+    platformOwnerId: 'lebonplan';
+    amount: number;
+    amountInFCFA: number;
+    shippingId?: string | null;
+    packageId: string;
+    deliveryId: string;
+    underReviewAt?: string;
+    confirmedBy: string;
+    relayPointId?: string | null;
+    sourceEvent: string;
+};
+
 @Controller()
 export class LogisticsEventHandler {
     constructor(
@@ -228,8 +249,8 @@ export class LogisticsEventHandler {
                 return;
             }
 
-            const wasFundsReleased = escrow.isFundsReleased;
-            const releasedEscrow = await this.releaseEscrowFromDeliveryEvent(escrow, event);
+            const wasUnderReview = escrow.isUnderReview;
+            const reviewedEscrow = await this.startEscrowReviewFromDeliveryEvent(escrow, event);
             const order = await this.orderRepository.findById(event.orderId);
 
             if (!order) {
@@ -243,27 +264,29 @@ export class LogisticsEventHandler {
             const escrows = await this.escrowRepository.findByOrderId(order.id);
             await this.projectOrderFromEscrows(order, escrows);
 
-            if (!wasFundsReleased && releasedEscrow.isFundsReleased) {
-                await this.kafkaProducer.sendEscrowFundsReleased({
-                    escrowId: releasedEscrow.id,
-                    orderId: releasedEscrow.orderId,
-                    buyerId: releasedEscrow.buyerId,
-                    sellerId: releasedEscrow.sellerId,
+            if (!wasUnderReview && reviewedEscrow.isUnderReview) {
+                const payload: EscrowUnderReviewEventPayload = {
+                    escrowId: reviewedEscrow.id,
+                    orderId: reviewedEscrow.orderId,
+                    buyerId: reviewedEscrow.buyerId,
+                    sellerId: reviewedEscrow.sellerId,
                     financialOwnerType: 'USER',
-                    financialOwnerId: releasedEscrow.sellerId,
+                    financialOwnerId: reviewedEscrow.sellerId,
                     counterpartyType: 'USER',
-                    counterpartyId: releasedEscrow.buyerId,
+                    counterpartyId: reviewedEscrow.buyerId,
                     platformOwnerId: 'lebonplan',
-                    amount: releasedEscrow.amount,
-                    amountInFCFA: releasedEscrow.amountInFCFA,
-                    shippingId: releasedEscrow.shippingId,
+                    amount: reviewedEscrow.amount,
+                    amountInFCFA: reviewedEscrow.amountInFCFA,
+                    shippingId: reviewedEscrow.shippingId,
                     packageId: event.packageId,
                     deliveryId: event.deliveryId,
-                    releasedAt: releasedEscrow.fundsReleasedAt?.toISOString(),
+                    underReviewAt: reviewedEscrow.underReviewAt?.toISOString(),
                     confirmedBy: event.finalScannerId,
                     relayPointId: event.relayPointId ?? null,
                     sourceEvent: KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED
-                });
+                };
+
+                await this.kafkaProducer.sendEscrowUnderReview(payload);
             }
         } catch (error) {
             this.logger.error('Error processing package delivered event', error as Error, {
@@ -289,7 +312,7 @@ export class LogisticsEventHandler {
         return projectedEscrow;
     }
 
-    private async releaseEscrowFromDeliveryEvent(
+    private async startEscrowReviewFromDeliveryEvent(
         escrow: Escrow,
         event: PackageDeliveredEvent
     ): Promise<Escrow> {
@@ -300,13 +323,13 @@ export class LogisticsEventHandler {
         }
 
         if (projectedEscrow.isDelivered) {
-            projectedEscrow = projectedEscrow.releaseFunds();
+            projectedEscrow = projectedEscrow.startReview();
         }
 
         if (
             projectedEscrow.status !== escrow.status ||
             projectedEscrow.shippingId !== escrow.shippingId ||
-            projectedEscrow.fundsReleasedAt?.getTime() !== escrow.fundsReleasedAt?.getTime()
+            projectedEscrow.underReviewAt?.getTime() !== escrow.underReviewAt?.getTime()
         ) {
             projectedEscrow = await this.escrowRepository.update(projectedEscrow);
         }
@@ -328,12 +351,25 @@ export class LogisticsEventHandler {
         }
 
         const shippedCount = escrows.filter(escrow =>
-            ['SHIPPED', 'DELIVERED', 'FUNDS_RELEASED'].includes(escrow.status)
+            [
+                'SHIPPED',
+                'DELIVERED',
+                'UNDER_REVIEW',
+                'READY_FOR_SETTLEMENT',
+                'SETTLEMENT_IN_PROGRESS',
+                'SETTLED',
+            ].includes(escrow.status)
         ).length;
         const deliveredCount = escrows.filter(escrow =>
-            ['DELIVERED', 'FUNDS_RELEASED'].includes(escrow.status)
+            [
+                'DELIVERED',
+                'UNDER_REVIEW',
+                'READY_FOR_SETTLEMENT',
+                'SETTLEMENT_IN_PROGRESS',
+                'SETTLED',
+            ].includes(escrow.status)
         ).length;
-        const releasedCount = escrows.filter(escrow => escrow.status === 'FUNDS_RELEASED').length;
+        const settledCount = escrows.filter(escrow => escrow.status === 'SETTLED').length;
         const totalEscrows = escrows.length;
 
         let projectedOrder = order;
@@ -350,7 +386,7 @@ export class LogisticsEventHandler {
             projectedOrder = await this.orderRepository.update(projectedOrder.markAsFullyDelivered());
         }
 
-        if (releasedCount === totalEscrows && projectedOrder.isFullyDelivered) {
+        if (settledCount === totalEscrows && projectedOrder.isFullyDelivered) {
             projectedOrder = await this.orderRepository.update(projectedOrder.complete());
         }
 
@@ -359,7 +395,7 @@ export class LogisticsEventHandler {
             status: projectedOrder.status,
             shippedCount,
             deliveredCount,
-            releasedCount,
+            settledCount,
             totalEscrows
         });
     }

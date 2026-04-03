@@ -116,8 +116,24 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
         await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED, payload, correlationId);
     }
 
-    async sendEscrowFundsReleased(payload: any, correlationId?: string): Promise<void> {
-        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_RELEASED, payload, correlationId);
+    async sendEscrowUnderReview(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_UNDER_REVIEW, payload, correlationId);
+    }
+
+    async sendEscrowReadyForSettlement(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_READY_FOR_SETTLEMENT, payload, correlationId);
+    }
+
+    async sendEscrowSettlementInProgress(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(
+            KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLEMENT_IN_PROGRESS,
+            payload,
+            correlationId
+        );
+    }
+
+    async sendEscrowSettled(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLED, payload, correlationId);
     }
 
     async sendPaymentInitiated(payload: any, correlationId?: string): Promise<void> {
