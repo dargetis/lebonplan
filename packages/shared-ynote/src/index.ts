@@ -17,3 +17,5 @@ export * from './momo';
 // Re-export main clients for convenience
 export { OMPaymentClient } from './om/payment/om-payment-client';
 export { MoMoPaymentClient } from './momo/payment/momo-payment-client';
+export { OMPayoutClient } from './om/payout/om-payout-client';
+export { MoMoPayoutClient } from './momo/payout/momo-payout-client';

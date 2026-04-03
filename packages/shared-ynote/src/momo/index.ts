@@ -4,4 +4,4 @@
 
 export * from './common/types';
 export * from './payment/momo-payment-client';
-// export * from './payout/momo-payout-client'; // Future implementation
+export * from './payout/momo-payout-client';
