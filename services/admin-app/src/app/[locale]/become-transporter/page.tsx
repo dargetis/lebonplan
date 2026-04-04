@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { useGetIdentity, useCustomMutation } from "@refinedev/core";
 import { MainLayout } from "@/components/layout/main-layout";
 import { translations } from "@/utils/i18n";
@@ -193,9 +192,6 @@ export default function BecomeTransporterPage() {
               <button type="submit" className="btn btn-primary" disabled={isLoading}>
                 {isLoading ? <span className="loading loading-spinner loading-sm" /> : t.common.add}
               </button>
-              <Link href={`/${locale}/profile`} className="btn btn-outline">
-                Mon profil
-              </Link>
             </div>
           </div>
         </form>

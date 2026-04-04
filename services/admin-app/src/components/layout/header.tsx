@@ -3,13 +3,15 @@
 
 import React, { useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useLogout, useList } from '@refinedev/core';
+import { useGetIdentity, useLogout, usePermissions, useList } from '@refinedev/core';
 import { Translation } from '@/utils/i18n/config.type';
+import { UserRole } from '@/models';
 import {
     Bell,
     Menu,
     User,
     LogOut,
+    Repeat,
 } from 'lucide-react';
 import ThemeToggle from '@/components/ui/theme-toggle';
 
@@ -28,6 +30,8 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
     const router = useRouter();
     const { locale = 'fr' } = useParams();
     const { mutate: logout } = useLogout();
+    const { data: permissions } = usePermissions<Array<{ roleName: string } | string>>({});
+    const { data: identity } = useGetIdentity<{ currentRole?: string }>({});
 
     // Récupérer les notifications depuis l'API
     const { result: notificationsResult, query: notificationsQuery } = useList<Notification>({
@@ -42,6 +46,15 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
     const notifications = (notificationsResult?.data || []) as Notification[];
     const isLoading = notificationsQuery.isLoading;
     const unreadCount = notifications.filter((n: Notification) => !n.read).length;
+    const roleNames =
+        permissions?.map((permission) =>
+            typeof permission === 'string' ? permission : permission?.roleName,
+        ).filter((roleName): roleName is string => Boolean(roleName)) ?? [];
+    const nonUserRoles = roleNames.filter((roleName) => roleName !== UserRole.USER);
+    const canSwitchSessionRole = new Set(nonUserRoles).size > 1;
+    const isInOperationalRole =
+        identity?.currentRole === UserRole.TRANSPORTER ||
+        identity?.currentRole === UserRole.RELAY_POINT_REPRESENTATIVE;
 
     // Gérer le clic sur le bouton de déconnexion
     const handleLogout = () => {
@@ -134,6 +147,23 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
                                 </span>
                             </a>
                         </li>
+                        {canSwitchSessionRole && (
+                            <li>
+                                <a
+                                    className="justify-between"
+                                    onClick={() =>
+                                        router.push(
+                                            `/${locale}/session${isInOperationalRole ? '?step=role' : ''}`,
+                                        )
+                                    }
+                                >
+                                    <span className="flex items-center">
+                                        <Repeat size={16} className="mr-2" />
+                                        Changer de rôle
+                                    </span>
+                                </a>
+                            </li>
+                        )}
                         <li>
                             <a onClick={handleLogout}>
                                 <LogOut size={16} className="mr-2" />
