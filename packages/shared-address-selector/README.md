@@ -14,7 +14,7 @@ pnpm add @lebonplan/shared-address-selector
 
 - React 19.x
 - React DOM 19.x
-- Google Maps API Key (à configurer dans votre application)
+- Un proxy backend Google Maps/Places (à exposer depuis votre application)
 
 ## Utilisation
 
@@ -48,7 +48,7 @@ function MyComponent() {
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         onComplete={handleComplete}
-        apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''}
+        googleBaseUrl="/backend-api/logistics-service/google"
         maxAccuracy={50} // Optionnel, 50m par défaut
       />
     </>
@@ -157,7 +157,7 @@ const dto: CreateAddressDto = {
 - `isOpen` : État d'ouverture du modal (requis)
 - `onClose` : Callback appelé lors de la fermeture (requis)
 - `onComplete` : Callback appelé avec `AddressSelectionData` lors de la confirmation (requis)
-- `apiKey` : Clé API Google Maps (requis)
+- `googleBaseUrl` : Base URL du proxy backend Google (requis)
 - `maxAccuracy` (optionnel, défaut: 50) : Précision maximale acceptée en mètres pour la géolocalisation GPS. Si la précision est supérieure, l'utilisateur devra réessayer ou rechercher manuellement.
 
 ### Améliorations UX (v1.2.0+)
@@ -166,10 +166,6 @@ const dto: CreateAddressDto = {
 - **Gestion améliorée du displayAddress** : L'adresse d'affichage peut être modifiée indépendamment de l'adresse formatée
 - **Meilleure lisibilité** : Amélioration des styles et de la hiérarchie visuelle dans tous les composants
 - **Extraction automatique de la ville** : Le champ `city` est maintenant automatiquement extrait depuis Google Places
-
-### Variables d'environnement
-
-- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` : Clé API Google Maps (requise)
 
 ### Permissions navigateur
 

@@ -52,7 +52,16 @@ export interface UseGooglePlacesReturn {
  *   "addressComponents": [...]
  * }
  */
-export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
+type RequestHeadersResolver = (() => Record<string, string>) | undefined;
+
+const resolveHeaders = (getRequestHeaders: RequestHeadersResolver): Record<string, string> => {
+  return getRequestHeaders ? getRequestHeaders() : {};
+};
+
+export function useGooglePlaces(
+  googleBaseUrl: string,
+  getRequestHeaders?: () => Record<string, string>,
+): UseGooglePlacesReturn {
   const [inputValue, setInputValue] = useState('');
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -83,12 +92,12 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
 
       try {
         const response = await fetch(
-          `https://places.googleapis.com/v1/places:autocomplete`,
+          `${googleBaseUrl.replace(/\/+$/, '')}/places/v1/places:autocomplete`,
           {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-Goog-Api-Key': apiKey,
+              ...resolveHeaders(getRequestHeaders),
             },
             body: JSON.stringify({
               input: inputValue,
@@ -136,7 +145,7 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
         abortControllerRef.current.abort();
       }
     };
-  }, [inputValue, apiKey]);
+  }, [getRequestHeaders, googleBaseUrl, inputValue]);
 
   const selectPlace = useCallback(
     async (placeId: string): Promise<AddressSelectionData | null> => {
@@ -144,13 +153,12 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
         // Places API (New) - Get place details
         // Documentation: https://developers.google.com/maps/documentation/places/web-service/place-details
         const response = await fetch(
-          `https://places.googleapis.com/v1/places/${placeId}`,
+          `${googleBaseUrl.replace(/\/+$/, '')}/places/v1/places/${placeId}`,
           {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
-              'X-Goog-Api-Key': apiKey,
-              'X-Goog-FieldMask': 'id,formattedAddress,addressComponents,location',
+              ...resolveHeaders(getRequestHeaders),
             },
           }
         );
@@ -195,7 +203,7 @@ export function useGooglePlaces(apiKey: string): UseGooglePlacesReturn {
         throw error;
       }
     },
-    [apiKey]
+    [getRequestHeaders, googleBaseUrl]
   );
 
   return {

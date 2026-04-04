@@ -21,7 +21,8 @@ export interface AddressSelectorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onComplete: (data: AddressSelectionData) => void;
-  apiKey: string;
+  googleBaseUrl: string;
+  getRequestHeaders?: () => Record<string, string>;
   /** Maximum accuracy in meters for GPS (default: 50m) */
   maxAccuracy?: number;
 }
@@ -36,7 +37,8 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
   isOpen,
   onClose,
   onComplete,
-  apiKey,
+  googleBaseUrl,
+  getRequestHeaders,
   maxAccuracy = 50,
 }) => {
   const [step, setStep] = useState<ModalStep>('gps_loading');
@@ -51,7 +53,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
     isLoading: placesLoading,
     setInputValue,
     selectPlace,
-  } = useGooglePlaces(apiKey);
+  } = useGooglePlaces(googleBaseUrl, getRequestHeaders);
 
   // Auto-start GPS when modal opens
   useEffect(() => {
@@ -114,9 +116,18 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
       //   ],
       //   "status": "OK"
       // }
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${pos.coords.latitude},${pos.coords.longitude}&key=${apiKey}&language=fr`
+      const geocodeUrl = new URL(
+        `${googleBaseUrl.replace(/\/+$/, '')}/maps/maps/api/geocode/json`,
+        typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
       );
+      geocodeUrl.searchParams.set('latlng', `${pos.coords.latitude},${pos.coords.longitude}`);
+      geocodeUrl.searchParams.set('language', 'fr');
+
+      const response = await fetch(geocodeUrl.toString(), {
+        headers: {
+          ...getRequestHeaders?.(),
+        },
+      });
 
       if (!response.ok) {
         const errorText = await response.text();
