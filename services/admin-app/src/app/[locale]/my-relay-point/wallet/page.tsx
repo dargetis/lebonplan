@@ -7,15 +7,15 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { ActorWalletPanel } from "@/components/wallet/actor-wallet-panel";
 import { PAYMENTS_SERVICE_URL, SERVICES } from "@/config/services";
 import { RelayPoint } from "@/models";
+import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
-
-type IdentityWithContext = { id: string; currentRelayPointId?: string | null };
 
 export default function MyRelayPointWalletPage() {
   const { locale = "fr" } = useParams();
   const router = useRouter();
   const t = translations[locale as "fr" | "en"];
-  const { data: identity } = useGetIdentity<IdentityWithContext>();
+  const { data: identity } = useGetIdentity<{ id: string }>();
+  const currentRelayPointId = useSessionContextStore((state) => state.activeRelayPointId);
 
   const { result: relayPointsResult } = useCustom<RelayPoint[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : "",
@@ -27,20 +27,19 @@ export default function MyRelayPointWalletPage() {
     ? (relayPointsResult.data as RelayPoint[])
     : [];
   const hasMultipleRelayPoints = relayPoints.length > 1;
-  const effectiveRelayPointId =
-    identity?.currentRelayPointId ?? (relayPoints.length === 1 ? relayPoints[0].id : null);
+  const effectiveRelayPointId = currentRelayPointId ?? (relayPoints.length === 1 ? relayPoints[0].id : null);
 
   useEffect(() => {
     if (!identity?.id || relayPoints.length === 0) {
       return;
     }
-    if (hasMultipleRelayPoints && !identity.currentRelayPointId) {
+    if (hasMultipleRelayPoints && !currentRelayPointId) {
       router.replace(`/${locale}/session`);
     }
   }, [
     hasMultipleRelayPoints,
-    identity?.currentRelayPointId,
     identity?.id,
+    currentRelayPointId,
     locale,
     relayPoints.length,
     router,

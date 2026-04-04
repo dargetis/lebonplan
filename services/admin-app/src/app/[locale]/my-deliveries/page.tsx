@@ -12,9 +12,8 @@ import { useCustom, useGetIdentity } from "@refinedev/core";
 import { MyDeliveryStep, Transporter } from "@/models";
 import { SERVICES } from "@/config/services";
 import { MainLayout } from "@/components/layout/main-layout";
+import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
-
-type IdentityWithContext = { id: string; currentTransporterId?: string | null };
 
 const STATUS_LABELS = {
   pending: "En attente",
@@ -42,10 +41,9 @@ export default function MyDeliveriesPage() {
   const { locale = "fr" } = useParams();
   const router = useRouter();
   const t = translations[locale as "fr" | "en"];
-  const { data: identity } = useGetIdentity<IdentityWithContext>();
+  const { data: identity } = useGetIdentity<{ id: string }>();
+  const currentTransporterId = useSessionContextStore((state) => state.activeTransporterId);
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
-
-  const currentTransporterId = identity?.currentTransporterId ?? null;
 
   const { result: transportersResult } = useCustom<Transporter[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : "",

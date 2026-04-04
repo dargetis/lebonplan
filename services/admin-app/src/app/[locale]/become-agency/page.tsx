@@ -7,13 +7,16 @@ import { MainLayout } from '@/components/layout/main-layout';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { type AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { Building2, Save } from 'lucide-react';
-import { CURRENT_AGENCY_ID_KEY, GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
+import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import { translations } from '@/utils/i18n';
 import { getAgencyProfilePath } from '@/components/profile/profile-routes';
+import { UserRole } from '@/models';
+import { useSessionContextStore } from '@/stores/session-context.store';
 
 export default function BecomeAgencyPage() {
   const { locale = 'fr' } = useParams();
   const t = translations[locale as 'fr' | 'en'];
+  const setActiveContext = useSessionContextStore((state) => state.setActiveContext);
   const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
   const { mutate: registerAgency, mutation } = useCustomMutation();
 
@@ -38,7 +41,12 @@ export default function BecomeAgencyPage() {
         onSuccess: (data: unknown) => {
           const created = data as { id?: string };
           if (created?.id) {
-            globalThis.window?.localStorage.setItem(CURRENT_AGENCY_ID_KEY, created.id);
+            setActiveContext({
+              activeRole: UserRole.AGENCY_OWNER,
+              activeAgencyId: created.id,
+              activeTransporterId: null,
+              activeRelayPointId: null,
+            });
             globalThis.window?.location.replace(getAgencyProfilePath(String(locale)));
             return;
           }

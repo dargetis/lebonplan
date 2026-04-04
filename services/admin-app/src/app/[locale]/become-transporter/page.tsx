@@ -7,9 +7,10 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { translations } from "@/utils/i18n";
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from "@/components/ui/quantity-with-unit-input";
 import { Truck } from "lucide-react";
-import { LOGISTICS_SERVICE_URL, CURRENT_TRANSPORTER_ID_KEY } from "@/config/services";
-import { TransporterType } from "@/models";
+import { LOGISTICS_SERVICE_URL } from "@/config/services";
+import { TransporterType, UserRole } from "@/models";
 import { getTransporterProfilePath } from "@/components/profile/profile-routes";
+import { useSessionContextStore } from "@/stores/session-context.store";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: "g",
@@ -33,6 +34,7 @@ const TRANSPORTER_TYPES: TransporterType[] = ["TAXI", "MOTO", "VELO", "CARGO", "
 export default function BecomeTransporterPage() {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
+  const setActiveContext = useSessionContextStore((state) => state.setActiveContext);
   const { data: identity } = useGetIdentity<{ id: string }>();
   const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
   const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
@@ -68,8 +70,13 @@ export default function BecomeTransporterPage() {
       {
         onSuccess: (data: unknown) => {
           const created = data as { id?: string };
-          if (created?.id) globalThis.window?.localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, created.id);
           if (created?.id) {
+            setActiveContext({
+              activeRole: UserRole.TRANSPORTER,
+              activeAgencyId: null,
+              activeTransporterId: created.id,
+              activeRelayPointId: null,
+            });
             globalThis.window?.location.replace(getTransporterProfilePath(String(locale)));
             return;
           }

@@ -6,8 +6,9 @@ import { useCustomMutation } from "@refinedev/core";
 import { translations } from "@/utils/i18n";
 import { MainLayout } from "@/components/layout/main-layout";
 import { QrCode, CheckCircle, XCircle, X } from "lucide-react";
-import { LOGISTICS_SERVICE_URL, USER_KEY, CURRENT_ROLE_KEY } from "@/config/services";
+import { LOGISTICS_SERVICE_URL, USER_KEY } from "@/config/services";
 import { UserRole } from "@/models";
+import { useSessionContextStore } from "@/stores/session-context.store";
 import Cookies from "js-cookie";
 import QrScanner from "qr-scanner";
 
@@ -21,6 +22,7 @@ function getBackgroundLocation(mode: "qr" | "manual"): string {
 const ScanQrPage = () => {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
+  const activeRole = useSessionContextStore((state) => state.activeRole);
 
   const [currentRole, setCurrentRole] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -33,10 +35,8 @@ const ScanQrPage = () => {
   const isLoading = scanMutation.isPending;
 
   useEffect(() => {
-    if (globalThis.window === undefined) return;
-    const role = globalThis.window.localStorage.getItem(CURRENT_ROLE_KEY);
-    if (role === UserRole.TRANSPORTER || role === UserRole.RELAY_POINT_REPRESENTATIVE) {
-      setCurrentRole(role);
+    if (activeRole === UserRole.TRANSPORTER || activeRole === UserRole.RELAY_POINT_REPRESENTATIVE) {
+      setCurrentRole(activeRole);
       return;
     }
     const userData = Cookies.get(USER_KEY);
@@ -53,7 +53,7 @@ const ScanQrPage = () => {
     } else {
       setCurrentRole(null);
     }
-  }, []);
+  }, [activeRole]);
 
   useEffect(() => {
     if (!isScanning || !videoRef.current || qrScannerRef.current) return;

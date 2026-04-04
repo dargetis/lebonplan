@@ -7,15 +7,15 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { ActorWalletPanel } from "@/components/wallet/actor-wallet-panel";
 import { PAYMENTS_SERVICE_URL, SERVICES } from "@/config/services";
 import { Transporter } from "@/models";
+import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
-
-type IdentityWithContext = { id: string; currentTransporterId?: string | null };
 
 export default function MyDeliveriesWalletPage() {
   const { locale = "fr" } = useParams();
   const router = useRouter();
   const t = translations[locale as "fr" | "en"];
-  const { data: identity } = useGetIdentity<IdentityWithContext>();
+  const { data: identity } = useGetIdentity<{ id: string }>();
+  const currentTransporterId = useSessionContextStore((state) => state.activeTransporterId);
 
   const { result: transportersResult } = useCustom<Transporter[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : "",
@@ -27,20 +27,19 @@ export default function MyDeliveriesWalletPage() {
     ? (transportersResult.data as Transporter[])
     : [];
   const hasMultipleTransporters = transporters.length > 1;
-  const effectiveTransporterId =
-    identity?.currentTransporterId ?? (transporters.length === 1 ? transporters[0].id : null);
+  const effectiveTransporterId = currentTransporterId ?? (transporters.length === 1 ? transporters[0].id : null);
 
   useEffect(() => {
     if (!identity?.id || transporters.length === 0) {
       return;
     }
-    if (hasMultipleTransporters && !identity.currentTransporterId) {
+    if (hasMultipleTransporters && !currentTransporterId) {
       router.replace(`/${locale}/session`);
     }
   }, [
     hasMultipleTransporters,
-    identity?.currentTransporterId,
     identity?.id,
+    currentTransporterId,
     locale,
     router,
     transporters.length,

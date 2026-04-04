@@ -3,7 +3,7 @@
 /**
  * Choix du contexte de session (rôle + entité) après login.
  * Voir docs/SPEC-MULTI-PROFILS-ET-FLUX-DEVENIR.md §2–3.
- * Une seule fois par session ; stockage en localStorage ; nettoyé au logout.
+ * Une seule fois par session ; contexte persistant piloté par le store local.
  * État reflété dans l’URL (step, role, relayPoint, transporter) pour navigation et partage.
  */
 
@@ -11,16 +11,11 @@ import React, { useState, useEffect, useRef } from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useGetIdentity, usePermissions, useCustom, useLogout } from "@refinedev/core";
 import { RelayPoint, Transporter, UserRole, type AppSessionRoleName } from "@/models";
-import {
-  CURRENT_ROLE_KEY,
-  CURRENT_AGENCY_ID_KEY,
-  CURRENT_RELAY_POINT_ID_KEY,
-  CURRENT_TRANSPORTER_ID_KEY,
-  SERVICES,
-} from "@/config/services";
+import { SERVICES } from "@/config/services";
 import { translations } from "@/utils/i18n";
 import { MapPin, Truck, LogOut, ArrowLeft, Shield, Building2 } from "lucide-react";
 import { getAgencyProfilePath, getRelayProfilePath, getTransporterProfilePath } from "@/components/profile/profile-routes";
+import { useSessionContextStore } from "@/stores/session-context.store";
 
 const STEP_VALUES = ["role", "relay_point", "transporter", "done"] as const;
 type StepValue = (typeof STEP_VALUES)[number];
@@ -33,15 +28,20 @@ function isStepValue(s: string | null): s is StepValue {
 function SessionLayout({
   children,
   logoutLabel,
-}: Readonly<{ children: React.ReactNode; logoutLabel: string }>) {
+  locale,
+}: Readonly<{ children: React.ReactNode; logoutLabel: string; locale: string }>) {
   const { mutate: logout } = useLogout();
+
+  const handleLogout = () => {
+    logout({ redirectPath: `/${locale}/login` });
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-base-200">
       <div className="flex justify-end p-3">
         <button
           type="button"
-          onClick={() => logout()}
+          onClick={handleLogout}
           className="btn btn-ghost btn-sm gap-2 text-base-content/70 hover:text-base-content"
           aria-label={logoutLabel}
         >
@@ -63,8 +63,9 @@ export default function SessionPage() {
   const searchParams = useSearchParams();
   const t = translations[locale as "fr" | "en"];
 
-  const { data: identity } = useGetIdentity<{ id: string }>();
-  const { data: permissions } = usePermissions<Array<{ roleName: string } | string>>({});
+  const { data: identity, isLoading: identityLoading } = useGetIdentity<{ id: string }>();
+  const { data: permissions, isLoading: permissionsLoading } = usePermissions<Array<{ roleName: string } | string>>({});
+  const setActiveContext = useSessionContextStore((state) => state.setActiveContext);
 
   const [step, setStep] = useState<StepValue>("role");
   const [selectedRole, setSelectedRole] = useState<AppSessionRoleName | null>(null);
@@ -85,17 +86,17 @@ export default function SessionPage() {
   if (hasTransporter) appRoles.push(UserRole.TRANSPORTER);
   if (hasRelayPointRep) appRoles.push(UserRole.RELAY_POINT_REPRESENTATIVE);
 
-  const { result: relayPointsResult } = useCustom<RelayPoint[]>({
+  const { result: relayPointsResult, query: relayPointsQuery } = useCustom<RelayPoint[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : "",
     method: "get",
     queryOptions: { enabled: !!identity?.id && hasRelayPointRep },
   });
-  const { result: transportersResult } = useCustom<Transporter[]>({
+  const { result: transportersResult, query: transportersQuery } = useCustom<Transporter[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : "",
     method: "get",
     queryOptions: { enabled: !!identity?.id && hasTransporter },
   });
-  const { result: agencyResult } = useCustom<{ id: string }>({
+  const { result: agencyResult, query: agencyQuery } = useCustom<{ id: string }>({
     url: `${SERVICES.LOGISTICS}/agencies/me`,
     method: "get",
     queryOptions: { enabled: hasAgencyOwner, retry: false },
@@ -109,9 +110,14 @@ export default function SessionPage() {
   const currentRole = selectedRole ?? (appRoles.length === 1 ? appRoles[0] : null);
   const needRelayPointChoice = currentRole === UserRole.RELAY_POINT_REPRESENTATIVE && relayPoints.length > 1;
   const needTransporterChoice = currentRole === UserRole.TRANSPORTER && transporters.length > 1;
+  const waitingForCurrentRoleContext =
+    (currentRole === UserRole.AGENCY_OWNER && agencyQuery.isLoading) ||
+    (currentRole === UserRole.TRANSPORTER && transportersQuery.isLoading) ||
+    (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE && relayPointsQuery.isLoading);
 
   const applyRelayPointAutoStep = () => {
     if (step !== "relay_point" || currentRole !== UserRole.RELAY_POINT_REPRESENTATIVE) return;
+    if (!relayPointsQuery.isFetched) return;
     if (relayPoints.length === 0) {
       setSelectedRelayPointId(null);
       setStep("done");
@@ -125,6 +131,7 @@ export default function SessionPage() {
 
   const applyTransporterAutoStep = () => {
     if (step !== "transporter" || currentRole !== UserRole.TRANSPORTER) return;
+    if (!transportersQuery.isFetched) return;
     if (transporters.length === 0) {
       setSelectedTransporterId(null);
       setStep("done");
@@ -151,94 +158,134 @@ export default function SessionPage() {
     }
     applyRelayPointAutoStep();
     applyTransporterAutoStep();
-  }, [identity?.id, needRoleChoice, currentRole, step, relayPoints, transporters, locale]);
+  }, [
+    identity?.id,
+    needRoleChoice,
+    currentRole,
+    step,
+    relayPoints,
+    relayPointsQuery.isFetched,
+    transporters,
+    transportersQuery.isFetched,
+    locale,
+  ]);
 
   useEffect(() => {
     if (step !== "done") return;
-    if (typeof window === "undefined") return;
+    if (waitingForCurrentRoleContext) return;
 
-    const go = (path: string) => {
-      window.location.replace(`/${locale}${path}`);
-    };
+    const go = (path: string) => router.replace(`/${locale}${path}`);
 
     if (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE) {
       if (selectedRelayPointId) {
-        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
-        localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, selectedRelayPointId);
+        setActiveContext({
+          activeRole: currentRole,
+          activeAgencyId: null,
+          activeTransporterId: null,
+          activeRelayPointId: selectedRelayPointId,
+        });
         go(getRelayProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
       if (relayPoints.length === 0) {
-        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
+        setActiveContext({
+          activeRole: currentRole,
+          activeAgencyId: null,
+          activeTransporterId: null,
+          activeRelayPointId: null,
+        });
         go("/become-relay-point");
         return;
       }
       if (relayPoints.length === 1) {
         const id = relayPoints[0].id;
-        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
-        localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, id);
+        setActiveContext({
+          activeRole: currentRole,
+          activeAgencyId: null,
+          activeTransporterId: null,
+          activeRelayPointId: id,
+        });
         go(getRelayProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
     }
     if (currentRole === UserRole.TRANSPORTER) {
       if (selectedTransporterId) {
-        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-        localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, selectedTransporterId);
+        setActiveContext({
+          activeRole: currentRole,
+          activeAgencyId: null,
+          activeTransporterId: selectedTransporterId,
+          activeRelayPointId: null,
+        });
         go(getTransporterProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
       if (transporters.length === 0) {
-        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
+        setActiveContext({
+          activeRole: currentRole,
+          activeAgencyId: null,
+          activeTransporterId: null,
+          activeRelayPointId: null,
+        });
         go("/become-transporter");
         return;
       }
       if (transporters.length === 1) {
         const id = transporters[0].id;
-        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-        localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, id);
+        setActiveContext({
+          activeRole: currentRole,
+          activeAgencyId: null,
+          activeTransporterId: id,
+          activeRelayPointId: null,
+        });
         go(getTransporterProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
     }
     if (currentRole === UserRole.AGENCY_OWNER) {
-      localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-      localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-      localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
       if (currentAgencyId) {
-        localStorage.setItem(CURRENT_AGENCY_ID_KEY, currentAgencyId);
+        setActiveContext({
+          activeRole: currentRole,
+          activeAgencyId: currentAgencyId,
+          activeTransporterId: null,
+          activeRelayPointId: null,
+        });
         go(getAgencyProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
-      localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+      setActiveContext({
+        activeRole: currentRole,
+        activeAgencyId: null,
+        activeTransporterId: null,
+        activeRelayPointId: null,
+      });
       go("/become-agency");
       return;
     }
     if (currentRole === UserRole.ADMIN) {
-      localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-      localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-      localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-      localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
+      setActiveContext({
+        activeRole: currentRole,
+        activeAgencyId: null,
+        activeTransporterId: null,
+        activeRelayPointId: null,
+      });
       go("/dashboard");
       return;
     }
-    if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
     go("/dashboard");
-  }, [step, currentRole, selectedRelayPointId, selectedTransporterId, relayPoints, transporters, locale, currentAgencyId]);
+  }, [
+    step,
+    waitingForCurrentRoleContext,
+    currentRole,
+    selectedRelayPointId,
+    selectedTransporterId,
+    relayPoints,
+    transporters,
+    locale,
+    currentAgencyId,
+    router,
+    setActiveContext,
+  ]);
 
   const handleConfirmRole = () => {
     if (!selectedRole) return;
@@ -307,9 +354,19 @@ export default function SessionPage() {
     }
   }, [step, selectedRole, selectedRelayPointId, selectedTransporterId, pathname, router, searchParams]);
 
+  if (identityLoading || permissionsLoading) {
+    return (
+      <SessionLayout logoutLabel={t.header.logout} locale={String(locale)}>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-base-content/70">{t.session.loading}</p>
+        </div>
+      </SessionLayout>
+    );
+  }
+
   if (!identity) {
     return (
-      <SessionLayout logoutLabel={t.header.logout}>
+      <SessionLayout logoutLabel={t.header.logout} locale={String(locale)}>
         <div className="flex items-center justify-center h-96">
           <p className="text-base-content/70">{t.session.loading}</p>
         </div>
@@ -320,7 +377,7 @@ export default function SessionPage() {
   if (appRoles.length === 0) {
     router.replace(`/${locale}/dashboard`);
     return (
-      <SessionLayout logoutLabel={t.header.logout}>
+      <SessionLayout logoutLabel={t.header.logout} locale={String(locale)}>
         <div className="flex items-center justify-center h-96">
           <p className="text-base-content/70">{t.session.redirecting}</p>
         </div>
@@ -338,7 +395,7 @@ export default function SessionPage() {
           : { title: "", subtitle: "" };
 
   return (
-    <SessionLayout logoutLabel={t.header.logout}>
+    <SessionLayout logoutLabel={t.header.logout} locale={String(locale)}>
       <div className="py-6 px-4">
         {(step === "role" && needRoleChoice) ||
         (step === "relay_point" && needRelayPointChoice) ||
@@ -406,10 +463,12 @@ export default function SessionPage() {
 
         {step === "relay_point" && needRelayPointChoice && (
           <div className="space-y-4">
-            <button type="button" className="btn btn-ghost btn-sm gap-2 mb-2" onClick={handleBackToRole}>
-              <ArrowLeft size={18} />
-              {t.session.back}
-            </button>
+            {needRoleChoice && (
+              <button type="button" className="btn btn-ghost btn-sm gap-2 mb-2" onClick={handleBackToRole}>
+                <ArrowLeft size={18} />
+                {t.session.back}
+              </button>
+            )}
             <p className="font-medium">{t.session.whichRelayPoint}</p>
             <div className="flex flex-col gap-3">
               {relayPoints.map((rp) => (
@@ -451,10 +510,12 @@ export default function SessionPage() {
 
         {step === "transporter" && needTransporterChoice && (
           <div className="space-y-4">
-            <button type="button" className="btn btn-ghost btn-sm gap-2 mb-2" onClick={handleBackToRole}>
-              <ArrowLeft size={18} />
-              {t.session.back}
-            </button>
+            {needRoleChoice && (
+              <button type="button" className="btn btn-ghost btn-sm gap-2 mb-2" onClick={handleBackToRole}>
+                <ArrowLeft size={18} />
+                {t.session.back}
+              </button>
+            )}
             <p className="font-medium">{t.session.whichTransporter}</p>
             <div className="flex flex-col gap-3">
               {transporters.map((tr) => (

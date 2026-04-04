@@ -8,9 +8,11 @@ import { translations } from "@/utils/i18n";
 import { AddressSelectorField } from "@/components/ui/address-selector-field";
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from "@/components/ui/quantity-with-unit-input";
 import { MapPin } from "lucide-react";
-import { LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL, CURRENT_RELAY_POINT_ID_KEY } from "@/config/services";
+import { LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL } from "@/config/services";
 import type { AddressSelectionData } from "@lebonplan/shared-address-selector";
+import { UserRole } from "@/models";
 import { getRelayProfilePath } from "@/components/profile/profile-routes";
+import { useSessionContextStore } from "@/stores/session-context.store";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: "g",
@@ -32,6 +34,7 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 export default function BecomeRelayPointPage() {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
+  const setActiveContext = useSessionContextStore((state) => state.setActiveContext);
   const { data: identity } = useGetIdentity<{ id: string }>();
   const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
   const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
@@ -80,8 +83,13 @@ export default function BecomeRelayPointPage() {
       {
         onSuccess: (data: unknown) => {
           const created = data as { id?: string };
-          if (created?.id) globalThis.window?.localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, created.id);
           if (created?.id) {
+            setActiveContext({
+              activeRole: UserRole.RELAY_POINT_REPRESENTATIVE,
+              activeAgencyId: null,
+              activeTransporterId: null,
+              activeRelayPointId: created.id,
+            });
             globalThis.window?.location.replace(getRelayProfilePath(String(locale)));
             return;
           }

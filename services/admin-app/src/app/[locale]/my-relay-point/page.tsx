@@ -12,9 +12,8 @@ import { useCustom, useGetIdentity } from "@refinedev/core";
 import { PackageAtRelayPoint, RelayPoint } from "@/models";
 import { SERVICES } from "@/config/services";
 import { MainLayout } from "@/components/layout/main-layout";
+import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
-
-type IdentityWithContext = { id: string; currentRelayPointId?: string | null };
 
 const STATUS_LABELS = {
   pending: "En attente",
@@ -42,10 +41,9 @@ export default function MyRelayPointPage() {
   const { locale = "fr" } = useParams();
   const router = useRouter();
   const t = translations[locale as "fr" | "en"];
-  const { data: identity } = useGetIdentity<IdentityWithContext>();
+  const { data: identity } = useGetIdentity<{ id: string }>();
+  const currentRelayPointId = useSessionContextStore((state) => state.activeRelayPointId);
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
-
-  const currentRelayPointId = identity?.currentRelayPointId ?? null;
 
   const { result: relayPointsResult } = useCustom<RelayPoint[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : "",

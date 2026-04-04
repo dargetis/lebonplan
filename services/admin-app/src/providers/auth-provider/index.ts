@@ -8,13 +8,10 @@ import {
     USERS_SERVICE_URL,
     TOKEN_KEY,
     USER_KEY,
-    CURRENT_ROLE_KEY,
-    CURRENT_AGENCY_ID_KEY,
-    CURRENT_RELAY_POINT_ID_KEY,
-    CURRENT_TRANSPORTER_ID_KEY,
 } from "@/config/services";
 import type { User } from "@/models";
 import { UserRole } from "@/models";
+import { SESSION_CONTEXT_STORAGE_KEY } from "@/stores/session-context.store";
 
 /**
  * Fournisseur d'authentification personnalisé pour Refine
@@ -36,11 +33,14 @@ export const authProvider: AuthProvider = {
             if (response.data.data?.token) {
                 const { token, user } = response.data.data;
 
+                if (typeof window !== 'undefined') {
+                    localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
+                }
                 Cookies.set(TOKEN_KEY, token);
                 Cookies.set(USER_KEY, JSON.stringify(user));
 
-                // Redirection vers le choix de contexte si plusieurs rôles métier
-                // ou si le rôle nécessite un choix d'entité / un onboarding métier.
+                // On entre toujours par /session dès qu'un rôle métier existe.
+                // La page session décide ensuite du bon contexte actif ou du redirect final.
                 let redirectTo = "/fr/dashboard";
                 const userRoles = Array.isArray(user.roles)
                     ? user.roles
@@ -49,13 +49,7 @@ export const authProvider: AuthProvider = {
                     : [];
                 const nonUserRoles = [...new Set(userRoles.filter((role) => role !== UserRole.USER))];
 
-                if (nonUserRoles.length > 1) {
-                    redirectTo = "/fr/session";
-                } else if (
-                    nonUserRoles[0] === UserRole.TRANSPORTER ||
-                    nonUserRoles[0] === UserRole.RELAY_POINT_REPRESENTATIVE ||
-                    nonUserRoles[0] === UserRole.AGENCY_OWNER
-                ) {
+                if (nonUserRoles.length > 0) {
                     redirectTo = "/fr/session";
                 }
 
@@ -102,14 +96,11 @@ export const authProvider: AuthProvider = {
             Cookies.remove(TOKEN_KEY);
             Cookies.remove(USER_KEY);
 
-            // Nettoyage du localStorage (contexte de session + anciennes clés de sélection)
+            // Nettoyage du contexte de session persistant
             if (typeof window !== 'undefined') {
                 localStorage.removeItem(TOKEN_KEY);
                 localStorage.removeItem(USER_KEY);
-                localStorage.removeItem(CURRENT_ROLE_KEY);
-                localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-                localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-                localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
+                localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
                 localStorage.removeItem("selected-transporter-id");
                 localStorage.removeItem("selected-relay-point-id");
             }
@@ -125,10 +116,7 @@ export const authProvider: AuthProvider = {
             Cookies.remove(TOKEN_KEY);
             Cookies.remove(USER_KEY);
             if (typeof window !== 'undefined') {
-                localStorage.removeItem(CURRENT_ROLE_KEY);
-                localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
-                localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
-                localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
+                localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
                 localStorage.removeItem("selected-transporter-id");
                 localStorage.removeItem("selected-relay-point-id");
             }
@@ -288,25 +276,11 @@ export const authProvider: AuthProvider = {
     },
 
     getIdentity: async () => {
-        // Récupération des informations de l'utilisateur connecté + contexte de session (choix rôle/entité)
+        // Récupération des informations de l'utilisateur connecté
         const user = Cookies.get(USER_KEY);
 
         if (user) {
-            const parsedUser = JSON.parse(user) as User;
-            if (typeof window !== 'undefined') {
-                const currentRole = localStorage.getItem(CURRENT_ROLE_KEY);
-                const currentAgencyId = localStorage.getItem(CURRENT_AGENCY_ID_KEY);
-                const currentRelayPointId = localStorage.getItem(CURRENT_RELAY_POINT_ID_KEY);
-                const currentTransporterId = localStorage.getItem(CURRENT_TRANSPORTER_ID_KEY);
-                return {
-                    ...parsedUser,
-                    ...(currentRole && { currentRole }),
-                    ...(currentAgencyId && { currentAgencyId }),
-                    ...(currentRelayPointId && { currentRelayPointId }),
-                    ...(currentTransporterId && { currentTransporterId }),
-                };
-            }
-            return parsedUser;
+            return JSON.parse(user) as User;
         }
 
         return null;

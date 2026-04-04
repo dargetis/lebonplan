@@ -3,11 +3,11 @@
 
 import React from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useCustom, useGetIdentity, useLogout, usePermissions, useList } from '@refinedev/core';
+import { useList, useLogout } from '@refinedev/core';
 import { Translation } from '@/utils/i18n/config.type';
 import { UserRole } from '@/models';
-import { SERVICES } from '@/config/services';
 import { resolveActiveProfilePath } from '@/components/profile/profile-routes';
+import { useSessionContextStore } from '@/stores/session-context.store';
 import {
     Bell,
     Menu,
@@ -35,14 +35,6 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
     const router = useRouter();
     const { locale = 'fr' } = useParams();
     const { mutate: logout } = useLogout();
-    const { data: permissions } = usePermissions<Array<{ roleName: string } | string>>({});
-    const { data: identity } = useGetIdentity<{
-        id?: string;
-        currentRole?: string;
-        currentAgencyId?: string | null;
-        currentRelayPointId?: string | null;
-        currentTransporterId?: string | null;
-    }>({});
 
     // Récupérer les notifications depuis l'API
     const { result: notificationsResult, query: notificationsQuery } = useList<Notification>({
@@ -57,58 +49,40 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
     const notifications = (notificationsResult?.data || []) as Notification[];
     const isLoading = notificationsQuery.isLoading;
     const unreadCount = notifications.filter((n: Notification) => !n.read).length;
-    const roleNames =
-        permissions?.map((permission) =>
-            typeof permission === 'string' ? permission : permission?.roleName,
-        ).filter((roleName): roleName is string => Boolean(roleName)) ?? [];
+    const roles = useSessionContextStore((state) => state.roles);
+    const activeRole = useSessionContextStore((state) => state.activeRole);
+    const activeAgencyId = useSessionContextStore((state) => state.activeAgencyId);
+    const activeTransporterId = useSessionContextStore((state) => state.activeTransporterId);
+    const activeRelayPointId = useSessionContextStore((state) => state.activeRelayPointId);
+    const transporters = useSessionContextStore((state) => state.transporters);
+    const relayPoints = useSessionContextStore((state) => state.relayPoints);
+    const roleNames = roles.map((role) => role.roleName);
     const nonUserRoles = roleNames.filter((roleName) => roleName !== UserRole.USER);
     const canSwitchSessionRole = new Set(nonUserRoles).size > 1;
     const isInOperationalRole =
-        identity?.currentRole === UserRole.TRANSPORTER ||
-        identity?.currentRole === UserRole.RELAY_POINT_REPRESENTATIVE;
-    const currentRole = identity?.currentRole;
-    const { result: relayPointsResult } = useCustom<Array<{ id: string; name: string }>>({
-        url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : '',
-        method: 'get',
-        queryOptions: {
-            enabled:
-                !!identity?.id &&
-                currentRole === UserRole.RELAY_POINT_REPRESENTATIVE &&
-                roleNames.includes(UserRole.RELAY_POINT_REPRESENTATIVE),
-        },
-    });
-    const { result: transportersResult } = useCustom<Array<{ id: string; name: string }>>({
-        url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : '',
-        method: 'get',
-        queryOptions: {
-            enabled:
-                !!identity?.id &&
-                currentRole === UserRole.TRANSPORTER &&
-                roleNames.includes(UserRole.TRANSPORTER),
-        },
-    });
-    const relayPointCount = Array.isArray(relayPointsResult.data) ? relayPointsResult.data.length : 0;
-    const transporterCount = Array.isArray(transportersResult.data) ? transportersResult.data.length : 0;
+        activeRole === UserRole.TRANSPORTER || activeRole === UserRole.RELAY_POINT_REPRESENTATIVE;
+    const relayPointCount = relayPoints.length;
+    const transporterCount = transporters.length;
     const canSwitchEntity =
-        (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE && relayPointCount > 1) ||
-        (currentRole === UserRole.TRANSPORTER && transporterCount > 1);
+        ((activeRole === UserRole.RELAY_POINT_REPRESENTATIVE && relayPointCount > 1) ||
+            (activeRole === UserRole.TRANSPORTER && transporterCount > 1));
     const entitySwitchLabel =
-        currentRole === UserRole.RELAY_POINT_REPRESENTATIVE
+        activeRole === UserRole.RELAY_POINT_REPRESENTATIVE
             ? 'Changer de point relais'
             : 'Changer de transporteur';
     const EntitySwitchIcon =
-        currentRole === UserRole.RELAY_POINT_REPRESENTATIVE ? MapPin : Truck;
+        activeRole === UserRole.RELAY_POINT_REPRESENTATIVE ? MapPin : Truck;
     const profileDestination = resolveActiveProfilePath({
         locale: String(locale),
-        currentRole,
-        currentAgencyId: identity?.currentAgencyId,
-        currentRelayPointId: identity?.currentRelayPointId,
-        currentTransporterId: identity?.currentTransporterId,
+        currentRole: activeRole,
+        currentAgencyId: activeAgencyId,
+        currentRelayPointId: activeRelayPointId,
+        currentTransporterId: activeTransporterId,
     });
 
     // Gérer le clic sur le bouton de déconnexion
     const handleLogout = () => {
-        logout();
+        logout({ redirectPath: `/${locale}/login` });
     };
 
     // Formater la date relative
@@ -192,7 +166,7 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
                         <li>
                             <a className="justify-between" onClick={() => router.push(profileDestination)}>
                                 <span className="flex items-center">
-                                    {currentRole === UserRole.AGENCY_OWNER ? (
+                                    {activeRole === UserRole.AGENCY_OWNER ? (
                                         <Building2 size={16} className="mr-2" />
                                     ) : (
                                         <User size={16} className="mr-2" />
@@ -224,7 +198,7 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
                                     className="justify-between"
                                     onClick={() =>
                                         router.push(
-                                            currentRole === UserRole.RELAY_POINT_REPRESENTATIVE
+                                            activeRole === UserRole.RELAY_POINT_REPRESENTATIVE
                                                 ? `/${locale}/session?step=relay_point&role=${UserRole.RELAY_POINT_REPRESENTATIVE}`
                                                 : `/${locale}/session?step=transporter&role=${UserRole.TRANSPORTER}`,
                                         )

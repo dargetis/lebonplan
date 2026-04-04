@@ -3,9 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { usePermissions, useGetIdentity } from "@refinedev/core";
 import { Translation } from '@/utils/i18n/config.type';
 import { UserRole } from '@/models';
+import { useSessionContextStore } from '@/stores/session-context.store';
 import {
     LayoutDashboard,
     Users,
@@ -35,30 +35,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const locale = pathname.split('/')[1] || 'fr';
     const isActive = (href: string) => `${pathname}`.endsWith(href);
 
-    const { data: permissions, isLoading: permissionsLoading, error: permissionsError } =
-        usePermissions<Array<{ roleName: string } | string>>({});
-    const { data: identity } = useGetIdentity<{
-        currentRole?: string;
-        currentAgencyId?: string | null;
-        currentRelayPointId?: string | null;
-        currentTransporterId?: string | null;
-    }>({});
-    const currentRole = identity?.currentRole;
+    const roles = useSessionContextStore((state) => state.roles);
+    const currentRole = useSessionContextStore((state) => state.activeRole);
 
-    if (process.env.NODE_ENV === "development") {
-        console.debug("[Sidebar] permissions", {
-            permissions,
-            permissionsLoading,
-            permissionsError,
-        });
-    }
-
-    const hasRole = (role: string) =>
-        permissions?.some((permission) =>
-            typeof permission === "string"
-                ? permission === role
-                : permission?.roleName === role,
-        ) ?? false;
+    const hasRole = (role: string) => roles.some((permission) => permission.roleName === role);
 
     const isAdmin = hasRole(UserRole.ADMIN);
     const isAgencyOwner = hasRole(UserRole.AGENCY_OWNER);
@@ -96,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
         if (condition) {
             return element;
         }
-        if (permissionsLoading) {
+        if (roles.length === 0) {
             return skeleton ?? (
                 <li className="animate-pulse">
                     <div className="h-4 bg-base-200 rounded" />

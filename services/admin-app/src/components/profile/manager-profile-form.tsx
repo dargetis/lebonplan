@@ -33,7 +33,6 @@ export function ManagerProfileForm() {
   const [profileData, setProfileData] = useState({ username: '', phone: '', profilePicture: '' });
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [usernameCheckStatus, setUsernameCheckStatus] = useState<UsernameCheckStatus>('idle');
-  const [isProfileDataInitialized, setIsProfileDataInitialized] = useState(false);
 
   const { result: profileResult, query: profileQuery } = useCustom<User>({
     url: `${USERS_SERVICE_URL}/users/profile/me`,
@@ -48,12 +47,7 @@ export function ManagerProfileForm() {
   const addresses = Array.isArray(addressesResult?.data) ? addressesResult.data : [];
 
   useEffect(() => {
-    setIsProfileDataInitialized(false);
-    profileQuery.refetch();
-  }, []);
-
-  useEffect(() => {
-    if (profileResult?.data && !isProfileDataInitialized) {
+    if (profileResult?.data) {
       const user = profileResult.data as User;
       setCurrentUser(user);
       setProfileData({
@@ -61,11 +55,8 @@ export function ManagerProfileForm() {
         phone: user.phone ?? '',
         profilePicture: user.profilePicture ?? '',
       });
-      setIsProfileDataInitialized(true);
       return;
     }
-
-    if (isProfileDataInitialized) return;
 
     const userFromCookies = Cookies.get(USER_KEY);
     if (!userFromCookies) return;
@@ -78,11 +69,10 @@ export function ManagerProfileForm() {
         phone: user.phone ?? '',
         profilePicture: user.profilePicture ?? '',
       });
-      setIsProfileDataInitialized(true);
     } catch (error) {
       console.error('Error parsing user from cookies:', error);
     }
-  }, [profileResult, isProfileDataInitialized]);
+  }, [profileResult?.data]);
 
   const [isCreateAddressModalOpen, setIsCreateAddressModalOpen] = useState(false);
   const [isEditAddressModalOpen, setIsEditAddressModalOpen] = useState(false);

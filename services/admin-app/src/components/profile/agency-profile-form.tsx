@@ -5,7 +5,7 @@ import { useCustom, useCustomMutation } from '@refinedev/core';
 import { Building2, Save } from 'lucide-react';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { type AddressSelectionData } from '@lebonplan/shared-address-selector';
-import { CURRENT_AGENCY_ID_KEY, GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
+import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import type { Agency } from '@/models';
 
 export function AgencyProfileForm() {
@@ -48,9 +48,6 @@ export function AgencyProfileForm() {
       city,
     });
     initializedAgencyIdRef.current = agency.id;
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(CURRENT_AGENCY_ID_KEY, agency.id);
-    }
   }, [agency?.id, agency?.address, agency?.city]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {

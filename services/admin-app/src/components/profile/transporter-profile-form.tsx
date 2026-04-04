@@ -5,6 +5,7 @@ import { useCustom, useCustomMutation, useGetIdentity } from '@refinedev/core';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { LOGISTICS_SERVICE_URL } from '@/config/services';
 import type { Transporter, TransporterType } from '@/models';
+import { useSessionContextStore } from '@/stores/session-context.store';
 import { Truck, Save } from 'lucide-react';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
@@ -27,13 +28,13 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
 export function TransporterProfileForm() {
-  const { data: identity } = useGetIdentity<{ id?: string; currentTransporterId?: string | null }>();
+  const { data: identity } = useGetIdentity<{ id?: string }>();
+  const entityId = useSessionContextStore((state) => state.activeTransporterId);
   const { result, query } = useCustom<Transporter[]>({
     url: identity?.id ? `${LOGISTICS_SERVICE_URL}/transporters/by-representant/${identity.id}` : '',
     method: 'get',
     queryOptions: { enabled: !!identity?.id },
   });
-  const entityId = identity?.currentTransporterId ?? null;
   const transporter = useMemo(
     () => (entityId && Array.isArray(result?.data) ? result.data.find((item) => item.id === entityId) : undefined),
     [result?.data, entityId],

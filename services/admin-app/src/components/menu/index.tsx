@@ -1,11 +1,16 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { useLogout, useMenu } from "@refinedev/core";
 import Link from "next/link";
 
 export const Menu = () => {
+  const { locale = "fr" } = useParams();
   const { mutate: logout } = useLogout();
   const { menuItems, selectedKey } = useMenu();
+  const handleLogout = () => {
+    logout({ redirectPath: `/${locale}/login` });
+  };
 
   return (
     <nav className="menu">
@@ -21,7 +26,7 @@ export const Menu = () => {
           </li>
         ))}
       </ul>
-      <button onClick={() => logout()}>Logout</button>
+      <button onClick={handleLogout}>Logout</button>
     </nav>
   );
 };

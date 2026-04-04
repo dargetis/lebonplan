@@ -7,6 +7,7 @@ import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components
 import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import type { AddressSelectionData } from '@lebonplan/shared-address-selector';
 import type { RelayPoint } from '@/models';
+import { useSessionContextStore } from '@/stores/session-context.store';
 import { MapPin, Save } from 'lucide-react';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
@@ -27,13 +28,13 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 };
 
 export function RelayProfileForm() {
-  const { data: identity } = useGetIdentity<{ id?: string; currentRelayPointId?: string | null }>();
+  const { data: identity } = useGetIdentity<{ id?: string }>();
+  const entityId = useSessionContextStore((state) => state.activeRelayPointId);
   const { result, query } = useCustom<RelayPoint[]>({
     url: identity?.id ? `${LOGISTICS_SERVICE_URL}/relay-points/by-representant/${identity.id}` : '',
     method: 'get',
     queryOptions: { enabled: !!identity?.id },
   });
-  const entityId = identity?.currentRelayPointId ?? null;
   const relayPoint = Array.isArray(result?.data) ? result.data.find((item) => item.id === entityId) : undefined;
 
   const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);

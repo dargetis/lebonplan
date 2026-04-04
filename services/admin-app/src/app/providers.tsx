@@ -10,6 +10,7 @@ import { authProvider } from "@/providers/auth-provider";
 import { dataProvider } from "@/providers/data-provider/api";
 import { accessControlProvider } from "@/providers/access-control-provider";
 import { DevtoolsProvider } from "@providers/devtools";
+import { SessionContextProvider } from "@/components/session-context-provider";
 
 interface ProvidersProps {
     children: React.ReactNode;
@@ -73,8 +74,10 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                             projectId: "YZCloo-1zPaoJ-dVFSv2"
                         }}
                     >
-                        {children}
-                        <RefineKbar />
+                        <SessionContextProvider>
+                            {children}
+                            <RefineKbar />
+                        </SessionContextProvider>
                     </Refine>
                 </DevtoolsProvider>
             </RefineKbarProvider>

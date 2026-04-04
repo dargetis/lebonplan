@@ -3,11 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
-import { useCustom, useGetIdentity } from '@refinedev/core';
 import { MainLayout } from '@/components/layout/main-layout';
-import { SERVICES } from '@/config/services';
+import { useSessionContextStore } from '@/stores/session-context.store';
 import { translations } from '@/utils/i18n';
-import { UserRole } from '@/models';
 import {
     getEntityProfileLabel,
     getEntityProfilePath,
@@ -16,41 +14,19 @@ import {
     type ProfileEntityType,
 } from './profile-routes';
 
-type IdentityWithProfileContext = {
-    id?: string;
-    currentRole?: string;
-    currentAgencyId?: string | null;
-    currentRelayPointId?: string | null;
-    currentTransporterId?: string | null;
-};
-
 type ProfileTabsLayoutProps = {
     children: React.ReactNode;
 };
-
-type AgencySummary = { id: string };
 
 export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
     const pathname = usePathname();
     const { locale = 'fr' } = useParams();
     const t = translations[locale as 'fr' | 'en'];
-    const { data: identity } = useGetIdentity<IdentityWithProfileContext>();
-
-    const currentRole = identity?.currentRole ?? null;
+    const currentRole = useSessionContextStore((state) => state.activeRole);
+    const currentAgencyId = useSessionContextStore((state) => state.activeAgencyId);
+    const currentTransporterId = useSessionContextStore((state) => state.activeTransporterId);
+    const currentRelayPointId = useSessionContextStore((state) => state.activeRelayPointId);
     const currentEntityType = getEntityTypeFromRole(currentRole);
-    const currentTransporterId = identity?.currentTransporterId ?? null;
-    const currentRelayPointId = identity?.currentRelayPointId ?? null;
-
-    const { result: agencyResult } = useCustom<AgencySummary>({
-        url: `${SERVICES.LOGISTICS}/agencies/me`,
-        method: 'get',
-        queryOptions: {
-            enabled: currentRole === UserRole.AGENCY_OWNER,
-            retry: false,
-        },
-    });
-
-    const currentAgencyId = agencyResult?.data?.id ?? identity?.currentAgencyId ?? null;
 
     const activeEntity = (() => {
         if (pathname.endsWith('/profile/agency')) {
@@ -89,6 +65,9 @@ export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
     const description = activeEntity
         ? "Modifiez votre profil personnel puis les informations de votre activité dans l'onglet dédié."
         : 'Modifiez ici vos informations personnelles.';
+    const titleDescription = activeEntity
+        ? description
+        : 'Modifiez ici vos informations personnelles et les paramètres de votre compte.';
 
     return (
         <MainLayout translations={t}>
@@ -97,7 +76,7 @@ export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
                     <div className="border-b border-base-300 px-6 py-5">
                         <h1 className="text-2xl font-semibold text-base-content">Profil</h1>
                         <p className="mt-1 text-sm leading-6 text-base-content/70">
-                            {description}
+                            {titleDescription}
                         </p>
                         <div className="mt-6 flex items-center gap-2 border-b border-base-300">
                             <Link
@@ -108,7 +87,7 @@ export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
                                         : 'border-transparent text-base-content/60 hover:text-base-content'
                                 }`}
                             >
-                                Profil du gestionnaire
+                                Profil personnel
                             </Link>
                             {entityPath && activeEntity && (
                                 <Link
