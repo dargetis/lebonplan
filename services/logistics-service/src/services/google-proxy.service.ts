@@ -62,7 +62,7 @@ export class GoogleProxyService {
     }
 
     const client = service === 'places' ? this.placesClient : this.mapsClient;
-    const requestHeaders = this.buildForwardHeaders(service, headers, apiKey);
+    const requestHeaders = this.buildForwardHeaders(service, normalizedPath, headers, apiKey);
     const requestQuery = this.buildForwardQuery(service, query, apiKey);
 
     this.logger.debug('Forwarding Google proxy request', {
@@ -96,6 +96,7 @@ export class GoogleProxyService {
 
   private buildForwardHeaders(
     service: GoogleServiceName,
+    path: string,
     sourceHeaders: Record<string, unknown> | undefined,
     apiKey: string,
   ): Record<string, string> {
@@ -116,6 +117,8 @@ export class GoogleProxyService {
       headers['X-Goog-Api-Key'] = apiKey;
       if (fieldMask) {
         headers['X-Goog-FieldMask'] = fieldMask;
+      } else if (this.shouldUseDefaultPlaceDetailsFieldMask(path)) {
+        headers['X-Goog-FieldMask'] = 'id,formattedAddress,addressComponents,location';
       }
     }
 
@@ -141,6 +144,10 @@ export class GoogleProxyService {
 
   private normalizePath(path: string): string {
     return `/${path.replace(/^\/+/, '')}`;
+  }
+
+  private shouldUseDefaultPlaceDetailsFieldMask(path: string): boolean {
+    return path.startsWith('/v1/places/') && !path.includes(':');
   }
 
   private normalizeQuery(
