@@ -522,10 +522,15 @@ export const dataProvider: DataProvider = {
 
     custom: async (params) => {
         const { url, method, payload, headers, query } = params;
+        const metaHeaders =
+            typeof params === 'object' && params !== null && 'meta' in params
+                ? ((params as { meta?: { headers?: Record<string, string> } }).meta?.headers ?? {})
+                : {};
 
         // Construire les headers - axiosInstance ajoutera automatiquement le token via l'intercepteur
         const requestHeaders = {
             ...headers,
+            ...metaHeaders,
         };
 
         // Construire l'URL avec query params si fournis

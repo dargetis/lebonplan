@@ -47,6 +47,26 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
     ],
 };
 
+type AnnouncementPageItem = Announcement & {
+    isFavorite?: boolean;
+    hasActivePromotion?: boolean;
+    category?: {
+        id?: string;
+        name?: string;
+    };
+    priceDisplay?: {
+        displayPrice?: number;
+        finalPrice?: number;
+        sellerReceives?: number;
+        commission?: number;
+        commissionPercentage?: number;
+        originalPrice?: number;
+        discountedInputPrice?: number;
+        discount?: number;
+        priceDisplayMode?: string;
+    };
+};
+
 const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, announcement }) => {
     const { locale = 'fr' } = useParams();
     const isEditMode = !!announcement;
@@ -120,8 +140,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             {
                 url: params.url,
                 method: params.method,
-                values: params.values,
-                headers: params.headers,
+                values: params.values ?? {},
+                meta: params.headers ? { headers: params.headers } : undefined,
             },
             {
                 onSuccess: (response: any) => resolve(response?.data ?? response),
@@ -1094,11 +1114,11 @@ const AnnouncementsPage = () => {
     const [page, setPage] = useState(1);
     const [pageSize] = useState(12);
     const [filters, setFilters] = useState<Partial<FiltersType>>({});
-    const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
+    const [selectedAnnouncement, setSelectedAnnouncement] = useState<AnnouncementPageItem | null>(null);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [announcementToEdit, setAnnouncementToEdit] = useState<Announcement | null>(null);
+    const [announcementToEdit, setAnnouncementToEdit] = useState<AnnouncementPageItem | null>(null);
 
     // Note: Les tabs filters de statut ne sont pas pertinents car le modèle Announcement
     // n'a pas de champs isArchived, isSuspended, isBanned dans le backend
@@ -1167,7 +1187,7 @@ const AnnouncementsPage = () => {
             isLoading,
             refetch,
         },
-    } = useList<Announcement>({
+    } = useList<AnnouncementPageItem>({
         resource: "announcements",
         pagination: {
             currentPage: page,
@@ -1221,8 +1241,8 @@ const AnnouncementsPage = () => {
             {
                 url: params.url,
                 method: params.method,
-                values: params.values,
-                headers: params.headers,
+                values: params.values ?? {},
+                meta: params.headers ? { headers: params.headers } : undefined,
             },
             {
                 onSuccess: (response: any) => resolve(response?.data ?? response),
