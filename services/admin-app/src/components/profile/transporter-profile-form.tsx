@@ -1,0 +1,176 @@
+"use client";
+
+import React, { useMemo, useState } from 'react';
+import { useCustom, useCustomMutation, useGetIdentity } from '@refinedev/core';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
+import { LOGISTICS_SERVICE_URL } from '@/config/services';
+import type { Transporter, TransporterType } from '@/models';
+import { Truck, Save } from 'lucide-react';
+
+const MASS_G_CONFIG: QuantityWithUnitConfig = {
+  returnUnit: 'g',
+  units: [
+    { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+    { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+  ],
+};
+const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
+  returnUnit: 'cm',
+  units: [
+    { id: 'm', shortLabel: 'm', longLabel: 'mètre(s)', factorToBase: 100 },
+    { id: 'dm', shortLabel: 'dm', longLabel: 'décimètre(s)', factorToBase: 10 },
+    { id: 'cm', shortLabel: 'cm', longLabel: 'centimètre(s)', factorToBase: 1 },
+    { id: 'mm', shortLabel: 'mm', longLabel: 'millimètre(s)', factorToBase: 0.1 },
+  ],
+};
+
+const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
+
+export function TransporterProfileForm() {
+  const { data: identity } = useGetIdentity<{ id?: string; currentTransporterId?: string | null }>();
+  const { result, query } = useCustom<Transporter[]>({
+    url: identity?.id ? `${LOGISTICS_SERVICE_URL}/transporters/by-representant/${identity.id}` : '',
+    method: 'get',
+    queryOptions: { enabled: !!identity?.id },
+  });
+  const entityId = identity?.currentTransporterId ?? null;
+  const transporter = useMemo(
+    () => (entityId && Array.isArray(result?.data) ? result.data.find((item) => item.id === entityId) : undefined),
+    [result?.data, entityId],
+  );
+
+  const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
+  const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
+  const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    if (!transporter) return;
+    setCapacityWeightGrams(transporter.capacityWeightGrams);
+    setCapacityHeightCm(transporter.capacityHeightCm);
+    setCapacityWidthCm(transporter.capacityWidthCm);
+  }, [transporter?.id]);
+
+  const { mutate: updateTransporter, mutation } = useCustomMutation();
+
+  if (query.isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <span className="loading loading-spinner loading-lg" />
+      </div>
+    );
+  }
+
+  if (!transporter) {
+    return (
+      <div className="alert alert-warning">
+        <span>Transporteur introuvable pour cette session ou cette URL.</span>
+      </div>
+    );
+  }
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    updateTransporter(
+      {
+        url: `${LOGISTICS_SERVICE_URL}/transporters/${entityId}`,
+        method: 'put',
+        values: {
+          name: (formData.get('name') as string) ?? '',
+          type: (formData.get('type') as string) ?? transporter.type,
+          capacityWeightGrams: Number(formData.get('capacityWeightGrams')),
+          capacityHeightCm: Number(formData.get('capacityHeightCm')),
+          capacityWidthCm: Number(formData.get('capacityWidthCm')),
+          zones: (formData.get('zones') as string) ?? '',
+          phoneNumber: (formData.get('phoneNumber') as string) || undefined,
+          email: (formData.get('email') as string) || undefined,
+          licenseNumber: (formData.get('licenseNumber') as string) || undefined,
+          vehicleInfo: (formData.get('vehicleInfo') as string) || undefined,
+        },
+      },
+      {
+        onSuccess: async () => {
+          alert('Profil transporteur mis à jour avec succès');
+          await query.refetch();
+        },
+        onError: () => {
+          alert('Erreur lors de la mise à jour du transporteur');
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-3">
+        <Truck size={28} className="text-primary" />
+        <div>
+          <h2 className="text-xl font-semibold">Profil du transporteur</h2>
+          <p className="text-sm text-base-content/70">Mettez à jour votre véhicule, vos capacités et vos zones desservies.</p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <fieldset className="rounded-2xl border border-base-300 p-5">
+          <legend className="px-2 text-base font-semibold">Informations de base</legend>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="form-control">
+              <label className="label"><span className="label-text">Nom *</span></label>
+              <input type="text" name="name" className="input input-bordered w-full" defaultValue={transporter.name} required />
+            </div>
+            <div className="form-control">
+              <label className="label"><span className="label-text">Type *</span></label>
+              <select name="type" className="select select-bordered w-full" defaultValue={transporter.type} required>
+                {TRANSPORTER_TYPES.map((type) => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="rounded-2xl border border-base-300 p-5">
+          <legend className="px-2 text-base font-semibold">Capacité</legend>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <QuantityWithUnitInput config={MASS_G_CONFIG} label="Capacité poids *" name="capacityWeightGrams" value={capacityWeightGrams} onChange={setCapacityWeightGrams} min={1} required />
+            <QuantityWithUnitInput config={LENGTH_CM_CONFIG} label="Hauteur max *" name="capacityHeightCm" value={capacityHeightCm} onChange={setCapacityHeightCm} min={1} required />
+            <QuantityWithUnitInput config={LENGTH_CM_CONFIG} label="Largeur max *" name="capacityWidthCm" value={capacityWidthCm} onChange={setCapacityWidthCm} min={1} required />
+            <div className="form-control md:col-span-2">
+              <label className="label"><span className="label-text">Zones desservies *</span></label>
+              <textarea name="zones" className="textarea textarea-bordered w-full" defaultValue={transporter.zones} rows={2} required />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="rounded-2xl border border-base-300 p-5">
+          <legend className="px-2 text-base font-semibold">Contact et véhicule</legend>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="form-control">
+              <label className="label"><span className="label-text">Téléphone</span></label>
+              <input type="text" name="phoneNumber" className="input input-bordered w-full" defaultValue={transporter.phoneNumber || ''} />
+            </div>
+            <div className="form-control">
+              <label className="label"><span className="label-text">Email</span></label>
+              <input type="email" name="email" className="input input-bordered w-full" defaultValue={transporter.email || ''} />
+            </div>
+            <div className="form-control">
+              <label className="label"><span className="label-text">Numéro de licence</span></label>
+              <input type="text" name="licenseNumber" className="input input-bordered w-full" defaultValue={transporter.licenseNumber || ''} />
+            </div>
+            <div className="form-control">
+              <label className="label"><span className="label-text">Info véhicule</span></label>
+              <input type="text" name="vehicleInfo" className="input input-bordered w-full" defaultValue={transporter.vehicleInfo || ''} />
+            </div>
+          </div>
+        </fieldset>
+
+        <div className="flex justify-end">
+          <button type="submit" className="btn btn-primary gap-2" disabled={mutation.isPending}>
+            {mutation.isPending ? <span className="loading loading-spinner loading-sm" /> : <Save size={18} />}
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
