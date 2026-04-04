@@ -26,10 +26,13 @@ import {
             filePath: process.env.LOG_FILE_PATH || './logs/announcements.log'
         }),
 
-        KafkaModule.forProducer({
-            clientId: process.env.KAFKA_CLIENT_ID || 'announcements-service',
-            brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
-            groupId: process.env.KAFKA_GROUP_ID || 'announcements-group'
+        KafkaModule.forClients({
+            config: {
+                clientId: process.env.KAFKA_CLIENT_ID || 'announcements-service',
+                brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+                groupId: process.env.KAFKA_GROUP_ID || 'announcements-group'
+            },
+            clients: [{ name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' }]
         })
     ],
 

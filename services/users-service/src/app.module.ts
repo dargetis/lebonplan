@@ -16,10 +16,13 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    KafkaModule.forProducer({
-      clientId: 'users-service',
-      brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
-      groupId: process.env.KAFKA_GROUP || 'users-consumer'
+    KafkaModule.forClients({
+      config: {
+        clientId: 'users-service',
+        brokers: [process.env.KAFKA_BROKER || '127.0.0.1:9092'],
+        groupId: process.env.KAFKA_GROUP || 'users-consumer'
+      },
+      clients: [{ name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' }]
     }),
     AuthModule,
     UsersModule,
