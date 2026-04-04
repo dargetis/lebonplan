@@ -7,7 +7,7 @@ import { KafkaMessage, KafkaEventType, KAFKA_EVENTS } from './types';
 @Injectable()
 export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
     constructor(
-        @Inject('KAFKA_PRODUCER') private readonly kafkaClient: ClientKafka,
+        @Inject('KAFKA_DEFAULT_CLIENT') private readonly kafkaClient: ClientKafka,
         private readonly logger: LoggerService
     ) { }
 

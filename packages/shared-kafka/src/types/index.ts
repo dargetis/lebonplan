@@ -9,6 +9,16 @@ export interface KafkaConfig {
     };
 }
 
+export interface KafkaClientRegistration {
+    name: string;
+    suffix: string;
+}
+
+export interface KafkaClientsModuleOptions {
+    config: KafkaConfig;
+    clients: KafkaClientRegistration[];
+}
+
 export interface KafkaMessage {
     id: string;
     correlationId: string;
@@ -113,6 +123,22 @@ export const KAFKA_EVENTS = {
         USER_LOGOUT: 'users.user.logout',
         USER_PASSWORD_CHANGED: 'users.user.password.changed',
         USER_EMAIL_CHANGED: 'users.user.email.changed'
+    }
+} as const;
+
+export const KAFKA_RPC_PATTERNS = {
+    'payments-service': {
+        CREATE_PAYMENT_REQUEST: 'payments.rpc.payment-request.create',
+        RESOLVE_PRICING: 'payments.rpc.pricing.resolve-many'
+    },
+    'logistics-service': {
+        GET_CALCULATED_ROUTES: 'logistics.rpc.delivery.get-calculated-routes',
+        CALCULATE_LOGISTICS_COST: 'logistics.rpc.delivery.calculate-logistics-cost',
+        RESOLVE_AGENCY_BY_OWNER: 'logistics.rpc.agency.resolve-by-owner',
+        RESOLVE_AGENCY_BY_RELAY_POINT: 'logistics.rpc.agency.resolve-by-relay-point',
+        RESOLVE_AGENCY_BY_TRANSPORTER: 'logistics.rpc.agency.resolve-by-transporter',
+        RESOLVE_RELAY_POINTS_BY_REPRESENTANT: 'logistics.rpc.relay-point.resolve-by-representant',
+        RESOLVE_TRANSPORTERS_BY_REPRESENTANT: 'logistics.rpc.transporter.resolve-by-representant'
     }
 } as const;
 
