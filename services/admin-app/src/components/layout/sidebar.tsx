@@ -54,19 +54,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
         (currentRole && availableRoles.includes(currentRole as UserRole) ? (currentRole as UserRole) : null) ??
         (availableRoles.length === 1 ? availableRoles[0] : null);
 
-    const canSeeDashboard = isAdmin && activeRole === UserRole.ADMIN;
-    const canManageUsers = isAdmin;
-    const canManageRoles = isAdmin;
-    const canListAgencies = isAdmin;
-    const canListTransporters = isAdmin;
-    const canListRelayPoints = isAdmin;
-    const canManagePricingCatalog = isAdmin;
-    const canListDeliveriesGlobal = isAdmin;
-    const canAccessMyAgency = isAgencyOwner && activeRole === UserRole.AGENCY_OWNER;
-    const canAccessMyAgencyPricingV2 = isAgencyOwner;
-    const canAccessMyDeliveries = isTransporter && activeRole === UserRole.TRANSPORTER;
-    const canAccessMyRelayPoint = isRelayPointRep && activeRole === UserRole.RELAY_POINT_REPRESENTATIVE;
-    const canManageAnnouncements = isAdmin;
+    const isAdminSession = isAdmin && activeRole === UserRole.ADMIN;
+    const isAgencySession = isAgencyOwner && activeRole === UserRole.AGENCY_OWNER;
+    const isTransporterSession = isTransporter && activeRole === UserRole.TRANSPORTER;
+    const isRelayPointSession = isRelayPointRep && activeRole === UserRole.RELAY_POINT_REPRESENTATIVE;
+
+    const canSeeDashboard = isAdminSession;
+    const canManageUsers = isAdminSession;
+    const canManageRoles = isAdminSession;
+    const canListAgencies = isAdminSession;
+    const canListTransporters = isAdminSession;
+    const canListRelayPoints = isAdminSession;
+    const canManagePricingCatalog = isAdminSession;
+    const canListDeliveriesGlobal = isAdminSession;
+    const canAccessMyAgency = isAgencySession;
+    const canAccessMyAgencyPricingV2 = isAgencySession;
+    const canAccessMyDeliveries = isTransporterSession;
+    const canAccessMyRelayPoint = isRelayPointSession;
+    const canManageAnnouncements = isAdminSession;
 
     const renderItem = (
         condition: boolean,

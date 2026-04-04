@@ -32,3 +32,7 @@ https://github.com/google/libphonenumberhttps://www.geeksforgeeks.org/javascript
 https://www.npmjs.com/package/pretty-print-json
 
 https://wiki.debian.org/ClamAV
+
+https://ocoda.github.io/event-sourcing/about-ocoda
+
+https://www.paynote.africa/documentation-paynote.html
