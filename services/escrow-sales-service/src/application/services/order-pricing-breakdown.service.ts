@@ -7,7 +7,7 @@ import type {
   PricingRevisionRef,
 } from '@lebonplan/shared-pricing';
 import { OrderItem } from '../../domain/entities/order-item.entity';
-import { PricingHttpService } from '../../infrastructure/services/pricing.http.service';
+import { PricingKafkaService } from '../../infrastructure/services/pricing.kafka.service';
 
 type ItemPricingBreakdown = {
   sellerId: string;
@@ -19,7 +19,7 @@ type ItemPricingBreakdown = {
 
 @Injectable()
 export class OrderPricingBreakdownService {
-  constructor(private readonly pricingHttpService: PricingHttpService) {}
+  constructor(private readonly pricingHttpService: PricingKafkaService) {}
 
   async calculate(items: OrderItem[]): Promise<{
     itemBreakdowns: ItemPricingBreakdown[];

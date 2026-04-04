@@ -26,12 +26,9 @@ import { PrismaMessageNegotiationRepository } from '../infrastructure/repositori
 
 // Infrastructure Layer - Services
 import { AnnounceHttpService } from '../infrastructure/services/announce.http.service';
-import { AnnounceKafkaService } from '../infrastructure/services/announce.kafka.service';
-import { AnnounceMockService } from '../infrastructure/services/announce.mock.service';
-import { PaymentMockService } from '../infrastructure/services/payment.mock.service';
-import { PaymentHttpService } from '../infrastructure/services/payment.http.service';
-import { LogisticsHttpService } from '../infrastructure/services/logistics.http.service';
-import { PricingHttpService } from '../infrastructure/services/pricing.http.service';
+import { PaymentKafkaService } from '../infrastructure/services/payment.kafka.service';
+import { LogisticsKafkaService } from '../infrastructure/services/logistics.kafka.service';
+import { PricingKafkaService } from '../infrastructure/services/pricing.kafka.service';
 import { OrderPricingBreakdownService } from '../application/services/order-pricing-breakdown.service';
 
 // Application Ports (interfaces)
@@ -77,11 +74,17 @@ import {
             filePath: process.env.LOG_FILE_PATH || './logs/escrow-sales.log'
         }),
 
-        // Kafka pour événements asynchrones
-        KafkaModule.forProducer({
-            clientId: process.env.KAFKA_CLIENT_ID || 'escrow-sales-service',
-            brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
-            groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
+        KafkaModule.forClients({
+            config: {
+                clientId: process.env.KAFKA_CLIENT_ID || 'escrow-sales-service',
+                brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+                groupId: process.env.KAFKA_GROUP_ID || 'escrow-sales-group'
+            },
+            clients: [
+                { name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' },
+                { name: 'PAYMENTS_RPC_CLIENT', suffix: 'payments-rpc' },
+                { name: 'LOGISTICS_RPC_CLIENT', suffix: 'logistics-rpc' }
+            ]
         })
     ],
 
@@ -139,27 +142,23 @@ import {
             useClass: PrismaMessageNegotiationRepository
         },
 
-        // External Services (choisir l'implémentation)
+        // External Services
         {
             provide: ANNOUNCE_SERVICE,
-            useClass: AnnounceHttpService // ✅ Vraie communication HTTP
-            // Alternatives: AnnounceMockService (dev) ou AnnounceKafkaService (Kafka)
+            useClass: AnnounceHttpService
         },
 
-        // Payment Service (choisir l'implémentation)
         {
             provide: PAYMENT_SERVICE,
-            useClass: PaymentHttpService // ✅ Vraie communication HTTP
-            // Alternative: PaymentMockService pour développement
+            useClass: PaymentKafkaService
         },
 
-        // Logistics Service
         {
             provide: LOGISTICS_SERVICE,
-            useClass: LogisticsHttpService // ✅ Vraie communication HTTP
+            useClass: LogisticsKafkaService
         },
 
-        PricingHttpService,
+        PricingKafkaService,
         OrderPricingBreakdownService,
     ],
 
@@ -177,7 +176,7 @@ import {
         ANNOUNCE_SERVICE,
         PAYMENT_SERVICE,
         LOGISTICS_SERVICE,
-        PricingHttpService,
+        PricingKafkaService,
         OrderPricingBreakdownService,
         LoggingModule,
         KafkaModule,

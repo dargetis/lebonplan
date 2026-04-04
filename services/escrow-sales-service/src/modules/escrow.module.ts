@@ -15,13 +15,10 @@ import { EscrowSettlementScheduler } from '../infrastructure/schedulers/escrow-s
 import { PrismaEscrowRepository } from '../infrastructure/repositories/prisma-escrow.repository';
 import { PrismaOrderRepository } from '../infrastructure/repositories/prisma-order.repository';
 
-// Infrastructure Layer - Services
-import { PaymentMockService } from '../infrastructure/services/payment.mock.service';
-
 // Application Ports
 
 // Tokens d'injection
-import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../application/common/injection-tokens';
+import { ESCROW_REPOSITORY, ORDER_REPOSITORY } from '../application/common/injection-tokens';
 
 @Module({
     imports: [
@@ -44,13 +41,6 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../applica
             provide: ORDER_REPOSITORY,
             useClass: PrismaOrderRepository
         },
-
-        // Services externes
-        {
-            provide: PAYMENT_SERVICE,
-            useClass: PaymentMockService
-        },
-
         // Use Cases - Escrows
         CreateEscrowUseCase,
         EscrowSettlementScheduler,
@@ -61,7 +51,6 @@ import { ESCROW_REPOSITORY, ORDER_REPOSITORY, PAYMENT_SERVICE } from '../applica
         CreateEscrowUseCase,
         ESCROW_REPOSITORY,
         ORDER_REPOSITORY,
-        PAYMENT_SERVICE,
     ]
 })
 export class EscrowModule { }

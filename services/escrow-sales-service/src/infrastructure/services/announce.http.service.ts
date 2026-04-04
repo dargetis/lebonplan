@@ -1,16 +1,14 @@
 /**
  * Convention de nommage des services d'appels externes :
- * 
+ *
  * Fichier : {microservice}.{protocol}.service.ts
  * Classe  : {Microservice}{Protocol}Service
- * 
+ *
  * Exemples :
  * - announce.http.service.ts     → AnnounceHttpService
- * - announce.kafka.service.ts    → AnnounceKafkaService
- * - announce.mock.service.ts     → AnnounceMockService
- * - payment.http.service.ts      → PaymentHttpService
- * - payment.mock.service.ts      → PaymentMockService
- * 
+ * - payment.kafka.service.ts     → PaymentKafkaService
+ * - logistics.kafka.service.ts   → LogisticsKafkaService
+ *
  * Protocoles supportés : http, kafka, mock, grpc, tcp, etc.
  */
 
