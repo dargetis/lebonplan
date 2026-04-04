@@ -54,7 +54,7 @@ export class GoogleProxyService {
     const normalizedPath = this.normalizePath(path);
     const apiKey = await this.configHierarchyService.get<string>('GOOGLE_MAPS_API_KEY');
 
-    if (!apiKey || !apiKey.trim() || apiKey === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+    if (!apiKey?.trim() || apiKey === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
       throw new HttpException(
         'Google Maps API key is not configured in logistics-service settings.',
         HttpStatus.SERVICE_UNAVAILABLE,
