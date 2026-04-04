@@ -18,7 +18,7 @@ import {
   SERVICES,
 } from "@/config/services";
 import { translations } from "@/utils/i18n";
-import { MapPin, Truck, LogOut, ArrowLeft } from "lucide-react";
+import { MapPin, Truck, LogOut, ArrowLeft, Shield, Building2 } from "lucide-react";
 
 const STEP_VALUES = ["role", "relay_point", "transporter", "done"] as const;
 type StepValue = (typeof STEP_VALUES)[number];
@@ -73,9 +73,13 @@ export default function SessionPage() {
   const roles = Array.isArray(permissions)
     ? permissions.map((p) => (typeof p === "string" ? p : (p as { roleName?: string })?.roleName))
     : [];
+  const hasAdmin = roles.includes(UserRole.ADMIN);
+  const hasAgencyOwner = roles.includes(UserRole.AGENCY_OWNER);
   const hasTransporter = roles.includes(UserRole.TRANSPORTER);
   const hasRelayPointRep = roles.includes(UserRole.RELAY_POINT_REPRESENTATIVE);
   const appRoles: AppSessionRoleName[] = [];
+  if (hasAdmin) appRoles.push(UserRole.ADMIN);
+  if (hasAgencyOwner) appRoles.push(UserRole.AGENCY_OWNER);
   if (hasTransporter) appRoles.push(UserRole.TRANSPORTER);
   if (hasRelayPointRep) appRoles.push(UserRole.RELAY_POINT_REPRESENTATIVE);
 
@@ -128,7 +132,13 @@ export default function SessionPage() {
     if (!identity?.id) return;
     if (step === "role" && !needRoleChoice && currentRole) {
       setSelectedRole(currentRole);
-      setStep(currentRole === UserRole.RELAY_POINT_REPRESENTATIVE ? "relay_point" : "transporter");
+      if (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE) {
+        setStep("relay_point");
+      } else if (currentRole === UserRole.TRANSPORTER) {
+        setStep("transporter");
+      } else {
+        setStep("done");
+      }
       return;
     }
     applyRelayPointAutoStep();
@@ -183,13 +193,31 @@ export default function SessionPage() {
         return;
       }
     }
+    if (currentRole === UserRole.AGENCY_OWNER) {
+      localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+      go("/my-agency/profile");
+      return;
+    }
+    if (currentRole === UserRole.ADMIN) {
+      localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+      go("/dashboard");
+      return;
+    }
     if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
     go("/dashboard");
   }, [step, currentRole, selectedRelayPointId, selectedTransporterId, relayPoints, transporters, locale]);
 
   const handleConfirmRole = () => {
     if (!selectedRole) return;
-    setStep(selectedRole === UserRole.RELAY_POINT_REPRESENTATIVE ? "relay_point" : "transporter");
+    if (selectedRole === UserRole.RELAY_POINT_REPRESENTATIVE) {
+      setStep("relay_point");
+      return;
+    }
+    if (selectedRole === UserRole.TRANSPORTER) {
+      setStep("transporter");
+      return;
+    }
+    setStep("done");
   };
 
   const handleConfirmRelayPoint = () => {
@@ -219,7 +247,12 @@ export default function SessionPage() {
       setStep(stepParam);
       hasRestoredFromUrl.current = true;
     }
-    if (roleParam === UserRole.RELAY_POINT_REPRESENTATIVE || roleParam === UserRole.TRANSPORTER) {
+    if (
+      roleParam === UserRole.RELAY_POINT_REPRESENTATIVE ||
+      roleParam === UserRole.TRANSPORTER ||
+      roleParam === UserRole.AGENCY_OWNER ||
+      roleParam === UserRole.ADMIN
+    ) {
       setSelectedRole(roleParam);
     }
     if (relayParam) setSelectedRelayPointId(relayParam);
@@ -267,7 +300,7 @@ export default function SessionPage() {
       ? { title: t.session.titleRole, subtitle: t.session.subtitleRole }
       : step === "relay_point"
         ? { title: t.session.titleRelayPoint, subtitle: t.session.subtitleRelayPoint }
-        : step === "transporter"
+      : step === "transporter"
           ? { title: t.session.titleTransporter, subtitle: t.session.subtitleTransporter }
           : { title: "", subtitle: "" };
 
@@ -307,10 +340,20 @@ export default function SessionPage() {
                         <MapPin size={24} />
                         <span>{t.session.roleRelayPoint}</span>
                       </>
-                    ) : (
+                    ) : role === UserRole.TRANSPORTER ? (
                       <>
                         <Truck size={24} />
                         <span>{t.session.roleTransporter}</span>
+                      </>
+                    ) : role === UserRole.AGENCY_OWNER ? (
+                      <>
+                        <Building2 size={24} />
+                        <span>{t.session.roleAgency}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Shield size={24} />
+                        <span>{t.session.roleAdmin}</span>
                       </>
                     )}
                   </div>

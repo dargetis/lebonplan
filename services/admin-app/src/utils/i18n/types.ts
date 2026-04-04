@@ -295,6 +295,10 @@ export interface Translation {
     session: {
         titleRole: string;
         subtitleRole: string;
+        titleAgency: string;
+        subtitleAgency: string;
+        titleAdmin: string;
+        subtitleAdmin: string;
         titleRelayPoint: string;
         subtitleRelayPoint: string;
         titleTransporter: string;
@@ -302,6 +306,8 @@ export interface Translation {
         whichRole: string;
         whichRelayPoint: string;
         whichTransporter: string;
+        roleAdmin: string;
+        roleAgency: string;
         roleRelayPoint: string;
         roleTransporter: string;
         continue: string;

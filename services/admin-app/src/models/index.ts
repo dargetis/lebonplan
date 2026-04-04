@@ -28,8 +28,12 @@ export interface Role {
     description?: string;
 }
 
-/** Rôles qui déclenchent le choix de contexte après login (SPEC §2). */
-export type AppSessionRoleName = UserRole.TRANSPORTER | UserRole.RELAY_POINT_REPRESENTATIVE;
+/** Rôles qui peuvent devenir le contexte actif de session. */
+export type AppSessionRoleName =
+    | UserRole.ADMIN
+    | UserRole.AGENCY_OWNER
+    | UserRole.TRANSPORTER
+    | UserRole.RELAY_POINT_REPRESENTATIVE;
 
 export interface User {
     id: string;

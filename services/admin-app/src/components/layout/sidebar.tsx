@@ -59,8 +59,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const isAgencyOwner = hasRole(UserRole.AGENCY_OWNER);
     const isTransporter = hasRole(UserRole.TRANSPORTER);
     const isRelayPointRep = hasRole(UserRole.RELAY_POINT_REPRESENTATIVE);
+    const availableRoles = [
+        isAdmin ? UserRole.ADMIN : null,
+        isAgencyOwner ? UserRole.AGENCY_OWNER : null,
+        isTransporter ? UserRole.TRANSPORTER : null,
+        isRelayPointRep ? UserRole.RELAY_POINT_REPRESENTATIVE : null,
+    ].filter((role): role is UserRole => Boolean(role));
+    const activeRole =
+        (currentRole && availableRoles.includes(currentRole as UserRole) ? (currentRole as UserRole) : null) ??
+        (availableRoles.length === 1 ? availableRoles[0] : null);
 
-    const canSeeDashboard = isAdmin;
+    const canSeeDashboard = isAdmin && activeRole === UserRole.ADMIN;
     const canManageUsers = isAdmin;
     const canManageRoles = isAdmin;
     const canListAgencies = isAdmin;
@@ -68,10 +77,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const canListRelayPoints = isAdmin;
     const canManagePricingCatalog = isAdmin;
     const canListDeliveriesGlobal = isAdmin;
-    const canAccessMyAgency = isAgencyOwner;
+    const canAccessMyAgency = isAgencyOwner && activeRole === UserRole.AGENCY_OWNER;
     const canAccessMyAgencyPricingV2 = isAgencyOwner;
-    const canAccessMyDeliveries = isTransporter && currentRole === UserRole.TRANSPORTER;
-    const canAccessMyRelayPoint = isRelayPointRep && currentRole === UserRole.RELAY_POINT_REPRESENTATIVE;
+    const canAccessMyDeliveries = isTransporter && activeRole === UserRole.TRANSPORTER;
+    const canAccessMyRelayPoint = isRelayPointRep && activeRole === UserRole.RELAY_POINT_REPRESENTATIVE;
     const canManageAnnouncements = isAdmin;
 
     const renderItem = (

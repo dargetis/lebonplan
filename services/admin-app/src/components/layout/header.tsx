@@ -1,17 +1,21 @@
 // src/components/layout/header.tsx
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useGetIdentity, useLogout, usePermissions, useList } from '@refinedev/core';
+import { useCustom, useGetIdentity, useLogout, usePermissions, useList } from '@refinedev/core';
 import { Translation } from '@/utils/i18n/config.type';
 import { UserRole } from '@/models';
+import { SERVICES } from '@/config/services';
 import {
     Bell,
     Menu,
     User,
     LogOut,
     Repeat,
+    Building2,
+    MapPin,
+    Truck,
 } from 'lucide-react';
 import ThemeToggle from '@/components/ui/theme-toggle';
 
@@ -31,7 +35,7 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
     const { locale = 'fr' } = useParams();
     const { mutate: logout } = useLogout();
     const { data: permissions } = usePermissions<Array<{ roleName: string } | string>>({});
-    const { data: identity } = useGetIdentity<{ currentRole?: string }>({});
+    const { data: identity } = useGetIdentity<{ id?: string; currentRole?: string }>({});
 
     // Récupérer les notifications depuis l'API
     const { result: notificationsResult, query: notificationsQuery } = useList<Notification>({
@@ -55,6 +59,40 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
     const isInOperationalRole =
         identity?.currentRole === UserRole.TRANSPORTER ||
         identity?.currentRole === UserRole.RELAY_POINT_REPRESENTATIVE;
+    const currentRole = identity?.currentRole;
+    const { result: relayPointsResult } = useCustom<Array<{ id: string; name: string }>>({
+        url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : '',
+        method: 'get',
+        queryOptions: {
+            enabled:
+                !!identity?.id &&
+                currentRole === UserRole.RELAY_POINT_REPRESENTATIVE &&
+                roleNames.includes(UserRole.RELAY_POINT_REPRESENTATIVE),
+        },
+    });
+    const { result: transportersResult } = useCustom<Array<{ id: string; name: string }>>({
+        url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : '',
+        method: 'get',
+        queryOptions: {
+            enabled:
+                !!identity?.id &&
+                currentRole === UserRole.TRANSPORTER &&
+                roleNames.includes(UserRole.TRANSPORTER),
+        },
+    });
+    const relayPointCount = Array.isArray(relayPointsResult.data) ? relayPointsResult.data.length : 0;
+    const transporterCount = Array.isArray(transportersResult.data) ? transportersResult.data.length : 0;
+    const canSwitchEntity =
+        (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE && relayPointCount > 1) ||
+        (currentRole === UserRole.TRANSPORTER && transporterCount > 1);
+    const entitySwitchLabel =
+        currentRole === UserRole.RELAY_POINT_REPRESENTATIVE
+            ? 'Changer de point relais'
+            : 'Changer de transporteur';
+    const EntitySwitchIcon =
+        currentRole === UserRole.RELAY_POINT_REPRESENTATIVE ? MapPin : Truck;
+    const profileDestination =
+        currentRole === UserRole.AGENCY_OWNER ? `/${locale}/my-agency/profile` : `/${locale}/profile`;
 
     // Gérer le clic sur le bouton de déconnexion
     const handleLogout = () => {
@@ -140,10 +178,16 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
                     </label>
                     <ul tabIndex={0} className="dropdown-content z-[1] menu menu-sm p-2 shadow bg-base-100 rounded-box w-52 mt-3">
                         <li>
-                            <a className="justify-between" onClick={() => router.push(`/${locale}/profile`)}>
+                            <a className="justify-between" onClick={() => router.push(profileDestination)}>
                                 <span className="flex items-center">
-                                    <User size={16} className="mr-2" />
-                                    {translations.header.profile}
+                                    {currentRole === UserRole.AGENCY_OWNER ? (
+                                        <Building2 size={16} className="mr-2" />
+                                    ) : (
+                                        <User size={16} className="mr-2" />
+                                    )}
+                                    {currentRole === UserRole.AGENCY_OWNER
+                                        ? 'Mon agence'
+                                        : translations.header.profile}
                                 </span>
                             </a>
                         </li>
@@ -160,6 +204,25 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
                                     <span className="flex items-center">
                                         <Repeat size={16} className="mr-2" />
                                         Changer de rôle
+                                    </span>
+                                </a>
+                            </li>
+                        )}
+                        {canSwitchEntity && (
+                            <li>
+                                <a
+                                    className="justify-between"
+                                    onClick={() =>
+                                        router.push(
+                                            currentRole === UserRole.RELAY_POINT_REPRESENTATIVE
+                                                ? `/${locale}/session?step=relay_point&role=${UserRole.RELAY_POINT_REPRESENTATIVE}`
+                                                : `/${locale}/session?step=transporter&role=${UserRole.TRANSPORTER}`,
+                                        )
+                                    }
+                                >
+                                    <span className="flex items-center">
+                                        <EntitySwitchIcon size={16} className="mr-2" />
+                                        {entitySwitchLabel}
                                     </span>
                                 </a>
                             </li>

@@ -38,18 +38,24 @@ export const authProvider: AuthProvider = {
                 Cookies.set(TOKEN_KEY, token);
                 Cookies.set(USER_KEY, JSON.stringify(user));
 
-                // Redirection : transporter / relay_point → choix de contexte (SPEC §2) ; sinon dashboard ou my-agency
+                // Redirection vers le choix de contexte si plusieurs rôles métier
+                // ou si le rôle nécessite un choix d'entité / un onboarding métier.
                 let redirectTo = "/fr/dashboard";
                 const userRoles = Array.isArray(user.roles)
                     ? user.roles
                           .map((r: { roleName?: string } | string) => (typeof r === "string" ? r : (r as { roleName?: string })?.roleName))
                           .filter(Boolean) as string[]
                     : [];
+                const nonUserRoles = [...new Set(userRoles.filter((role) => role !== UserRole.USER))];
 
-                if (userRoles.includes(UserRole.TRANSPORTER) || userRoles.includes(UserRole.RELAY_POINT_REPRESENTATIVE)) {
+                if (nonUserRoles.length > 1) {
                     redirectTo = "/fr/session";
-                } else if (userRoles.includes(UserRole.AGENCY_OWNER)) {
-                    redirectTo = "/fr/my-agency/profile";
+                } else if (
+                    nonUserRoles[0] === UserRole.TRANSPORTER ||
+                    nonUserRoles[0] === UserRole.RELAY_POINT_REPRESENTATIVE ||
+                    nonUserRoles[0] === UserRole.AGENCY_OWNER
+                ) {
+                    redirectTo = "/fr/session";
                 }
 
                 return {
