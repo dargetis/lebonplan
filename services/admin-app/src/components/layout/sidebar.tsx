@@ -37,6 +37,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
 
     const roles = useSessionContextStore((state) => state.roles);
     const currentRole = useSessionContextStore((state) => state.activeRole);
+    const hasHydrated = useSessionContextStore((state) => state.hasHydrated);
 
     const hasRole = (role: string) => roles.some((permission) => permission.roleName === role);
 
@@ -81,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
         if (condition) {
             return element;
         }
-        if (roles.length === 0) {
+        if (!hasHydrated || roles.length === 0) {
             return skeleton ?? (
                 <li className="animate-pulse">
                     <div className="h-4 bg-base-200 rounded" />
@@ -90,6 +91,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
         }
         return null;
     };
+
+    if (!hasHydrated) {
+        return (
+            <div className="w-64 h-full p-4 m-2 border-2 bg-base-100 rounded-2xl dark:border-gray-500 flex flex-col">
+                <div className="flex items-center pl-3 flex-shrink-0">
+                    <Image
+                        src="/04.png"
+                        alt="LeBonPlan Logo"
+                        width={180}
+                        height={25}
+                        loading='lazy'
+                        className='p-2 mr-2 dark:hidden'
+                    />
+                    <Image
+                        src="/05.png"
+                        alt="LeBonPlan Logo"
+                        width={180}
+                        height={25}
+                        loading='lazy'
+                        className='p-2 mr-2 not-dark:hidden'
+                    />
+                </div>
+                <hr className='w-full mb-4 flex-shrink-0' />
+                <div className="space-y-4 px-2">
+                    <div className="h-4 rounded bg-base-200 animate-pulse" />
+                    <div className="h-4 w-4/5 rounded bg-base-200 animate-pulse" />
+                    <div className="h-4 w-3/4 rounded bg-base-200 animate-pulse" />
+                    <div className="h-4 w-2/3 rounded bg-base-200 animate-pulse" />
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="w-64 h-full p-4 m-2 border-2 bg-base-100 rounded-2xl dark:border-gray-500 flex flex-col">

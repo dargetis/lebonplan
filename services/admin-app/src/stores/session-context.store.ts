@@ -19,6 +19,8 @@ type SessionSnapshot = {
 };
 
 type SessionContextState = SessionSnapshot & {
+  hasHydrated: boolean;
+  setHasHydrated: (value: boolean) => void;
   syncSnapshot: (snapshot: Partial<SessionSnapshot>) => void;
   setActiveContext: (context: {
     activeRole?: string | null;
@@ -47,6 +49,8 @@ export const useSessionContextStore = create<SessionContextState>()(
   persist(
     (set) => ({
       ...initialSnapshot,
+      hasHydrated: false,
+      setHasHydrated: (value) => set((state) => (state.hasHydrated === value ? state : { ...state, hasHydrated: value })),
       syncSnapshot: (snapshot) =>
         set((state) => {
           const next = {
@@ -65,11 +69,18 @@ export const useSessionContextStore = create<SessionContextState>()(
 
           return isEqual(state, next) ? state : next;
         }),
-      clearSessionContext: () => set(initialSnapshot),
+      clearSessionContext: () =>
+        set((state) => ({
+          ...state,
+          ...initialSnapshot,
+        })),
     }),
     {
       name: SESSION_CONTEXT_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
       partialize: (state) => ({
         user: state.user,
         roles: state.roles,
@@ -84,4 +95,3 @@ export const useSessionContextStore = create<SessionContextState>()(
     },
   ),
 );
-
