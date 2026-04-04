@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useCustom, useCustomMutation } from "@refinedev/core";
-import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
+import { AlertCircle, ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 
 type WalletSummary = {
   ownerType: string;
