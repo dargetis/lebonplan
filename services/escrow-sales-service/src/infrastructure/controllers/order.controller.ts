@@ -34,6 +34,7 @@ import { GetMySalesUseCase } from '../../application/use-cases/orders/queries/ge
 import { GetMySalesQuery } from '../../application/use-cases/orders/queries/get-my-sales.query';
 
 import { CreateOrderFromCartRequest } from '../dto/requests/create-order-from-cart.request';
+import { StartPaymentRequestDto } from '../dto/requests/start-payment-request';
 import { CreateOrderFromCartResponse } from '../dto/responses/order.response';
 import {
     ApiErrorResponse,
@@ -184,6 +185,7 @@ export class OrderController {
     @ApiError(422, 'Payment business error (e.g., insufficient balance, invalid account)', 'Unprocessable payment request')
     async startPaymentRequest(
         @Param('orderId') orderId: string,
+        @Body() request: StartPaymentRequestDto,
         @CurrentUser() user: AuthPayload,
         @Req() req: any
     ) {
@@ -196,8 +198,13 @@ export class OrderController {
                 buyerId
             });
 
-            const command = new StartPaymentRequestCommand(orderId, buyerId);
-            const result = await this.startPaymentRequestUseCase.execute(command, logger);
+            const paymentCommand = new StartPaymentRequestCommand(
+                orderId,
+                buyerId,
+                request?.paymentPhone,
+                request?.paymentMethod,
+            );
+            const result = await this.startPaymentRequestUseCase.execute(paymentCommand, logger);
 
             if (result.isFailure) {
                 logger.warn('Start payment request failed', {

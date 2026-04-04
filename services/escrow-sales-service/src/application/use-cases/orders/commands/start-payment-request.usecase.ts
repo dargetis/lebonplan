@@ -78,6 +78,8 @@ export class StartPaymentRequestUseCase {
                 amount: order.totalAmount,
                 buyerEmail: order.buyerEmail,
                 buyerPhone: order.buyerPhone,
+                paymentPhone: command.paymentPhone,
+                paymentMethod: command.paymentMethod,
                 description: `Payment for order ${order.id} - ${order.totalItems} items from ${order.uniqueSellers.length} seller(s)`,
                 metadata: {
                     orderItems: order.items.length,

@@ -25,3 +25,4 @@ Quand le user exiute deja le frontend envoie une erreur systeme au lieu de dire 
 Le panel admin sur mobile affiche le BOuton Menu mais ne ferme pas la sidebar
 
 pnpm exec tsc --noEmit
+

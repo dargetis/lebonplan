@@ -5,6 +5,8 @@ export interface PaymentRequestData {
     amount: number; // En centimes FCFA
     buyerEmail: string;
     buyerPhone: string;
+    paymentPhone?: string;
+    paymentMethod?: 'orange_money' | 'mtn_momo';
     description: string;
     metadata?: any;
 }

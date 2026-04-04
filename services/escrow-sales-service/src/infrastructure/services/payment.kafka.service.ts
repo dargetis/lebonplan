@@ -45,7 +45,8 @@ export class PaymentKafkaService implements PaymentService, OnModuleInit {
             userId: data.buyerId,
             orderId: data.orderId,
             amount: data.amount,
-            phoneNumber: data.buyerPhone,
+            phoneNumber: data.paymentPhone || data.buyerPhone,
+            paymentMethod: data.paymentMethod,
           },
         )
         .pipe(
