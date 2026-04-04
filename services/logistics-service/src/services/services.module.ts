@@ -20,6 +20,7 @@ import { AgencyService } from './agency.service';
 import { AddressService } from './address.service';
 import { CalculatedRoutesCleanupScheduler } from './calculated-routes-cleanup.scheduler';
 import { PricingHttpService } from '../infrastructure/services/pricing.http.service';
+import { GoogleProxyService } from './google-proxy.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -42,6 +43,7 @@ import { PricingHttpService } from '../infrastructure/services/pricing.http.serv
     TransporterService,
     AgencyService,
     AddressService,
+    GoogleProxyService,
     CalculatedRoutesCleanupScheduler,
   ],
   exports: [
@@ -63,6 +65,7 @@ import { PricingHttpService } from '../infrastructure/services/pricing.http.serv
     TransporterService,
     AgencyService,
     AddressService,
+    GoogleProxyService,
   ],
 })
 export class ServicesModule {}

@@ -1,0 +1,176 @@
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  createSharedHttpClient,
+  HttpMethod,
+  SharedHttpClient,
+  SharedHttpError,
+} from '@lebonplan/shared-http';
+import { LoggerService } from '@lebonplan/shared-logging';
+import { ConfigHierarchyService } from './config-hierarchy.service';
+
+type GoogleServiceName = 'places' | 'maps';
+
+type ForwardGoogleRequestOptions = {
+  service: GoogleServiceName;
+  path: string;
+  method: HttpMethod;
+  query?: Record<string, unknown>;
+  body?: unknown;
+  headers?: Record<string, unknown>;
+};
+
+@Injectable()
+export class GoogleProxyService {
+  private readonly placesClient: SharedHttpClient;
+  private readonly mapsClient: SharedHttpClient;
+
+  constructor(
+    private readonly configHierarchyService: ConfigHierarchyService,
+    private readonly logger: LoggerService,
+  ) {
+    this.placesClient = createSharedHttpClient({
+      serviceName: 'logistics-service-google-places',
+      baseUrl: 'https://places.googleapis.com',
+      timeoutMs: 10000,
+      logger: this.logger,
+    });
+
+    this.mapsClient = createSharedHttpClient({
+      serviceName: 'logistics-service-google-maps',
+      baseUrl: 'https://maps.googleapis.com',
+      timeoutMs: 10000,
+      logger: this.logger,
+    });
+  }
+
+  async forwardRequest({
+    service,
+    path,
+    method,
+    query,
+    body,
+    headers,
+  }: ForwardGoogleRequestOptions): Promise<unknown> {
+    const normalizedPath = this.normalizePath(path);
+    const apiKey = await this.configHierarchyService.get<string>('GOOGLE_MAPS_API_KEY');
+
+    if (!apiKey || !apiKey.trim() || apiKey === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+      throw new HttpException(
+        'Google Maps API key is not configured in logistics-service settings.',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+
+    const client = service === 'places' ? this.placesClient : this.mapsClient;
+    const requestHeaders = this.buildForwardHeaders(service, headers, apiKey);
+    const requestQuery = this.buildForwardQuery(service, query, apiKey);
+
+    this.logger.debug('Forwarding Google proxy request', {
+      service,
+      method,
+      path: normalizedPath,
+    });
+
+    try {
+      return await client.request<unknown>({
+        path: normalizedPath,
+        method,
+        query: requestQuery,
+        body,
+        headers: requestHeaders,
+      });
+    } catch (error) {
+      if (error instanceof SharedHttpError) {
+        throw new HttpException(
+          error.details ?? error.message,
+          error.status ?? HttpStatus.BAD_GATEWAY,
+        );
+      }
+
+      throw new HttpException(
+        'Google proxy request failed.',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+  }
+
+  private buildForwardHeaders(
+    service: GoogleServiceName,
+    sourceHeaders: Record<string, unknown> | undefined,
+    apiKey: string,
+  ): Record<string, string> {
+    const headers: Record<string, string> = {};
+    const contentType = this.readHeader(sourceHeaders, 'content-type');
+    const fieldMask = this.readHeader(sourceHeaders, 'x-goog-fieldmask');
+    const acceptLanguage = this.readHeader(sourceHeaders, 'accept-language');
+
+    if (contentType) {
+      headers['Content-Type'] = contentType;
+    }
+
+    if (acceptLanguage) {
+      headers['Accept-Language'] = acceptLanguage;
+    }
+
+    if (service === 'places') {
+      headers['X-Goog-Api-Key'] = apiKey;
+      if (fieldMask) {
+        headers['X-Goog-FieldMask'] = fieldMask;
+      }
+    }
+
+    return headers;
+  }
+
+  private buildForwardQuery(
+    service: GoogleServiceName,
+    sourceQuery: Record<string, unknown> | undefined,
+    apiKey: string,
+  ): Record<string, string | number | boolean | null | undefined> | undefined {
+    const query = this.normalizeQuery(sourceQuery);
+
+    if (service === 'maps') {
+      return {
+        ...query,
+        key: apiKey,
+      };
+    }
+
+    return query;
+  }
+
+  private normalizePath(path: string): string {
+    return `/${path.replace(/^\/+/, '')}`;
+  }
+
+  private normalizeQuery(
+    sourceQuery: Record<string, unknown> | undefined,
+  ): Record<string, string | number | boolean | null | undefined> | undefined {
+    if (!sourceQuery) {
+      return undefined;
+    }
+
+    return Object.fromEntries(
+      Object.entries(sourceQuery).map(([key, value]) => {
+        if (Array.isArray(value)) {
+          return [key, value[0] ?? undefined];
+        }
+
+        return [key, value as string | number | boolean | null | undefined];
+      }),
+    );
+  }
+
+  private readHeader(
+    sourceHeaders: Record<string, unknown> | undefined,
+    key: string,
+  ): string | undefined {
+    const value = sourceHeaders?.[key] ?? sourceHeaders?.[key.toLowerCase()];
+
+    if (Array.isArray(value)) {
+      return typeof value[0] === 'string' ? value[0] : undefined;
+    }
+
+    return typeof value === 'string' && value.trim() ? value : undefined;
+  }
+}
