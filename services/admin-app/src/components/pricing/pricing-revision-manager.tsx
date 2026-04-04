@@ -93,16 +93,32 @@ const FAMILY_EDITOR_DESCRIPTION: Record<PricingFamily, string> = {
     'Tu regles les frais de retrait (payout) et le montant minimum de retrait par provider (MOMO/OM).',
 };
 
+const getEmptyRulesForFamily = <TFamily extends PricingFamily>(
+  family: TFamily,
+): PricingRulesByFamily[TFamily] => {
+  switch (family) {
+    case 'ANNOUNCEMENT_PRICING':
+      return EMPTY_PRICING_RULES.ANNOUNCEMENT_PRICING as PricingRulesByFamily[TFamily];
+    case 'PAYMENT_PROVIDER_PRICING':
+      return EMPTY_PRICING_RULES.PAYMENT_PROVIDER_PRICING as PricingRulesByFamily[TFamily];
+    case 'TRANSPORTER_PRICING':
+      return EMPTY_PRICING_RULES.TRANSPORTER_PRICING as PricingRulesByFamily[TFamily];
+    case 'RELAY_POINT_PRICING':
+      return EMPTY_PRICING_RULES.RELAY_POINT_PRICING as PricingRulesByFamily[TFamily];
+    case 'AGENCY_ROUTE_PRICING':
+      return EMPTY_PRICING_RULES.AGENCY_ROUTE_PRICING as PricingRulesByFamily[TFamily];
+    case 'PAYOUT_PROVIDER_PRICING':
+      return EMPTY_PRICING_RULES.PAYOUT_PROVIDER_PRICING as PricingRulesByFamily[TFamily];
+    default:
+      return EMPTY_PRICING_RULES.AGENCY_ROUTE_PRICING as PricingRulesByFamily[TFamily];
+  }
+};
+
 const cloneRules = <TFamily extends PricingFamily>(
   family: TFamily,
   rules?: PricingRulesByFamily[TFamily] | null,
 ): PricingRulesByFamily[TFamily] => {
-  const fallback =
-    EMPTY_PRICING_RULES[family] ??
-    ({
-      currency: 'XAF',
-      routes: [{ routeKey: '', tiers: [] }],
-    } as PricingRulesByFamily[TFamily]);
+  const fallback = getEmptyRulesForFamily(family);
 
   const source = rules ?? fallback;
 
@@ -720,13 +736,12 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
             <div className="mt-4 space-y-4 rounded-2xl border border-base-300 bg-base-200/40 p-5">
               <div className="flex items-center justify-between">
                 <span
-                  className={`badge ${
-                    selectedRevision.status === 'PUBLISHED'
+                  className={`badge ${selectedRevision.status === 'PUBLISHED'
                       ? 'badge-success'
                       : selectedRevision.status === 'DRAFT'
                         ? 'badge-warning'
                         : 'badge-neutral'
-                  }`}
+                    }`}
                 >
                   {selectedRevision.status}
                 </span>
