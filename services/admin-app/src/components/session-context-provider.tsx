@@ -30,7 +30,9 @@ export function SessionContextProvider({ children }: Readonly<{ children: React.
     [permissions],
   );
 
-  const nonUserRoles = [...new Set(roles.map((role) => role.roleName).filter((roleName) => roleName !== UserRole.USER))];
+  const nonUserRoles = Array.from(
+    new Set(roles.map((role) => role.roleName).filter((roleName) => roleName !== UserRole.USER)),
+  );
   const hasAgencyOwner = nonUserRoles.includes(UserRole.AGENCY_OWNER);
   const hasTransporter = nonUserRoles.includes(UserRole.TRANSPORTER);
   const hasRelayPoint = nonUserRoles.includes(UserRole.RELAY_POINT_REPRESENTATIVE);
@@ -98,7 +100,7 @@ export function SessionContextProvider({ children }: Readonly<{ children: React.
     }
 
     const nextActiveRole =
-      activeRole && nonUserRoles.includes(activeRole as Role['roleName'])
+      activeRole && nonUserRoles.some((roleName) => roleName === activeRole)
         ? activeRole
         : nonUserRoles.length === 1
           ? nonUserRoles[0]

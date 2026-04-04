@@ -47,7 +47,7 @@ export const authProvider: AuthProvider = {
                           .map((r: { roleName?: string } | string) => (typeof r === "string" ? r : (r as { roleName?: string })?.roleName))
                           .filter(Boolean) as string[]
                     : [];
-                const nonUserRoles = [...new Set(userRoles.filter((role) => role !== UserRole.USER))];
+                const nonUserRoles = Array.from(new Set(userRoles.filter((role) => role !== UserRole.USER)));
 
                 if (nonUserRoles.length > 0) {
                     redirectTo = "/fr/session";

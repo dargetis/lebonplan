@@ -91,13 +91,15 @@ export function AgencyProfileForm() {
     );
   }
 
-  if (!hasAgency) {
+  if (!agency) {
     return (
       <div className="alert alert-warning">
         <span>Aucune agence trouvée pour cette session. Passe par le parcours de création d’agence.</span>
       </div>
     );
   }
+
+  const currentAgency = agency;
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,15 +117,15 @@ export function AgencyProfileForm() {
           <div className="mt-4 space-y-4">
             <div className="form-control">
               <label className="label"><span className="label-text font-medium">Nom *</span></label>
-              <input type="text" name="name" className="input input-bordered w-full" defaultValue={agency.name} required />
+              <input type="text" name="name" className="input input-bordered w-full" defaultValue={currentAgency.name} required />
             </div>
             <div className="form-control">
               <label className="label"><span className="label-text font-medium">Description</span></label>
-              <textarea name="description" className="textarea textarea-bordered w-full" defaultValue={agency.description || ''} rows={3} />
+              <textarea name="description" className="textarea textarea-bordered w-full" defaultValue={currentAgency.description || ''} rows={3} />
             </div>
             <div className="form-control">
               <label className="label"><span className="label-text font-medium">Numéro de licence</span></label>
-              <input type="text" name="licenseNumber" className="input input-bordered w-full" defaultValue={agency.licenseNumber || ''} />
+              <input type="text" name="licenseNumber" className="input input-bordered w-full" defaultValue={currentAgency.licenseNumber || ''} />
             </div>
           </div>
         </fieldset>
@@ -133,11 +135,11 @@ export function AgencyProfileForm() {
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="form-control">
               <label className="label"><span className="label-text font-medium">Email *</span></label>
-              <input type="email" name="email" className="input input-bordered w-full" defaultValue={agency.email} required />
+              <input type="email" name="email" className="input input-bordered w-full" defaultValue={currentAgency.email} required />
             </div>
             <div className="form-control">
               <label className="label"><span className="label-text font-medium">Téléphone *</span></label>
-              <input type="text" name="phoneNumber" className="input input-bordered w-full" defaultValue={agency.phoneNumber} required />
+              <input type="text" name="phoneNumber" className="input input-bordered w-full" defaultValue={currentAgency.phoneNumber} required />
             </div>
           </div>
         </fieldset>
@@ -161,14 +163,14 @@ export function AgencyProfileForm() {
             <div>
               <p className="text-sm text-base-content/60">Statut</p>
               <div className="mt-2">
-                <span className={`badge ${agency.isActive ? 'badge-success' : 'badge-error'}`}>
-                  {agency.isActive ? 'Active' : 'Inactive'}
+                <span className={`badge ${currentAgency.isActive ? 'badge-success' : 'badge-error'}`}>
+                  {currentAgency.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
             </div>
             <div>
               <p className="text-sm text-base-content/60">Créée le</p>
-              <p className="mt-2 font-medium text-base-content">{new Date(agency.createdAt).toLocaleDateString()}</p>
+              <p className="mt-2 font-medium text-base-content">{new Date(currentAgency.createdAt).toLocaleDateString()}</p>
             </div>
           </div>
         </div>
