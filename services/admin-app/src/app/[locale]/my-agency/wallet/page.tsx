@@ -15,11 +15,11 @@ export default function MyAgencyWalletPage() {
     <MainLayout translations={t}>
       <ActorWalletPanel
         title="Portefeuille de mon agence"
-        subtitle="Suivez le solde de l'agence et déclenchez ses retraits Mobile Money."
+        subtitle="Suivez l’argent disponible sur l’agence et lancez ses retraits Mobile Money."
         walletUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/agency`}
         transactionsUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/agency/transactions`}
         cashoutUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/agency/cashouts`}
-        emptyMessage="Aucun mouvement financier n'a encore été projeté pour cette agence."
+        emptyMessage="Aucun mouvement financier n’a encore été enregistré pour cette agence."
         cashoutDescriptionPlaceholder="Retrait agence"
       />
     </MainLayout>

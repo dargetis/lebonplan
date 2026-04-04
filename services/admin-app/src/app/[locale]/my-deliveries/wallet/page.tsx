@@ -83,11 +83,11 @@ export default function MyDeliveriesWalletPage() {
     <MainLayout translations={t}>
       <ActorWalletPanel
         title="Portefeuille transporteur"
-        subtitle="Suivez les crédits logistiques du transporteur sélectionné et déclenchez ses retraits."
+        subtitle="Suivez l’argent disponible pour le transporteur sélectionné et lancez ses retraits."
         walletUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/transporters/${effectiveTransporterId}`}
         transactionsUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/transporters/${effectiveTransporterId}/transactions`}
         cashoutUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/transporters/${effectiveTransporterId}/cashouts`}
-        emptyMessage="Aucun mouvement financier n'a encore été projeté pour ce transporteur."
+        emptyMessage="Aucun mouvement financier n’a encore été enregistré pour ce transporteur."
         cashoutDescriptionPlaceholder="Retrait transporteur"
         expectedOwnerType="TRANSPORTER"
       />

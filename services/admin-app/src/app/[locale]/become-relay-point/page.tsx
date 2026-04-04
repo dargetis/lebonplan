@@ -205,9 +205,6 @@ export default function BecomeRelayPointPage() {
               <button type="submit" className="btn btn-primary" disabled={isLoading}>
                 {isLoading ? <span className="loading loading-spinner loading-sm" /> : t.common?.add ?? "Créer"}
               </button>
-              <Link href={`/${locale}/session`} className="btn btn-ghost">
-                Retour au choix du rôle
-              </Link>
               <Link href={`/${locale}/profile`} className="btn btn-outline">
                 Mon profil
               </Link>

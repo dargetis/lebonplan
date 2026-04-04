@@ -83,11 +83,11 @@ export default function MyRelayPointWalletPage() {
     <MainLayout translations={t}>
       <ActorWalletPanel
         title="Portefeuille du point relais"
-        subtitle="Consultez le solde projeté du point relais sélectionné et déclenchez ses retraits."
+        subtitle="Consultez l’argent disponible pour ce point relais et lancez ses retraits."
         walletUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/relay-points/${effectiveRelayPointId}`}
         transactionsUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/relay-points/${effectiveRelayPointId}/transactions`}
         cashoutUrl={`${PAYMENTS_SERVICE_URL}/wallets/me/relay-points/${effectiveRelayPointId}/cashouts`}
-        emptyMessage="Aucun mouvement financier n'a encore été projeté pour ce point relais."
+        emptyMessage="Aucun mouvement financier n’a encore été enregistré pour ce point relais."
         cashoutDescriptionPlaceholder="Retrait point relais"
         expectedOwnerType="RELAY_POINT"
       />
