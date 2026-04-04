@@ -200,7 +200,6 @@ export class PaymentEventHandler {
 
             // 2. Décider du traitement selon le type d'échec
             let updatedOrder = order;
-            let shouldNotifyUser = true;
 
             // Pour l'instant, on considère tous les échecs comme définitifs
             // TODO: Implémenter la logique de retry basée sur le type d'erreur
@@ -212,18 +211,27 @@ export class PaymentEventHandler {
 
             updatedOrder = order.cancel();
             await this.orderRepository.update(updatedOrder);
-            shouldNotifyUser = true; // Notification importante
 
-            // 3. Publier événement de notification si nécessaire
-            if (shouldNotifyUser) {
-                await this.publishPaymentFailedNotification(event, updatedOrder);
-            }
+            // Événement de domaine léger pour déclencher un refetch frontend via notifications SSE.
+            await this.kafkaProducer.sendEscrowPaymentFailed({
+                orderId: updatedOrder.id,
+                buyerId: updatedOrder.buyerId,
+                paymentId: event.paymentId,
+                amount: event.amount,
+                provider: event.provider,
+                status: updatedOrder.status,
+                failureReason: event.failureReason,
+                failedAt: event.failedAt ?? new Date().toISOString()
+            });
+
+            // Notification utilisateur persistée (email/SMS/in-app) pour un échec définitif.
+            await this.publishPaymentFailedNotification(event, updatedOrder);
 
             this.logger.info('Payment failed event processed successfully', {
                 orderId: event.orderId,
                 paymentId: event.paymentId,
                 newStatus: updatedOrder.status,
-                notified: shouldNotifyUser
+                notified: true
             });
 
         } catch (error) {
