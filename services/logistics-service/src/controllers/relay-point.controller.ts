@@ -8,6 +8,7 @@ import {
   Param,
   Body,
   NotFoundException,
+  ForbiddenException,
   Req
 } from '@nestjs/common';
 import {
@@ -301,6 +302,53 @@ export class RelayPointController {
     logger.info('Relay point retrieved via API', { id, userId });
 
     return this.mapToResponseDto(relayPoint);
+  }
+
+  @Put(':id')
+  @Roles('relay_point_representative', 'admin')
+  @ApiOperation({
+    summary: 'Mettre à jour un point relais',
+    description:
+      'Met à jour le profil d’un point relais. Un représentant non admin ne peut modifier que ses propres points relais.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'ID du point relais',
+    example: 'uuid-v4-string',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Point relais mis à jour avec succès',
+    type: RelayPointResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Accès refusé si le point relais ne vous appartient pas',
+  })
+  async updateOwnRelayPoint(
+    @Param('id') id: string,
+    @Body() dto: UpdateRelayPointDto,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+  ): Promise<RelayPointResponseDto> {
+    const logger = req.logger || this.logger;
+    const existing = await this.relayPointService.getRelayPointById(id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+
+    if (!isAdmin && String(existing.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez modifier que vos propres points relais');
+    }
+
+    const payload = isAdmin ? dto : { ...dto, representantId: undefined };
+    const updatedRelayPoint = await this.relayPointService.updateRelayPoint(id, payload);
+
+    logger.info('Relay point updated via own profile route', {
+      id,
+      userId: String(user.id),
+      isAdmin,
+    });
+
+    return this.mapToResponseDto(updatedRelayPoint);
   }
 
 

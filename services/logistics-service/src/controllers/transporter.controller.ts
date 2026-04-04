@@ -2,15 +2,16 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Body,
   Param,
   ForbiddenException,
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
-import { Public, Roles, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { Roles, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { TransporterService } from '../services/transporter.service';
-import { BecomeTransporterDto, CreateTransporterDto } from '../dto/transporter.dto';
+import { BecomeTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
 
 @ApiTags('Transporters')
 @ApiBearerAuth('access-token')
@@ -82,6 +83,42 @@ export class TransporterController {
     }
 
     return this.transporterService.getTransportersByRepresentant(representantId);
+  }
+
+  @Put(':id')
+  @Roles('transporter', 'admin')
+  @ApiOperation({
+    summary: 'Mettre à jour un transporteur',
+    description:
+      'Met à jour le profil d’un transporteur. Un transporteur non admin ne peut modifier que ses propres véhicules.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'ID du transporteur',
+    example: 'uuid-v4-string',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Transporteur mis à jour avec succès',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Accès refusé si le transporteur ne vous appartient pas',
+  })
+  async updateTransporter(
+    @Param('id') id: string,
+    @Body() dto: UpdateTransporterDto,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    const existing = await this.transporterService.findById(id);
+
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin && String(existing.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez modifier que vos propres transporteurs');
+    }
+
+    const payload = isAdmin ? dto : { ...dto, representantId: undefined };
+    return this.transporterService.update(id, payload);
   }
 
 }
