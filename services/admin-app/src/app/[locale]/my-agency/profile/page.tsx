@@ -6,7 +6,7 @@ import { useCustom, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { Building2, Save } from 'lucide-react';
-import { LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL } from '@/config/services';
 import { Agency } from '@/models';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
@@ -306,7 +306,7 @@ const MyAgencyProfilePage = () => {
                                         onChange={setSelectedAddress}
                                         label={t.agencies.address}
                                         required={true}
-                                        apiKey={GOOGLE_MAPS_API_KEY}
+                                        googleBaseUrl={GOOGLE_PROXY_BASE_URL}
                                         showLabel={false}
                                     />
                                 </div>

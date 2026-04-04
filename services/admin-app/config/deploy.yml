@@ -51,8 +51,6 @@ env:
     NEXT_TELEMETRY_DISABLED: '1'
     NEXT_PUBLIC_API_BASE_URL: https://api.lebonplan.cm
     NEXT_PUBLIC_API_URL_PREFIX: v1
-  secret:
-    - NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
 
 aliases:
   logs: app logs -f

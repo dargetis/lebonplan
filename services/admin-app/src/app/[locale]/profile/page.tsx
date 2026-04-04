@@ -9,7 +9,7 @@ import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { Plus, Pencil, Trash2, Save, X } from 'lucide-react';
 import { User } from '@/models';
-import { USERS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { USERS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL } from '@/config/services';
 import { axiosInstance } from '@/utils/axios-instance';
 import Cookies from 'js-cookie';
 import { USER_KEY } from '@/config/services';
@@ -486,7 +486,7 @@ const ProfilePage = () => {
                                 onChange={setNewAddress}
                                 label="Adresse"
                                 required
-                                apiKey={GOOGLE_MAPS_API_KEY}
+                                googleBaseUrl={GOOGLE_PROXY_BASE_URL}
                                 showLabel={true}
                             />
 
@@ -601,7 +601,7 @@ const ProfilePage = () => {
                                     onChange={setEditAddress}
                                     label="Adresse"
                                     required
-                                    apiKey={GOOGLE_MAPS_API_KEY}
+                                    googleBaseUrl={GOOGLE_PROXY_BASE_URL}
                                     showLabel={true}
                                 />
 

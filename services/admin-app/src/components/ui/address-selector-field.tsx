@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { AddressSelectorModal, AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { AddressDisplay } from '@lebonplan/shared-address-selector';
 import { MapPin } from 'lucide-react';
+import Cookies from 'js-cookie';
+import { TOKEN_KEY } from '@/config/services';
 
 export interface AddressSelectorFieldProps {
     value?: AddressSelectionData | null;
@@ -11,7 +13,7 @@ export interface AddressSelectorFieldProps {
     label?: string;
     required?: boolean;
     className?: string;
-    apiKey: string;
+    googleBaseUrl: string;
     maxAccuracy?: number;
     /** Afficher ou masquer le label (utile quand il y a déjà une légende de section) */
     showLabel?: boolean;
@@ -30,7 +32,7 @@ export const AddressSelectorField: React.FC<AddressSelectorFieldProps> = ({
     label = "Adresse",
     required = false,
     className = '',
-    apiKey,
+    googleBaseUrl,
     maxAccuracy = 50,
     showLabel = true,
     showFormattedAddress = true,
@@ -48,6 +50,11 @@ export const AddressSelectorField: React.FC<AddressSelectorFieldProps> = ({
     const handleEdit = () => {
         setIsModalOpen(true);
     };
+
+    const getRequestHeaders = useCallback(() => {
+        const token = Cookies.get(TOKEN_KEY);
+        return token ? { Authorization: `Bearer ${token}` } : {};
+    }, []);
 
     return (
         <div className={`form-control ${className}`}>
@@ -96,7 +103,8 @@ export const AddressSelectorField: React.FC<AddressSelectorFieldProps> = ({
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onComplete={handleComplete}
-                apiKey={apiKey}
+                googleBaseUrl={googleBaseUrl}
+                getRequestHeaders={getRequestHeaders}
                 maxAccuracy={maxAccuracy}
             />
         </div>

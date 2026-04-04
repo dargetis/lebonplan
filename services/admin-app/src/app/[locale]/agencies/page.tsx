@@ -15,7 +15,7 @@ import { Agency, User } from '@/models';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
-import { GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { GOOGLE_PROXY_BASE_URL } from '@/config/services';
 
 const AgenciesPage = () => {
     const { locale = 'fr' } = useParams();
@@ -421,7 +421,7 @@ const AgenciesPage = () => {
                                     onChange={setSelectedAddress}
                                     label={t.agencies.address}
                                     required
-                                    apiKey={GOOGLE_MAPS_API_KEY}
+                                    googleBaseUrl={GOOGLE_PROXY_BASE_URL}
                                     showLabel={false}
                                     className="w-full"
                                 />

@@ -12,7 +12,7 @@ import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
-import { GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { GOOGLE_PROXY_BASE_URL } from '@/config/services';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 import { User } from '@/models';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
@@ -461,7 +461,7 @@ const DepotsPage = () => {
                                     onChange={setSelectedAddress}
                                     label="Adresse"
                                     required={true}
-                                    apiKey={GOOGLE_MAPS_API_KEY}
+                                    googleBaseUrl={GOOGLE_PROXY_BASE_URL}
                                     showLabel={false}
                                     className="w-full"
                                 />

@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, ChevronDown, Loader2, Route } from 'lucide-react';
 import { buildRouteKeySegment, buildSymmetricRouteKey } from '@lebonplan/shared-pricing';
-import { GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { GOOGLE_PROXY_BASE_URL } from '@/config/services';
+import { axiosInstance } from '@/utils/axios-instance';
 
 type RouteCitySelectorProps = {
   routeKey: string;
@@ -153,26 +154,23 @@ const useGoogleCitySuggestions = (query: string, disabled: boolean, regionCodes:
       abortRef.current = abortController;
 
       try {
-        const response = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
-          },
-          body: JSON.stringify({
+        const response = await axiosInstance.post(
+          `${GOOGLE_PROXY_BASE_URL}/places/v1/places:autocomplete`,
+          {
             input: query,
             languageCode: 'fr',
             includedPrimaryTypes: ['(cities)'],
             includedRegionCodes: regionCodes,
-          }),
-          signal: abortController.signal,
-        });
+          },
+          {
+            signal: abortController.signal,
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          },
+        );
 
-        if (!response.ok) {
-          throw new Error(`Autocomplete failed with status ${response.status}`);
-        }
-
-        const data = await response.json();
+        const data = response.data;
         const nextSuggestions = Array.isArray(data?.suggestions)
           ? data.suggestions
               .filter((entry: any) => entry?.placePrediction?.placeId)
@@ -288,20 +286,17 @@ export const RouteCitySelector: React.FC<RouteCitySelectorProps> = ({
     }
 
     try {
-      const response = await fetch(`https://places.googleapis.com/v1/places/${suggestion.placeId}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
-          'X-Goog-FieldMask': 'id,formattedAddress,addressComponents',
+      const response = await axiosInstance.get(
+        `${GOOGLE_PROXY_BASE_URL}/places/v1/places/${suggestion.placeId}`,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-FieldMask': 'id,formattedAddress,addressComponents',
+          },
         },
-      });
+      );
 
-      if (!response.ok) {
-        throw new Error(`Place details failed with status ${response.status}`);
-      }
-
-      const place = await response.json();
+      const place = response.data;
       const details = getCityAndCountry(place);
 
       if (!details) {

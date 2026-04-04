@@ -24,8 +24,7 @@ export const CURRENT_ROLE_KEY = "auth-current-role";
 export const CURRENT_RELAY_POINT_ID_KEY = "auth-current-relay-point-id";
 export const CURRENT_TRANSPORTER_ID_KEY = "auth-current-transporter-id";
 
-// Clé API Google Maps pour le sélecteur d'adresse
-export const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "AIzaSyC9hLYnRbiSIR-Rll4XT8UDz7qXkbxakGk";
+export const GOOGLE_PROXY_BASE_URL = `${LOGISTICS_SERVICE_URL}/google`;
 
 // Export groupé pour faciliter l'utilisation
 export const SERVICES = {

@@ -14,7 +14,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { Pencil, Trash2, Eye, MoreVertical, Ban, AlertTriangle, Plus, FolderPlus, X } from 'lucide-react';
 import Image from 'next/image';
 import { Announcement, User } from '@/models';
-import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL } from '@/config/services';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
@@ -1005,7 +1005,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                                 onChange={setNewAddress}
                                 label="Adresse"
                                 required
-                                apiKey={GOOGLE_MAPS_API_KEY}
+                                googleBaseUrl={GOOGLE_PROXY_BASE_URL}
                                 showLabel={true}
                             />
                             {newAddress && (

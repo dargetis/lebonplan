@@ -9,7 +9,7 @@ import { translations } from "@/utils/i18n";
 import { AddressSelectorField } from "@/components/ui/address-selector-field";
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from "@/components/ui/quantity-with-unit-input";
 import { MapPin } from "lucide-react";
-import { LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY, CURRENT_RELAY_POINT_ID_KEY } from "@/config/services";
+import { LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL, CURRENT_RELAY_POINT_ID_KEY } from "@/config/services";
 import type { AddressSelectionData } from "@lebonplan/shared-address-selector";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
@@ -129,7 +129,7 @@ export default function BecomeRelayPointPage() {
                 onChange={setSelectedAddress}
                 label="Adresse *"
                 required
-                apiKey={GOOGLE_MAPS_API_KEY}
+                googleBaseUrl={GOOGLE_PROXY_BASE_URL}
                 className="w-full"
                 showLabel
               />
