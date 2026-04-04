@@ -6,8 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  ValidationPipe,
-  UsePipes,
   Req
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse } from '@nestjs/swagger';
@@ -19,7 +17,6 @@ import { LoggerService } from '@lebonplan/shared-logging';
 @ApiTags('Transporters Administration')
 @ApiBearerAuth('access-token')
 @Controller('admin/transporters')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class TransporterAdminController {
   constructor(
     private readonly transporterService: TransporterService,

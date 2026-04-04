@@ -6,8 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  ValidationPipe,
-  UsePipes,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -47,7 +45,6 @@ import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 @ApiTags('Deliveries')
 @ApiBearerAuth('access-token')
 @Controller('deliveries')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class DeliveryController {
   constructor(
     private readonly stepManagementService: StepManagementService,

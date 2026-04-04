@@ -8,7 +8,7 @@ import {
   ValidateIf,
   IsNotEmpty
 } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Type, Transform } from 'class-transformer';
 
 /** Accepte string ou number, normalise en string (pour lat/lng stockés en string en base). */
@@ -394,6 +394,8 @@ export class UpdateRelayPointDto {
   @IsString()
   specialInstructions?: string;
 }
+
+export class BecomeRelayPointDto extends OmitType(CreateRelayPointDto, ['representantId'] as const) {}
 
 export class RelayPointResponseDto {
   @ApiProperty({

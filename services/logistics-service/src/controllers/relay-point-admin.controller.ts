@@ -6,8 +6,6 @@ import {
   Delete,
   Param,
   Body,
-  ValidationPipe,
-  UsePipes,
   Req
 } from '@nestjs/common';
 import {
@@ -31,7 +29,6 @@ import { RelayPoint } from '../database/schema';
 @ApiTags('Relay Points Administration')
 @ApiBearerAuth('access-token')
 @Controller('admin/relay-points')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class RelayPointAdminController {
   constructor(
     private readonly relayPointService: RelayPointService,

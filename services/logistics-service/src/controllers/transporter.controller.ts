@@ -4,20 +4,17 @@ import {
   Post,
   Body,
   Param,
-  ValidationPipe,
-  UsePipes,
   ForbiddenException,
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { Public, Roles, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { TransporterService } from '../services/transporter.service';
-import { CreateTransporterDto } from '../dto/transporter.dto';
+import { BecomeTransporterDto, CreateTransporterDto } from '../dto/transporter.dto';
 
 @ApiTags('Transporters')
 @ApiBearerAuth('access-token')
 @Controller('transporters')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class TransporterController {
   constructor(private readonly transporterService: TransporterService) { }
 
@@ -34,9 +31,9 @@ export class TransporterController {
       '**Authentification** : JWT requis. Rôle requis : `transporter`.',
   })
   @ApiBody({
-    type: CreateTransporterDto,
+    type: BecomeTransporterDto,
     description:
-      'Données du transporteur (nom, type, capacités, zones, contact, etc.). Le champ `representantId` peut être envoyé pour satisfaire la validation mais est systématiquement remplacé par l’ID de l’utilisateur connecté.',
+      'Données du transporteur (nom, type, capacités, zones, contact, etc.). Le backend rattache automatiquement la création à l’utilisateur connecté.',
   })
   @ApiResponse({
     status: 201,
@@ -46,7 +43,7 @@ export class TransporterController {
   @ApiResponse({ status: 401, description: 'Non authentifié (token absent ou invalide).' })
   @ApiResponse({ status: 403, description: 'Accès refusé : l’utilisateur n’a pas le rôle transporteur.' })
   async becomeTransporter(
-    @Body() dto: CreateTransporterDto,
+    @Body() dto: BecomeTransporterDto,
     @CurrentUser() user: AuthPayload,
     @Req() req: any
   ) {

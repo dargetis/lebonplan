@@ -36,4 +36,3 @@ export class CalculateCostDto {
     @Type(() => SelectedRouteDto)
     selectedRoutes: SelectedRouteDto[];
 }
-

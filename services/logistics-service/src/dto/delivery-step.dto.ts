@@ -4,7 +4,6 @@ import {
   IsOptional,
   IsEnum,
   IsDateString,
-  IsUUID,
   ValidateIf
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -37,7 +36,8 @@ export class AddStepDto {
     example: 'relay-point-uuid-v4'
   })
   @IsOptional()
-  @IsUUID('4')
+  @IsString()
+  @IsNotEmpty()
   relayPointId?: string;
 
   @ApiPropertyOptional({
@@ -69,7 +69,8 @@ export class AddStepDto {
     example: 'step-uuid-v4'
   })
   @IsOptional()
-  @IsUUID('4')
+  @IsString()
+  @IsNotEmpty()
   insertAfterStepId?: string;
 
   // Handler (optionnel pour TRANSPORTER/RELAY_POINT, obligatoire pour admin)
@@ -132,7 +133,8 @@ export class UpdateStepDto {
     example: 'new-relay-point-uuid-v4'
   })
   @IsOptional()
-  @IsUUID('4')
+  @IsString()
+  @IsNotEmpty()
   relayPointId?: string;
 
   @ApiPropertyOptional({

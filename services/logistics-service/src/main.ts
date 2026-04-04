@@ -56,6 +56,7 @@ async function bootstrap() {
     new ValidationPipe({
       transform: true,
       whitelist: true,
+      transformOptions: { enableImplicitConversion: true },
       forbidNonWhitelisted: false,
       disableErrorMessages: false,
       // Structure d'erreur exploitable côté frontend

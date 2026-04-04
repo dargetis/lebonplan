@@ -7,8 +7,6 @@ import {
   Query,
   Param,
   Body,
-  ValidationPipe,
-  UsePipes,
   NotFoundException,
   Req
 } from '@nestjs/common';
@@ -26,6 +24,7 @@ import {
   SearchRelayPointsDto,
   RelayPointResponseDto,
   SearchRelayPointsResponseDto,
+  BecomeRelayPointDto,
   CreateRelayPointDto,
   UpdateRelayPointDto
 } from '../dto/relay-point.dto';
@@ -37,7 +36,6 @@ import { DeliveryStepInfoDto } from 'src/dto/package.dto';
 @ApiTags('Relay Points')
 @ApiBearerAuth('access-token')
 @Controller('relay-points')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class RelayPointController {
   constructor(
     private readonly relayPointService: RelayPointService,
@@ -57,9 +55,9 @@ export class RelayPointController {
       '**Authentification** : JWT requis. Rôle requis : `relay_point_representative`.',
   })
   @ApiBody({
-    type: CreateRelayPointDto,
+    type: BecomeRelayPointDto,
     description:
-      'Données du point relais (nom, adresse, ville, latitude, longitude, capacités, contact, horaires, etc.). Le champ `representantId` peut être envoyé pour la validation mais est systématiquement remplacé par l’ID de l’utilisateur connecté.',
+      'Données du point relais (nom, adresse, ville, latitude, longitude, capacités, contact, horaires, etc.). Le backend rattache automatiquement la création à l’utilisateur connecté.',
   })
   @ApiResponse({
     status: 201,
@@ -69,7 +67,7 @@ export class RelayPointController {
   @ApiResponse({ status: 401, description: 'Non authentifié (token absent ou invalide).' })
   @ApiResponse({ status: 403, description: 'Accès refusé : l’utilisateur n’a pas le rôle relay_point_representative.' })
   async becomeRelayPoint(
-    @Body() dto: CreateRelayPointDto,
+    @Body() dto: BecomeRelayPointDto,
     @CurrentUser() user: AuthPayload,
     @Req() req: any
   ) {

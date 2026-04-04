@@ -6,8 +6,6 @@ import {
   Param,
   Res,
   HttpStatus,
-  ValidationPipe,
-  UsePipes,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -55,7 +53,6 @@ import * as fs from 'fs/promises';
 @ApiTags('Packages')
 @ApiBearerAuth('access-token')
 @Controller('packages')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class PackageController {
   constructor(
     private readonly packageService: PackageService,
@@ -944,7 +941,6 @@ export class PackageController {
     status: 400,
     description: 'Point relais invalide ou livraison déjà initiée'
   })
-  @UsePipes(new ValidationPipe({ transform: true }))
   async initiateDelivery(
     @Param('id') packageId: string,
     @Body() dto: InitiateDeliveryDto,
@@ -991,7 +987,6 @@ export class PackageController {
     description: 'Prévisualisation ou confirmation effectuée',
     type: ChangeInitialRelayPointResponseDto
   })
-  @UsePipes(new ValidationPipe({ transform: true }))
   async changeInitialRelayPoint(
     @Param('id') packageId: string,
     @Body() dto: ChangeInitialRelayPointDto,

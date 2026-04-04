@@ -4,7 +4,6 @@ import {
   IsNumber,
   IsOptional,
   IsIn,
-  IsUUID,
   MaxLength,
   Min,
   Max
@@ -171,7 +170,8 @@ export class CreatePackageDto {
     example: 'uuid-v4-relay-point-id'
   })
   @IsOptional()
-  @IsUUID('4', { message: 'L\'ID du point relais doit être un UUID valide' })
+  @IsString()
+  @IsNotEmpty()
   finalRelayPointId?: string;
 
   @ApiProperty({

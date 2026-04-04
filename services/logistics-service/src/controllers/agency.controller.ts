@@ -7,8 +7,6 @@ import {
   Param,
   Body,
   Query,
-  ValidationPipe,
-  UsePipes,
   Req
 } from '@nestjs/common';
 import {
@@ -30,7 +28,6 @@ import { Agency } from '../database/schema';
 @ApiTags('Agencies')
 @ApiBearerAuth('access-token')
 @Controller('agencies')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class AgencyController {
   constructor(
     private readonly agencyService: AgencyService,

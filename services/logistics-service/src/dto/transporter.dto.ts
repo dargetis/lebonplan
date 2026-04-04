@@ -1,5 +1,5 @@
 import { IsString, IsNotEmpty, IsEnum, IsInt, IsOptional, IsBoolean, Min, Max } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 
 /** Capacité poids max en grammes, aligné schéma DB (integer). */
 const MAX_WEIGHT_GRAMS = 100_000_000; // 100 tonnes
@@ -169,3 +169,5 @@ export class UpdateTransporterDto {
   @IsOptional()
   isAvailable?: boolean;
 }
+
+export class BecomeTransporterDto extends OmitType(CreateTransporterDto, ['representantId'] as const) {}

@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Query, Patch, Param, Delete, UsePipes, ValidationPipe, ForbiddenException } from '@nestjs/common';
+import { Controller, Post, Body, Get, Query, Patch, Param, Delete, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
@@ -24,7 +24,6 @@ function isAdmin(user: AuthPayload): boolean {
 
 @ApiTags('Address')
 @Controller('addresses')
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class AddressController {
   constructor(
     private readonly addressService: AddressService,
