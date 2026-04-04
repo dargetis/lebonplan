@@ -58,6 +58,8 @@ env:
     MINIO_ENDPOINT: minio-api
     MINIO_PORT: '9000'
     MINIO_PUBLIC_URL: https://minio.lebonplan.cm
+    PAYMENTS_SERVICE_BASE_URL: http://lebonplan-payments-service-web:3006
+    PAYMENTS_SERVICE_URL_PREFIX: /
     SC_VERIFY_URL: http://sc-verify:8080
     DVERIFY_KAFKA_TOPIC: public_keys_topic
     DVERIFY_DB_PATH: ./data-lmdb
