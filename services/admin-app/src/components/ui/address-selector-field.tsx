@@ -51,9 +51,13 @@ export const AddressSelectorField: React.FC<AddressSelectorFieldProps> = ({
         setIsModalOpen(true);
     };
 
-    const getRequestHeaders = useCallback(() => {
+    const getRequestHeaders = useCallback((): Record<string, string> => {
         const token = Cookies.get(TOKEN_KEY);
-        return token ? { Authorization: `Bearer ${token}` } : {};
+        if (!token) {
+            return {};
+        }
+
+        return { Authorization: `Bearer ${token}` };
     }, []);
 
     return (
