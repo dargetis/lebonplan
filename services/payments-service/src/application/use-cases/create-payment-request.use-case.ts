@@ -68,28 +68,45 @@ export class CreatePaymentRequestUseCase {
       const providerKey = this.getProviderKey(operatorDetection.operator);
       await this.serviceStatusService.validatePaymentRequest(providerKey);
 
-      // 3. Vérifier qu'une demande n'existe pas déjà pour cet orderId (US-002)
+      // 3. Upsert métier sur orderId uniquement pour les paiements retryables
       const existingPayment = await this.paymentRepository.findByOrderId(input.orderId);
-      if (existingPayment) {
+      const canRetryExistingPayment =
+        existingPayment?.status === 'failed' || existingPayment?.status === 'cancelled';
+
+      if (existingPayment && !canRetryExistingPayment) {
         throw new HttpException(
-          'Payment request already exists for this order',
-          HttpStatus.CONFLICT
+          `Payment request cannot be replaced while status is ${existingPayment.status}`,
+          HttpStatus.CONFLICT,
         );
       }
 
       // 4. Générer une référence de paiement unique (6-16 chars alphanumériques)
       const reference = this.generatePaymentReference();
 
-      // 5. Créer l'entrée en base de données (US-002) - Stocker directement en centimes
-      const payment = await this.paymentRepository.create({
-        reference,
-        orderId: input.orderId,
-        userId: input.userId,
-        amount: input.amount, // Stocker directement les centimes reçues de l'API
-        currency: 'XAF',
-        paymentMethod: operatorDetection.operator,
-        status: 'pending'
-      });
+      // 5. Créer ou mettre à jour l'entrée en base de données
+      const payment = canRetryExistingPayment && existingPayment
+        ? await this.paymentRepository.update(existingPayment.id, {
+            reference,
+            userId: input.userId,
+            amount: input.amount,
+            currency: 'XAF',
+            phoneNumber: operatorDetection.normalizedPhone,
+            paymentMethod: operatorDetection.operator,
+            attemptCount: existingPayment.attemptCount + 1,
+            externalPaymentId: null,
+            status: 'pending',
+          })
+        : await this.paymentRepository.create({
+            reference,
+            orderId: input.orderId,
+            userId: input.userId,
+            amount: input.amount,
+            currency: 'XAF',
+            phoneNumber: operatorDetection.normalizedPhone,
+            paymentMethod: operatorDetection.operator,
+            attemptCount: 1,
+            status: 'pending',
+          });
 
       // 6. Intégration avec l'API Y-Note selon l'opérateur (US-004, US-005) via SDK - Convertir vers prix normal
       const callbackUrl = this.buildSecureCallbackUrl(payment, operatorDetection.operator);
@@ -98,7 +115,10 @@ export class CreatePaymentRequestUseCase {
         orderId: input.orderId,
         operator: operatorDetection.operator,
         amount: Math.round(input.amount / 100),
-        phoneNumber: operatorDetection.normalizedPhone
+        phoneNumber: operatorDetection.normalizedPhone,
+        paymentId: payment.id,
+        attemptCount: payment.attemptCount,
+        reusedPayment: canRetryExistingPayment,
       });
 
       const ynoteResponse = await this.createPaymentViaSdk({

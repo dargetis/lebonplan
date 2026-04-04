@@ -11,6 +11,7 @@ import { SharedModule } from './modules/shared.module';
 import { ControllersModule } from './controllers/controllers.module';
 import { ServicesModule } from './application/services/services.module';
 import { RepositoriesModule } from './repositories/repositories.module';
+import { ConsumersModule } from './consumers/consumers.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { RepositoriesModule } from './repositories/repositories.module';
     DatabaseModule,
     RepositoriesModule,
     ServicesModule,
+    ConsumersModule,
     ControllersModule,
   ],
   controllers: [AppController],

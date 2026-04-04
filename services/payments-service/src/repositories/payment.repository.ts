@@ -28,7 +28,8 @@ export class PaymentRepository {
         orderId: payment.orderId,
         userId: payment.userId,
         amount: payment.amount,
-        paymentMethod: payment.paymentMethod
+        paymentMethod: payment.paymentMethod,
+        attemptCount: payment.attemptCount,
       });
 
       return payment;

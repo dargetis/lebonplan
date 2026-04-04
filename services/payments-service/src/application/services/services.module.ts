@@ -28,10 +28,19 @@ import {
   WalletTransactionStatusUpdatedFinancialEvent,
 } from '../../domain/events/financial-events';
 import { WalletProjectionsSubscriber } from '../subscribers/wallet-projections.subscriber';
+import { KafkaModule } from '@lebonplan/shared-kafka';
 
 @Module({
   imports: [
     RepositoriesModule,
+    KafkaModule.forClients({
+      config: {
+        clientId: process.env.KAFKA_CLIENT_ID || 'payments-service',
+        brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+        groupId: process.env.KAFKA_GROUP_ID || 'payments-group',
+      },
+      clients: [{ name: 'LOGISTICS_RPC_CLIENT', suffix: 'logistics-rpc' }],
+    }),
     EventSourcingModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {

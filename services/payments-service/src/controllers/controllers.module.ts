@@ -4,8 +4,6 @@ import { RepositoriesModule } from '../repositories/repositories.module';
 import { SharedModule } from '../modules/shared.module';
 import { WebhooksController } from './webhooks.controller';
 import { SettingsController } from './settings.controller';
-import { PaymentRequestsController } from './payment-requests.controller';
-import { PaymentsController } from './payments.controller';
 import { PaymentsAdminController } from './payments-admin.controller';
 import { DashboardController } from './dashboard.controller';
 import { PricingController } from './pricing.controller';
@@ -19,8 +17,6 @@ import { FinancialEventsController } from './financial-events.controller';
   controllers: [
     WebhooksController,
     SettingsController,
-    PaymentRequestsController,
-    PaymentsController,
     PaymentsAdminController,
     DashboardController,
     PricingController,

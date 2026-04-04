@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 
 import { LoggingModule } from '@lebonplan/shared-logging';
@@ -21,10 +20,13 @@ import {
             filePath: process.env.LOG_FILE_PATH || './logs/payments.log'
         }),
 
-        KafkaModule.forProducer({
-            clientId: process.env.KAFKA_CLIENT_ID || 'payments-service',
-            brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
-            groupId: process.env.KAFKA_GROUP_ID || 'payments-group'
+        KafkaModule.forClients({
+            config: {
+                clientId: process.env.KAFKA_CLIENT_ID || 'payments-service',
+                brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+                groupId: process.env.KAFKA_GROUP_ID || 'payments-group'
+            },
+            clients: [{ name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' }]
         })
     ],
 

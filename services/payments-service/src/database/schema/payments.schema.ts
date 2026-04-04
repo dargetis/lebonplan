@@ -23,7 +23,9 @@ export const payments = pgTable(
     userId: varchar('user_id', { length: 255 }).notNull(), // Reference to users-service (no FK - external microservice)
     amount: integer('amount').notNull(), // Amount in centimes/cents to avoid decimal precision issues
     currency: varchar('currency', { length: 3 }).notNull().default('XAF'),
+    phoneNumber: varchar('phone_number', { length: 32 }).notNull(),
     paymentMethod: paymentMethodEnum('payment_method').notNull(),
+    attemptCount: integer('attempt_count').notNull().default(1),
     externalPaymentId: varchar('external_payment_id', { length: 255 }),
     status: paymentStatusEnum('status').notNull().default('pending'),
     description: text('description'),
