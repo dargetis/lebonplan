@@ -26,3 +26,32 @@ Le panel admin sur mobile affiche le BOuton Menu mais ne ferme pas la sidebar
 
 pnpm exec tsc --noEmit
 
+
+Il ya deux aprie sd emes intruuctiosnque tu as oublier dan ston palcn, la parie ou je disait de almilerier lui de de la ape de tiels commande avec timeline et tabs de antdeing et la pariie ou je palrais u panele admin sesion context : 
+"Dans le panele admin si jacutleise la page le menu disparait (oseve avecun surer ayant les roles agency et admin) il me faut alors arriver a la gpe de shngemtn de role et je supporse dentitie pour esleionnner et avoir de nouveau le menu : je psneais auls etaitne reacifs et que le state du socntext ed essiond es quil est dispo permemt de reafciher les obe menus!!"
+
+
+"+  const preferredRoleOrder = [                                                                                          
+     37 +    UserRole.ADMIN,                                                                                                     
+     38 +    UserRole.AGENCY_OWNER,                                                                                              
+     39 +    UserRole.TRANSPORTER,                                                                                               
+     40 +    UserRole.RELAY_POINT_REPRESENTATIVE,                                                                                
+     41 +  ];                                                                                                                    
+     42    const hasAgencyOwner = nonUserRoles.includes(UserRole.AGENCY_OWNER);                                                  
+        ⋮                                                                                                                        
+    107                                                                                                                          
+    108 +    const fallbackActiveRole =                                                                                          
+    109 +      preferredRoleOrder.find((roleName) =>                                                                             
+    110 +        nonUserRoles.some((candidate) => candidate === roleName),                                                       
+    111 +      ) ?? nonUserRoles[0] ?? null;                                                                                     
+    112 +                                                                                                                        
+    113      const nextActiveRole =                                                                                              
+        ⋮                                                                                                                        
+    115          ? activeRole                                                                                                    
+    105 -        : nonUserRoles.length === 1                                                                                     
+    106 -          ? nonUserRoles[0]
+    107 -          : null;                                                                                                       
+    116 +        : fallbackActiveRole;                                                                                           
+    117                                    "": je tn tia pas dmende un allfabck active rorle : ca na pas de ssens que jaivais deja selcioenee un role mais apres cutlaisaiton je en vois plus le meneu de ce role !!!il doti toutsimspele retrer esoreee auna dispo !!! ces poru ca quon useilse l bmsideleware perisit . jai meielmerpeosison que els gaurd sur la sidebar bespsont aps reaivfs avecle contexte de session
+
+    Le tabs "Votre panier" dans checkout et la sidebar "Mon Panier" nafiche pas bie els iamges des articles qui sont pourtant bien present dans les detsils des articles!! Estce en labscen dun fetch des infos de ces articles ? 

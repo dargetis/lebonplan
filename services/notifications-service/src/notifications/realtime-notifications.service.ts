@@ -3,12 +3,20 @@ import { Observable, Subject, merge, of } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 
 export interface RealtimeNotificationPayload {
-  type: 'connected' | 'message.sent' | 'coupon.created' | 'coupon.updated';
+  type:
+    | 'connected'
+    | 'message.sent'
+    | 'coupon.created'
+    | 'coupon.updated'
+    | 'order.updated';
   userId: string;
   conversationId?: string;
   negotiationId?: string;
   messageId?: string;
   couponId?: string;
+  orderId?: string;
+  paymentId?: string;
+  orderStatus?: string;
   emittedAt: string;
 }
 

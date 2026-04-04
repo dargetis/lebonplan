@@ -113,4 +113,32 @@ export class NotificationEventHandler {
       },
     );
   }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED)
+  async handleEscrowPaymentCompleted(@Payload() message: KafkaMessage) {
+    this.logger.log(
+      `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED} for order ${message.payload.orderId}`,
+    );
+
+    this.realtimeNotificationsService.publishToUsers([message.payload.buyerId], {
+      type: 'order.updated',
+      orderId: message.payload.orderId,
+      paymentId: message.payload.paymentId,
+      orderStatus: message.payload.status,
+    });
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_FAILED)
+  async handleEscrowPaymentFailed(@Payload() message: KafkaMessage) {
+    this.logger.log(
+      `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].PAYMENT_FAILED} for order ${message.payload.orderId}`,
+    );
+
+    this.realtimeNotificationsService.publishToUsers([message.payload.buyerId], {
+      type: 'order.updated',
+      orderId: message.payload.orderId,
+      paymentId: message.payload.paymentId,
+      orderStatus: message.payload.status,
+    });
+  }
 }
