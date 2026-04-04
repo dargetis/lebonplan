@@ -9,6 +9,7 @@ import {
     TOKEN_KEY,
     USER_KEY,
     CURRENT_ROLE_KEY,
+    CURRENT_AGENCY_ID_KEY,
     CURRENT_RELAY_POINT_ID_KEY,
     CURRENT_TRANSPORTER_ID_KEY,
 } from "@/config/services";
@@ -106,6 +107,7 @@ export const authProvider: AuthProvider = {
                 localStorage.removeItem(TOKEN_KEY);
                 localStorage.removeItem(USER_KEY);
                 localStorage.removeItem(CURRENT_ROLE_KEY);
+                localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
                 localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
                 localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
                 localStorage.removeItem("selected-transporter-id");
@@ -124,6 +126,7 @@ export const authProvider: AuthProvider = {
             Cookies.remove(USER_KEY);
             if (typeof window !== 'undefined') {
                 localStorage.removeItem(CURRENT_ROLE_KEY);
+                localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
                 localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
                 localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
                 localStorage.removeItem("selected-transporter-id");
@@ -292,11 +295,13 @@ export const authProvider: AuthProvider = {
             const parsedUser = JSON.parse(user) as User;
             if (typeof window !== 'undefined') {
                 const currentRole = localStorage.getItem(CURRENT_ROLE_KEY);
+                const currentAgencyId = localStorage.getItem(CURRENT_AGENCY_ID_KEY);
                 const currentRelayPointId = localStorage.getItem(CURRENT_RELAY_POINT_ID_KEY);
                 const currentTransporterId = localStorage.getItem(CURRENT_TRANSPORTER_ID_KEY);
                 return {
                     ...parsedUser,
                     ...(currentRole && { currentRole }),
+                    ...(currentAgencyId && { currentAgencyId }),
                     ...(currentRelayPointId && { currentRelayPointId }),
                     ...(currentTransporterId && { currentTransporterId }),
                 };

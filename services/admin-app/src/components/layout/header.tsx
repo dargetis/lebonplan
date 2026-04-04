@@ -7,6 +7,7 @@ import { useCustom, useGetIdentity, useLogout, usePermissions, useList } from '@
 import { Translation } from '@/utils/i18n/config.type';
 import { UserRole } from '@/models';
 import { SERVICES } from '@/config/services';
+import { resolveActiveProfilePath } from '@/components/profile/profile-routes';
 import {
     Bell,
     Menu,
@@ -35,7 +36,13 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
     const { locale = 'fr' } = useParams();
     const { mutate: logout } = useLogout();
     const { data: permissions } = usePermissions<Array<{ roleName: string } | string>>({});
-    const { data: identity } = useGetIdentity<{ id?: string; currentRole?: string }>({});
+    const { data: identity } = useGetIdentity<{
+        id?: string;
+        currentRole?: string;
+        currentAgencyId?: string | null;
+        currentRelayPointId?: string | null;
+        currentTransporterId?: string | null;
+    }>({});
 
     // Récupérer les notifications depuis l'API
     const { result: notificationsResult, query: notificationsQuery } = useList<Notification>({
@@ -91,8 +98,13 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
             : 'Changer de transporteur';
     const EntitySwitchIcon =
         currentRole === UserRole.RELAY_POINT_REPRESENTATIVE ? MapPin : Truck;
-    const profileDestination =
-        currentRole === UserRole.AGENCY_OWNER ? `/${locale}/my-agency/profile` : `/${locale}/profile`;
+    const profileDestination = resolveActiveProfilePath({
+        locale: String(locale),
+        currentRole,
+        currentAgencyId: identity?.currentAgencyId,
+        currentRelayPointId: identity?.currentRelayPointId,
+        currentTransporterId: identity?.currentTransporterId,
+    });
 
     // Gérer le clic sur le bouton de déconnexion
     const handleLogout = () => {
@@ -185,9 +197,7 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
                                     ) : (
                                         <User size={16} className="mr-2" />
                                     )}
-                                    {currentRole === UserRole.AGENCY_OWNER
-                                        ? 'Mon agence'
-                                        : translations.header.profile}
+                                    {translations.header.profile}
                                 </span>
                             </a>
                         </li>

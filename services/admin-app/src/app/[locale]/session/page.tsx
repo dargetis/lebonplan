@@ -13,12 +13,14 @@ import { useGetIdentity, usePermissions, useCustom, useLogout } from "@refinedev
 import { RelayPoint, Transporter, UserRole, type AppSessionRoleName } from "@/models";
 import {
   CURRENT_ROLE_KEY,
+  CURRENT_AGENCY_ID_KEY,
   CURRENT_RELAY_POINT_ID_KEY,
   CURRENT_TRANSPORTER_ID_KEY,
   SERVICES,
 } from "@/config/services";
 import { translations } from "@/utils/i18n";
 import { MapPin, Truck, LogOut, ArrowLeft, Shield, Building2 } from "lucide-react";
+import { getAgencyProfilePath, getRelayProfilePath, getTransporterProfilePath } from "@/components/profile/profile-routes";
 
 const STEP_VALUES = ["role", "relay_point", "transporter", "done"] as const;
 type StepValue = (typeof STEP_VALUES)[number];
@@ -93,9 +95,15 @@ export default function SessionPage() {
     method: "get",
     queryOptions: { enabled: !!identity?.id && hasTransporter },
   });
+  const { result: agencyResult } = useCustom<{ id: string }>({
+    url: `${SERVICES.LOGISTICS}/agencies/me`,
+    method: "get",
+    queryOptions: { enabled: hasAgencyOwner, retry: false },
+  });
 
   const relayPoints: RelayPoint[] = Array.isArray(relayPointsResult.data) ? relayPointsResult.data : [];
   const transporters: Transporter[] = Array.isArray(transportersResult.data) ? transportersResult.data : [];
+  const currentAgencyId = agencyResult?.data?.id ?? null;
 
   const needRoleChoice = appRoles.length > 1;
   const currentRole = selectedRole ?? (appRoles.length === 1 ? appRoles[0] : null);
@@ -156,56 +164,81 @@ export default function SessionPage() {
     if (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE) {
       if (selectedRelayPointId) {
         if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
         localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, selectedRelayPointId);
-        go("/my-relay-point");
+        go(getRelayProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
       if (relayPoints.length === 0) {
         if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
+        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
         go("/become-relay-point");
         return;
       }
       if (relayPoints.length === 1) {
         const id = relayPoints[0].id;
         if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
         localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, id);
-        go("/my-relay-point");
+        go(getRelayProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
     }
     if (currentRole === UserRole.TRANSPORTER) {
       if (selectedTransporterId) {
         if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
         localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, selectedTransporterId);
-        go("/my-deliveries");
+        go(getTransporterProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
       if (transporters.length === 0) {
         if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
+        localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
         go("/become-transporter");
         return;
       }
       if (transporters.length === 1) {
         const id = transporters[0].id;
         if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+        localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
         localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, id);
-        go("/my-deliveries");
+        go(getTransporterProfilePath(String(locale)).replace(`/${locale}`, ""));
         return;
       }
     }
     if (currentRole === UserRole.AGENCY_OWNER) {
       localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
-      go("/my-agency/profile");
+      localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
+      localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
+      if (currentAgencyId) {
+        localStorage.setItem(CURRENT_AGENCY_ID_KEY, currentAgencyId);
+        go(getAgencyProfilePath(String(locale)).replace(`/${locale}`, ""));
+        return;
+      }
+      localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+      go("/become-agency");
       return;
     }
     if (currentRole === UserRole.ADMIN) {
       localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+      localStorage.removeItem(CURRENT_AGENCY_ID_KEY);
+      localStorage.removeItem(CURRENT_RELAY_POINT_ID_KEY);
+      localStorage.removeItem(CURRENT_TRANSPORTER_ID_KEY);
       go("/dashboard");
       return;
     }
     if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
     go("/dashboard");
-  }, [step, currentRole, selectedRelayPointId, selectedTransporterId, relayPoints, transporters, locale]);
+  }, [step, currentRole, selectedRelayPointId, selectedTransporterId, relayPoints, transporters, locale, currentAgencyId]);
 
   const handleConfirmRole = () => {
     if (!selectedRole) return;

@@ -37,7 +37,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
 
     const { data: permissions, isLoading: permissionsLoading, error: permissionsError } =
         usePermissions<Array<{ roleName: string } | string>>({});
-    const { data: identity } = useGetIdentity<{ currentRole?: string }>({});
+    const { data: identity } = useGetIdentity<{
+        currentRole?: string;
+        currentAgencyId?: string | null;
+        currentRelayPointId?: string | null;
+        currentTransporterId?: string | null;
+    }>({});
     const currentRole = identity?.currentRole;
 
     if (process.env.NODE_ENV === "development") {
@@ -281,15 +286,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     Mon Agence
                                 </summary>
                                 <ul>
-                                    <li>
-                                        <Link
-                                            href={`/${locale}/my-agency/profile`}
-                                            className={isActive('/my-agency/profile') ? 'active' : ''}
-                                        >
-                                            <Settings size={18} />
-                                            Profil de l&apos;Agence
-                                        </Link>
-                                    </li>
                                     <li>
                                         <Link
                                             href={`/${locale}/my-agency/wallet`}

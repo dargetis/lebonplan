@@ -21,6 +21,7 @@ export const USER_KEY = "auth-user";
 
 /** Contexte de session (choix au login) — nettoyés au logout. Voir SPEC-MULTI-PROFILS-ET-FLUX-DEVENIR.md */
 export const CURRENT_ROLE_KEY = "auth-current-role";
+export const CURRENT_AGENCY_ID_KEY = "auth-current-agency-id";
 export const CURRENT_RELAY_POINT_ID_KEY = "auth-current-relay-point-id";
 export const CURRENT_TRANSPORTER_ID_KEY = "auth-current-transporter-id";
 
