@@ -9,6 +9,7 @@ import { QuantityWithUnitInput, type QuantityWithUnitConfig } from "@/components
 import { Truck } from "lucide-react";
 import { LOGISTICS_SERVICE_URL, CURRENT_TRANSPORTER_ID_KEY } from "@/config/services";
 import { TransporterType } from "@/models";
+import { getTransporterProfilePath } from "@/components/profile/profile-routes";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: "g",
@@ -68,7 +69,11 @@ export default function BecomeTransporterPage() {
         onSuccess: (data: unknown) => {
           const created = data as { id?: string };
           if (created?.id) globalThis.window?.localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, created.id);
-          globalThis.window?.location.replace(`/${locale}/my-deliveries`);
+          if (created?.id) {
+            globalThis.window?.location.replace(getTransporterProfilePath(String(locale)));
+            return;
+          }
+          globalThis.window?.location.replace(`/${locale}/session`);
         },
         onError: () => {
           alert(t.common.update ? "Erreur lors de la création." : "Error creating transporter.");

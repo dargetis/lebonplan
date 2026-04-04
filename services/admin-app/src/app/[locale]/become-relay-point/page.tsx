@@ -10,6 +10,7 @@ import { QuantityWithUnitInput, type QuantityWithUnitConfig } from "@/components
 import { MapPin } from "lucide-react";
 import { LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL, CURRENT_RELAY_POINT_ID_KEY } from "@/config/services";
 import type { AddressSelectionData } from "@lebonplan/shared-address-selector";
+import { getRelayProfilePath } from "@/components/profile/profile-routes";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: "g",
@@ -80,7 +81,11 @@ export default function BecomeRelayPointPage() {
         onSuccess: (data: unknown) => {
           const created = data as { id?: string };
           if (created?.id) globalThis.window?.localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, created.id);
-          globalThis.window?.location.replace(`/${locale}/my-relay-point`);
+          if (created?.id) {
+            globalThis.window?.location.replace(getRelayProfilePath(String(locale)));
+            return;
+          }
+          globalThis.window?.location.replace(`/${locale}/session`);
         },
         onError: () => {
           alert(t.common?.update ? "Erreur lors de la création." : "Error creating relay point.");
