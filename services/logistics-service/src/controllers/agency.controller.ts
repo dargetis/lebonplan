@@ -63,42 +63,6 @@ export class AgencyController {
     return agency;
   }
 
-  @Get('internal/by-owner/:ownerId')
-  @Public()
-  @ApiOperation({
-    summary: 'Resolve agency by owner ID for internal services',
-    description: 'Retourne l’agence liée à un ownerId sans exiger le contexte utilisateur courant.',
-  })
-  @ApiResponse({ status: 200, description: 'Agence résolue ou null' })
-  async getAgencyByOwnerId(@Param('ownerId') ownerId: string) {
-    const agency = await this.agencyService.findOptionalByOwnerId(ownerId);
-    return agency ? { id: agency.id, ownerId: agency.ownerId } : { id: null, ownerId };
-  }
-
-  @Get('internal/by-relay-point/:relayPointId')
-  @Public()
-  @ApiOperation({
-    summary: 'Resolve agency by relay point ID for internal services',
-    description: 'Retourne l’identifiant agence lié à un point relais.',
-  })
-  @ApiResponse({ status: 200, description: 'Association agence/point relais résolue ou null' })
-  async getAgencyByRelayPointId(@Param('relayPointId') relayPointId: string) {
-    const agencyId = await this.agencyService.findAgencyIdByRelayPointId(relayPointId);
-    return { agencyId, relayPointId };
-  }
-
-  @Get('internal/by-transporter/:transporterId')
-  @Public()
-  @ApiOperation({
-    summary: 'Resolve agency by transporter ID for internal services',
-    description: 'Retourne l’identifiant agence lié à un transporteur.',
-  })
-  @ApiResponse({ status: 200, description: 'Association agence/transporteur résolue ou null' })
-  async getAgencyByTransporterId(@Param('transporterId') transporterId: string) {
-    const agencyId = await this.agencyService.findAgencyIdByTransporterId(transporterId);
-    return { agencyId, transporterId };
-  }
-
   /**
    * Mettre à jour mon agence (agency_owner)
    */

@@ -1,14 +1,12 @@
-import { Controller, Post, Get, Body, Param, Headers, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, Headers, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiHeader, ApiBearerAuth } from '@nestjs/swagger';
-import { Public, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { DeliveryPricingService } from '../services/delivery-pricing.service';
 import { CalculateRoutesDto } from '../dto/calculate-routes.dto';
-import { CalculateCostDto } from '../dto/calculate-cost.dto';
 
 @ApiTags('Pricing')
 @Controller('delivery')
-@Public() // Controller public par défaut, mais certaines routes sont protégées
 export class PricingController {
   constructor(
     private readonly deliveryPricingService: DeliveryPricingService,
@@ -16,6 +14,7 @@ export class PricingController {
   ) { }
 
   @Post('calculate-routes')
+  @Roles('user')
   @ApiBearerAuth('access-token') // ✅ Authentification requise
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -109,82 +108,5 @@ export class PricingController {
     });
 
     return result;
-  }
-
-  @Get('routes/:calculatedRoutesId')
-  @ApiBearerAuth('access-token') // ✅ Protection par authentification
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Get calculated routes by ID',
-    description: 'Retrieves stored calculated routes with their prices. Requires authentication. Used by escrow-sales-service to get real prices.'
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Routes retrieved successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        routes: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              routeId: { type: 'string', example: 'uuid-route-123' },
-              sellerId: { type: 'string', example: 'seller-123' },
-              steps: { type: 'array' },
-              weightGrams: { type: 'number', example: 2000 },
-              buyerPriceFCFA: { type: 'number', example: 7000 },
-              sellerPriceFCFA: { type: 'number', example: 0 },
-              estimatedDays: { type: 'number', example: 1 }
-            }
-          }
-        }
-      }
-    }
-  })
-  @ApiResponse({ status: 404, description: 'Calculated routes not found or expired' })
-  async getCalculatedRoutes(
-    @Param('calculatedRoutesId') calculatedRoutesId: string,
-    @CurrentUser() user: AuthPayload // ✅ Requis maintenant
-  ) {
-    this.logger.info('Getting calculated routes', { calculatedRoutesId, userId: user.id });
-
-    const result = await this.deliveryPricingService.getCalculatedRoutes(calculatedRoutesId);
-
-    return result;
-  }
-
-  @Post('routes/calculate-cost')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: 'Calculate total logistics cost',
-    description: 'Calculates the total logistics cost from stored routes based on selected route IDs. Logistics Service is the owner of this business logic.'
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Logistics cost calculated successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        totalLogisticsCost: { type: 'number', example: 7000 }
-      }
-    }
-  })
-  @ApiResponse({ status: 400, description: 'Invalid request or route not found for seller' })
-  @ApiResponse({ status: 404, description: 'Calculated routes not found or expired' })
-  async calculateCost(@Body() dto: CalculateCostDto) {
-    this.logger.info('Calculating logistics cost', {
-      calculatedRoutesId: dto.calculatedRoutesId,
-      selectedRoutes: dto.selectedRoutes
-    });
-
-    const totalLogisticsCost = await this.deliveryPricingService.calculateLogisticsCost(
-      dto.calculatedRoutesId,
-      dto.selectedRoutes
-    );
-
-    return {
-      totalLogisticsCost
-    };
   }
 }

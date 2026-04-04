@@ -60,10 +60,10 @@ env:
     KAFKA_GROUP_ID: logistics-group
     KAFKAJS_NO_PARTITIONER_WARNING: '1'
     USE_MICROSERVICES: 'true'
-    ESCROW_SERVICE_BASE_URL: http://lebonplan-escrow-sales-service-web:3004
-    ESCROW_SERVICE_URL_PREFIX: /
-    ANNOUNCEMENTS_SERVICE_BASE_URL: http://lebonplan-announcements-service-web:3000
-    ANNOUNCEMENTS_SERVICE_URL_PREFIX: /
+    ANNOUNCEMENTS_SERVICE_BASE_URL: https://api.lebonplan.cm
+    ANNOUNCEMENTS_SERVICE_URL_PREFIX: /v1/announcements-service
+    PAYMENTS_SERVICE_BASE_URL: https://api.lebonplan.cm
+    PAYMENTS_SERVICE_URL_PREFIX: /v1/payments-service
     DVERIFY_KAFKA_TOPIC: public_keys_topic
     DVERIFY_DB_PATH: ./data-lmdb
     DVERIFY_KEY_ROTATION_MS: '3600000'

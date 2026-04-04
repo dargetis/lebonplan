@@ -26,8 +26,12 @@
       "cache": false,
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-http#build",
         "@lebonplan/shared-pricing#build"
+      ],
+      "with": [
+        "@lebonplan/shared-kafka#dev"
       ],
       "persistent": true
     },
@@ -35,8 +39,12 @@
       "cache": false,
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-http#build",
         "@lebonplan/shared-pricing#build"
+      ],
+      "with": [
+        "@lebonplan/shared-kafka#dev"
       ],
       "persistent": true
     },
@@ -44,8 +52,12 @@
       "cache": false,
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-http#build",
         "@lebonplan/shared-pricing#build"
+      ],
+      "with": [
+        "@lebonplan/shared-kafka#dev"
       ],
       "persistent": true
     },
@@ -53,7 +65,11 @@
       "cache": false,
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-pricing#build"
+      ],
+      "with": [
+        "@lebonplan/shared-kafka#dev"
       ],
       "persistent": true
     },
@@ -125,6 +141,7 @@
     "logistics-service#build": {
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-http#build",
         "@lebonplan/shared-pricing#build"
       ],
@@ -135,6 +152,7 @@
     "announcements-service#build": {
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-http#build",
         "@lebonplan/shared-pricing#build"
       ],
@@ -145,6 +163,7 @@
     "escrow-sales-service#build": {
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-http#build",
         "@lebonplan/shared-pricing#build"
       ],
@@ -155,6 +174,7 @@
     "payments-service#build": {
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-pricing#build"
       ],
       "outputs": [
@@ -175,6 +195,9 @@
       "dependsOn": [
         "^build",
         "@lebonplan/shared-address-selector#build"
+      ],
+      "with": [
+        "@lebonplan/shared-address-selector#dev"
       ],
       "cache": false,
       "persistent": true
@@ -239,6 +262,7 @@
     "notifications-service#build": {
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-auth#build"
       ],
       "outputs": [
@@ -248,7 +272,11 @@
     "notifications-service#dev": {
       "dependsOn": [
         "^build",
+        "@lebonplan/shared-kafka#build",
         "@lebonplan/shared-auth#build"
+      ],
+      "with": [
+        "@lebonplan/shared-kafka#dev"
       ],
       "cache": false,
       "persistent": true

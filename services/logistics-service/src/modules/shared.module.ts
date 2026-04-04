@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 
 import { LoggingModule } from '@lebonplan/shared-logging';
@@ -27,10 +26,13 @@ export const ANNOUNCE_SERVICE = 'ANNOUNCE_SERVICE';
             filePath: process.env.LOG_FILE_PATH || './logs/logistics.log'
         }),
 
-        KafkaModule.forProducer({
-            clientId: process.env.KAFKA_CLIENT_ID || 'logistics-service',
-            brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
-            groupId: process.env.KAFKA_GROUP_ID || 'logistics-group'
+        KafkaModule.forClients({
+            config: {
+                clientId: process.env.KAFKA_CLIENT_ID || 'logistics-service',
+                brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
+                groupId: process.env.KAFKA_GROUP_ID || 'logistics-group'
+            },
+            clients: [{ name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' }]
         })
     ],
 

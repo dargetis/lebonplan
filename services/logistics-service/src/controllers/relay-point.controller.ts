@@ -349,23 +349,6 @@ export class RelayPointController {
     return relayPoints.map(rp => this.mapToResponseDto(rp));
   }
 
-  @Get('internal/by-representant/:representantId')
-  @Public()
-  @ApiOperation({
-    summary: 'Resolve relay points by representant ID for internal services',
-    description: 'Retourne les IDs des points relais gérés par un représentant.',
-  })
-  @ApiResponse({ status: 200, description: 'Points relais résolus' })
-  async getRelayPointsByRepresentantInternal(
-    @Param('representantId') representantId: string,
-  ): Promise<Array<{ id: string; representantId: string }>> {
-    const relayPoints = await this.relayPointService.getRelayPointsByRepresentant(representantId);
-    return relayPoints.map((relayPoint) => ({
-      id: relayPoint.id,
-      representantId: relayPoint.representantId,
-    }));
-  }
-
   /**
    * Map RelayPoint entity to RelayPointResponseDto
    * @param relayPoint RelayPoint entity

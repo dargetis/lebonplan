@@ -87,20 +87,4 @@ export class TransporterController {
     return this.transporterService.getTransportersByRepresentant(representantId);
   }
 
-  @Get('internal/by-representant/:representantId')
-  @Public()
-  @ApiOperation({
-    summary: 'Resolve transporters by representant ID for internal services',
-    description: 'Retourne les IDs des transporteurs gérés par un représentant.',
-  })
-  @ApiResponse({ status: 200, description: 'Transporteurs résolus' })
-  async getTransportersByRepresentantInternal(
-    @Param('representantId') representantId: string,
-  ): Promise<Array<{ id: string; representantId: string }>> {
-    const transporters = await this.transporterService.getTransportersByRepresentant(representantId);
-    return transporters.map((transporter) => ({
-      id: transporter.id,
-      representantId: transporter.representantId,
-    }));
-  }
 }
