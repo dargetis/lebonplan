@@ -105,7 +105,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     const runCustomMutation = <T,>(params: {
         url: string;
         method: 'get' | 'post' | 'patch';
-        values?: unknown;
+        values?: object | FormData;
         headers?: Record<string, string>;
     }) => new Promise<T>((resolve, reject) => {
         if (params.method === 'get') {
@@ -1206,7 +1206,7 @@ const AnnouncementsPage = () => {
     const runCustomMutation = <T,>(params: {
         url: string;
         method: 'get' | 'post' | 'patch';
-        values?: unknown;
+        values?: object | FormData;
         headers?: Record<string, string>;
     }) => new Promise<T>((resolve, reject) => {
         if (params.method === 'get') {
