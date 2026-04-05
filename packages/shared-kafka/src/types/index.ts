@@ -29,6 +29,24 @@ export interface KafkaMessage {
     metadata?: Record<string, any>;
 }
 
+/**
+ * Nest Kafka consumers receive the standardized KafkaMessage envelope emitted by
+ * shared-kafka. Event handlers that want the business payload should unwrap it
+ * explicitly instead of assuming fields are present at the root level.
+ */
+export function unwrapKafkaPayload<T>(message: T | KafkaMessage): T {
+    if (
+        message &&
+        typeof message === 'object' &&
+        'payload' in message &&
+        (message as KafkaMessage).payload !== undefined
+    ) {
+        return (message as KafkaMessage).payload as T;
+    }
+
+    return message as T;
+}
+
 // Standard event patterns organized by actual microservice name
 export const KAFKA_EVENTS = {
     // ===== PAYMENTS-SERVICE =====

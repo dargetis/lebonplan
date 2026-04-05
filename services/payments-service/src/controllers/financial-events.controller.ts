@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
-import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
+import { KAFKA_EVENTS, KafkaProducerService, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { OwnerType } from '../domain/enums/owner-type.enum';
 import { WalletEventRepository } from '../repositories/wallet-event.repository';
@@ -109,7 +109,8 @@ export class FinancialEventsController {
 
   @EventPattern(KAFKA_EVENTS['payments-service'].PAYMENT_COMPLETED)
   async handlePaymentCompleted(@Payload() event: PaymentCompletedEvent): Promise<void> {
-    if (!event?.paymentId || !event?.orderId || typeof event.amount !== 'number') {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.paymentId || !payload?.orderId || typeof payload.amount !== 'number') {
       this.logger.warn('Skipping invalid payments.payment.completed event', {
         event,
       });
@@ -123,47 +124,47 @@ export class FinancialEventsController {
     );
 
     systemWallet.credit({
-      reference: event.paymentId,
-      amountInCents: event.amount,
+      reference: payload.paymentId,
+      amountInCents: payload.amount,
       type: 'payment_capture',
       label: 'Encaissement paiement',
       status: 'completed',
       balanceAvailability: 'AVAILABLE',
       referenceType: 'payment',
-      referenceId: event.paymentId,
+      referenceId: payload.paymentId,
       metadata: {
-        orderId: event.orderId,
-        buyerId: event.buyerId ?? null,
-        paymentMethod: event.paymentMethod ?? null,
-        provider: event.provider ?? null,
-        transactionId: event.transactionId ?? null,
+        orderId: payload.orderId,
+        buyerId: payload.buyerId ?? null,
+        paymentMethod: payload.paymentMethod ?? null,
+        provider: payload.provider ?? null,
+        transactionId: payload.transactionId ?? null,
       },
-      occurredAt: event.paidAt ? new Date(event.paidAt) : new Date(),
+      occurredAt: payload.paidAt ? new Date(payload.paidAt) : new Date(),
     });
 
     await this.walletEventRepository.save(systemWallet);
 
-    const paymentProviderFeeAmount = await this.resolvePaymentProviderFeeAmount(event);
+    const paymentProviderFeeAmount = await this.resolvePaymentProviderFeeAmount(payload);
     if (paymentProviderFeeAmount > 0) {
       systemWallet.recordTransaction({
-        reference: event.paymentId,
+        reference: payload.paymentId,
         amountInCents: paymentProviderFeeAmount,
         direction: 'OUT',
         type: 'payment_provider_fee',
         label: 'Frais provider paiement',
         status: 'completed',
         referenceType: 'payment',
-        referenceId: event.paymentId,
+        referenceId: payload.paymentId,
         metadata: {
-          orderId: event.orderId,
-          buyerId: event.buyerId ?? null,
-          paymentMethod: event.paymentMethod ?? null,
-          provider: event.provider ?? null,
+          orderId: payload.orderId,
+          buyerId: payload.buyerId ?? null,
+          paymentMethod: payload.paymentMethod ?? null,
+          provider: payload.provider ?? null,
           pricingFamily: 'PAYMENT_PROVIDER_PRICING',
         },
         fromWalletOwnerType: SYSTEM_OWNER_TYPE,
         fromWalletOwnerId: SYSTEM_OWNER_ID,
-        occurredAt: event.paidAt ? new Date(event.paidAt) : new Date(),
+        occurredAt: payload.paidAt ? new Date(payload.paidAt) : new Date(),
       });
 
       await this.walletEventRepository.save(systemWallet);
@@ -172,15 +173,16 @@ export class FinancialEventsController {
 
   @EventPattern(KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED)
   async handleEscrowFundsLocked(@Payload() event: EscrowFundsLockedEvent): Promise<void> {
-    if (!event?.escrowId || !event?.sellerId || typeof event.amount !== 'number') {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.escrowId || !payload?.sellerId || typeof payload.amount !== 'number') {
       this.logger.warn('Skipping invalid escrow.funds.locked event', {
         event,
       });
       return;
     }
 
-    const occurredAt = event.lockedAt ? new Date(event.lockedAt) : new Date();
-    const reference = event.escrowId;
+    const occurredAt = payload.lockedAt ? new Date(payload.lockedAt) : new Date();
+    const reference = payload.escrowId;
 
     const systemWallet = await this.walletEventRepository.getByOwner(
       SYSTEM_OWNER_TYPE,
@@ -189,48 +191,48 @@ export class FinancialEventsController {
     );
     const sellerWallet = await this.walletEventRepository.getByOwner(
       'USER',
-      event.sellerId,
+      payload.sellerId,
       WALLET_CURRENCY,
     );
 
     systemWallet.debit({
       reference,
-      amountInCents: event.amount,
+      amountInCents: payload.amount,
       type: 'seller_sale_lock',
       label: 'Réservation vente vendeur',
       allowNegativeBalance: true,
       status: 'completed',
       referenceType: 'escrow',
-      referenceId: event.escrowId,
+      referenceId: payload.escrowId,
       metadata: {
-        orderId: event.orderId,
-        sellerId: event.sellerId,
-        buyerId: event.buyerId,
-        shippingId: event.shippingId ?? null,
-        relayPointId: event.relayPointId ?? null,
-        sourceEvent: event.sourceEvent ?? KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED,
+        orderId: payload.orderId,
+        sellerId: payload.sellerId,
+        buyerId: payload.buyerId,
+        shippingId: payload.shippingId ?? null,
+        relayPointId: payload.relayPointId ?? null,
+        sourceEvent: payload.sourceEvent ?? KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED,
       },
       toWalletOwnerType: 'USER',
-      toWalletOwnerId: event.sellerId,
+      toWalletOwnerId: payload.sellerId,
       occurredAt,
     });
 
     sellerWallet.credit({
       reference,
-      amountInCents: event.amount,
+      amountInCents: payload.amount,
       type: 'seller_sale_lock',
       label: 'Vente en attente',
       status: 'pending',
       balanceAvailability: 'PENDING',
       referenceType: 'escrow',
-      referenceId: event.escrowId,
+      referenceId: payload.escrowId,
       metadata: {
-        orderId: event.orderId,
-        sellerId: event.sellerId,
-        buyerId: event.buyerId,
-        shippingId: event.shippingId ?? null,
-        relayPointId: event.relayPointId ?? null,
-        sourceEvent: event.sourceEvent ?? KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED,
+        orderId: payload.orderId,
+        sellerId: payload.sellerId,
+        buyerId: payload.buyerId,
+        shippingId: payload.shippingId ?? null,
+        relayPointId: payload.relayPointId ?? null,
+        sourceEvent: payload.sourceEvent ?? KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED,
       },
       fromWalletOwnerType: SYSTEM_OWNER_TYPE,
       fromWalletOwnerId: SYSTEM_OWNER_ID,
@@ -240,25 +242,25 @@ export class FinancialEventsController {
     await this.walletEventRepository.save(systemWallet);
     await this.walletEventRepository.save(sellerWallet);
 
-    if ((event.platformFeeAmount ?? 0) > 0) {
+    if ((payload.platformFeeAmount ?? 0) > 0) {
       systemWallet.recordTransaction({
         reference,
-        amountInCents: event.platformFeeAmount ?? 0,
+        amountInCents: payload.platformFeeAmount ?? 0,
         direction: 'IN',
         type: 'platform_sale_fee',
         label: 'Commission plateforme vente',
         status: 'completed',
         referenceType: 'escrow',
-        referenceId: event.escrowId,
+        referenceId: payload.escrowId,
         metadata: {
-          orderId: event.orderId,
-          sellerId: event.sellerId,
-          buyerId: event.buyerId,
+          orderId: payload.orderId,
+          sellerId: payload.sellerId,
+          buyerId: payload.buyerId,
           pricingFamily: 'ANNOUNCEMENT_PRICING',
-          sourceEvent: event.sourceEvent ?? KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED,
+          sourceEvent: payload.sourceEvent ?? KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED,
         },
         fromWalletOwnerType: 'USER',
-        fromWalletOwnerId: event.sellerId,
+        fromWalletOwnerId: payload.sellerId,
         toWalletOwnerType: SYSTEM_OWNER_TYPE,
         toWalletOwnerId: SYSTEM_OWNER_ID,
         occurredAt,
@@ -270,7 +272,8 @@ export class FinancialEventsController {
 
   @EventPattern(KAFKA_EVENTS['escrow-sales-service'].ESCROW_UNDER_REVIEW)
   async handleEscrowUnderReview(@Payload() event: EscrowUnderReviewEvent): Promise<void> {
-    if (!event?.escrowId || !event?.sellerId || typeof event.amount !== 'number') {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.escrowId || !payload?.sellerId || typeof payload.amount !== 'number') {
       this.logger.warn('Skipping invalid escrow.under.review event', {
         event,
       });
@@ -280,47 +283,48 @@ export class FinancialEventsController {
     this.logger.info(
       'Escrow entered review window; seller funds remain pending until settlement is ready',
       {
-        escrowId: event.escrowId,
-        orderId: event.orderId,
-        sellerId: event.sellerId,
-        deliveryId: event.deliveryId ?? null,
-        sourceEvent: event.sourceEvent ?? null,
+        escrowId: payload.escrowId,
+        orderId: payload.orderId,
+        sellerId: payload.sellerId,
+        deliveryId: payload.deliveryId ?? null,
+        sourceEvent: payload.sourceEvent ?? null,
       },
     );
   }
 
   @EventPattern(KAFKA_EVENTS['logistics-service'].PACKAGE_STEP_COMPLETED)
   async handlePackageStepCompleted(@Payload() event: PackageStepCompletedEvent): Promise<void> {
-    if (!event?.previousStepId || !event?.previousStepPricingRefs?.length) {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.previousStepId || !payload?.previousStepPricingRefs?.length) {
       return;
     }
 
-    const amountInCents = Math.max(0, Number(event.previousStepPriceFcfa ?? 0)) * 100;
+    const amountInCents = Math.max(0, Number(payload.previousStepPriceFcfa ?? 0)) * 100;
     if (amountInCents <= 0) {
       return;
     }
 
     const pricingFamilies = new Set(
-      (event.previousStepPricingRefs ?? [])
+      (payload.previousStepPricingRefs ?? [])
         .map((ref) => (typeof ref.family === 'string' ? ref.family : null))
         .filter((family): family is string => Boolean(family)),
     );
 
-    const beneficiary = await this.resolveLogisticsBeneficiary(event, pricingFamilies);
+    const beneficiary = await this.resolveLogisticsBeneficiary(payload, pricingFamilies);
     if (!beneficiary) {
       this.logger.warn('Skipping logistics financial translation: no beneficiary resolved', {
-        previousStepId: event.previousStepId,
+        previousStepId: payload.previousStepId,
         pricingFamilies: Array.from(pricingFamilies),
-        scannerId: event.scannerId ?? null,
+        scannerId: payload.scannerId ?? null,
       });
       return;
     }
 
     const occurredAt =
-      event.timestamp instanceof Date
-        ? event.timestamp
-        : event.timestamp
-          ? new Date(event.timestamp)
+      payload.timestamp instanceof Date
+        ? payload.timestamp
+        : payload.timestamp
+          ? new Date(payload.timestamp)
           : new Date();
 
     const systemWallet = await this.walletEventRepository.getByOwner(
@@ -335,13 +339,13 @@ export class FinancialEventsController {
     );
 
     systemWallet.debit({
-      reference: event.previousStepId,
+      reference: payload.previousStepId,
       amountInCents,
       type: beneficiary.systemDebitType,
       label: beneficiary.systemDebitLabel,
       allowNegativeBalance: true,
       referenceType: 'delivery_step',
-      referenceId: event.previousStepId,
+      referenceId: payload.previousStepId,
       metadata: beneficiary.metadata,
       toWalletOwnerType: beneficiary.ownerType,
       toWalletOwnerId: beneficiary.ownerId,
@@ -349,14 +353,14 @@ export class FinancialEventsController {
     });
 
     beneficiaryWallet.credit({
-      reference: event.previousStepId,
+      reference: payload.previousStepId,
       amountInCents,
       type: beneficiary.creditType,
       label: beneficiary.creditLabel,
       status: 'pending',
       balanceAvailability: 'PENDING',
       referenceType: 'delivery_step',
-      referenceId: event.previousStepId,
+      referenceId: payload.previousStepId,
       metadata: beneficiary.metadata,
       fromWalletOwnerType: SYSTEM_OWNER_TYPE,
       fromWalletOwnerId: SYSTEM_OWNER_ID,
@@ -369,13 +373,14 @@ export class FinancialEventsController {
 
   @EventPattern(KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED)
   async handlePackageDelivered(@Payload() event: PackageDeliveredEvent): Promise<void> {
-    if (!event?.deliveryId) {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.deliveryId) {
       this.logger.warn('Skipping invalid logistics.package.delivered event', { event });
       return;
     }
 
     const transactions = await this.transactionRepository.listPendingSettlementTransactionsByDelivery(
-      event.deliveryId,
+      payload.deliveryId,
       ['AGENCY', 'RELAY_POINT', 'TRANSPORTER'],
     );
 
@@ -383,7 +388,7 @@ export class FinancialEventsController {
       return;
     }
 
-    const occurredAt = event.deliveredAt ? new Date(event.deliveredAt) : new Date();
+    const occurredAt = payload.deliveredAt ? new Date(payload.deliveredAt) : new Date();
 
     for (const transaction of transactions) {
       const wallet = await this.walletEventRepository.getByOwner(
@@ -408,33 +413,34 @@ export class FinancialEventsController {
   async handleEscrowReadyForSettlement(
     @Payload() event: EscrowReadyForSettlementEvent,
   ): Promise<void> {
-    if (!event?.escrowId || !event?.sellerId || typeof event.amount !== 'number') {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.escrowId || !payload?.sellerId || typeof payload.amount !== 'number') {
       this.logger.warn('Skipping invalid escrow.ready.for.settlement event', {
         event,
       });
       return;
     }
 
-    const occurredAt = event.readyForSettlementAt ? new Date(event.readyForSettlementAt) : new Date();
+    const occurredAt = payload.readyForSettlementAt ? new Date(payload.readyForSettlementAt) : new Date();
 
     await this.kafkaProducer.sendEscrowSettlementInProgress({
-      escrowId: event.escrowId,
-      orderId: event.orderId,
-      buyerId: event.buyerId,
-      sellerId: event.sellerId,
-      amount: event.amount,
-      shippingId: event.shippingId ?? null,
+      escrowId: payload.escrowId,
+      orderId: payload.orderId,
+      buyerId: payload.buyerId,
+      sellerId: payload.sellerId,
+      amount: payload.amount,
+      shippingId: payload.shippingId ?? null,
       sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLEMENT_IN_PROGRESS,
     });
 
-    const sellerWallet = await this.walletEventRepository.getByOwner('USER', event.sellerId, WALLET_CURRENCY);
+    const sellerWallet = await this.walletEventRepository.getByOwner('USER', payload.sellerId, WALLET_CURRENCY);
 
     sellerWallet.releasePendingCredit({
-      reference: event.escrowId,
-      amountInCents: event.amount,
+      reference: payload.escrowId,
+      amountInCents: payload.amount,
       type: 'seller_sale_lock',
       referenceType: 'escrow',
-      referenceId: event.escrowId,
+      referenceId: payload.escrowId,
       targetStatus: 'completed',
       occurredAt,
     });
@@ -442,12 +448,12 @@ export class FinancialEventsController {
     await this.walletEventRepository.save(sellerWallet);
 
     await this.kafkaProducer.sendEscrowSettled({
-      escrowId: event.escrowId,
-      orderId: event.orderId,
-      buyerId: event.buyerId,
-      sellerId: event.sellerId,
-      amount: event.amount,
-      shippingId: event.shippingId ?? null,
+      escrowId: payload.escrowId,
+      orderId: payload.orderId,
+      buyerId: payload.buyerId,
+      sellerId: payload.sellerId,
+      amount: payload.amount,
+      shippingId: payload.shippingId ?? null,
       sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLED,
     });
   }
