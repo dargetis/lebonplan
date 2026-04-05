@@ -4,10 +4,16 @@ import { PaymentRepository } from '../../repositories/payment.repository';
 import { ServiceStatusService } from '../services/service-status.service';
 import { PhoneOperatorService } from '../services/phone-operator.service';
 import { ConfigHierarchyService } from '../services/config-hierarchy.service';
-import { CreatePaymentRequestDto, PaymentRequestResponseDto } from '../dto/payment-request.dto';
+import { PaymentRequestResponseDto } from '../dto/payment-request.dto';
 import { PaymentMethod } from '../../domain/enums/payment-method.enum';
 import { ConfigService } from '@nestjs/config';
 import { OMPaymentClient, MoMoPaymentClient, PaymentResponse, YNoteException } from '@lebonplan/shared-ynote';
+import {
+  TransportedHttpSnapshot,
+  TransportedResult,
+  appendTransportTrace,
+  createTransportSnapshot,
+} from '@lebonplan/shared-http';
 import * as crypto from 'crypto';
 
 export interface CreatePaymentRequestInput {
@@ -16,6 +22,7 @@ export interface CreatePaymentRequestInput {
   amount: number;
   phoneNumber: string;
   paymentMethod?: PaymentMethod;
+  correlationId?: string;
 }
 
 @Injectable()
@@ -32,9 +39,18 @@ export class CreatePaymentRequestUseCase {
     private readonly configService: ConfigService
   ) { }
 
-  async execute(input: CreatePaymentRequestInput, requestLogger?: LoggerService): Promise<PaymentRequestResponseDto> {
+  /**
+   * This RPC use case always returns a transportable result object.
+   * We avoid relying on implicit Nest RPC exception serialization because that
+   * loses upstream status/body/headers before escrow can relay them.
+   */
+  async execute(
+    input: CreatePaymentRequestInput,
+    requestLogger?: LoggerService,
+  ): Promise<TransportedResult<PaymentRequestResponseDto>> {
     const logger = requestLogger || this.logger;
     const startTime = Date.now();
+    const trace: TransportedHttpSnapshot[] = [];
 
     logger.logUseCaseStart('CreatePaymentRequestUseCase', {
       orderId: input.orderId,
@@ -58,15 +74,35 @@ export class CreatePaymentRequestUseCase {
         : this.phoneOperatorService.detectOperator(input.phoneNumber);
 
       if (!operatorDetection.isValid) {
-        throw new HttpException(
-          'Invalid Cameroonian phone number format',
-          HttpStatus.BAD_REQUEST
+        return this.failureResult(
+          trace,
+          this.createLocalSnapshot(
+            400,
+            { message: 'Invalid Cameroonian phone number format' },
+            'payments.create-payment-request.validate-phone',
+            input.correlationId,
+          ),
         );
       }
 
       // 2. Validation du statut du service avant création (US-003)
       const providerKey = this.getProviderKey(operatorDetection.operator);
-      await this.serviceStatusService.validatePaymentRequest(providerKey);
+      try {
+        await this.serviceStatusService.validatePaymentRequest(providerKey);
+      } catch (error) {
+        if (error instanceof HttpException) {
+          return this.failureResult(
+            trace,
+            this.createLocalSnapshot(
+              error.getStatus(),
+              error.getResponse(),
+              'payments.create-payment-request.validate-provider-status',
+              input.correlationId,
+            ),
+          );
+        }
+        throw error;
+      }
 
       // 3. Upsert métier sur orderId uniquement pour les paiements retryables
       const existingPayment = await this.paymentRepository.findByOrderId(input.orderId);
@@ -74,9 +110,16 @@ export class CreatePaymentRequestUseCase {
         existingPayment?.status === 'failed' || existingPayment?.status === 'cancelled';
 
       if (existingPayment && !canRetryExistingPayment) {
-        throw new HttpException(
-          `Payment request cannot be replaced while status is ${existingPayment.status}`,
-          HttpStatus.CONFLICT,
+        return this.failureResult(
+          trace,
+          this.createLocalSnapshot(
+            409,
+            {
+              message: `Payment request cannot be replaced while status is ${existingPayment.status}`,
+            },
+            'payments.create-payment-request.validate-payment-state',
+            input.correlationId,
+          ),
         );
       }
 
@@ -126,7 +169,11 @@ export class CreatePaymentRequestUseCase {
         phoneNumber: operatorDetection.normalizedPhone,
         callbackUrl,
         orderId: reference // Utiliser la référence courte pour les APIs externes
-      }, operatorDetection.operator);
+      }, operatorDetection.operator, input.correlationId);
+
+      if (ynoteResponse.raw) {
+        trace.push(ynoteResponse.raw);
+      }
 
       // DEBUG: Log du SDK response pour vérifier external_payment_id
       logger.info('Y-Note SDK Response', {
@@ -155,10 +202,23 @@ export class CreatePaymentRequestUseCase {
         expiresAt: expiresAt.toISOString()
       };
 
+      trace.push(
+        this.createLocalSnapshot(
+          200,
+          response,
+          'payments.create-payment-request.rpc-response',
+          input.correlationId,
+        ),
+      );
+
       const duration = Date.now() - startTime;
       logger.logUseCaseEnd('CreatePaymentRequestUseCase', true, duration, response);
 
-      return response;
+      return {
+        ok: true,
+        data: response,
+        trace,
+      };
 
     } catch (error) {
       const duration = Date.now() - startTime;
@@ -184,35 +244,59 @@ export class CreatePaymentRequestUseCase {
         }
       );
 
-      // Re-throw HttpExceptions as-is
       if (error instanceof HttpException) {
-        throw error;
+        const statusCode = error.getStatus();
+        const body = error.getResponse();
+        return this.failureResult(
+          trace,
+          this.createLocalSnapshot(
+            statusCode,
+            body,
+            'payments.create-payment-request.http-exception',
+            input.correlationId,
+          ),
+        );
       }
 
-      // Gérer les erreurs Y-Note et propager les messages métier explicites
       if (error instanceof YNoteException) {
         const ynoteError = error.error;
-        const businessMessage = this.extractBusinessMessage(ynoteError);
-        const httpStatus = this.mapYNoteStatusToHttpStatus(ynoteError.statusCode);
+        const providerSnapshot =
+          ynoteError.raw ??
+          this.createExternalSnapshot(
+            this.mapYNoteStatusToHttpStatus(ynoteError.statusCode),
+            ynoteError.details ?? { message: ynoteError.message, code: ynoteError.code },
+            'ynote.error',
+            input.correlationId,
+          );
+
+        const rpcSnapshot = this.createLocalSnapshot(
+          providerSnapshot.statusCode,
+          providerSnapshot.body,
+          'payments.create-payment-request.provider-error',
+          input.correlationId,
+        );
 
         logger.warn('Y-Note business error detected', {
           ynoteCode: ynoteError.code,
           ynoteMessage: ynoteError.message,
-          businessMessage,
-          httpStatus,
+          forwardedStatus: providerSnapshot.statusCode,
           orderId: input.orderId
         });
 
-        throw new HttpException(
-          businessMessage,
-          httpStatus
+        return this.failureResult(
+          appendTransportTrace(trace, providerSnapshot),
+          rpcSnapshot,
         );
       }
 
-      // Pour les autres erreurs, utiliser un message générique
-      throw new HttpException(
-        'Failed to create payment request',
-        HttpStatus.INTERNAL_SERVER_ERROR
+      return this.failureResult(
+        trace,
+        this.createLocalSnapshot(
+          500,
+          { message: 'Failed to create payment request' },
+          'payments.create-payment-request.unexpected-error',
+          input.correlationId,
+        ),
       );
     }
   }
@@ -230,12 +314,13 @@ export class CreatePaymentRequestUseCase {
 
   private async createPaymentViaSdk(
     request: { amount: number; phoneNumber: string; callbackUrl: string; orderId: string },
-    operator: PaymentMethod
+    operator: PaymentMethod,
+    correlationId?: string,
   ): Promise<PaymentResponse> {
     switch (operator) {
       case PaymentMethod.ORANGE_MONEY:
         {
-          await this.ensureOMClientInitialized();
+          await this.ensureOMClientInitialized(correlationId);
           const omResponse = await this.omClient!.createPayment({
             ...request,
             description: `LeBonPlan - Commande ${request.orderId}`
@@ -245,7 +330,7 @@ export class CreatePaymentRequestUseCase {
 
       case PaymentMethod.MTN_MOMO:
         {
-          await this.ensureMoMoClientInitialized();
+          await this.ensureMoMoClientInitialized(correlationId);
           const momoResponse = await this.momoClient!.createPayment({
             ...request,
             description: `LeBonPlan - Commande ${request.orderId}`
@@ -284,11 +369,7 @@ export class CreatePaymentRequestUseCase {
     }
   }
 
-  private async ensureOMClientInitialized(): Promise<void> {
-    if (this.omClient) {
-      return;
-    }
-
+  private async ensureOMClientInitialized(correlationId?: string): Promise<void> {
     try {
       const config = await this.getOMConfig();
 
@@ -302,7 +383,8 @@ export class CreatePaymentRequestUseCase {
       }, {
         timeout: 30000,
         retries: 3,
-        retryDelay: 1000
+        retryDelay: 1000,
+        correlationId,
       });
 
       this.logger.debug('OM Payment Client initialized', {
@@ -322,11 +404,7 @@ export class CreatePaymentRequestUseCase {
     }
   }
 
-  private async ensureMoMoClientInitialized(): Promise<void> {
-    if (this.momoClient) {
-      return;
-    }
-
+  private async ensureMoMoClientInitialized(correlationId?: string): Promise<void> {
     try {
       const config = await this.getMoMoConfig();
 
@@ -340,7 +418,8 @@ export class CreatePaymentRequestUseCase {
       }, {
         timeout: 30000,
         retries: 3,
-        retryDelay: 1000
+        retryDelay: 1000,
+        correlationId,
       });
 
       this.logger.debug('MoMo Payment Client initialized', {
@@ -436,35 +515,6 @@ export class CreatePaymentRequestUseCase {
   }
 
   /**
-   * Extrait le message métier explicite d'une erreur Y-Note
-   * Priorise les messages dans details.data (inittxnmessage, confirmtxnmessage)
-   * Sinon utilise le message de l'erreur Y-Note
-   */
-  private extractBusinessMessage(ynoteError: { message?: string; details?: { data?: { inittxnmessage?: string; confirmtxnmessage?: string; message?: string } } }): string {
-    // Essayer d'extraire le message métier depuis details.data
-    if (ynoteError.details?.data) {
-      const data = ynoteError.details.data;
-
-      // Orange Money utilise inittxnmessage ou confirmtxnmessage
-      if (data.inittxnmessage) {
-        return data.inittxnmessage;
-      }
-      if (data.confirmtxnmessage) {
-        return data.confirmtxnmessage;
-      }
-
-      // MTN MoMo pourrait utiliser d'autres champs
-      if (data.message) {
-        return data.message;
-      }
-    }
-
-    // Si le message Y-Note contient déjà le format "CODE :: MESSAGE", l'utiliser tel quel
-    // Sinon utiliser le message de base
-    return ynoteError.message || 'Erreur lors du traitement du paiement';
-  }
-
-  /**
    * Mappe le statusCode HTTP de Y-Note vers un HttpStatus NestJS approprié
    * Les erreurs métier (4xx) sont mappées vers des codes HTTP correspondants
    * Les erreurs serveur (5xx) sont mappées vers SERVICE_UNAVAILABLE
@@ -505,5 +555,61 @@ export class CreatePaymentRequestUseCase {
         // Pour les autres codes 5xx, utiliser SERVICE_UNAVAILABLE
         return HttpStatus.SERVICE_UNAVAILABLE;
     }
+  }
+
+  private failureResult(
+    trace: TransportedHttpSnapshot[],
+    error: TransportedHttpSnapshot,
+  ): TransportedResult<PaymentRequestResponseDto> {
+    return {
+      ok: false,
+      error,
+      trace: appendTransportTrace(trace, error),
+    };
+  }
+
+  /**
+   * Local snapshots describe what this service decided to return or reject with.
+   * They intentionally stay generic so the shared transport contract can be reused
+   * outside this repo.
+   */
+  private createLocalSnapshot(
+    statusCode: number,
+    body: unknown,
+    operation: string,
+    correlationId?: string,
+  ): TransportedHttpSnapshot {
+    return createTransportSnapshot({
+      statusCode,
+      body,
+      correlationId,
+      node: {
+        system: 'lebonplan',
+        component: 'payments-service',
+        role: 'service',
+        operation,
+        transport: 'kafka-rpc',
+      },
+    });
+  }
+
+  private createExternalSnapshot(
+    statusCode: number,
+    body: unknown,
+    operation: string,
+    correlationId?: string,
+  ): TransportedHttpSnapshot {
+    return createTransportSnapshot({
+      statusCode,
+      body,
+      correlationId,
+      node: {
+        system: 'lebonplan',
+        component: 'external-provider',
+        role: 'external',
+        operation,
+        transport: 'http',
+      },
+    });
   }
 }
