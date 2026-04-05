@@ -11,7 +11,7 @@ import { TabFilter } from '@/components/ui/tab-filter';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
-import { Eye, FileEdit, ExternalLink } from 'lucide-react';
+import { Eye, ExternalLink } from 'lucide-react';
 import { OrderSummaryResponse, OrderStatus } from '@/models';
 
 const CommandesPage = () => {
@@ -24,7 +24,6 @@ const CommandesPage = () => {
     const [pageSize] = useState(10);
     const [selectedOrder, setSelectedOrder] = useState<OrderSummaryResponse | null>(null);
 
-    // Filtres basés sur le statut de commande (correspondant aux statuts Order)
     const statusFilterOptions = [
         { key: 'all', label: t.commandes.all },
         { key: 'PENDING', label: 'En attente' },
@@ -34,35 +33,14 @@ const CommandesPage = () => {
         { key: 'CANCELLED', label: t.commandes.canceled },
     ];
 
-    // Requête à l'API pour récupérer les commandes
-    const {
-        result: data,
-
-        query: {
-            isLoading,
-            refetch
-        }
-    } = useList<OrderSummaryResponse>({
+    const { result: data, query: { isLoading, refetch } } = useList<OrderSummaryResponse>({
         resource: "commandes",
-        pagination: {
-            currentPage: page,
-            pageSize,
-        },
-        filters: activeFilter !== 'all' ? [
-            {
-                field: 'status',
-                operator: 'eq',
-                value: activeFilter,
-            }
-        ] : [],
+        pagination: { currentPage: page, pageSize },
+        filters: activeFilter !== 'all' ? [{ field: 'status', operator: 'eq', value: activeFilter }] : [],
     });
 
-    // Rafraîchir les données lors du changement de filtre
-    useEffect(() => {
-        refetch();
-    }, [activeFilter, refetch]);
+    useEffect(() => { refetch(); }, [activeFilter, refetch]);
 
-    // Obtenir le badge de statut basé sur le statut de commande (OrderStatus)
     const getStatusBadge = (status: OrderStatus | string) => {
         const statusMap: Record<string, { className: string, label: string }> = {
             'PENDING': { className: 'badge-warning', label: 'En attente' },
@@ -71,32 +49,24 @@ const CommandesPage = () => {
             'COMPLETED': { className: 'badge-success', label: t.commandes.completed },
             'CANCELLED': { className: 'badge-error', label: t.commandes.canceled },
         };
-
         const { className, label } = statusMap[status] || statusMap.PENDING;
-
-        return (
-            <span className={`badge ${className}`}>
-                {label}
-            </span>
-        );
+        return <span className={`badge ${className}`}>{label}</span>;
     };
 
-    // Définition des colonnes du tableau
     const columns: TableColumn<OrderSummaryResponse>[] = [
         {
             key: 'orderId',
             title: t.commandes.reference,
-            render: (record) => record.orderId,
+            render: (record) => (
+                <span className="font-mono text-sm">{record.orderId}</span>
+            ),
         },
         {
             key: 'buyerId',
             title: t.commandes.buyer,
             render: (record) => (
-                <a
-                    href={`/${locale}/users?id=${record.buyerId || ''}`}
-                    className="link"
-                >
-                    {record.buyerId || 'N/A'}
+                <a href={`/${locale}/users?id=${record.buyerId || ''}`} className="link text-sm">
+                    {record.buyerId ? `${record.buyerId.substring(0, 10)}...` : 'N/A'}
                 </a>
             ),
         },
@@ -105,21 +75,7 @@ const CommandesPage = () => {
             title: 'Vendeurs',
             render: (record) => (
                 <div className="text-sm">
-                    {record.uniqueSellers?.length || 0} vendeur(s)
-                    {record.uniqueSellers && record.uniqueSellers.length > 0 && (
-                        <div className="text-xs text-gray-500">
-                            {record.uniqueSellers.slice(0, 2).map((sellerId, idx) => (
-                                <a
-                                    key={idx}
-                                    href={`/${locale}/users?id=${sellerId}`}
-                                    className="link link-primary mr-2"
-                                >
-                                    {sellerId.substring(0, 8)}...
-                                </a>
-                            ))}
-                            {record.uniqueSellers.length > 2 && ` +${record.uniqueSellers.length - 2}`}
-                        </div>
-                    )}
+                    <span className="badge badge-ghost badge-sm">{record.uniqueSellers?.length || 0}</span>
                 </div>
             ),
         },
@@ -151,22 +107,10 @@ const CommandesPage = () => {
             title: '',
             render: (record) => (
                 <div className="flex justify-end space-x-2">
-                    <button
-                        className="btn btn-square btn-sm btn-ghost"
-                        onClick={() => handleView(record)}
-                    >
+                    <button className="btn btn-square btn-sm btn-ghost" onClick={() => handleView(record)}>
                         <Eye size={18} />
                     </button>
-                    <button
-                        className="btn btn-square btn-sm btn-ghost"
-                        onClick={() => handleEdit(record)}
-                    >
-                        <FileEdit size={18} />
-                    </button>
-                    <a
-                        href={`/${locale}/deliveries?orderId=${record.orderId}`}
-                        className="btn btn-square btn-sm btn-ghost"
-                    >
+                    <a href={`/${locale}/deliveries?orderId=${record.orderId}`} className="btn btn-square btn-sm btn-ghost">
                         <ExternalLink size={18} />
                     </a>
                 </div>
@@ -174,68 +118,35 @@ const CommandesPage = () => {
         },
     ];
 
-    // Fonction de recherche
-    const handleSearch = () => {
-        console.log("Searching for:", searchText);
-    };
-
-    // Fonctions de gestion des commandes
     const handleView = (order: OrderSummaryResponse) => {
         setSelectedOrder(order);
-
-        // Ouvrir la modale de vue
-        const modal = document.getElementById('view_commande_modal') as HTMLDialogElement;
-        if (modal) modal.showModal();
-    };
-
-    const handleEdit = (order: OrderSummaryResponse) => {
-        setSelectedOrder(order);
-
-        // Ouvrir la modale d'édition
-        const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
-        if (modal) modal.showModal();
-    };
-
-    const handleUpdateStatus = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-        const newStatus = formData.get('status') as string;
-
-        if (selectedOrder && newStatus) {
-            console.log(`Updating commande ${selectedOrder.orderId} status to: ${newStatus}`);
-            // Ici, appel API pour mettre à jour le statut
-
-            // Fermer la modale
-            const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
-            if (modal) modal.close();
-
-            // Rafraîchir les données
-            refetch();
-        }
+        (document.getElementById('view_commande_modal') as HTMLDialogElement)?.showModal();
     };
 
     return (
         <MainLayout translations={t}>
             <div className="flex flex-col space-y-6">
-                <h1 className="text-2xl font-bold">{t.commandes.title}</h1>
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold">{t.commandes.title}</h1>
+                        <p className="text-sm text-gray-600 mt-1">Gérer toutes les commandes de la plateforme</p>
+                    </div>
+                </div>
 
                 {/* Filtres et recherche */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <TabFilter
-                        options={statusFilterOptions}
-                        value={activeFilter}
-                        onChange={setActiveFilter}
-                    />
+                    <TabFilter options={statusFilterOptions} value={activeFilter} onChange={setActiveFilter} />
                     <SearchBar
                         value={searchText}
                         onChange={setSearchText}
-                        onSearch={handleSearch}
+                        onSearch={() => {}}
                         placeholder={t.common.search}
                         className="md:justify-self-end"
                     />
                 </div>
 
-                {/* Tableau des commandes */}
+                {/* Tableau */}
                 <div className="card bg-base-100 shadow-xl">
                     <div className="card-body p-0">
                         <Table<OrderSummaryResponse>
@@ -245,15 +156,8 @@ const CommandesPage = () => {
                             rowKey="orderId"
                             emptyText="Aucune commande trouvée"
                         />
-
-                        {/* Pagination */}
                         <div className="p-4">
-                            <Pagination
-                                current={page}
-                                total={data?.total || 0}
-                                pageSize={pageSize}
-                                onChange={setPage}
-                            />
+                            <Pagination current={page} total={data?.total || 0} pageSize={pageSize} onChange={setPage} />
                         </div>
                     </div>
                 </div>
@@ -261,171 +165,141 @@ const CommandesPage = () => {
 
             {/* Modale de visualisation */}
             <dialog id="view_commande_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-2xl">
                     <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
                         <h3 className="font-bold text-lg">Détails de la commande</h3>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-circle btn-ghost"
+                            onClick={() => (document.getElementById('view_commande_modal') as HTMLDialogElement)?.close()}
+                        >✕</button>
                     </div>
+
                     {selectedOrder && (
-                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
-                        <div className="py-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <p className="text-sm font-semibold">{t.commandes.reference}</p>
-                                    <p>{selectedOrder.orderId}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Vendeurs</p>
-                                    <p>{selectedOrder.uniqueSellers?.length || 0} vendeur(s)</p>
-                                    {selectedOrder.uniqueSellers && selectedOrder.uniqueSellers.length > 0 && (
-                                        <div className="text-xs text-gray-500 mt-1">
-                                            {selectedOrder.uniqueSellers.map((sellerId, idx) => (
-                                                <a
-                                                    key={idx}
-                                                    href={`/${locale}/users?id=${sellerId}`}
-                                                    className="link link-primary mr-2"
-                                                >
-                                                    {sellerId.substring(0, 8)}...
-                                                </a>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Articles</p>
-                                    <p>{selectedOrder.totalItems || 0}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.payments.amount}</p>
-                                    <p>{selectedOrder.totalAmountInFCFA.toLocaleString()} FCFA</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.commandes.started}</p>
-                                    <p>{
-                                        (() => {
-                                            const date = selectedOrder.createdAt instanceof Date
-                                                ? selectedOrder.createdAt
-                                                : new Date(selectedOrder.createdAt);
-                                            return date.toLocaleDateString();
-                                        })()
-                                    }</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.commandes.status}</p>
-                                    <p>{getStatusBadge(selectedOrder.status)}</p>
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
+
+                            {/* Section Informations générales */}
+                            <div className="space-y-3">
+                                <h4 className="font-semibold text-base border-b pb-2">Informations générales</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="col-span-2">
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">{t.commandes.reference}</p>
+                                        <p className="font-mono text-sm">{selectedOrder.orderId}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Acheteur</p>
+                                        <a href={`/${locale}/users?id=${selectedOrder.buyerId || ''}`} className="link link-primary text-sm">
+                                            {selectedOrder.buyerId || 'N/A'}
+                                        </a>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">{t.commandes.status}</p>
+                                        <div className="mt-1">{getStatusBadge(selectedOrder.status)}</div>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">{t.payments.amount}</p>
+                                        <p className="font-semibold text-lg">{selectedOrder.totalAmountInFCFA.toLocaleString()} FCFA</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Articles</p>
+                                        <p>{selectedOrder.totalItems || 0}</p>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="divider"></div>
+                            {/* Section Vendeurs */}
+                            {selectedOrder.uniqueSellers && selectedOrder.uniqueSellers.length > 0 && (
+                                <div className="space-y-3">
+                                    <h4 className="font-semibold text-base border-b pb-2">
+                                        Vendeurs ({selectedOrder.uniqueSellers.length})
+                                    </h4>
+                                    <div className="space-y-1">
+                                        {selectedOrder.uniqueSellers.map((sellerId, idx) => (
+                                            <div key={idx} className="flex items-center justify-between text-sm">
+                                                <a href={`/${locale}/users?id=${sellerId}`} className="link link-primary font-mono">
+                                                    {sellerId}
+                                                </a>
+                                                {selectedOrder.sellerItemsCount?.[sellerId] && (
+                                                    <span className="badge badge-ghost badge-sm">
+                                                        {selectedOrder.sellerItemsCount[sellerId]} article(s)
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-                            <h4 className="font-semibold">Suivi de la commande</h4>
-                            <ul className="steps steps-vertical">
-                                <li className={`step ${['PENDING', 'PAYMENT_REQUESTED', 'PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
-                                    Commande créée
-                                </li>
-                                <li className={`step ${['PAYMENT_REQUESTED', 'PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
-                                    Paiement demandé
-                                </li>
-                                <li className={`step ${['PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
-                                    Paiement confirmé
-                                </li>
-                                <li className={`step ${['COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
-                                    Commande terminée
-                                </li>
-                                {selectedOrder.status === 'CANCELLED' && (
-                                    <li className="step step-error">Commande annulée</li>
-                                )}
-                            </ul>
+                            {/* Section Suivi */}
+                            <div className="space-y-3">
+                                <h4 className="font-semibold text-base border-b pb-2">Suivi de la commande</h4>
+                                <ul className="steps steps-vertical">
+                                    <li className={`step ${['PENDING', 'PAYMENT_REQUESTED', 'PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
+                                        Commande créée
+                                    </li>
+                                    <li className={`step ${['PAYMENT_REQUESTED', 'PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
+                                        Paiement demandé
+                                    </li>
+                                    <li className={`step ${['PAYMENT_CONFIRMED', 'COMPLETED'].includes(selectedOrder.status) ? 'step-primary' : ''}`}>
+                                        Paiement confirmé
+                                    </li>
+                                    <li className={`step ${selectedOrder.status === 'COMPLETED' ? 'step-primary' : ''}`}>
+                                        Commande terminée
+                                    </li>
+                                    {selectedOrder.status === 'CANCELLED' && (
+                                        <li className="step step-error">Commande annulée</li>
+                                    )}
+                                </ul>
+                            </div>
 
-                            <div className="flex justify-between mt-4">
-                                <a
-                                    href={`/${locale}/payments?orderId=${selectedOrder.orderId}`}
-                                    className="btn btn-sm btn-outline"
-                                >
+                            {/* Section Dates */}
+                            <div className="space-y-3">
+                                <h4 className="font-semibold text-base border-b pb-2">Dates</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">{t.commandes.started}</p>
+                                        <p className="text-sm">
+                                            {(() => {
+                                                const date = selectedOrder.createdAt instanceof Date
+                                                    ? selectedOrder.createdAt
+                                                    : new Date(selectedOrder.createdAt);
+                                                return date.toLocaleString();
+                                            })()}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Dernière mise à jour</p>
+                                        <p className="text-sm">
+                                            {(() => {
+                                                const date = selectedOrder.updatedAt instanceof Date
+                                                    ? selectedOrder.updatedAt
+                                                    : new Date(selectedOrder.updatedAt);
+                                                return date.toLocaleString();
+                                            })()}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex gap-2 pt-2">
+                                <a href={`/${locale}/payments?orderId=${selectedOrder.orderId}`} className="btn btn-sm btn-outline">
                                     Voir les paiements
                                 </a>
-                                <a
-                                    href={`/${locale}/deliveries?orderId=${selectedOrder.orderId}`}
-                                    className="btn btn-sm btn-outline"
-                                >
+                                <a href={`/${locale}/deliveries?orderId=${selectedOrder.orderId}`} className="btn btn-sm btn-outline">
                                     Voir les livraisons
                                 </a>
                             </div>
                         </div>
-                        </div>
                     )}
+
                     <div className="flex-none border-t border-base-300 px-6 py-4">
                         <form method="dialog">
-                            <button type="button" className="btn">{t.common.cancel}</button>
+                            <button className="btn">{t.common.cancel}</button>
                         </form>
                     </div>
                 </div>
-            </dialog>
-
-            {/* Modale d'édition du statut */}
-            <dialog id="edit_commande_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box flex flex-col max-h-[90vh] p-0">
-                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
-                        <h3 className="font-bold text-lg">Modifier le statut de la commande</h3>
-                    </div>
-                    {selectedOrder && (
-                        <form onSubmit={handleUpdateStatus} className="contents">
-                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Statut actuel</span>
-                                </label>
-                                <div>{getStatusBadge(selectedOrder.status)}</div>
-                            </div>
-
-                            <div className="form-control mt-4">
-                                <label className="label">
-                                    <span className="label-text">Nouveau statut</span>
-                                </label>
-                                <select
-                                    name="status"
-                                    className="select select-bordered"
-                                    defaultValue={selectedOrder.status}
-                                >
-                                    <option value="PENDING">En attente</option>
-                                    <option value="PAYMENT_REQUESTED">Paiement demandé</option>
-                                    <option value="PAYMENT_CONFIRMED">Paiement confirmé</option>
-                                    <option value="COMPLETED">{t.commandes.completed}</option>
-                                    <option value="CANCELLED">{t.commandes.canceled}</option>
-                                </select>
-                            </div>
-
-                            <div className="form-control mt-4">
-                                <label className="label">
-                                    <span className="label-text">Commentaire (optionnel)</span>
-                                </label>
-                                <textarea
-                                    name="comment"
-                                    className="textarea textarea-bordered"
-                                    placeholder="Commentaire sur le changement de statut"
-                                ></textarea>
-                            </div>
-                            </div>
-
-                            <div className="flex-none border-t border-base-300 px-6 py-4">
-                                <div className="modal-action">
-                                    <button type="submit" className="btn btn-primary">
-                                        {t.common.save}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost"
-                                        onClick={() => {
-                                            const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
-                                            if (modal) modal.close();
-                                        }}
-                                    >
-                                        {t.common.cancel}
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-                    )}
-                </div>
+                <form method="dialog" className="modal-backdrop"><button>close</button></form>
             </dialog>
         </MainLayout>
     );

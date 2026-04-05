@@ -313,8 +313,11 @@ export interface PaymentResponse {
     userId: string;
     amount: number; // En centimes FCFA
     currency: string; // 'XAF' par défaut
+    phoneNumber?: string;
     paymentMethod: PaymentMethod;
+    attemptCount?: number;
     externalPaymentId?: string;
+    metadata?: Record<string, unknown>;
     status: PaymentStatus;
     description?: string;
     createdAt: Date | string;

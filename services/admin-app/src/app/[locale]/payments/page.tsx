@@ -25,45 +25,23 @@ const PaymentsPage = () => {
     const [pageSize] = useState(10);
     const [selectedPayment, setSelectedPayment] = useState<PaymentResponse | null>(null);
 
-    // Filtres basés sur le statut de paiement (correspond aux statuts backend)
     const statusFilterOptions = [
         { key: 'all', label: t.payments.all },
-        { key: 'completed', label: t.payments.successful }, // 'completed' = 'successful' dans le backend
+        { key: 'completed', label: t.payments.successful },
         { key: 'pending', label: t.payments.inProgress },
         { key: 'processing', label: 'En traitement' },
         { key: 'failed', label: t.payments.failed },
         { key: 'cancelled', label: 'Annulé' },
     ];
 
-    // Requête à l'API pour récupérer les paiements
-    const {
-        result: data,
-
-        query: {
-            isLoading,
-            refetch
-        }
-    } = useList<PaymentResponse>({
+    const { result: data, query: { isLoading, refetch } } = useList<PaymentResponse>({
         resource: "payments",
-        pagination: {
-            currentPage: page,
-            pageSize,
-        },
-        filters: activeFilter !== 'all' ? [
-            {
-                field: 'status',
-                operator: 'eq',
-                value: activeFilter,
-            }
-        ] : [],
+        pagination: { currentPage: page, pageSize },
+        filters: activeFilter !== 'all' ? [{ field: 'status', operator: 'eq', value: activeFilter }] : [],
     });
 
-    // Rafraîchir les données lors du changement de filtre
-    useEffect(() => {
-        refetch();
-    }, [activeFilter, refetch]);
+    useEffect(() => { refetch(); }, [activeFilter, refetch]);
 
-    // Obtenir le badge de statut basé sur le statut de paiement (correspond aux statuts backend)
     const getStatusBadge = (status: PaymentStatus | string) => {
         const statusMap: Record<string, { className: string, label: string }> = {
             'completed': { className: 'badge-success', label: t.payments.successful },
@@ -72,26 +50,26 @@ const PaymentsPage = () => {
             'failed': { className: 'badge-error', label: t.payments.failed },
             'cancelled': { className: 'badge-ghost', label: 'Annulé' },
         };
-
         const { className, label } = statusMap[status] || statusMap.pending;
-
-        return (
-            <span className={`badge ${className}`}>
-                {label}
-            </span>
-        );
+        return <span className={`badge ${className}`}>{label}</span>;
     };
 
-    // Définition des colonnes du tableau
+    const methodLabel = (method: string) => {
+        const map: Record<string, string> = { orange_money: 'Orange Money', mtn_momo: 'MTN MoMo' };
+        return map[method] || method;
+    };
+
+    const formatDate = (d: Date | string) => {
+        const date = d instanceof Date ? d : new Date(d);
+        return date.toLocaleString();
+    };
+
     const columns: TableColumn<PaymentResponse>[] = [
         {
             key: 'reference',
             title: t.payments.reference,
             render: (record) => (
-                <a
-                    href={`/${locale}/commandes?id=${record.orderId}`}
-                    className="link link-primary"
-                >
+                <a href={`/${locale}/commandes?id=${record.orderId}`} className="link link-primary">
                     {record.reference}
                 </a>
             ),
@@ -104,34 +82,29 @@ const PaymentsPage = () => {
         {
             key: 'paymentMethod',
             title: 'Méthode',
-            render: (record) => {
-                const methodMap: Record<string, string> = {
-                    'orange_money': 'Orange Money',
-                    'mtn_momo': 'MTN MoMo',
-                };
-                return methodMap[record.paymentMethod] || record.paymentMethod;
-            },
+            render: (record) => (
+                <div>
+                    <div>{methodLabel(record.paymentMethod)}</div>
+                    {record.phoneNumber && (
+                        <div className="text-xs text-gray-500">{record.phoneNumber}</div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            key: 'attemptCount',
+            title: 'Tentatives',
+            render: (record) => (
+                <span className={`badge badge-sm ${(record.attemptCount ?? 0) > 1 ? 'badge-warning' : 'badge-ghost'}`}>
+                    {record.attemptCount ?? 1}
+                </span>
+            ),
         },
         {
             key: 'createdAt',
             title: t.payments.initiated,
             render: (record) => {
-                const date = record.createdAt instanceof Date
-                    ? record.createdAt
-                    : new Date(record.createdAt);
-                return date.toLocaleDateString();
-            },
-        },
-        {
-            key: 'updatedAt',
-            title: t.payments.received,
-            render: (record) => {
-                if (record.status === 'pending' || record.status === 'processing') {
-                    return '—';
-                }
-                const date = record.updatedAt instanceof Date
-                    ? record.updatedAt
-                    : new Date(record.updatedAt);
+                const date = record.createdAt instanceof Date ? record.createdAt : new Date(record.createdAt);
                 return date.toLocaleDateString();
             },
         },
@@ -145,22 +118,13 @@ const PaymentsPage = () => {
             title: '',
             render: (record) => (
                 <div className="flex justify-end space-x-2">
-                    <button
-                        className="btn btn-square btn-sm btn-ghost"
-                        onClick={() => handleView(record)}
-                    >
+                    <button className="btn btn-square btn-sm btn-ghost" onClick={() => handleView(record)}>
                         <Eye size={18} />
                     </button>
-                    <button
-                        className="btn btn-square btn-sm btn-ghost"
-                        onClick={() => handleEdit(record)}
-                    >
+                    <button className="btn btn-square btn-sm btn-ghost" onClick={() => handleEdit(record)}>
                         <FileEdit size={18} />
                     </button>
-                    <a
-                        href={`/${locale}/commandes?id=${record.orderId}`}
-                        className="btn btn-square btn-sm btn-ghost"
-                    >
+                    <a href={`/${locale}/commandes?id=${record.orderId}`} className="btn btn-square btn-sm btn-ghost">
                         <ExternalLink size={18} />
                     </a>
                 </div>
@@ -168,26 +132,14 @@ const PaymentsPage = () => {
         },
     ];
 
-    // Fonction de recherche
-    const handleSearch = () => {
-        console.log("Searching for:", searchText);
-    };
-
-    // Fonctions de gestion des paiements
     const handleView = (payment: PaymentResponse) => {
         setSelectedPayment(payment);
-
-        // Ouvrir la modale de vue
-        const modal = document.getElementById('view_payment_modal') as HTMLDialogElement;
-        if (modal) modal.showModal();
+        (document.getElementById('view_payment_modal') as HTMLDialogElement)?.showModal();
     };
 
     const handleEdit = (payment: PaymentResponse) => {
         setSelectedPayment(payment);
-
-        // Ouvrir la modale d'édition
-        const modal = document.getElementById('edit_payment_modal') as HTMLDialogElement;
-        if (modal) modal.showModal();
+        (document.getElementById('edit_payment_modal') as HTMLDialogElement)?.showModal();
     };
 
     const { mutate: updatePaymentStatus } = useCustomMutation();
@@ -212,15 +164,10 @@ const PaymentsPage = () => {
                 },
                 {
                     onSuccess: () => {
-                        // Fermer la modale
-                        const modal = document.getElementById('edit_payment_modal') as HTMLDialogElement;
-                        if (modal) modal.close();
-
-                        // Rafraîchir les données
+                        (document.getElementById('edit_payment_modal') as HTMLDialogElement)?.close();
                         refetch();
                     },
                     onError: (error: any) => {
-                        // Les erreurs 401 seront gérées par l'intercepteur axios
                         if (!error.is401Error) {
                             console.error('Failed to update payment status:', error);
                             alert('Erreur lors de la mise à jour du statut');
@@ -234,25 +181,27 @@ const PaymentsPage = () => {
     return (
         <MainLayout translations={t}>
             <div className="flex flex-col space-y-6">
-                <h1 className="text-2xl font-bold">{t.payments.title}</h1>
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold">{t.payments.title}</h1>
+                        <p className="text-sm text-gray-600 mt-1">Gérer tous les paiements de la plateforme</p>
+                    </div>
+                </div>
 
                 {/* Filtres et recherche */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <TabFilter
-                        options={statusFilterOptions}
-                        value={activeFilter}
-                        onChange={setActiveFilter}
-                    />
+                    <TabFilter options={statusFilterOptions} value={activeFilter} onChange={setActiveFilter} />
                     <SearchBar
                         value={searchText}
                         onChange={setSearchText}
-                        onSearch={handleSearch}
+                        onSearch={() => {}}
                         placeholder={t.common.search}
                         className="md:justify-self-end"
                     />
                 </div>
 
-                {/* Tableau des paiements */}
+                {/* Tableau */}
                 <div className="card bg-base-100 shadow-xl">
                     <div className="card-body p-0">
                         <Table<PaymentResponse>
@@ -262,15 +211,8 @@ const PaymentsPage = () => {
                             rowKey="id"
                             emptyText="Aucun paiement trouvé"
                         />
-
-                        {/* Pagination */}
                         <div className="p-4">
-                            <Pagination
-                                current={page}
-                                total={data?.total || 0}
-                                pageSize={pageSize}
-                                onChange={setPage}
-                            />
+                            <Pagination current={page} total={data?.total || 0} pageSize={pageSize} onChange={setPage} />
                         </div>
                     </div>
                 </div>
@@ -278,128 +220,129 @@ const PaymentsPage = () => {
 
             {/* Modale de visualisation */}
             <dialog id="view_payment_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-2xl">
                     <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
                         <h3 className="font-bold text-lg">Détails du paiement</h3>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-circle btn-ghost"
+                            onClick={() => (document.getElementById('view_payment_modal') as HTMLDialogElement)?.close()}
+                        >✕</button>
                     </div>
+
                     {selectedPayment && (
-                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
-                        <div className="py-4">
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <p className="text-sm font-semibold">ID</p>
-                                    <p>{selectedPayment.id}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.payments.reference}</p>
-                                    <a
-                                        href={`/${locale}/commandes?id=${selectedPayment.orderId}`}
-                                        className="link link-primary"
-                                    >
-                                        {selectedPayment.reference}
-                                    </a>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Commande</p>
-                                    <a
-                                        href={`/${locale}/commandes?id=${selectedPayment.orderId}`}
-                                        className="link link-primary"
-                                    >
-                                        {selectedPayment.orderId}
-                                    </a>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.payments.amount}</p>
-                                    <p>{(selectedPayment.amount / 100).toLocaleString()} {selectedPayment.currency || 'FCFA'}</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Méthode</p>
-                                    <p>
-                                        {selectedPayment.paymentMethod === 'orange_money'
-                                            ? 'Orange Money'
-                                            : selectedPayment.paymentMethod === 'mtn_momo'
-                                                ? 'MTN MoMo'
-                                                : selectedPayment.paymentMethod}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.payments.initiated}</p>
-                                    <p>{
-                                        (() => {
-                                            const date = selectedPayment.createdAt instanceof Date
-                                                ? selectedPayment.createdAt
-                                                : new Date(selectedPayment.createdAt);
-                                            return date.toLocaleString();
-                                        })()
-                                    }</p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.payments.received}</p>
-                                    <p>
-                                        {selectedPayment.status === 'pending' || selectedPayment.status === 'processing'
-                                            ? 'En attente'
-                                            : (() => {
-                                                const date = selectedPayment.updatedAt instanceof Date
-                                                    ? selectedPayment.updatedAt
-                                                    : new Date(selectedPayment.updatedAt);
-                                                return date.toLocaleString();
-                                            })()
-                                        }
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">{t.payments.status}</p>
-                                    <p>{getStatusBadge(selectedPayment.status)}</p>
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
+
+                            {/* Section Informations générales */}
+                            <div className="space-y-3">
+                                <h4 className="font-semibold text-base border-b pb-2">Informations générales</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">ID</p>
+                                        <p className="font-mono text-sm">{selectedPayment.id}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">{t.payments.reference}</p>
+                                        <p className="font-semibold">{selectedPayment.reference}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Commande</p>
+                                        <a href={`/${locale}/commandes?id=${selectedPayment.orderId}`} className="link link-primary text-sm">
+                                            {selectedPayment.orderId}
+                                        </a>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">{t.payments.amount}</p>
+                                        <p className="font-semibold text-lg">{(selectedPayment.amount / 100).toLocaleString()} {selectedPayment.currency || 'FCFA'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Méthode</p>
+                                        <p>{methodLabel(selectedPayment.paymentMethod)}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Utilisateur</p>
+                                        <p className="font-mono text-sm">{selectedPayment.userId}</p>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="divider"></div>
-
-                            <h4 className="font-semibold">Méthode de paiement</h4>
-                            <div className="flex items-center mt-2 p-3 bg-base-200 rounded-md">
-                                <div className="avatar placeholder mr-3">
-                                    <div className="bg-neutral text-neutral-content w-12 rounded">
-                                        <span className="text-xl">
-                                            {selectedPayment.paymentMethod === 'orange_money' ? 'O' : 'M'}
+                            {/* Section Transaction */}
+                            <div className="space-y-3">
+                                <h4 className="font-semibold text-base border-b pb-2">Détails de la transaction</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    {selectedPayment.phoneNumber && (
+                                        <div>
+                                            <p className="text-xs text-gray-500 uppercase tracking-wide">Téléphone</p>
+                                            <p>{selectedPayment.phoneNumber}</p>
+                                        </div>
+                                    )}
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Tentatives</p>
+                                        <span className={`badge ${(selectedPayment.attemptCount ?? 0) > 1 ? 'badge-warning' : 'badge-ghost'}`}>
+                                            {selectedPayment.attemptCount ?? 1}
                                         </span>
                                     </div>
-                                </div>
-                                <div>
-                                    <p className="font-medium">
-                                        {selectedPayment.paymentMethod === 'orange_money'
-                                            ? 'Orange Money'
-                                            : selectedPayment.paymentMethod === 'mtn_momo'
-                                                ? 'MTN MoMo'
-                                                : selectedPayment.paymentMethod}
-                                    </p>
                                     {selectedPayment.externalPaymentId && (
-                                        <p className="text-sm text-gray-500">{selectedPayment.externalPaymentId}</p>
+                                        <div className="col-span-2">
+                                            <p className="text-xs text-gray-500 uppercase tracking-wide">ID Transaction externe</p>
+                                            <p className="font-mono text-sm break-all">{selectedPayment.externalPaymentId}</p>
+                                        </div>
+                                    )}
+                                    {selectedPayment.metadata?.payToken && (
+                                        <div className="col-span-2">
+                                            <p className="text-xs text-gray-500 uppercase tracking-wide">Pay Token (Orange)</p>
+                                            <p className="font-mono text-sm break-all">{String(selectedPayment.metadata.payToken)}</p>
+                                        </div>
                                     )}
                                 </div>
                             </div>
 
-                            {selectedPayment.externalPaymentId && (
-                                <div className="mt-4">
-                                    <p className="font-semibold">ID Transaction externe</p>
-                                    <p className="mt-1 font-mono">{selectedPayment.externalPaymentId}</p>
+                            {/* Section Statut */}
+                            <div className="space-y-3">
+                                <h4 className="font-semibold text-base border-b pb-2">Statut</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Statut actuel</p>
+                                        <div className="mt-1">{getStatusBadge(selectedPayment.status)}</div>
+                                    </div>
+                                    {selectedPayment.description && (
+                                        <div className="col-span-2">
+                                            <p className="text-xs text-gray-500 uppercase tracking-wide">Description</p>
+                                            <p className="text-sm mt-1">{selectedPayment.description}</p>
+                                        </div>
+                                    )}
                                 </div>
-                            )}
+                            </div>
 
-                            {selectedPayment.description && (
-                                <div className="mt-4">
-                                    <p className="font-semibold">Description</p>
-                                    <p className="mt-1">{selectedPayment.description}</p>
+                            {/* Section Dates */}
+                            <div className="space-y-3">
+                                <h4 className="font-semibold text-base border-b pb-2">Dates</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">{t.payments.initiated}</p>
+                                        <p className="text-sm">{formatDate(selectedPayment.createdAt)}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-xs text-gray-500 uppercase tracking-wide">Dernière mise à jour</p>
+                                        <p className="text-sm">
+                                            {selectedPayment.status === 'pending' || selectedPayment.status === 'processing'
+                                                ? '—'
+                                                : formatDate(selectedPayment.updatedAt)
+                                            }
+                                        </p>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
+                            </div>
                         </div>
                     )}
+
                     <div className="flex-none border-t border-base-300 px-6 py-4">
                         <form method="dialog">
-                            <button type="button" className="btn">{t.common.cancel}</button>
+                            <button className="btn">{t.common.cancel}</button>
                         </form>
                     </div>
                 </div>
+                <form method="dialog" className="modal-backdrop"><button>close</button></form>
             </dialog>
 
             {/* Modale d'édition du statut */}
@@ -407,82 +350,80 @@ const PaymentsPage = () => {
                 <div className="modal-box flex flex-col max-h-[90vh] p-0">
                     <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
                         <h3 className="font-bold text-lg">Modifier le statut du paiement</h3>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-circle btn-ghost"
+                            onClick={() => (document.getElementById('edit_payment_modal') as HTMLDialogElement)?.close()}
+                        >✕</button>
                     </div>
+
                     {selectedPayment && (
                         <form onSubmit={handleUpdateStatus} className="contents">
-                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
-                            <div className="form-control">
-                                <label className="label">
-                                    <span className="label-text">Statut actuel</span>
-                                </label>
-                                <div>{getStatusBadge(selectedPayment.status)}</div>
-                            </div>
+                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-4">
 
-                            <div className="form-control mt-4">
-                                <label className="label">
-                                    <span className="label-text">Nouveau statut</span>
-                                </label>
-                                <select
-                                    name="status"
-                                    className="select select-bordered w-full"
-                                    defaultValue={selectedPayment.status}
-                                >
-                                    <option value="pending">{t.payments.inProgress}</option>
-                                    <option value="processing">En traitement</option>
-                                    <option value="completed">{t.payments.successful}</option>
-                                    <option value="failed">{t.payments.failed}</option>
-                                    <option value="cancelled">Annulé</option>
-                                </select>
-                            </div>
+                                <div className="form-control w-full">
+                                    <label className="label">
+                                        <span className="label-text">Statut actuel</span>
+                                    </label>
+                                    <div>{getStatusBadge(selectedPayment.status)}</div>
+                                </div>
 
-                            <div className="form-control mt-4">
-                                <label className="label">
-                                    <span className="label-text">ID Paiement Externe (optionnel)</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="externalPaymentId"
-                                    className="input input-bordered w-full"
-                                    placeholder="Ex: YNOTE-123456789"
-                                    defaultValue={selectedPayment.externalPaymentId || ''}
-                                />
-                                <label className="label">
-                                    <span className="label-text-alt text-xs opacity-60">
-                                        Identifiant du paiement dans le système externe (Y-Note, etc.)
-                                    </span>
-                                </label>
-                            </div>
+                                <div className="form-control w-full">
+                                    <label className="label">
+                                        <span className="label-text">Nouveau statut</span>
+                                    </label>
+                                    <select name="status" className="select select-bordered w-full" defaultValue={selectedPayment.status}>
+                                        <option value="pending">{t.payments.inProgress}</option>
+                                        <option value="processing">En traitement</option>
+                                        <option value="completed">{t.payments.successful}</option>
+                                        <option value="failed">{t.payments.failed}</option>
+                                        <option value="cancelled">Annulé</option>
+                                    </select>
+                                </div>
 
-                            <div className="form-control mt-4">
-                                <label className="label">
-                                    <span className="label-text text-sm">Commentaire (optionnel)</span>
-                                </label>
-                                <textarea
-                                    name="comment"
-                                    className="textarea textarea-bordered text-sm w-full"
-                                    placeholder="Ajouter un commentaire sur le changement de statut..."
-                                    rows={3}
-                                ></textarea>
-                                <label className="label">
-                                    <span className="label-text-alt text-xs opacity-60">
-                                        Le commentaire sera ajouté à la description du paiement avec un horodatage
-                                    </span>
-                                </label>
-                            </div>
+                                <div className="form-control w-full">
+                                    <label className="label">
+                                        <span className="label-text">ID Paiement Externe (optionnel)</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="externalPaymentId"
+                                        className="input input-bordered w-full"
+                                        placeholder="Ex: YNOTE-123456789"
+                                        defaultValue={selectedPayment.externalPaymentId || ''}
+                                    />
+                                    <label className="label">
+                                        <span className="label-text-alt text-xs opacity-60">
+                                            Identifiant du paiement dans le système externe (Y-Note, etc.)
+                                        </span>
+                                    </label>
+                                </div>
+
+                                <div className="form-control w-full">
+                                    <label className="label">
+                                        <span className="label-text text-sm">Commentaire (optionnel)</span>
+                                    </label>
+                                    <textarea
+                                        name="comment"
+                                        className="textarea textarea-bordered w-full text-sm"
+                                        placeholder="Ajouter un commentaire sur le changement de statut..."
+                                        rows={3}
+                                    />
+                                    <label className="label">
+                                        <span className="label-text-alt text-xs opacity-60">
+                                            Le commentaire sera ajouté à la description avec un horodatage
+                                        </span>
+                                    </label>
+                                </div>
                             </div>
 
                             <div className="flex-none border-t border-base-300 px-6 py-4">
                                 <div className="modal-action">
-                                    <button type="submit" className="btn btn-primary">
-                                        {t.common.save}
-                                    </button>
+                                    <button type="submit" className="btn btn-primary">{t.common.save}</button>
                                     <button
                                         type="button"
                                         className="btn btn-ghost"
-                                        onClick={() => {
-                                            const modal = document.getElementById('edit_payment_modal') as HTMLDialogElement;
-                                            if (modal) modal.close();
-                                        }}
+                                        onClick={() => (document.getElementById('edit_payment_modal') as HTMLDialogElement)?.close()}
                                     >
                                         {t.common.cancel}
                                     </button>
@@ -491,6 +432,7 @@ const PaymentsPage = () => {
                         </form>
                     )}
                 </div>
+                <form method="dialog" className="modal-backdrop"><button>close</button></form>
             </dialog>
         </MainLayout>
     );
