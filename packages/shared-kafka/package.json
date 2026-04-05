@@ -17,9 +17,11 @@
         "@lebonplan/shared-logging": "workspace:*",
         "@nestjs/common": "^11.1.6",
         "@nestjs/microservices": "^11.1.6",
+        "rxjs": "^7.8.1",
         "uuid": "^9.0.1"
     },
     "devDependencies": {
+        "@types/node": "^20.0.0",
         "@types/uuid": "^9.0.8",
         "typescript": "^5.9.2"
     },

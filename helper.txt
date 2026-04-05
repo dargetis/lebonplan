@@ -22,6 +22,8 @@ cd services/frontend && kamal deploy && cd ../..
 
 pnpm exec tsc --noEmit
 
+cd packages/shared-kafka && pnpm exec tsc --noEmit && cd ../../services/logistics-service && pnpm exec tsc --noEmit && cd ../notifications-service && pnpm exec tsc --noEmit && cd ../escrow-sales-service && pnpm exec tsc --noEmit
+
 cd services/frontend && kamal deploy && cd ../..
 ./kamal-turbo escrow deploy
 ./kamal-turbo pay deploy
@@ -29,7 +31,9 @@ cd services/frontend && kamal deploy && cd ../..
 ./kamal-turbo notif deploy
 ./kamal-turbo admin deploy
 
-./kamal-turbo ann build deliver & ./kamal-turbo logis build deliver & ./kamal-turbo escr build deliver 
+cd packages/shared-kafka && pnpm exec tsc --noEmit && cd ../../services/logistics-service && pnpm exec tsc --noEmit && cd ../notifications-service && pnpm exec tsc --noEmit && cd ../escrow-sales-service && pnpm exec tsc --noEmit
+
+./kamal-turbo ann build deliver & ./kamal-turbo logis build deliver & ./kamal-turbo escr build deliver  & ./kamal-turbo pay build deliver  & ./kamal-turbo notif build deliver  & ./kamal-turbo use build deliver 
 
 ./kamal-turbo ann deploy -P
 ./kamal-turbo logis deploy -P
