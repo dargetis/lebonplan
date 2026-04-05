@@ -80,14 +80,19 @@ export class OMPayoutClient extends HttpClient {
   async getPayoutStatus(payoutId: string): Promise<PayoutResponse> {
     await this.ensureValidToken();
 
-    const template = this.payoutConfig.refundStatusPathTemplate ?? '/prod/refund/status/id/{id}';
+    // POST /prod/refund/status/{MessageId} avec body { customerkey, customersecret }
+    const template = this.payoutConfig.refundStatusPathTemplate ?? '/prod/refund/status/{id}';
     const statusTarget = this.resolveRequestTarget(
       this.payoutConfig.apiUrl,
       template.replace('{id}', encodeURIComponent(payoutId)),
-      '/prod/refund/status/id/{id}',
+      '/prod/refund/status/{id}',
     );
-    const response = await this.get<OMCashoutStatusResponse>(
+    const response = await this.post<OMCashoutStatusResponse>(
       statusTarget.endpoint,
+      {
+        customerkey: this.payoutConfig.customerKey,
+        customersecret: this.payoutConfig.customerSecret,
+      },
       {
         Authorization: `Bearer ${this.accessToken}`,
         'Content-Type': 'application/json',
@@ -95,12 +100,14 @@ export class OMPayoutClient extends HttpClient {
       statusTarget.baseUrl,
     );
 
+    // La réponse est { result: { data: { status, txnid, ... } } }
+    const resultData = response.data.result?.data;
     return {
       payoutId,
-      externalPayoutId: response.data.paymentRef,
-      transactionId: response.data.paymentRef,
-      status: this.mapOrangeStatus(response.data.status),
-      message: response.data.message,
+      externalPayoutId: resultData?.txnid,
+      transactionId: resultData?.txnid,
+      status: this.mapOrangeStatus(resultData?.status),
+      message: response.data.result?.message,
       raw: this.createSnapshot('orange-money.get-payout-status', response),
     };
   }

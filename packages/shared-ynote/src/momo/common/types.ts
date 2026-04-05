@@ -17,39 +17,6 @@ export interface MoMoCashoutConfig extends MoMoConfig {
   refundMethod?: 'MTN_CMR';
 }
 
-export interface MoMoPaymentRequest {
-  amount: number;
-  phone_number: string;
-  callback_url: string;
-  order_reference: string;
-  description?: string;
-}
-
-export interface MoMoPaymentResponse {
-  payment_token: string;
-  payment_url: string;
-  payment_id?: string;
-  transaction_id?: string;
-  status: string;
-  message?: string;
-}
-
-export interface MoMoPayoutRequest {
-  amount: number;
-  phone_number: string;
-  order_reference: string;
-  description?: string;
-  callback_url?: string;
-  recipient_name?: string;
-}
-
-export interface MoMoPayoutResponse {
-  payout_id: string;
-  transaction_id?: string;
-  status: string;
-  message?: string;
-}
-
 export interface MoMoRefundRequest {
   API_MUT: {
     amount: string;
@@ -69,6 +36,25 @@ export interface MoMoRefundResponse {
   body?: string;
   MessageId?: string;
   Status?: string;
+}
+
+// Réponse de POST /prod/refund/status/{MessageId} pour MTN cashout
+export interface MoMoCashoutStatusResponse {
+  ErrorCode: number;
+  ErrorMessage?: string;
+  body?: string;
+  MessageId?: string;
+  CreateAt?: string;
+  status?: 'SUCCESSFUL' | 'PENDING' | 'FAILED';
+  parameters?: {
+    amount: string;
+    currency: string;
+    final_customer_name: string;
+    final_customer_phone: string;
+    notifUrl: string;
+    operation: string;
+    referenceId: string;
+  };
 }
 
 // Types pour les vraies APIs PayNote MTN
@@ -125,14 +111,3 @@ export interface MoMoStatusResponse {
   message: string;
 }
 
-export interface MoMoWebhookPayload {
-  event_type: string;
-  payment_id?: string;
-  paymentId?: string;
-  transaction_id?: string;
-  amount?: number;
-  phone_number?: string;
-  status: string;
-  message?: string;
-  timestamp: string;
-}

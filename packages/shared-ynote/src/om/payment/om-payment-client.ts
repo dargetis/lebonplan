@@ -70,9 +70,11 @@ export class OMPaymentClient extends HttpClient {
     const response = await this.post<OMPaymentResponse>('/omcoreapis/1.0.2/mp/pay', paymentRequest, headers);
 
     return {
+      // payToken = identifiant pour le status check (/paymentstatus/{payToken})
+      // txnid = identifiant de transaction retourné dans le webhook Orange (pour matching)
       paymentToken: initResponse.data.data.payToken,
-      paymentUrl: '', // Orange Money n'a pas d'URL de redirection
-      externalPaymentId: response.data.data.txnid,
+      paymentUrl: '',
+      externalPaymentId: response.data.data.txnid,     // txnid pour le webhook matching
       transactionId: response.data.data.txnid,
       status: this.mapOMStatus(response.data.data.status),
       message: response.data.message,
@@ -94,6 +96,7 @@ export class OMPaymentClient extends HttpClient {
 
       const response = await this.get<OMStatusResponse>(`/omcoreapis/1.0.2/mp/paymentstatus/${payToken}`, headers);
 
+      // La réponse est plate : { status, txnId, amount, fees, balance, message }
       return {
         paymentToken: payToken,
         paymentUrl: '',

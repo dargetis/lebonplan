@@ -4,7 +4,7 @@ import {
   MoMoCashoutConfig,
   MoMoRefundRequest,
   MoMoRefundResponse,
-  MoMoStatusResponse,
+  MoMoCashoutStatusResponse,
   MoMoTokenResponse,
 } from '../common/types';
 
@@ -78,14 +78,20 @@ export class MoMoPayoutClient extends HttpClient {
   async getPayoutStatus(payoutId: string): Promise<PayoutResponse> {
     await this.ensureValidToken();
 
-    const template = this.payoutConfig.refundStatusPathTemplate ?? '/prod/refund/status/id/{id}';
+    // POST /prod/refund/status/{MessageId} avec body { customerkey, customersecret, refund_method: "MTN_MOMO_CMR" }
+    const template = this.payoutConfig.refundStatusPathTemplate ?? '/prod/refund/status/{id}';
     const statusTarget = this.resolveRequestTarget(
       this.payoutConfig.apiUrl,
       template.replace('{id}', encodeURIComponent(payoutId)),
-      '/prod/refund/status/id/{id}',
+      '/prod/refund/status/{id}',
     );
-    const response = await this.get<MoMoStatusResponse>(
+    const response = await this.post<MoMoCashoutStatusResponse>(
       statusTarget.endpoint,
+      {
+        customerkey: this.payoutConfig.customerKey,
+        customersecret: this.payoutConfig.customerSecret,
+        refund_method: 'MTN_MOMO_CMR',
+      },
       {
         Authorization: `Bearer ${this.accessToken}`,
         'Content-Type': 'application/json',
@@ -93,12 +99,13 @@ export class MoMoPayoutClient extends HttpClient {
       statusTarget.baseUrl,
     );
 
+    // La réponse MTN cashout a status à la racine : { status: "SUCCESSFUL"|"PENDING"|"FAILED", ... }
     return {
       payoutId,
-      externalPayoutId: response.data.paymentRef,
-      transactionId: response.data.paymentRef,
-      status: this.mapMoMoStatus(response.data.status),
-      message: response.data.message,
+      externalPayoutId: response.data.MessageId,
+      transactionId: response.data.MessageId,
+      status: this.mapMoMoStatus(response.data.status, response.data.ErrorCode),
+      message: response.data.body || response.data.ErrorMessage,
       raw: this.createSnapshot('mtn-momo.get-payout-status', response),
     };
   }

@@ -30,10 +30,6 @@ export interface OMTokenResponse {
   expires_in: number; // 3600 seconds
 }
 
-export interface OMPaymentInitRequest {
-  // Empty body for initialization
-}
-
 export interface OMPaymentInitResponse {
   message: string; // "Payment request successfully initiated"
   data: {
@@ -74,22 +70,14 @@ export interface OMPaymentResponse {
   };
 }
 
+// Réponse plate de GET /omcoreapis/1.0.2/mp/paymentstatus/{payToken}
 export interface OMStatusResponse {
-  status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'EXPIRED';
-  message: string;
+  status: 'PENDING' | 'SUCCESSFULL' | 'SUCCESS' | 'FAILED' | 'EXPIRED';
   txnId: string;
   amount: string;
   fees: string;
   balance: string;
-}
-
-export interface OMWebhookPayload {
-  status: 'SUCCESS' | 'FAILED' | 'PENDING';
-  txnId: string;
-  orderId: string;
-  amount: string;
   message: string;
-  timestamp: string; // ISO-8601
 }
 
 export interface OMCashoutRequest {
@@ -113,8 +101,26 @@ export interface OMCashoutResponse {
   Status?: string;
 }
 
+// Réponse de POST /prod/refund/status/{MessageId} pour Orange cashout
 export interface OMCashoutStatusResponse {
-  status: string;
-  paymentRef?: string;
-  message?: string;
+  CreateAt: string;
+  parameters: {
+    amount: string;
+    channel_user_msisdn: string;
+    final_customer_name: string;
+    final_customer_phone: string;
+  };
+  result: {
+    data: {
+      txnid: string;
+      status: 'SUCCESSFULL' | 'FAILED' | 'PENDING';
+      orderId: string;
+      payToken: string;
+      subscriberMsisdn: string;
+      channelUserMsisdn: string;
+      amount: string;
+      createtime: string;
+    };
+    message: string;
+  };
 }
