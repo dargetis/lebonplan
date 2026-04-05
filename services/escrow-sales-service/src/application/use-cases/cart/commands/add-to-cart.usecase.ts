@@ -125,32 +125,50 @@ export class AddToCartUseCase {
             }
 
             // 6. Créer l'article et l'ajouter au panier
-            const cartItem = new CartItem(
-                uuidv4(),
-                cart.id,
-                command.announceId,
-                command.quantity,
-                finalPrice,
-                command.couponId || null
-            );
+            // Pour les décrements (quantité négative) : updateItemQuantity avec la quantité finale
+            // Pour les incréments/ajouts (quantité positive) : addItem avec le delta
+            let updatedCart: Cart;
+            let itemId: string;
 
-            const updatedCart = cart.addItem(cartItem);
+            if (command.quantity < 0) {
+                // Décrémentation : on met à jour directement avec la quantité finale calculée
+                // Récupérer le couponId existant pour le matching dans cart.entity
+                const existingItem = cart.items.find(item => item.announceId === command.announceId);
+                const couponId = command.couponId ?? existingItem?.couponId ?? undefined;
+                itemId = existingItem!.id;
+                updatedCart = cart.updateItemQuantity(command.announceId, totalQuantity, couponId);
+            } else {
+                // Incrémentation / ajout : delta positif passé à CartItem
+                const cartItem = new CartItem(
+                    uuidv4(),
+                    cart.id,
+                    command.announceId,
+                    command.quantity,
+                    finalPrice,
+                    command.couponId || null
+                );
+                itemId = cartItem.id;
+                updatedCart = cart.addItem(cartItem);
+            }
 
             // 7. Sauvegarder le panier
             const savedCart = await this.cartRepository.save(updatedCart);
 
             // 8. Publier l'événement Kafka
-            await this.publishCartItemAddedEvent(savedCart, cartItem, announceInfo, logger);
+            const savedItem = savedCart.items.find(item => item.id === itemId);
+            if (savedItem) {
+                await this.publishCartItemAddedEvent(savedCart, savedItem, announceInfo, logger);
+            }
 
             // 9. Préparer la réponse
             const response: AddToCartResponse = {
                 cartId: savedCart.id,
-                itemId: cartItem.id,
+                itemId: itemId,
                 totalItems: savedCart.totalItems,
                 totalAmount: savedCart.totalAmount,
                 message: command.couponId
                     ? `Item added to cart with ${Math.round(((announceInfo.price - finalPrice) / announceInfo.price) * 100)}% discount`
-                    : 'Item added to cart successfully'
+                    : command.quantity < 0 ? 'Item quantity updated in cart' : 'Item added to cart successfully'
             };
 
             const duration = Date.now() - startTime;

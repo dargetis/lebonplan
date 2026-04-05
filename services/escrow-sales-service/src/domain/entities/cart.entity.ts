@@ -32,15 +32,15 @@ export class Cart {
         if (existingItemIndex >= 0) {
             // Mettre à jour l'article existant
             const existingItem = this.items[existingItemIndex];
-            
+
             // Si nouveau coupon fourni, utiliser le nouveau coupon et prix
             // Sinon garder l'ancien coupon et prix
             const finalCouponId = item.couponId || existingItem.couponId;
             const finalPrice = item.couponId ? item.unitPrice : existingItem.unitPrice;
-            
+
             // Quantité toujours additive
             const newQuantity = existingItem.quantity + item.quantity;
-            
+
             const updatedItem = new CartItem(
                 existingItem.id,
                 existingItem.cartId,
@@ -85,12 +85,12 @@ export class Cart {
 
     removeItem(announceId: string, couponId?: string): Cart {
         let filteredItems: CartItem[];
-        
+
         // If couponId is provided, use exact matching
         if (couponId !== undefined) {
             filteredItems = this.items.filter(
-                item => !(item.announceId === announceId && 
-                         (item.couponId === couponId || (item.couponId == null && couponId == null)))
+                item => !(item.announceId === announceId &&
+                    (item.couponId === couponId || (item.couponId == null && couponId == null)))
             );
         } else {
             // If no couponId provided, remove any item with this announceId
@@ -116,8 +116,8 @@ export class Cart {
         }
 
         const itemIndex = this.items.findIndex(
-            item => item.announceId === announceId && 
-                    (item.couponId === couponId || (item.couponId == null && couponId == null))
+            item => item.announceId === announceId &&
+                (item.couponId === couponId || (item.couponId == null && couponId == null))
         );
 
         if (itemIndex === -1) {
@@ -162,8 +162,8 @@ export class Cart {
     // Vérifications d'état
     hasItem(announceId: string, couponId?: string): boolean {
         return this.items.some(
-            item => item.announceId === announceId && 
-                    (item.couponId === couponId || (item.couponId == null && couponId == null))
+            item => item.announceId === announceId &&
+                (item.couponId === couponId || (item.couponId == null && couponId == null))
         );
     }
 
@@ -171,8 +171,8 @@ export class Cart {
         // If couponId is provided, use exact matching
         if (couponId !== undefined) {
             return this.items.find(
-                item => item.announceId === announceId && 
-                        (item.couponId === couponId || (item.couponId == null && couponId == null))
+                item => item.announceId === announceId &&
+                    (item.couponId === couponId || (item.couponId == null && couponId == null))
             );
         }
         // If no couponId provided, return any item with this announceId
