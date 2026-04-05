@@ -1,7 +1,7 @@
 import { Inject, Controller } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
+import { KafkaProducerService, KAFKA_EVENTS, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
 
 import { ConfirmPaymentUseCase } from '../../application/use-cases/orders/commands/confirm-payment.usecase';
 import { ConfirmPaymentCommand } from '../../application/use-cases/orders/commands/confirm-payment.command';
@@ -51,20 +51,21 @@ export class PaymentEventHandler {
     async handlePaymentConfirmed(
         @Payload() event: PaymentConfirmedEvent
     ): Promise<void> {
+        const payload = unwrapKafkaPayload(event);
         // const message = context.getMessage();
         // const topic = context.getTopic();
         // const partition = context.getPartition();
         // const offset = message.offset;
 
         // Validation du payload d'entrée
-        if (!event || typeof event !== 'object') {
+        if (!payload || typeof payload !== 'object') {
             this.logger.error('Invalid payment confirmed event payload', new Error('Event payload is null or not an object'));
             throw new Error('Invalid event payload');
         }
 
         // Validation des champs requis
         const requiredFields = ['paymentId', 'orderId', 'amount', 'transactionId', 'provider', 'paidAt', 'buyerId'];
-        const missingFields = requiredFields.filter(field => !event[field]);
+        const missingFields = requiredFields.filter(field => !payload[field]);
 
         if (missingFields.length > 0) {
             this.logger.error('Missing required fields in payment confirmed event', new Error(`Missing fields: ${missingFields.join(', ')}`));
@@ -72,15 +73,15 @@ export class PaymentEventHandler {
         }
 
         // Validation du format orderId
-        if (typeof event.orderId !== 'string' || event.orderId.trim() === '') {
+        if (typeof payload.orderId !== 'string' || payload.orderId.trim() === '') {
             this.logger.error('Invalid orderId format in payment confirmed event', new Error('OrderId must be a non-empty string'));
             throw new Error('Invalid orderId format');
         }
 
         this.logger.info('Payment confirmed event received', {
-            orderId: event.orderId,
-            paymentId: event.paymentId,
-            amount: event.amount
+            orderId: payload.orderId,
+            paymentId: payload.paymentId,
+            amount: payload.amount
         });
 
         try {
@@ -88,37 +89,37 @@ export class PaymentEventHandler {
             this.logger.info('Event payload debug', {
                 eventType: typeof event,
                 eventKeys: event ? Object.keys(event) : null,
-                orderId: event?.orderId,
-                orderIdType: typeof event?.orderId,
+                orderId: payload?.orderId,
+                orderIdType: typeof payload?.orderId,
                 fullEvent: JSON.stringify(event)
             });
 
             // Créer la commande avec les données de vérification
             const paymentProof = {
-                transactionId: event.transactionId,
-                amount: event.amount,
-                provider: event.provider,
-                paidAt: new Date(event.paidAt),
-                metadata: event.metadata
+                transactionId: payload.transactionId,
+                amount: payload.amount,
+                provider: payload.provider,
+                paidAt: new Date(payload.paidAt),
+                metadata: payload.metadata
             };
 
             const command = new ConfirmPaymentCommand(
-                event.orderId.trim(), // S'assurer que l'orderId est nettoyé
-                event.paymentId,
+                payload.orderId.trim(), // S'assurer que l'orderId est nettoyé
+                payload.paymentId,
                 paymentProof
             );
 
             // Exécuter le use case avec retry simple
             const result = await this.executeWithRetry(
                 () => this.confirmPaymentUseCase.execute(command, this.logger),
-                event
+                payload
             );
 
             if (result.isFailure) {
                 this.logger.error('Payment confirmation failed after all retries', new Error(result.error), {
-                    paymentId: event.paymentId,
-                    orderId: event.orderId,
-                    transactionId: event.transactionId,
+                    paymentId: payload.paymentId,
+                    orderId: payload.orderId,
+                    transactionId: payload.transactionId,
                     maxRetries: this.maxRetries
                 });
 
@@ -129,16 +130,16 @@ export class PaymentEventHandler {
             }
 
             this.logger.info('Payment confirmed successfully', {
-                orderId: event.orderId,
-                paymentId: event.paymentId,
+                orderId: payload.orderId,
+                paymentId: payload.paymentId,
                 escrowsCreated: result.value.escrowsCreated.length,
                 totalAmount: result.value.totalAmount
             });
 
         } catch (error) {
             this.logger.error('Error in payment confirmed handler', error as Error, {
-                orderId: event.orderId,
-                paymentId: event.paymentId
+                orderId: payload.orderId,
+                paymentId: payload.paymentId
             });
             throw error;
         }
@@ -148,13 +149,14 @@ export class PaymentEventHandler {
     async handlePaymentFailed(
         @Payload() event: PaymentFailedEvent
     ): Promise<void> {
+        const payload = unwrapKafkaPayload(event);
         // const message = context.getMessage();
         // const topic = context.getTopic();
         // const partition = context.getPartition();
         // const offset = message.offset;
 
         // Validation du payload d'entrée
-        if (!event || typeof event !== 'object') {
+        if (!payload || typeof payload !== 'object') {
             this.logger.error('Invalid payment failed event payload', new Error('Event payload is null or not an object'), {
                 event,
                 // topic,
@@ -166,7 +168,7 @@ export class PaymentEventHandler {
 
         // Validation des champs requis
         const requiredFields = ['paymentId', 'orderId', 'buyerId', 'amount', 'failureReason'];
-        const missingFields = requiredFields.filter(field => !event[field]);
+        const missingFields = requiredFields.filter(field => !payload[field]);
 
         if (missingFields.length > 0) {
             this.logger.error('Missing required fields in payment failed event', new Error(`Missing fields: ${missingFields.join(', ')}`), {
@@ -180,20 +182,20 @@ export class PaymentEventHandler {
         }
 
         this.logger.info('Payment failed event received from Payment Service', {
-            paymentId: event.paymentId,
-            orderId: event.orderId,
-            failureReason: event.failureReason,
-            provider: event.provider
+            paymentId: payload.paymentId,
+            orderId: payload.orderId,
+            failureReason: payload.failureReason,
+            provider: payload.provider
         });
 
         try {
             // 1. Récupérer la commande avec validation
-            const order = await this.orderRepository.findById(event.orderId.trim());
+            const order = await this.orderRepository.findById(payload.orderId.trim());
 
             if (!order) {
                 this.logger.warn('Order not found for payment failure', {
-                    orderId: event.orderId,
-                    paymentId: event.paymentId
+                    orderId: payload.orderId,
+                    paymentId: payload.paymentId
                 });
                 return;
             }
@@ -204,9 +206,9 @@ export class PaymentEventHandler {
             // Pour l'instant, on considère tous les échecs comme définitifs
             // TODO: Implémenter la logique de retry basée sur le type d'erreur
             this.logger.warn('Payment failure received, cancelling order', {
-                orderId: event.orderId,
-                paymentId: event.paymentId,
-                reason: event.failureReason
+                orderId: payload.orderId,
+                paymentId: payload.paymentId,
+                reason: payload.failureReason
             });
 
             updatedOrder = order.cancel();
@@ -216,28 +218,28 @@ export class PaymentEventHandler {
             await this.kafkaProducer.sendEscrowPaymentFailed({
                 orderId: updatedOrder.id,
                 buyerId: updatedOrder.buyerId,
-                paymentId: event.paymentId,
-                amount: event.amount,
-                provider: event.provider,
+                paymentId: payload.paymentId,
+                amount: payload.amount,
+                provider: payload.provider,
                 status: updatedOrder.status,
-                failureReason: event.failureReason,
-                failedAt: event.failedAt ?? new Date().toISOString()
+                failureReason: payload.failureReason,
+                failedAt: payload.failedAt ?? new Date().toISOString()
             });
 
             // Notification utilisateur persistée (email/SMS/in-app) pour un échec définitif.
-            await this.publishPaymentFailedNotification(event, updatedOrder);
+            await this.publishPaymentFailedNotification(payload, updatedOrder);
 
             this.logger.info('Payment failed event processed successfully', {
-                orderId: event.orderId,
-                paymentId: event.paymentId,
+                orderId: payload.orderId,
+                paymentId: payload.paymentId,
                 newStatus: updatedOrder.status,
                 notified: true
             });
 
         } catch (error) {
             this.logger.error('Unexpected error in payment failed event handler', error as Error, {
-                paymentId: event.paymentId,
-                orderId: event.orderId,
+                paymentId: payload.paymentId,
+                orderId: payload.orderId,
                 errorMessage: (error as Error).message,
                 errorStack: (error as Error).stack
             });
@@ -347,4 +349,5 @@ export class PaymentEventHandler {
     private delay(ms: number): Promise<void> {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
+
 }

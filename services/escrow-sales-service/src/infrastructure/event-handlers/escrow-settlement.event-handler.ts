@@ -1,6 +1,6 @@
 import { Controller, Inject } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
-import { KAFKA_EVENTS } from '@lebonplan/shared-kafka';
+import { KAFKA_EVENTS, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { ESCROW_REPOSITORY, ORDER_REPOSITORY } from '../../application/common/injection-tokens';
 import { EscrowRepository } from '../../application/ports/escrow.repository';
@@ -28,12 +28,12 @@ export class EscrowSettlementEventHandler {
 
     @EventPattern(KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLEMENT_IN_PROGRESS)
     async handleSettlementInProgress(@Payload() event: EscrowSettlementEvent): Promise<void> {
-        await this.transitionSettlement(event, 'SETTLEMENT_IN_PROGRESS');
+        await this.transitionSettlement(unwrapKafkaPayload(event), 'SETTLEMENT_IN_PROGRESS');
     }
 
     @EventPattern(KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLED)
     async handleSettled(@Payload() event: EscrowSettlementEvent): Promise<void> {
-        await this.transitionSettlement(event, 'SETTLED');
+        await this.transitionSettlement(unwrapKafkaPayload(event), 'SETTLED');
     }
 
     private async transitionSettlement(
