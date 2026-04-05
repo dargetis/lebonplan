@@ -458,6 +458,7 @@ export class RequestCashoutUseCase {
         retries: 3,
         retryDelay: 1000,
         correlationId,
+        logger: this.logger,
       },
     );
   }
@@ -488,6 +489,7 @@ export class RequestCashoutUseCase {
         retries: 3,
         retryDelay: 1000,
         correlationId,
+        logger: this.logger,
       },
     );
   }

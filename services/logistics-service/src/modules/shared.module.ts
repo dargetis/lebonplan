@@ -21,9 +21,10 @@ export const ANNOUNCE_SERVICE = 'ANNOUNCE_SERVICE';
         LoggingModule.forRoot({
             service: 'logistics-service',
             level: process.env.LOG_LEVEL as any || 'info',
-            enableConsole: process.env.NODE_ENV !== 'production',
+            enableConsole: true,
             enableFile: process.env.NODE_ENV === 'production',
-            filePath: process.env.LOG_FILE_PATH || './logs/logistics.log'
+            filePath: process.env.LOG_FILE_PATH || './logs/logistics.log',
+            rotation: { maxSize: '50m', maxFiles: '30d', compress: true }
         }),
 
         KafkaModule.forClients({

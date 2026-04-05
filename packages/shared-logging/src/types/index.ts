@@ -29,6 +29,12 @@ export interface LoggerConfig {
     enableConsole: boolean;
     enableFile: boolean;
     filePath?: string;
+    rotation?: {
+        maxSize?: string;   // ex: '20m', '1g'
+        maxFiles?: string;  // ex: '14d' (14 jours), '30' (30 fichiers)
+        datePattern?: string; // ex: 'YYYY-MM-DD'
+        compress?: boolean;   // gzip les anciens fichiers
+    };
     enableElk?: boolean;
     elkConfig?: {
         host: string;

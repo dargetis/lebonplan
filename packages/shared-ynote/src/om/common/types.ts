@@ -70,14 +70,17 @@ export interface OMPaymentResponse {
   };
 }
 
-// Réponse plate de GET /omcoreapis/1.0.2/mp/paymentstatus/{payToken}
+// Réponse enveloppée de GET /omcoreapis/1.0.2/mp/paymentstatus/{payToken}
 export interface OMStatusResponse {
-  status: 'PENDING' | 'SUCCESSFULL' | 'SUCCESS' | 'FAILED' | 'EXPIRED';
-  txnId: string;
-  amount: string;
-  fees: string;
-  balance: string;
   message: string;
+  data: {
+    status: 'PENDING' | 'SUCCESSFULL' | 'SUCCESS' | 'FAILED' | 'EXPIRED';
+    txnId: string;
+    amount: string;
+    fees: string;
+    balance: string;
+    message: string;
+  };
 }
 
 export interface OMCashoutRequest {

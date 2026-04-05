@@ -392,6 +392,7 @@ export class CreatePaymentRequestUseCase {
         retries: 3,
         retryDelay: 1000,
         correlationId,
+        logger: this.logger,
       });
 
       this.logger.debug('OM Payment Client initialized', {
@@ -427,6 +428,7 @@ export class CreatePaymentRequestUseCase {
         retries: 3,
         retryDelay: 1000,
         correlationId,
+        logger: this.logger,
       });
 
       this.logger.debug('MoMo Payment Client initialized', {

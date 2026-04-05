@@ -96,13 +96,13 @@ export class OMPaymentClient extends HttpClient {
 
       const response = await this.get<OMStatusResponse>(`/omcoreapis/1.0.2/mp/paymentstatus/${payToken}`, headers);
 
-      // La réponse est plate : { status, txnId, amount, fees, balance, message }
+      // La réponse est enveloppée : { message, data: { status, txnId, ... } }
       return {
         paymentToken: payToken,
         paymentUrl: '',
-        externalPaymentId: response.data.txnId,
-        transactionId: response.data.txnId,
-        status: this.mapOMStatus(response.data.status),
+        externalPaymentId: response.data.data.txnId,
+        transactionId: response.data.data.txnId,
+        status: this.mapOMStatus(response.data.data.status),
         message: response.data.message,
         raw: this.createSnapshot('orange-money.get-payment-status', response),
       };

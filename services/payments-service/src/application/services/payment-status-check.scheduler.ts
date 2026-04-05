@@ -126,7 +126,7 @@ export class PaymentStatusCheckScheduler {
         channelUserMsisdn: config.channelUserMsisdn ?? '',
         pin: config.pin ?? '',
       },
-      { timeout: 15000, correlationId: payment.id },
+      { timeout: 15000, correlationId: payment.id, logger: this.logger },
     );
 
     const result = await client.getPaymentStatus(payToken);
@@ -144,7 +144,7 @@ export class PaymentStatusCheckScheduler {
         clientId: config.clientId,
         clientSecret: config.clientSecret,
       },
-      { timeout: 15000, correlationId: payment.id },
+      { timeout: 15000, correlationId: payment.id, logger: this.logger },
     );
 
     const result = await client.getPaymentStatus(payment.externalPaymentId!);
@@ -227,7 +227,7 @@ export class PaymentStatusCheckScheduler {
         clientId: config.clientId,
         clientSecret: config.clientSecret,
       },
-      { timeout: 15000, correlationId: cashout.id },
+      { timeout: 15000, correlationId: cashout.id, logger: this.logger },
     );
 
     try {
@@ -256,7 +256,7 @@ export class PaymentStatusCheckScheduler {
         clientId: config.clientId,
         clientSecret: config.clientSecret,
       },
-      { timeout: 15000, correlationId: cashout.id },
+      { timeout: 15000, correlationId: cashout.id, logger: this.logger },
     );
 
     const result = await client.getPayoutStatus(cashout.externalCashoutId!);

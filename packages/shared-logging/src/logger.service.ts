@@ -1,5 +1,6 @@
 import { Injectable, Scope } from '@nestjs/common';
 import * as winston from 'winston';
+import DailyRotateFile from 'winston-daily-rotate-file';
 import { v4 as uuidv4 } from 'uuid';
 import { LogContext, LogMetadata, LogLevel, LoggerConfig } from './types';
 
@@ -27,26 +28,47 @@ export class LoggerService {
 
         // Console transport
         if (config.enableConsole) {
+            const isDev = process.env.NODE_ENV !== 'production';
             transports.push(
                 new winston.transports.Console({
-                    format: winston.format.combine(
-                        winston.format.timestamp(),
-                        winston.format.errors({ stack: true }),
-                        winston.format.colorize(),
-                        winston.format.json()
-                    ),
+                    format: isDev
+                        ? winston.format.combine(
+                              winston.format.timestamp({ format: 'HH:mm:ss' }),
+                              winston.format.errors({ stack: true }),
+                              winston.format.colorize({ all: true }),
+                              winston.format.printf(({ timestamp, level, message, correlationId, ...meta }) => {
+                                  const cid = correlationId ? ` [${correlationId}]` : '';
+                                  const extra = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
+                                  return `${timestamp} ${level}${cid}: ${typeof message === 'object' ? JSON.stringify(message) : message}${extra}`;
+                              })
+                          )
+                        : winston.format.combine(
+                              winston.format.timestamp(),
+                              winston.format.errors({ stack: true }),
+                              winston.format.json()
+                          ),
                     level: config.level
                 })
             );
         }
 
-        // File transport
+        // File transport avec rotation journalière
         if (config.enableFile && config.filePath) {
+            const dir = config.filePath.substring(0, config.filePath.lastIndexOf('/') + 1) || './logs/';
+            const basename = config.filePath.substring(config.filePath.lastIndexOf('/') + 1).replace('.log', '');
+            const rotation = config.rotation ?? {};
+
             transports.push(
-                new winston.transports.File({
-                    filename: config.filePath,
+                new DailyRotateFile({
+                    dirname: dir,
+                    filename: `${basename}-%DATE%.log`,
+                    datePattern: rotation.datePattern ?? 'YYYY-MM-DD',
+                    maxSize: rotation.maxSize ?? '50m',
+                    maxFiles: rotation.maxFiles ?? '30d',
+                    zippedArchive: rotation.compress ?? true,
                     format: winston.format.combine(...formats),
-                    level: config.level
+                    level: config.level,
+                    auditFile: `${dir}.${basename}-audit.json`,
                 })
             );
         }

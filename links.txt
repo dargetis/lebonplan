@@ -36,3 +36,17 @@ https://wiki.debian.org/ClamAV
 https://ocoda.github.io/event-sourcing/about-ocoda
 
 https://www.paynote.africa/documentation-paynote.html
+
+# AI code Index & Search
+
+https://github.com/neondatabase/add-mcp
+
+https://github.com/johnhuang316/code-index-mcp
+
+https://github.com/ViperJuice/Code-Index-MCP
+
+https://github.com/rushikeshmore/CodeCortex?tab=readme-ov-file
+
+https://github.com/CSCSoftware/AiDex?tab=readme-ov-file#features
+
+https://github.com/Elmoaid/TempoGraph

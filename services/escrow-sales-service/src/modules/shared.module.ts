@@ -69,9 +69,10 @@ import {
         LoggingModule.forRoot({
             service: 'escrow-sales-service',
             level: process.env.LOG_LEVEL as any || 'info',
-            enableConsole: process.env.NODE_ENV !== 'production',
+            enableConsole: true,
             enableFile: process.env.NODE_ENV === 'production',
-            filePath: process.env.LOG_FILE_PATH || './logs/escrow-sales.log'
+            filePath: process.env.LOG_FILE_PATH || './logs/escrow-sales.log',
+            rotation: { maxSize: '50m', maxFiles: '30d', compress: true }
         }),
 
         KafkaModule.forClients({

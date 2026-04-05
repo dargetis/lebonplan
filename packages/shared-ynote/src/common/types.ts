@@ -71,10 +71,21 @@ export class YNoteException extends Error {
 export type Provider = 'orange_money' | 'mtn_momo';
 export type OperationType = 'payment' | 'payout';
 
+/**
+ * Interface de logger minimal compatible avec LoggerService de shared-logging.
+ * Permet d'injecter le logger du service appelant sans couplage direct.
+ */
+export interface YNoteLogger {
+  info(message: string, meta?: Record<string, unknown>): void;
+  error(message: string, error?: Error | null, meta?: Record<string, unknown>): void;
+  debug?(message: string, meta?: Record<string, unknown>): void;
+}
+
 export interface YNoteClientOptions {
   timeout?: number; // Timeout en ms (défaut: 30000)
   retries?: number; // Nombre de tentatives (défaut: 3)
   retryDelay?: number; // Délai entre tentatives en ms (défaut: 1000)
   enableLogging?: boolean; // Activer les logs HTTP détaillés (défaut: false)
   correlationId?: string; // ID de corrélation pour le suivi des requêtes
+  logger?: YNoteLogger; // Logger du service appelant (optionnel, fallback console)
 }

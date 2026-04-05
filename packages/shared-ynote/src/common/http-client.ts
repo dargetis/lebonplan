@@ -6,12 +6,13 @@ import {
   createTransportSnapshot,
   createSharedHttpClient,
 } from '@lebonplan/shared-http';
-import { YNoteConfig, YNoteError, YNoteException, YNoteClientOptions } from './types';
+import { YNoteConfig, YNoteError, YNoteException, YNoteClientOptions, YNoteLogger } from './types';
 
 export class HttpClient {
   private readonly config: YNoteConfig;
-  private readonly options: Required<YNoteClientOptions>;
+  private readonly options: Required<Omit<YNoteClientOptions, 'logger'>> & { logger?: YNoteLogger };
   private readonly enableLogging: boolean;
+  private readonly externalLogger?: YNoteLogger;
   private readonly clients = new Map<string, SharedHttpClient>();
   protected readonly correlationId: string;
 
@@ -23,8 +24,10 @@ export class HttpClient {
       retryDelay: clientOptions.retryDelay || 1000,
       enableLogging: clientOptions.enableLogging || false,
       correlationId: clientOptions.correlationId || this.generateCorrelationId(),
+      logger: clientOptions.logger,
     };
     this.enableLogging = this.options.enableLogging;
+    this.externalLogger = clientOptions.logger;
     this.correlationId = this.options.correlationId;
   }
 
@@ -35,15 +38,27 @@ export class HttpClient {
   private log(level: 'info' | 'error', message: string, data?: any): void {
     if (!this.enableLogging) return;
 
-    const logData = {
+    const meta: Record<string, unknown> = {
       correlationId: this.correlationId,
       ...data,
     };
 
-    if (level === 'error') {
-      console.error(`[HTTP-${this.correlationId}] ${message}`, logData);
+    const label = `[HTTP-${this.correlationId}] ${message}`;
+
+    if (this.externalLogger) {
+      if (level === 'error') {
+        this.externalLogger.error(label, null, meta);
+      } else {
+        this.externalLogger.info(label, meta);
+      }
     } else {
-      console.log(`[HTTP-${this.correlationId}] ${message}`, logData);
+      // Fallback console avec sérialisation complète
+      const serialized = JSON.stringify(meta, null, 2);
+      if (level === 'error') {
+        console.error(label, serialized);
+      } else {
+        console.log(label, serialized);
+      }
     }
   }
 
