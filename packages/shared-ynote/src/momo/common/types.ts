@@ -25,6 +25,7 @@ export interface MoMoRefundRequest {
     refund_method: 'MTN_CMR';
     final_customer_phone: string;
     transaction_id: string;
+    transaction_code: string; // Obligatoire depuis mai 2026 — UUID unique par opération
     notifUrl?: string;
     description?: string;
   };

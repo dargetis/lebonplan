@@ -46,6 +46,7 @@ export class OMPayoutClient extends HttpClient {
         refund_method: this.payoutConfig.refundMethod ?? 'ORANGE_CMR',
         final_customer_phone: request.phoneNumber,
         transaction_id: request.orderId.replace(/\s+/g, ''),
+        transaction_code: request.transactionCode,
         notifUrl: request.callbackUrl,
         description: request.description,
       },

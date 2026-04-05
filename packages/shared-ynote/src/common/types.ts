@@ -35,6 +35,7 @@ export interface PayoutRequest {
   amount: number; // Montant en centimes XAF
   phoneNumber: string; // Numéro destinataire
   orderId: string; // Référence de commande
+  transactionCode: string; // Code unique par transaction (UUID) — obligatoire depuis mai 2026
   description?: string; // Description du payout
   callbackUrl?: string; // URL webhook optionnelle pour les updates asynchrones
   recipientName?: string; // Nom complet optionnel du bénéficiaire

@@ -44,6 +44,7 @@ export class MoMoPayoutClient extends HttpClient {
         refund_method: this.payoutConfig.refundMethod ?? 'MTN_CMR',
         final_customer_phone: request.phoneNumber,
         transaction_id: request.orderId.replace(/\s+/g, ''),
+        transaction_code: request.transactionCode,
         notifUrl: request.callbackUrl,
         description: request.description,
       },
