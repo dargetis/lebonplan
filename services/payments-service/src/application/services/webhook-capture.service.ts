@@ -243,9 +243,11 @@ export class WebhookCaptureService {
 
   private extractExternalPaymentId(paymentMethod: 'orange_money' | 'mtn_momo', payload: any): string {
     if (paymentMethod === 'orange_money') {
-      return payload.txnid; // txnId est stocké comme externalPaymentId
+      // externalPaymentId stocké en DB = txnid (retourné par /mp/pay)
+      // Le webhook Orange envoie txnid — fallback payToken si absent
+      return payload.txnid || payload.payToken;
     } else {
-      return payload.MessageId; // MessageId stocké comme externalPaymentId
+      return payload.MessageId;
     }
   }
 

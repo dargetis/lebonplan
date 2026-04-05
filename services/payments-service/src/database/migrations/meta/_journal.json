@@ -29,6 +29,13 @@
       "when": 1775277327117,
       "tag": "0003_hard_amphibian",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1743854400000,
+      "tag": "0004_payments_metadata",
+      "breakpoints": true
     }
   ]
 }

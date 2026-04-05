@@ -151,6 +151,7 @@ export class RequestCashoutUseCase {
           phoneNumber: operatorDetection.normalizedPhone,
           callbackUrl: await this.buildCashoutWebhookUrl(operatorDetection.operator),
           orderId: reference,
+          transactionCode: createdCashout.id, // UUID unique — requis par Paynote depuis mai 2026
           description: input.description ?? `LeBonPlan - Retrait ${reference}`,
         },
         operatorDetection.operator,
@@ -333,6 +334,7 @@ export class RequestCashoutUseCase {
       phoneNumber: string;
       callbackUrl: string;
       orderId: string;
+      transactionCode: string;
       description: string;
     },
     cashoutMethod: PaymentMethod,

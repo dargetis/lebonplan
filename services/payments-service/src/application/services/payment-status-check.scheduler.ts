@@ -107,6 +107,15 @@ export class PaymentStatusCheckScheduler {
   // ─── Payments ────────────────────────────────────────────────────────────────
 
   private async checkOrangePayment(payment: typeof payments.$inferSelect): Promise<void> {
+    // Le status check Orange nécessite le payToken (pas le txnid stocké dans externalPaymentId)
+    const payToken = (payment.metadata as Record<string, unknown>)?.payToken as string | undefined;
+    if (!payToken) {
+      this.logger.debug('PaymentStatusCheckScheduler: no payToken in metadata, skipping Orange payment', {
+        paymentId: payment.id,
+      });
+      return;
+    }
+
     const config = await this.getOMPaymentConfig();
     const client = new OMPaymentClient(
       {
@@ -120,7 +129,7 @@ export class PaymentStatusCheckScheduler {
       { timeout: 15000, correlationId: payment.id },
     );
 
-    const result = await client.getPaymentStatus(payment.externalPaymentId!);
+    const result = await client.getPaymentStatus(payToken);
     await this.applyPaymentStatusResult(payment, result.status);
   }
 
@@ -221,8 +230,19 @@ export class PaymentStatusCheckScheduler {
       { timeout: 15000, correlationId: cashout.id },
     );
 
-    const result = await client.getPayoutStatus(cashout.externalCashoutId!);
-    await this.applyCashoutStatusResult(cashout, result.status);
+    try {
+      const result = await client.getPayoutStatus(cashout.externalCashoutId!);
+      await this.applyCashoutStatusResult(cashout, result.status);
+    } catch (error: any) {
+      if (error?.status === 404 || error?.statusCode === 404 || error?.response?.status === 404) {
+        this.logger.debug('PaymentStatusCheckScheduler: Orange cashout still pending', {
+          cashoutId: cashout.id,
+          externalCashoutId: cashout.externalCashoutId,
+        });
+        return;
+      }
+      throw error;
+    }
   }
 
   private async checkMtnCashout(cashout: typeof cashouts.$inferSelect): Promise<void> {

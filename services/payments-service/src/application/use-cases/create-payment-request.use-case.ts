@@ -192,6 +192,13 @@ export class CreatePaymentRequestUseCase {
         ynoteResponse.externalPaymentId
       );
 
+      // Pour Orange Direct, stocker le payToken dans metadata (nécessaire pour le status check)
+      if (operatorDetection.operator === PaymentMethod.ORANGE_MONEY && ynoteResponse.paymentToken) {
+        await this.paymentRepository.update(payment.id, {
+          metadata: { payToken: ynoteResponse.paymentToken },
+        });
+      }
+
       // 8. Calculer la date d'expiration (15 minutes par défaut)
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 

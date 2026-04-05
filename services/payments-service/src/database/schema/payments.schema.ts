@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, integer, timestamp, text, pgEnum, check, index, unique } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, integer, timestamp, text, jsonb, pgEnum, check, index, unique } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const paymentStatusEnum = pgEnum('payment_status', [
@@ -27,6 +27,7 @@ export const payments = pgTable(
     paymentMethod: paymentMethodEnum('payment_method').notNull(),
     attemptCount: integer('attempt_count').notNull().default(1),
     externalPaymentId: varchar('external_payment_id', { length: 255 }),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     status: paymentStatusEnum('status').notNull().default('pending'),
     description: text('description'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
