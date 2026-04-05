@@ -288,7 +288,7 @@ const PaymentsPage = () => {
                                             <p className="font-mono text-sm break-all">{selectedPayment.externalPaymentId}</p>
                                         </div>
                                     )}
-                                    {selectedPayment.metadata?.payToken && (
+                                    {!!selectedPayment.metadata?.payToken && (
                                         <div className="col-span-2">
                                             <p className="text-xs text-gray-500 uppercase tracking-wide">Pay Token (Orange)</p>
                                             <p className="font-mono text-sm break-all">{String(selectedPayment.metadata.payToken)}</p>
