@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common';
-import { EventPattern, MessagePattern, Payload } from '@nestjs/microservices';
+import { EventPattern, Payload } from '@nestjs/microservices';
 import { KAFKA_EVENTS, KafkaProducerService, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
 import { LoggerService } from '@lebonplan/shared-logging';
 
@@ -98,7 +98,7 @@ export class LogisticsEventHandler {
         private readonly logger: LoggerService
     ) { }
 
-    @MessagePattern(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED)
+    @EventPattern(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED)
     async handlePackageGenerated(@Payload() event: PackageGeneratedEvent): Promise<void> {
         const payload = unwrapKafkaPayload(event);
         this.logger.info('Package generated event received', {

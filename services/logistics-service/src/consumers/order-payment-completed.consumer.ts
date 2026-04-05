@@ -1,5 +1,5 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Injectable, Inject, Controller } from '@nestjs/common';
+import { EventPattern, Payload } from '@nestjs/microservices';
 import { PackageService } from '../services/package.service';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KAFKA_EVENTS, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
@@ -29,7 +29,7 @@ export interface PaymentCompletedEvent {
 }
 
 
-@Injectable()
+@Controller()
 export class OrderPaymentCompletedConsumer {
   constructor(
     private readonly packageService: PackageService,
@@ -38,7 +38,7 @@ export class OrderPaymentCompletedConsumer {
     private readonly calculatedRoutesRepository: CalculatedRoutesRepository
   ) { }
 
-  @MessagePattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED)
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED)
   async handlePaymentCompleted(@Payload() event: PaymentCompletedEvent) {
     const payload = unwrapKafkaPayload(event);
     this.logger.info('Received payment completed event', {

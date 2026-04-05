@@ -1,5 +1,5 @@
 import { Controller, Logger } from '@nestjs/common';
-import { EventPattern, MessagePattern, Payload } from '@nestjs/microservices';
+import { EventPattern, Payload } from '@nestjs/microservices';
 import { KAFKA_EVENTS, KafkaMessage } from '@lebonplan/shared-kafka';
 import { NotificationsService } from '../notifications.service';
 import { EmailNotificationService } from '../email-notification.service';
@@ -16,7 +16,7 @@ export class NotificationEventHandler {
     private smsService: SMSNotificationService,
   ) { }
 
-  @MessagePattern(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND)
+  @EventPattern(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND)
   async handleNotificationSend(@Payload() message: KafkaMessage) {
     const event = {
       type: message.payload.notificationType,

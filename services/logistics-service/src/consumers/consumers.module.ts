@@ -8,7 +8,7 @@ import { RepositoriesModule } from '../repositories/repositories.module';
 @Module({
   imports: [ServicesModule, SharedModule, RepositoriesModule],
   providers: [OrderPaymentCompletedConsumer],
-  controllers: [LogisticsRpcController],
+  controllers: [LogisticsRpcController, OrderPaymentCompletedConsumer],
   exports: [OrderPaymentCompletedConsumer],
 })
 export class ConsumersModule { }
