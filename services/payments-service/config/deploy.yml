@@ -90,6 +90,9 @@ env:
     - YNOTE_ORANGE_DIRECT_PIN
     - YNOTE_ORANGE_DIRECT_X_AUTH_TOKEN
 
+volumes:
+  - /var/log/lebonplan/payments:/app/logs
+
 aliases:
   logs: app logs -f
   shell: app exec --interactive --reuse "sh"

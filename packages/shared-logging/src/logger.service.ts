@@ -1,20 +1,17 @@
-import { Injectable, Scope } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import * as winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
-import { v4 as uuidv4 } from 'uuid';
 import { LogContext, LogMetadata, LogLevel, LoggerConfig } from './types';
+import { CorrelationContext } from './correlation.context';
 
-@Injectable({ scope: Scope.TRANSIENT })
+@Injectable()
 export class LoggerService {
     private logger: winston.Logger;
-    private context: LogContext;
+    private readonly serviceName: string;
 
     constructor(config: LoggerConfig) {
+        this.serviceName = config.service;
         this.logger = this.createLogger(config);
-        this.context = {
-            correlationId: uuidv4(),
-            service: config.service
-        };
     }
 
     private createLogger(config: LoggerConfig): winston.Logger {
@@ -28,7 +25,6 @@ export class LoggerService {
 
         // Console transport
         if (config.enableConsole) {
-            const isDev = process.env.NODE_ENV !== 'production';
             transports.push(
                 new winston.transports.Console({
                     format: winston.format.combine(
@@ -77,23 +73,27 @@ export class LoggerService {
         });
     }
 
-    setContext(context: Partial<LogContext>): void {
-        this.context = { ...this.context, ...context };
-    }
-
-    setCorrelationId(correlationId: string): void {
-        this.context.correlationId = correlationId;
-    }
+    // no-op : le contexte est géré par AsyncLocalStorage via CorrelationContext
+    setContext(_context: Partial<LogContext>): void {}
+    setCorrelationId(_correlationId: string): void {}
 
     getCorrelationId(): string {
-        return this.context.correlationId;
+        return CorrelationContext.getCorrelationId();
     }
 
     private formatMessage(message: string, metadata?: LogMetadata): object {
+        const ctx = CorrelationContext.get();
         return {
             message,
-            correlationId: this.context.correlationId,
-            context: this.context,
+            correlationId: ctx?.correlationId,
+            context: {
+                correlationId: ctx?.correlationId,
+                service: this.serviceName,
+                method: ctx?.method,
+                path: ctx?.path,
+                ip: ctx?.ip,
+                userAgent: ctx?.userAgent,
+            },
             timestamp: new Date().toISOString(),
             ...metadata
         };
@@ -117,18 +117,11 @@ export class LoggerService {
 
     // Méthodes pour logging des requêtes HTTP
     logRequest(method: string, path: string, ip: string, userAgent: string): void {
-        this.setContext({ method, path, ip, userAgent });
-        this.info(`HTTP Request: ${method} ${path}`, {
-            context: this.context
-        });
+        this.info(`HTTP Request: ${method} ${path}`);
     }
 
     logResponse(statusCode: number, duration: number): void {
-        this.info(`HTTP Response: ${statusCode}`, {
-            statusCode,
-            duration,
-            context: this.context
-        });
+        this.info(`HTTP Response: ${statusCode}`, { statusCode, duration });
     }
 
     // Méthodes pour logging des use cases
@@ -136,20 +129,17 @@ export class LoggerService {
         this.info(`Use Case Started: ${useCaseName}`, {
             useCaseName,
             input: input ? JSON.stringify(input) : undefined,
-            context: this.context
         });
     }
 
     logUseCaseEnd(useCaseName: string, success: boolean, duration: number, output?: any): void {
         const level = success ? 'info' : 'error';
         const message = `Use Case ${success ? 'Completed' : 'Failed'}: ${useCaseName}`;
-
         this.logger[level](this.formatMessage(message, {
             useCaseName,
             success,
             duration,
             output: output ? JSON.stringify(output) : undefined,
-            context: this.context
         }));
     }
 
@@ -159,7 +149,6 @@ export class LoggerService {
             eventType,
             topic,
             payload: payload ? JSON.stringify(payload) : undefined,
-            context: this.context
         });
     }
 }

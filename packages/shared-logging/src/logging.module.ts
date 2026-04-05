@@ -1,4 +1,4 @@
-import { Module, DynamicModule, Global } from '@nestjs/common';
+import { Module, DynamicModule, Global, Scope } from '@nestjs/common';
 import { LoggerService } from './logger.service';
 import { CorrelationMiddleware } from './correlation.middleware';
 import { LoggerConfig, LogLevel } from './types';
@@ -10,7 +10,7 @@ export class LoggingModule {
         const defaultConfig: LoggerConfig = {
             level: process.env.LOG_LEVEL as LogLevel || LogLevel.INFO,
             service: process.env.SERVICE_NAME || 'lebonplan-service',
-            enableConsole: process.env.NODE_ENV !== 'production',
+            enableConsole: true,
             enableFile: process.env.NODE_ENV === 'production',
             filePath: process.env.LOG_FILE_PATH || './logs/app.log',
             enableElk: process.env.ENABLE_ELK === 'true',
@@ -25,6 +25,7 @@ export class LoggingModule {
 
         const loggerProvider = {
             provide: LoggerService,
+            scope: Scope.DEFAULT,
             useFactory: () => new LoggerService(finalConfig),
         };
 

@@ -74,6 +74,7 @@ env:
 
 volumes:
   - logistics-uploads:/app/services/logistics-service/uploads
+  - /var/log/lebonplan/logistics:/app/logs
 
 aliases:
   logs: app logs -f
