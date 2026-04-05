@@ -19,7 +19,7 @@ export class BusinessRuleViolationError extends DomainError {
 
 export class InvalidQuantityError extends DomainError {
     constructor(quantity: number) {
-        super(`Invalid quantity: ${quantity}. Quantity must be between 1 and 99.`);
+        super(`Invalid quantity: ${quantity}. Quantity must be between -98 and 99.`);
         this.name = 'InvalidQuantityError';
 
         Object.setPrototypeOf(this, InvalidQuantityError.prototype);

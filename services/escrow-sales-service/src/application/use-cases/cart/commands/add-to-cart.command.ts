@@ -19,8 +19,8 @@ export class AddToCartCommand {
             throw new CommandValidationError('Announce ID is required');
         }
 
-        if (this.quantity <= 0 || this.quantity > 99) {
-            throw new CommandValidationError('Quantity must be between 1 and 99');
+        if (this.quantity <= -98 || this.quantity > 99) {
+            throw new CommandValidationError('Quantity must be between -98 and 99');
         }
 
         if (this.couponId !== undefined && this.couponId.trim().length === 0) {
