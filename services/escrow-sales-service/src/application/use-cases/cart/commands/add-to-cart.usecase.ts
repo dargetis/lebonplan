@@ -107,6 +107,11 @@ export class AddToCartUseCase {
 
             const totalQuantity = existingQuantity + command.quantity;
 
+            // Décrémentation : refuser si la quantité résultante atteint 0 (utiliser delete)
+            if (totalQuantity <= 0) {
+                return Result.failure('Quantité minimale atteinte. Utilisez "Supprimer" pour retirer l\'article du panier.');
+            }
+
             if (totalQuantity > announceInfo.stockQuantity) {
                 logger.warn('Insufficient stock for add to cart', {
                     announceId: command.announceId,

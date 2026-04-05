@@ -12,14 +12,14 @@ export class AddToCartRequest {
     announceId: string;
 
     @ApiProperty({
-        description: 'Quantity of the item to add',
+        description: 'Quantity to add (positive) or remove (negative). Cannot bring item quantity to 0 — use delete for that.',
         example: 2,
-        minimum: 1,
+        minimum: -98,
         maximum: 99,
         default: 1
     })
     @IsInt()
-    @Min(1)
+    @Min(-98)
     @Max(99)
     @IsOptional()
     quantity?: number = 1;

@@ -6,9 +6,10 @@ import { Result } from '../../../common/result';
 import { GetCartQuery } from './get-cart.query';
 import { CartRepository } from '../../../ports/cart.repository';
 import { AnnounceService, AnnounceInfo } from '../../../ports/announce.service';
+import { CouponRepository } from '../../../ports/coupon.repository';
 
 // Import tokens
-import { CART_REPOSITORY, ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
+import { CART_REPOSITORY, ANNOUNCE_SERVICE, COUPON_REPOSITORY } from '../../../common/injection-tokens';
 
 export interface CartItemResponse {
     id: string;
@@ -22,9 +23,11 @@ export interface CartItemResponse {
     totalPrice: number;
     totalPriceInFCFA: number;
     couponId: string | null;
+    couponCode?: string;
     hasCoupon: boolean;
     discountPercentage?: number;
     originalPrice?: number;
+    originalPriceInFCFA?: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -47,6 +50,7 @@ export class GetCartUseCase {
     constructor(
         @Inject(CART_REPOSITORY) private readonly cartRepository: CartRepository,
         @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
+        @Inject(COUPON_REPOSITORY) private readonly couponRepository: CouponRepository,
         private readonly logger: LoggerService
     ) { }
 
@@ -124,18 +128,34 @@ export class GetCartUseCase {
         const announceIds = cart.items.map(item => item.announceId);
         const announces = await this.announceService.getMultipleAnnounces(announceIds);
 
-        // Créer un map pour un accès rapide
         const announceMap = new Map<string, AnnounceInfo>();
         announces.forEach(announce => announceMap.set(announce.id, announce));
 
-        // Enrichir chaque article
+        // Charger les coupons en batch pour les items qui en ont un
+        const couponIds = cart.items
+            .filter(item => item.couponId)
+            .map(item => item.couponId as string);
+
+        const couponMap = new Map<string, string>(); // couponId → couponCode
+        if (couponIds.length > 0) {
+            await Promise.all(
+                couponIds.map(async (couponId) => {
+                    try {
+                        const coupon = await this.couponRepository.findById(couponId);
+                        if (coupon) couponMap.set(couponId, coupon.code);
+                    } catch {
+                        // Coupon potentiellement expiré/supprimé — on continue sans
+                    }
+                })
+            );
+        }
+
         const enrichedItems: CartItemResponse[] = [];
 
         for (const item of cart.items) {
             const announceInfo = announceMap.get(item.announceId);
 
             if (!announceInfo) {
-                // Log warning mais ne pas faire échouer - l'annonce pourrait avoir été supprimée
                 this.logger.warn('Announce not found for cart item', {
                     cartId: cart.id,
                     announceId: item.announceId,
@@ -149,21 +169,22 @@ export class GetCartUseCase {
                 announceId: item.announceId,
                 announceTitle: announceInfo.title,
                 sellerId: announceInfo.sellerId,
-                sellerName: undefined, // À enrichir avec user-service si nécessaire
+                sellerName: undefined,
                 quantity: item.quantity,
                 unitPrice: item.unitPrice,
                 unitPriceInFCFA: item.unitPriceInFCFA,
                 totalPrice: item.totalPrice,
                 totalPriceInFCFA: item.totalPriceInFCFA,
                 couponId: item.couponId,
+                couponCode: item.couponId ? couponMap.get(item.couponId) : undefined,
                 hasCoupon: item.hasCoupon,
                 createdAt: item.createdAt,
                 updatedAt: item.updatedAt
             };
 
-            // Calculer les informations de remise si un coupon est appliqué
             if (item.hasCoupon && announceInfo.price !== item.unitPrice) {
                 enrichedItem.originalPrice = announceInfo.price;
+                enrichedItem.originalPriceInFCFA = announceInfo.price / 100;
                 enrichedItem.discountPercentage = item.getDiscountPercentage(announceInfo.price);
             }
 

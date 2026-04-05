@@ -77,6 +77,13 @@ export class CartItemResponse {
     hasCoupon: boolean;
 
     @ApiProperty({
+        description: 'Coupon code if applied',
+        example: 'PROMO15',
+        required: false
+    })
+    couponCode?: string;
+
+    @ApiProperty({
         description: 'Discount percentage if coupon applied',
         example: 15,
         required: false
@@ -84,11 +91,18 @@ export class CartItemResponse {
     discountPercentage?: number;
 
     @ApiProperty({
-        description: 'Original price before discount',
+        description: 'Original price before discount in FCFA cents',
         example: 60000000,
         required: false
     })
     originalPrice?: number;
+
+    @ApiProperty({
+        description: 'Original price before discount in FCFA',
+        example: 600000,
+        required: false
+    })
+    originalPriceInFCFA?: number;
 
     @ApiProperty({
         description: 'Item creation date',
