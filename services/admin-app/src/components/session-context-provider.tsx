@@ -99,6 +99,12 @@ export function SessionContextProvider({ children }: Readonly<{ children: React.
       return;
     }
 
+    // Ne pas recalculer tant que les permissions ne sont pas encore chargées,
+    // sinon nonUserRoles = [] et activeRole serait écrasé à null prématurément.
+    if (permissions === undefined) {
+      return;
+    }
+
     const nextActiveRole =
       activeRole && nonUserRoles.some((roleName) => roleName === activeRole)
         ? activeRole
@@ -152,6 +158,7 @@ export function SessionContextProvider({ children }: Readonly<{ children: React.
     agencyResult?.data,
     identity,
     nonUserRoles,
+    permissions,
     relayPointsQuery.isFetched,
     relayPointsResult?.data,
     setActiveContext,
