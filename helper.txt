@@ -24,6 +24,7 @@ pnpm exec tsc --noEmit
 
 cd services/frontend && kamal deploy && cd ../..
 ./kamal-turbo escrow deploy
+./kamal-turbo pay deploy
 ./kamal-turbo logis deploy
 ./kamal-turbo notif deploy
 ./kamal-turbo admin deploy

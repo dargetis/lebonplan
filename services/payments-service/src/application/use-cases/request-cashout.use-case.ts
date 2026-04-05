@@ -8,6 +8,11 @@ import {
   PayoutResponse,
   YNoteException,
 } from '@lebonplan/shared-ynote';
+import {
+  TransportedHttpSnapshot,
+  appendTransportTrace,
+  createTransportSnapshot,
+} from '@lebonplan/shared-http';
 import { PaymentMethod } from '../../domain/enums/payment-method.enum';
 import { OwnerType } from '../../domain/enums/owner-type.enum';
 import { PhoneOperatorService } from '../services/phone-operator.service';
@@ -32,6 +37,13 @@ type RequestCashoutInput = {
   description?: string;
 };
 
+type CashoutTransportErrorResponse = {
+  statusCode: number;
+  message: string;
+  error: TransportedHttpSnapshot;
+  trace: TransportedHttpSnapshot[];
+};
+
 @Injectable()
 export class RequestCashoutUseCase {
   private omCashoutClient: OMPayoutClient | null = null;
@@ -49,6 +61,7 @@ export class RequestCashoutUseCase {
   ) {}
 
   async execute(input: RequestCashoutInput): Promise<CashoutResponseDto> {
+    const correlationId = this.logger.getCorrelationId();
     const operatorDetection = input.cashoutMethod
       ? {
           operator: input.cashoutMethod,
@@ -141,6 +154,7 @@ export class RequestCashoutUseCase {
           description: input.description ?? `LeBonPlan - Retrait ${reference}`,
         },
         operatorDetection.operator,
+        correlationId,
       );
 
       walletAggregate.requestCashout({
@@ -224,9 +238,24 @@ export class RequestCashoutUseCase {
 
         throw error instanceof HttpException
           ? error
-          : new HttpException(
-              'Cashout accepted by provider but local finalization failed',
-              HttpStatus.INTERNAL_SERVER_ERROR,
+          : this.createTransportHttpException(
+              this.buildCashoutErrorResponse(
+                appendTransportTrace(
+                  providerResponse.raw ? [providerResponse.raw] : [],
+                  this.createLocalSnapshot(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    { message: 'Cashout accepted by provider but local finalization failed' },
+                    'payments.request-cashout.local-finalization-error',
+                    correlationId,
+                  ),
+                ),
+                this.createLocalSnapshot(
+                  HttpStatus.INTERNAL_SERVER_ERROR,
+                  { message: 'Cashout accepted by provider but local finalization failed' },
+                  'payments.request-cashout.local-finalization-error',
+                  correlationId,
+                ),
+              ),
             );
       }
 
@@ -254,24 +283,17 @@ export class RequestCashoutUseCase {
         },
       );
 
-      return {
-        id: failedCashout.id,
-        reference: failedCashout.reference,
-        cashoutMethod: failedCashout.cashoutMethod as PaymentMethod,
-        amount: failedCashout.amount,
-        feeAmount: failedCashout.feeAmount,
-        totalDebitAmount,
-        phoneNumber: failedCashout.phoneNumber,
-        status: failedCashout.status,
-        wallet: {
-          ownerType: walletAggregate.ownerType,
-          ownerId: walletAggregate.ownerId,
-          currency: walletAggregate.currency,
-          availableBalance: walletAggregate.availableBalanceInCents,
-          pendingBalance: walletAggregate.pendingBalanceInCents,
-          updatedAt: new Date(),
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.BAD_GATEWAY,
+          message: failureReason,
         },
-      };
+        HttpStatus.BAD_GATEWAY,
+      );
     }
   }
 
@@ -314,29 +336,62 @@ export class RequestCashoutUseCase {
       description: string;
     },
     cashoutMethod: PaymentMethod,
+    correlationId?: string,
   ): Promise<PayoutResponse> {
     try {
       switch (cashoutMethod) {
         case PaymentMethod.ORANGE_MONEY:
-          await this.ensureOMCashoutClientInitialized();
+          await this.ensureOMCashoutClientInitialized(correlationId);
           {
             const response = await this.omCashoutClient!.createPayout(request);
             if (response.status === 'failed') {
-              throw new HttpException(
-                response.message || 'Orange cashout request failed',
-                HttpStatus.BAD_GATEWAY,
+              const providerSnapshot = this.createCashoutProviderErrorSnapshot(
+                response.raw,
+                { message: response.message || 'Orange cashout request failed' },
+                'orange-money.create-payout',
+                correlationId,
+              );
+              throw this.createTransportHttpException(
+                this.buildCashoutErrorResponse(
+                  appendTransportTrace(
+                    response.raw ? [response.raw] : [],
+                    this.createLocalSnapshot(
+                      providerSnapshot.statusCode,
+                      providerSnapshot.body,
+                      'payments.request-cashout.provider-error',
+                      correlationId,
+                    ),
+                  ),
+                  providerSnapshot,
+                ),
               );
             }
             return response;
           }
         case PaymentMethod.MTN_MOMO:
-          await this.ensureMoMoCashoutClientInitialized();
+          await this.ensureMoMoCashoutClientInitialized(correlationId);
           {
             const response = await this.momoCashoutClient!.createPayout(request);
             if (response.status === 'failed') {
-              throw new HttpException(
-                response.message || 'MTN cashout request failed',
-                HttpStatus.BAD_GATEWAY,
+              const providerSnapshot = this.createCashoutProviderErrorSnapshot(
+                response.raw,
+                { message: response.message || 'MTN cashout request failed' },
+                'mtn-momo.create-payout',
+                correlationId,
+              );
+              throw this.createTransportHttpException(
+                this.buildCashoutErrorResponse(
+                  appendTransportTrace(
+                    response.raw ? [response.raw] : [],
+                    this.createLocalSnapshot(
+                      providerSnapshot.statusCode,
+                      providerSnapshot.body,
+                      'payments.request-cashout.provider-error',
+                      correlationId,
+                    ),
+                  ),
+                  providerSnapshot,
+                ),
               );
             }
             return response;
@@ -346,9 +401,28 @@ export class RequestCashoutUseCase {
       }
     } catch (error) {
       if (error instanceof YNoteException) {
-        throw new HttpException(
-          error.error.message || 'Cashout provider error',
-          this.mapYNoteStatusToHttpStatus(error.error.statusCode),
+        const providerSnapshot =
+          error.error.raw ??
+          this.createExternalSnapshot(
+            this.resolveProviderStatusCode(error.error.statusCode),
+            error.error.details ?? { message: error.error.message, code: error.error.code },
+            'ynote.cashout-error',
+            correlationId,
+          );
+
+        throw this.createTransportHttpException(
+          this.buildCashoutErrorResponse(
+            appendTransportTrace(
+              [providerSnapshot],
+              this.createLocalSnapshot(
+                providerSnapshot.statusCode,
+                providerSnapshot.body,
+                'payments.request-cashout.provider-error',
+                correlationId,
+              ),
+            ),
+            providerSnapshot,
+          ),
         );
       }
 
@@ -356,11 +430,7 @@ export class RequestCashoutUseCase {
     }
   }
 
-  private async ensureOMCashoutClientInitialized(): Promise<void> {
-    if (this.omCashoutClient) {
-      return;
-    }
-
+  private async ensureOMCashoutClientInitialized(correlationId?: string): Promise<void> {
     const apiUrl = await this.configHierarchy.get<string>('YNOTE_ORANGE_API_URL');
     const tokenUrl = await this.configHierarchy.get<string>('YNOTE_ORANGE_TOKEN_URL');
     const customerKey = await this.configHierarchy.get<string>('YNOTE_ORANGE_CUSTOMER_KEY');
@@ -385,15 +455,12 @@ export class RequestCashoutUseCase {
         timeout: 30000,
         retries: 3,
         retryDelay: 1000,
+        correlationId,
       },
     );
   }
 
-  private async ensureMoMoCashoutClientInitialized(): Promise<void> {
-    if (this.momoCashoutClient) {
-      return;
-    }
-
+  private async ensureMoMoCashoutClientInitialized(correlationId?: string): Promise<void> {
     const apiUrl = await this.configHierarchy.get<string>('YNOTE_MTN_API_URL');
     const tokenUrl = await this.configHierarchy.get<string>('YNOTE_MTN_TOKEN_URL');
     const customerKey = await this.configHierarchy.get<string>('YNOTE_MTN_CUSTOMER_KEY');
@@ -418,6 +485,7 @@ export class RequestCashoutUseCase {
         timeout: 30000,
         retries: 3,
         retryDelay: 1000,
+        correlationId,
       },
     );
   }
@@ -459,6 +527,19 @@ export class RequestCashoutUseCase {
       if (typeof response === 'string') {
         return response;
       }
+      if (
+        response &&
+        typeof response === 'object' &&
+        'error' in response &&
+        (response as { error?: { body?: unknown } }).error?.body &&
+        typeof (response as { error: { body: { message?: unknown } } }).error.body === 'object' &&
+        'message' in (response as { error: { body: { message?: unknown } } }).error.body
+      ) {
+        return String(
+          (response as { error: { body: { message?: unknown } } }).error.body.message ??
+            error.message,
+        );
+      }
       if (response && typeof response === 'object' && 'message' in response) {
         return String((response as { message?: string }).message ?? error.message);
       }
@@ -472,19 +553,102 @@ export class RequestCashoutUseCase {
     return 'Cashout provider initiation failed';
   }
 
-  private mapYNoteStatusToHttpStatus(statusCode?: number): HttpStatus {
-    if (!statusCode) {
+  private resolveProviderStatusCode(statusCode?: number): HttpStatus {
+    if (!statusCode || statusCode < 400 || statusCode > 599) {
       return HttpStatus.BAD_GATEWAY;
     }
 
-    if (statusCode >= 400 && statusCode < 500) {
-      return HttpStatus.BAD_REQUEST;
+    return statusCode;
+  }
+
+  private createCashoutProviderErrorSnapshot(
+    rawSnapshot: TransportedHttpSnapshot | undefined,
+    fallbackBody: unknown,
+    operation: string,
+    correlationId?: string,
+  ): TransportedHttpSnapshot {
+    if (rawSnapshot && rawSnapshot.statusCode >= 400) {
+      return rawSnapshot;
     }
 
-    if (statusCode >= 500) {
-      return HttpStatus.BAD_GATEWAY;
+    return this.createExternalSnapshot(
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      rawSnapshot?.body ?? fallbackBody,
+      operation,
+      correlationId,
+    );
+  }
+
+  private buildCashoutErrorResponse(
+    trace: TransportedHttpSnapshot[],
+    error: TransportedHttpSnapshot,
+  ): CashoutTransportErrorResponse {
+    return {
+      statusCode: error.statusCode,
+      message: this.extractSnapshotMessage(error),
+      error,
+      trace,
+    };
+  }
+
+  private createTransportHttpException(errorResponse: CashoutTransportErrorResponse): HttpException {
+    return new HttpException(errorResponse, errorResponse.statusCode);
+  }
+
+  private createLocalSnapshot(
+    statusCode: number,
+    body: unknown,
+    operation: string,
+    correlationId?: string,
+  ): TransportedHttpSnapshot {
+    return createTransportSnapshot({
+      statusCode,
+      body,
+      correlationId,
+      node: {
+        system: 'lebonplan',
+        component: 'payments-service',
+        role: 'service',
+        operation,
+        transport: 'internal',
+      },
+    });
+  }
+
+  private createExternalSnapshot(
+    statusCode: number,
+    body: unknown,
+    operation: string,
+    correlationId?: string,
+  ): TransportedHttpSnapshot {
+    return createTransportSnapshot({
+      statusCode,
+      body,
+      correlationId,
+      node: {
+        system: 'lebonplan',
+        component: 'external-provider',
+        role: 'external',
+        operation,
+        transport: 'http',
+      },
+    });
+  }
+
+  private extractSnapshotMessage(snapshot: TransportedHttpSnapshot): string {
+    if (typeof snapshot.body === 'string') {
+      return snapshot.body;
     }
 
-    return HttpStatus.BAD_GATEWAY;
+    if (
+      snapshot.body &&
+      typeof snapshot.body === 'object' &&
+      'message' in snapshot.body &&
+      typeof (snapshot.body as { message?: unknown }).message === 'string'
+    ) {
+      return (snapshot.body as { message: string }).message;
+    }
+
+    return 'Cashout provider error';
   }
 }

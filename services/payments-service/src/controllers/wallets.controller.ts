@@ -10,9 +10,11 @@ import {
   Body,
   Query,
   Param,
+  Res,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthPayload, CurrentUser, Roles } from '@lebonplan/shared-auth';
+import { TransportedHttpSnapshot } from '@lebonplan/shared-http';
 import { GetWalletUseCase } from '../application/use-cases/get-wallet.use-case';
 import { GetTransactionsUseCase } from '../application/use-cases/get-transactions.use-case';
 import { RequestCashoutUseCase } from '../application/use-cases/request-cashout.use-case';
@@ -24,6 +26,7 @@ import {
   CreateCashoutRequestDto,
   WalletSummaryDto,
 } from '../application/dto/wallet.dto';
+import type { Response } from 'express';
 
 @Controller('wallets')
 @ApiTags('Wallets')
@@ -102,8 +105,9 @@ export class WalletsController {
   async requestMyCashout(
     @CurrentUser() user: AuthPayload,
     @Body() body: CreateCashoutRequestDto,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<CashoutResponseDto> {
-    return this.requestCashout('USER', String(user.id), body);
+    return this.requestCashout('USER', String(user.id), body, res);
   }
 
   @Get('me/agency')
@@ -143,9 +147,10 @@ export class WalletsController {
   async requestAgencyCashout(
     @CurrentUser() user: AuthPayload,
     @Body() body: CreateCashoutRequestDto,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<CashoutResponseDto> {
     const ownerId = await this.resolveAgencyOwnerId(user);
-    return this.requestCashout('AGENCY', ownerId, body);
+    return this.requestCashout('AGENCY', ownerId, body, res);
   }
 
   @Get('me/relay-points/:relayPointId')
@@ -190,6 +195,7 @@ export class WalletsController {
     @CurrentUser() user: AuthPayload,
     @Param('relayPointId') relayPointId: string,
     @Body() body: CreateCashoutRequestDto,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<CashoutResponseDto> {
     const owner = await this.resolveRelayPointFinancialOwner(user, relayPointId);
     if (owner.ownerType === 'AGENCY') {
@@ -197,7 +203,7 @@ export class WalletsController {
         'Relay point revenues attached to an agency can only be cashed out from the agency wallet',
       );
     }
-    return this.requestCashout(owner.ownerType, owner.ownerId, body);
+    return this.requestCashout(owner.ownerType, owner.ownerId, body, res);
   }
 
   @Get('me/transporters/:transporterId')
@@ -242,6 +248,7 @@ export class WalletsController {
     @CurrentUser() user: AuthPayload,
     @Param('transporterId') transporterId: string,
     @Body() body: CreateCashoutRequestDto,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<CashoutResponseDto> {
     const owner = await this.resolveTransporterFinancialOwner(user, transporterId);
     if (owner.ownerType === 'AGENCY') {
@@ -249,22 +256,74 @@ export class WalletsController {
         'Transporter revenues attached to an agency can only be cashed out from the agency wallet',
       );
     }
-    return this.requestCashout(owner.ownerType, owner.ownerId, body);
+    return this.requestCashout(owner.ownerType, owner.ownerId, body, res);
   }
 
-  private requestCashout(
+  private async requestCashout(
     ownerType: OwnerType,
     ownerId: string,
     body: CreateCashoutRequestDto,
+    res: Response,
   ): Promise<CashoutResponseDto> {
-    return this.requestCashoutUseCase.execute({
-      ownerType,
-      ownerId,
-      amount: body.amount,
-      phoneNumber: body.phoneNumber,
-      cashoutMethod: body.cashoutMethod,
-      description: body.description,
-    });
+    try {
+      return await this.requestCashoutUseCase.execute({
+        ownerType,
+        ownerId,
+        amount: body.amount,
+        phoneNumber: body.phoneNumber,
+        cashoutMethod: body.cashoutMethod,
+        description: body.description,
+      });
+    } catch (error) {
+      if (error instanceof Error && 'getResponse' in error) {
+        const transportError = this.extractTransportError(
+          (error as Error & { getResponse: () => unknown }).getResponse(),
+        );
+        if (transportError) {
+          this.applyTransportHeaders(res, transportError.error);
+        }
+      }
+
+      throw error;
+    }
+  }
+
+  private extractTransportError(
+    response: unknown,
+  ): { error: TransportedHttpSnapshot; trace: TransportedHttpSnapshot[] } | null {
+    if (!response || typeof response !== 'object') {
+      return null;
+    }
+
+    if (!('error' in response) || !('trace' in response)) {
+      return null;
+    }
+
+    const candidate = response as {
+      error?: TransportedHttpSnapshot;
+      trace?: TransportedHttpSnapshot[];
+    };
+
+    if (!candidate.error || !Array.isArray(candidate.trace)) {
+      return null;
+    }
+
+    return {
+      error: candidate.error,
+      trace: candidate.trace,
+    };
+  }
+
+  private applyTransportHeaders(
+    res: Response,
+    snapshot: { statusCode: number; correlationId?: string; node: { component: string; role: string } },
+  ): void {
+    if (snapshot.correlationId) {
+      res.setHeader('x-correlation-id', snapshot.correlationId);
+    }
+    res.setHeader('x-response-origin-service', snapshot.node.component);
+    res.setHeader('x-response-origin-layer', snapshot.node.role);
+    res.setHeader('x-response-origin-status', String(snapshot.statusCode));
   }
 
   private async resolveAgencyOwnerId(user: AuthPayload): Promise<string> {
