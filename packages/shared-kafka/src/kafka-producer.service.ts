@@ -2,6 +2,7 @@ import { Injectable, Inject, OnModuleInit, OnModuleDestroy } from '@nestjs/commo
 import { ClientKafka } from '@nestjs/microservices';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { v4 as uuidv4 } from 'uuid';
+import { firstValueFrom } from 'rxjs';
 import { KafkaMessage, KafkaEventType, KAFKA_EVENTS } from './types';
 
 @Injectable()
@@ -33,7 +34,7 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
             correlationId: finalCorrelationId,
             eventType: pattern,
             timestamp: new Date().toISOString(),
-            source: 'api-gateway', // TODO: Make this configurable
+            source: process.env.KAFKA_CLIENT_ID || 'unknown-service',
             payload,
             metadata: {
                 version: '1.0.0'
@@ -42,7 +43,7 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
 
         try {
             // Use NestJS emit pattern - this automatically serializes and sends
-            this.kafkaClient.emit(pattern, kafkaMessage);
+            await firstValueFrom(this.kafkaClient.emit(pattern, kafkaMessage));
 
             this.logger.logKafkaEvent(`Event emitted: ${pattern}`, pattern, kafkaMessage);
         } catch (error) {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
-import { LoggerService } from '@lebonplan/shared-logging';
+import { LoggerService, WithCorrelation } from '@lebonplan/shared-logging';
 import { OMPaymentClient, MoMoPaymentClient, OMPayoutClient, MoMoPayoutClient } from '@lebonplan/shared-ynote';
 import { PaymentRepository } from '../../repositories/payment.repository';
 import { CashoutRepository } from '../../repositories/cashout.repository';
@@ -33,6 +33,7 @@ export class PaymentStatusCheckScheduler {
   ) {}
 
   @Cron('*/2 * * * *')
+  @WithCorrelation()
   async checkPendingPayments(): Promise<void> {
     const minAgeMs = 2 * 60 * 1000;
     const cutoff = new Date(Date.now() - minAgeMs);
@@ -80,6 +81,7 @@ export class PaymentStatusCheckScheduler {
   }
 
   @Cron(CronExpression.EVERY_5_MINUTES)
+  @WithCorrelation()
   async checkPendingCashouts(): Promise<void> {
     const minAgeMs = 2 * 60 * 1000;
     const cutoff = new Date(Date.now() - minAgeMs);

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
-import { LoggerService } from '@lebonplan/shared-logging';
+import { LoggerService, WithCorrelation } from '@lebonplan/shared-logging';
 import { PaymentRepository } from '../../repositories/payment.repository';
 import { ConfigHierarchyService } from './config-hierarchy.service';
 
@@ -21,6 +21,7 @@ export class PaymentTimeoutScheduler {
    * its current failure-handling flow.
    */
   @Cron(CronExpression.EVERY_MINUTE)
+  @WithCorrelation()
   async cancelTimedOutPayments(): Promise<void> {
     const timeoutMinutes = await this.resolveTimeoutMinutes();
     const cutoff = new Date(Date.now() - timeoutMinutes * 60 * 1000);
