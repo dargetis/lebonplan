@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { PackageService } from '../services/package.service';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { KAFKA_EVENTS } from '@lebonplan/shared-kafka';
+import { KAFKA_EVENTS, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
 import { AnnounceService } from '../application/ports/announce.service';
 import { ANNOUNCE_SERVICE } from '../modules/shared.module';
 import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
@@ -40,49 +40,50 @@ export class OrderPaymentCompletedConsumer {
 
   @MessagePattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED)
   async handlePaymentCompleted(@Payload() event: PaymentCompletedEvent) {
+    const payload = unwrapKafkaPayload(event);
     this.logger.info('Received payment completed event', {
-      orderId: event.orderId,
-      calculatedRoutesId: event.calculatedRoutesId,
-      escrowCount: event.escrowsCreated.length,
-      uniqueSellers: event.uniqueSellers
+      orderId: payload.orderId,
+      calculatedRoutesId: payload.calculatedRoutesId,
+      escrowCount: payload.escrowsCreated.length,
+      uniqueSellers: payload.uniqueSellers
     });
 
     try {
       // ✅ NOUVEAU : Mettre à jour calculated_routes avec orderId pour protéger de l'expiration
-      if (event.calculatedRoutesId) {
-        const parsedSelectedRoutes = this.parseSelectedRoutes(event.selectedRoutes);
+      if (payload.calculatedRoutesId) {
+        const parsedSelectedRoutes = this.parseSelectedRoutes(payload.selectedRoutes);
         await this.calculatedRoutesRepository.attachOrderSelection(
-          event.calculatedRoutesId,
-          event.orderId,
+          payload.calculatedRoutesId,
+          payload.orderId,
           parsedSelectedRoutes
         );
         this.logger.info('Updated calculated_routes with orderId', {
-          calculatedRoutesId: event.calculatedRoutesId,
-          orderId: event.orderId,
+          calculatedRoutesId: payload.calculatedRoutesId,
+          orderId: payload.orderId,
           selectedRoutesCount: parsedSelectedRoutes.length
         });
       }
 
       // BUG FIX: Utiliser le relayPointId de la commande (point relais choisi par l'acheteur)
-      const finalRelayPointId = event.relayPointId;
+      const finalRelayPointId = payload.relayPointId;
 
       // Créer 1 package par vendeur selon escrowsCreated[]
       const createdPackages: Array<Awaited<ReturnType<typeof this.packageService.createPackageFromPayment>>> = [];
 
-      for (const escrow of event.escrowsCreated) {
+      for (const escrow of payload.escrowsCreated) {
         // Récupérer les dimensions réelles depuis les annonces
-        const announceIds = event.announceIdsBySeller[escrow.sellerId] || [];
+        const announceIds = payload.announceIdsBySeller[escrow.sellerId] || [];
         const dimensions = await this.calculatePackageDimensions(announceIds);
 
         const packageData = {
-          orderId: event.orderId,
+          orderId: payload.orderId,
           sellerId: escrow.sellerId,
-          buyerId: event.buyerId,
+          buyerId: payload.buyerId,
           finalRelayPointId,
           weightGrams: dimensions.weightGrams,
           heightCm: dimensions.heightCm,
           widthCm: dimensions.widthCm,
-          description: `Package for order ${event.orderId} - Seller ${escrow.sellerId} (${announceIds.length} items)`
+          description: `Package for order ${payload.orderId} - Seller ${escrow.sellerId} (${announceIds.length} items)`
         };
 
         const createdPackage = await this.packageService.createPackageFromPayment(packageData);
@@ -97,7 +98,7 @@ export class OrderPaymentCompletedConsumer {
       }
 
       this.logger.info('All packages created successfully from payment completion', {
-        orderId: event.orderId,
+        orderId: payload.orderId,
         packagesCount: createdPackages.length,
         packageIds: createdPackages.map(p => p.id)
       });
@@ -106,7 +107,7 @@ export class OrderPaymentCompletedConsumer {
       this.logger.error(
         'Error processing payment completed event',
         error instanceof Error ? error : new Error(String(error)),
-        { orderId: event.orderId, escrowCount: event.escrowsCreated.length }
+        { orderId: payload.orderId, escrowCount: payload.escrowsCreated.length }
       );
       throw error;
     }
