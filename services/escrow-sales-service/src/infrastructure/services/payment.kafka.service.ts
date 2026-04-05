@@ -4,14 +4,19 @@ import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KAFKA_RPC_PATTERNS } from '@lebonplan/shared-kafka';
 import {
+  TransportedResult,
+  createTransportSnapshot,
+} from '@lebonplan/shared-http';
+import {
   PaymentRequestData,
   PaymentResponse,
+  PaymentRequestTransportResult,
   PaymentService,
   SendMoneyToSellerRequest,
   SendMoneyToSellerResponse,
 } from '../../application/ports/payment.service';
 
-type CreatePaymentRequestReply = {
+type CreatePaymentRequestReplyData = {
   paymentId: string;
   paymentUrl?: string;
   operator: string;
@@ -30,43 +35,78 @@ export class PaymentKafkaService implements PaymentService, OnModuleInit {
     await this.client.connect();
   }
 
-  async createPaymentRequest(data: PaymentRequestData): Promise<PaymentResponse> {
+  /**
+   * The RPC layer returns an explicit transported result so escrow can preserve
+   * provider details instead of depending on implicit RPC exception mapping.
+   */
+  async createPaymentRequest(data: PaymentRequestData): Promise<PaymentRequestTransportResult> {
     this.logger.info('Creating payment request via Kafka RPC', {
       orderId: data.orderId,
       amount: data.amount,
       buyerPhone: data.buyerPhone,
     });
 
-    const response = await firstValueFrom(
-      this.client
-        .send<CreatePaymentRequestReply>(
-          KAFKA_RPC_PATTERNS['payments-service'].CREATE_PAYMENT_REQUEST,
-          {
-            userId: data.buyerId,
-            orderId: data.orderId,
-            amount: data.amount,
-            phoneNumber: data.paymentPhone || data.buyerPhone,
-            paymentMethod: data.paymentMethod,
-          },
-        )
-        .pipe(
-          timeout(10000),
-          catchError((error) => {
-            this.logger.error('Payment Kafka RPC failed', error, {
+    try {
+      const response = await firstValueFrom(
+        this.client
+          .send<TransportedResult<CreatePaymentRequestReplyData>>(
+            KAFKA_RPC_PATTERNS['payments-service'].CREATE_PAYMENT_REQUEST,
+            {
+              userId: data.buyerId,
               orderId: data.orderId,
-            });
-            throw error;
-          }),
-        ),
-    );
+              amount: data.amount,
+              phoneNumber: data.paymentPhone || data.buyerPhone,
+              paymentMethod: data.paymentMethod,
+              correlationId: this.logger.getCorrelationId(),
+            },
+          )
+          .pipe(
+            timeout(10000),
+            catchError((error) => {
+              this.logger.error('Payment Kafka RPC failed', error, {
+                orderId: data.orderId,
+              });
+              throw error;
+            }),
+          ),
+      );
 
-    return {
-      paymentRequestId: response.paymentId,
-      paymentUrl: response.paymentUrl,
-      provider: response.operator,
-      instructions: this.generateInstructions(response.operator, response.paymentUrl),
-      expiresAt: new Date(response.expiresAt),
-    };
+      if (!response.ok) {
+        return response;
+      }
+
+      return {
+        ok: true,
+        data: {
+          paymentRequestId: response.data.paymentId,
+          paymentUrl: response.data.paymentUrl,
+          provider: response.data.operator,
+          instructions: this.generateInstructions(response.data.operator, response.data.paymentUrl),
+          expiresAt: new Date(response.data.expiresAt),
+        },
+        trace: response.trace,
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Payment Kafka RPC failed';
+      const snapshot = createTransportSnapshot({
+        statusCode: 504,
+        body: { message },
+        correlationId: this.logger.getCorrelationId(),
+        node: {
+          system: 'lebonplan',
+          component: 'escrow-sales-service',
+          role: 'transport',
+          operation: 'escrow.payment.kafka-rpc.create-payment-request',
+          transport: 'kafka-rpc',
+        },
+      });
+
+      return {
+        ok: false,
+        error: snapshot,
+        trace: [snapshot],
+      };
+    }
   }
 
   async sendMoneyToSeller(_request: SendMoneyToSellerRequest): Promise<SendMoneyToSellerResponse> {

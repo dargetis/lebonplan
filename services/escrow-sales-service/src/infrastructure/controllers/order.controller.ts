@@ -5,9 +5,11 @@ import {
     Body,
     Param,
     Query,
+    HttpCode,
     HttpStatus,
     HttpException,
-    Req
+    Req,
+    Res
 } from '@nestjs/common';
 import {
     ApiTags,
@@ -43,6 +45,7 @@ import {
     ApiValidationErrors,
     ApiErrorWithDetails
 } from '../dto/responses/common.response';
+import type { Response } from 'express';
 
 @ApiTags('Orders')
 @ApiBearerAuth('access-token')
@@ -183,11 +186,13 @@ export class OrderController {
     @ApiError(404, 'Order not found')
     @ApiError(409, 'Cannot start payment for order in current status', 'Order status conflict')
     @ApiError(422, 'Payment business error (e.g., insufficient balance, invalid account)', 'Unprocessable payment request')
+    @HttpCode(HttpStatus.OK)
     async startPaymentRequest(
         @Param('orderId') orderId: string,
         @Body() request: StartPaymentRequestDto,
         @CurrentUser() user: AuthPayload,
-        @Req() req: any
+        @Req() req: any,
+        @Res({ passthrough: true }) res: Response,
     ) {
         try {
             const logger = req.logger || this.logger;
@@ -213,29 +218,25 @@ export class OrderController {
                     buyerId
                 });
 
-                // Erreurs métier de paiement Y-Note (solde insuffisant, compte invalide, etc.)
-                if (this.isPaymentBusinessError(result.error)) {
-                    throw new HttpException(result.error, HttpStatus.UNPROCESSABLE_ENTITY);
+                if (typeof result.error === 'string') {
+                    throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
                 }
 
-                if (result.error.includes('not found')) {
-                    throw new HttpException(result.error, HttpStatus.NOT_FOUND);
-                }
-                if (result.error.includes('Not authorized')) {
-                    throw new HttpException(result.error, HttpStatus.FORBIDDEN);
-                }
-                if (result.error.includes('Cannot start payment')) {
-                    throw new HttpException(result.error, HttpStatus.CONFLICT);
-                }
-                throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
+                this.applyTransportHeaders(res, result.error.error);
+                throw new HttpException(result.error, result.error.error.statusCode);
             }
 
             logger.info('Payment request started successfully', {
                 orderId,
-                paymentRequestId: result.value.paymentRequestId,
-                provider: result.value.provider,
-                hasUrl: !!result.value.paymentUrl
+                paymentRequestId: result.value.data.paymentRequestId,
+                provider: result.value.data.provider,
+                hasUrl: !!result.value.data.paymentUrl
             });
+
+            const lastSnapshot = result.value.trace[result.value.trace.length - 1];
+            if (lastSnapshot) {
+                this.applyTransportHeaders(res, lastSnapshot);
+            }
 
             return result.value;
 
@@ -553,25 +554,16 @@ export class OrderController {
     }
 
     /**
-     * Détecte si l'erreur est une erreur métier de paiement Y-Note
-     * (ex: solde insuffisant, compte invalide, etc.)
+     * Expose a compact summary in HTTP headers while keeping the full transport
+     * trace inside the response body. This gives the frontend a quick signal
+     * without losing the detailed upstream breakdown.
      */
-    private isPaymentBusinessError(errorMessage: string): boolean {
-        const paymentBusinessErrorPatterns = [
-            'solde',
-            'insuffisant',
-            'compte',
-            'payeur',
-            'invalid',
-            'insufficient',
-            'balance',
-            'account',
-            'payer'
-        ];
-
-        const lowerError = errorMessage.toLowerCase();
-        return paymentBusinessErrorPatterns.some(pattern =>
-            lowerError.includes(pattern)
-        );
+    private applyTransportHeaders(res: Response, snapshot: { statusCode: number; correlationId?: string; node: { component: string; role: string } }): void {
+        if (snapshot.correlationId) {
+            res.setHeader('x-correlation-id', snapshot.correlationId);
+        }
+        res.setHeader('x-response-origin-service', snapshot.node.component);
+        res.setHeader('x-response-origin-layer', snapshot.node.role);
+        res.setHeader('x-response-origin-status', String(snapshot.statusCode));
     }
 }

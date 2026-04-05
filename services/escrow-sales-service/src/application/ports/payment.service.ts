@@ -1,3 +1,5 @@
+import { TransportedResult } from '@lebonplan/shared-http';
+
 // ===== INTERFACES EXISTANTES (conservées) =====
 export interface PaymentRequestData {
     orderId: string;
@@ -18,6 +20,8 @@ export interface PaymentResponse {
     instructions: string; // "Check your phone for USSD" ou "Click to pay"
     expiresAt: Date;
 }
+
+export type PaymentRequestTransportResult = TransportedResult<PaymentResponse>;
 
 // ===== NOUVELLES INTERFACES (ajoutées) =====
 export interface SendMoneyToSellerRequest {
@@ -44,9 +48,11 @@ export interface SendMoneyToSellerResponse {
 // ===== INTERFACE SERVICE ÉTENDUE =====
 export interface PaymentService {
     /**
-     * Créer une demande de paiement pour un acheteur (EXISTANT)
+     * Créer une demande de paiement pour un acheteur.
+     * The returned structure keeps the upstream trace intact so escrow can
+     * relay provider status, headers and body to the frontend.
      */
-    createPaymentRequest(data: PaymentRequestData): Promise<PaymentResponse>;
+    createPaymentRequest(data: PaymentRequestData): Promise<PaymentRequestTransportResult>;
 
     /**
      * Envoyer de l'argent à un vendeur (NOUVEAU - libération escrow)

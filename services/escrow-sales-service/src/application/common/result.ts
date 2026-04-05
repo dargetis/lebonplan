@@ -1,16 +1,21 @@
-export class Result<T> {
+/**
+ * Generic application result.
+ * Most existing flows still use string errors through the default generic.
+ * The payment propagation flow overrides E with a richer transport object.
+ */
+export class Result<T, E = string> {
     private constructor(
         private readonly _isSuccess: boolean,
         private readonly _value?: T,
-        private readonly _error?: string
+        private readonly _error?: E
     ) { }
 
-    static success<U>(value: U): Result<U> {
-        return new Result<U>(true, value);
+    static success<U, F = string>(value: U): Result<U, F> {
+        return new Result<U, F>(true, value);
     }
 
-    static failure<U>(error: string): Result<U> {
-        return new Result<U>(false, undefined, error);
+    static failure<U, F = string>(error: F): Result<U, F> {
+        return new Result<U, F>(false, undefined, error);
     }
 
     get isSuccess(): boolean {
@@ -28,7 +33,7 @@ export class Result<T> {
         return this._value!;
     }
 
-    get error(): string {
+    get error(): E {
         if (this._isSuccess) {
             throw new Error('Cannot get error from successful result');
         }

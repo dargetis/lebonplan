@@ -1,6 +1,12 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
+import {
+    TransportedHttpSnapshot,
+    TransportedResult,
+    appendTransportTrace,
+    createTransportSnapshot,
+} from '@lebonplan/shared-http';
 
 import { DomainError } from '../../../../domain/errors/domain.error';
 import { Result } from '../../../common/result';
@@ -22,6 +28,14 @@ export interface StartPaymentRequestResponse {
     expiresAt: Date;
 }
 
+export interface StartPaymentRequestSuccessPayload {
+    ok: true;
+    data: StartPaymentRequestResponse;
+    trace: TransportedHttpSnapshot[];
+}
+
+export type StartPaymentRequestFailurePayload = Extract<TransportedResult<never>, { ok: false }>;
+
 @Injectable()
 export class StartPaymentRequestUseCase {
     constructor(
@@ -31,7 +45,10 @@ export class StartPaymentRequestUseCase {
         private readonly kafkaProducer: KafkaProducerService
     ) { }
 
-    async execute(command: StartPaymentRequestCommand, requestLogger?: LoggerService): Promise<Result<StartPaymentRequestResponse>> {
+    async execute(
+        command: StartPaymentRequestCommand,
+        requestLogger?: LoggerService,
+    ): Promise<Result<StartPaymentRequestSuccessPayload, StartPaymentRequestFailurePayload | string>> {
         const logger = requestLogger || this.logger;
         const startTime = Date.now();
 
@@ -88,30 +105,58 @@ export class StartPaymentRequestUseCase {
                 }
             });
 
+            if (!paymentResponse.ok) {
+                const relaySnapshot = this.createEscrowSnapshot(
+                    paymentResponse.error.statusCode,
+                    paymentResponse.error.body,
+                    'escrow.start-payment.relay-payment-error',
+                    logger.getCorrelationId(),
+                );
+
+                return Result.failure({
+                    ...paymentResponse,
+                    trace: appendTransportTrace(paymentResponse.trace, relaySnapshot),
+                });
+            }
+
             // 5. Mettre à jour le statut de la commande
             const updatedOrder = order.requestPayment();
             await this.orderRepository.update(updatedOrder);
 
             // 6. Publier événement de tracking (optionnel)
-            await this.publishPaymentRequestedEvent(updatedOrder, paymentResponse, logger);
+            await this.publishPaymentRequestedEvent(updatedOrder, paymentResponse.data, logger);
 
             // 7. Préparer la réponse IMMÉDIATE
             const response: StartPaymentRequestResponse = {
                 orderId: order.id,
-                paymentRequestId: paymentResponse.paymentRequestId,
-                paymentUrl: paymentResponse.paymentUrl,
-                provider: paymentResponse.provider,
-                instructions: paymentResponse.instructions,
+                paymentRequestId: paymentResponse.data.paymentRequestId,
+                paymentUrl: paymentResponse.data.paymentUrl,
+                provider: paymentResponse.data.provider,
+                instructions: paymentResponse.data.instructions,
                 totalAmount: order.totalAmount,
                 totalAmountInFCFA: order.totalAmountInFCFA,
                 status: updatedOrder.status,
-                expiresAt: paymentResponse.expiresAt
+                expiresAt: paymentResponse.data.expiresAt
             };
+
+            const trace = appendTransportTrace(
+                paymentResponse.trace,
+                this.createEscrowSnapshot(
+                    200,
+                    response,
+                    'escrow.start-payment.http-success',
+                    logger.getCorrelationId(),
+                ),
+            );
 
             const duration = Date.now() - startTime;
             logger.logUseCaseEnd('StartPaymentRequestUseCase', true, duration, response);
 
-            return Result.success(response);
+            return Result.success({
+                ok: true,
+                data: response,
+                trace,
+            });
 
         } catch (error) {
             const duration = Date.now() - startTime;
@@ -163,5 +208,25 @@ export class StartPaymentRequestUseCase {
                 paymentRequestId: paymentResponse.paymentRequestId
             });
         }
+    }
+
+    private createEscrowSnapshot(
+        statusCode: number,
+        body: unknown,
+        operation: string,
+        correlationId?: string,
+    ): TransportedHttpSnapshot {
+        return createTransportSnapshot({
+            statusCode,
+            body,
+            correlationId,
+            node: {
+                system: 'lebonplan',
+                component: 'escrow-sales-service',
+                role: 'service',
+                operation,
+                transport: 'internal',
+            },
+        });
     }
 }
