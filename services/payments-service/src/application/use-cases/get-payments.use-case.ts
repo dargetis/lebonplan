@@ -15,8 +15,11 @@ export interface PaymentResponse {
   userId: string;
   amount: number;
   currency: string;
+  phoneNumber?: string;
   paymentMethod: string;
+  attemptCount: number;
   externalPaymentId?: string;
+  metadata?: Record<string, unknown>;
   status: string;
   description?: string;
   createdAt: Date | string;
@@ -74,7 +77,10 @@ export class GetPaymentsUseCase {
         amount: payment.amount,
         currency: payment.currency,
         paymentMethod: payment.paymentMethod,
+        phoneNumber: payment.phoneNumber || undefined,
+        attemptCount: payment.attemptCount,
         externalPaymentId: payment.externalPaymentId || undefined,
+        metadata: (payment.metadata as Record<string, unknown>) || undefined,
         status: payment.status,
         description: payment.description || undefined,
         createdAt: payment.createdAt,
