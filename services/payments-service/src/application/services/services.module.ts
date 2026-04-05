@@ -17,6 +17,7 @@ import { GetTransactionsUseCase } from '../use-cases/get-transactions.use-case';
 import { RequestCashoutUseCase } from '../use-cases/request-cashout.use-case';
 import { ActorOwnerResolutionService } from './actor-owner-resolution.service';
 import { PaymentTimeoutScheduler } from './payment-timeout.scheduler';
+import { PaymentStatusCheckScheduler } from './payment-status-check.scheduler';
 import {
   CashoutDebitedFinancialEvent,
   CashoutFeeDebitedFinancialEvent,
@@ -82,6 +83,7 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
     PricingDefaultsService,
     ActorOwnerResolutionService,
     PaymentTimeoutScheduler,
+    PaymentStatusCheckScheduler,
     WalletEventRepository,
     WalletProjectionsSubscriber,
     GetWalletUseCase,
@@ -99,6 +101,7 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
     PricingDefaultsService,
     ActorOwnerResolutionService,
     PaymentTimeoutScheduler,
+    PaymentStatusCheckScheduler,
     WalletEventRepository,
     GetWalletUseCase,
     GetTransactionsUseCase,
