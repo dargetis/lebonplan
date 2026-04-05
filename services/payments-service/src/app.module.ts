@@ -1,4 +1,5 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule } from '@nestjs/config';
 
 import { CorrelationMiddleware } from '@lebonplan/shared-logging';
@@ -19,6 +20,7 @@ import { ConsumersModule } from './consumers/consumers.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
+    ScheduleModule.forRoot(),
     SharedModule,
     DatabaseModule,
     RepositoriesModule,

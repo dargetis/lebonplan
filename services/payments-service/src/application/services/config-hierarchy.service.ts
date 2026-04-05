@@ -148,7 +148,7 @@ export class ConfigHierarchyService {
       },
       {
         key: 'default_payment_timeout_minutes',
-        value: '30',
+        value: '15',
         category: 'payments',
         description: 'Default payment session timeout',
         priority: 0

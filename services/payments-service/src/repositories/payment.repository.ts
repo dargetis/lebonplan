@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq, and, desc, count, sql } from 'drizzle-orm';
+import { eq, and, desc, count, sql, inArray, lt } from 'drizzle-orm';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
 import { payments, Payment, NewPayment } from '../database/schema/payments.schema';
@@ -275,6 +275,39 @@ export class PaymentRepository {
       this.logger.error('Failed to count payments',
         error instanceof Error ? error : new Error(String(error)),
         { status }
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Find payments still awaiting provider confirmation after the configured timeout.
+   * These rows are candidates for automatic cancellation by the scheduler.
+   */
+  async findTimedOutPaymentsBefore(cutoff: Date): Promise<Payment[]> {
+    try {
+      const rows = await this.db
+        .select()
+        .from(payments)
+        .where(
+          and(
+            inArray(payments.status, ['pending', 'processing']),
+            lt(payments.createdAt, cutoff),
+          ),
+        )
+        .orderBy(payments.createdAt);
+
+      this.logger.debug('Timed out payments lookup', {
+        cutoff: cutoff.toISOString(),
+        count: rows.length,
+      });
+
+      return rows;
+    } catch (error) {
+      this.logger.error(
+        'Failed to find timed out payments',
+        error instanceof Error ? error : new Error(String(error)),
+        { cutoff: cutoff.toISOString() },
       );
       throw error;
     }
