@@ -1,4 +1,5 @@
 import { HttpClient } from '../../common/http-client';
+import { SharedHttpResponse } from '@lebonplan/shared-http';
 import { PaymentRequest, PaymentResponse, YNoteConfig, YNoteClientOptions } from '../../common/types';
 import { 
   OMConfig, 
@@ -17,8 +18,8 @@ export class OMPaymentClient extends HttpClient {
   
 
   constructor(config: OMConfig, options?: YNoteClientOptions) {
-    // Générer correlation ID d'abord
-    const correlationId = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const correlationId =
+      options?.correlationId || `OM-SDK-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     
     // Adapter la config OM vers YNoteConfig
     super({
@@ -28,7 +29,7 @@ export class OMPaymentClient extends HttpClient {
     } as YNoteConfig, {
       ...options,
       enableLogging: options?.enableLogging ?? true,
-      correlationId: `OM-SDK-${correlationId}`
+      correlationId,
     });
     
     this.omConfig = config;
@@ -57,7 +58,7 @@ export class OMPaymentClient extends HttpClient {
       pin: this.omConfig.pin,
       orderId: request.orderId,
       description: request.description || 'Payment',
-      payToken: initResponse.data.payToken
+      payToken: initResponse.data.data.payToken
     };
 
     const headers = {
@@ -69,12 +70,13 @@ export class OMPaymentClient extends HttpClient {
     const response = await this.post<OMPaymentResponse>('/omcoreapis/1.0.2/mp/pay', paymentRequest, headers);
 
     return {
-      paymentToken: initResponse.data.payToken,
+      paymentToken: initResponse.data.data.payToken,
       paymentUrl: '', // Orange Money n'a pas d'URL de redirection
-      externalPaymentId: response.data.txnid,
-      transactionId: response.data.txnid,
-      status: this.mapOMStatus(response.data.status),
-      message: response.message
+      externalPaymentId: response.data.data.txnid,
+      transactionId: response.data.data.txnid,
+      status: this.mapOMStatus(response.data.data.status),
+      message: response.data.message,
+      raw: this.createSnapshot('orange-money.create-payment', response),
     };
     } catch (error) {
       throw error;
@@ -95,10 +97,11 @@ export class OMPaymentClient extends HttpClient {
       return {
         paymentToken: payToken,
         paymentUrl: '',
-        externalPaymentId: response.txnId,
-        transactionId: response.txnId,
-        status: this.mapOMStatus(response.status),
-        message: response.message
+        externalPaymentId: response.data.txnId,
+        transactionId: response.data.txnId,
+        status: this.mapOMStatus(response.data.status),
+        message: response.data.message,
+        raw: this.createSnapshot('orange-money.get-payment-status', response),
       };
     } catch (error) {
       throw error;
@@ -128,14 +131,14 @@ export class OMPaymentClient extends HttpClient {
       );
 
 
-      this.accessToken = tokenResponse.access_token;
-      this.tokenExpiry = now + (tokenResponse.expires_in * 1000);
+      this.accessToken = tokenResponse.data.access_token;
+      this.tokenExpiry = now + (tokenResponse.data.expires_in * 1000);
     } catch (error) {
       throw error;
     }
   }
 
-  private async initializePayment(): Promise<OMPaymentInitResponse> {
+  private async initializePayment(): Promise<SharedHttpResponse<OMPaymentInitResponse>> {
     try {
       await this.ensureValidToken();
 

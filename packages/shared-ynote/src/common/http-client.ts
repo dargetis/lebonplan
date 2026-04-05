@@ -1,6 +1,9 @@
 import {
   SharedHttpClient,
   SharedHttpError,
+  SharedHttpResponse,
+  TransportedHttpSnapshot,
+  createTransportSnapshot,
   createSharedHttpClient,
 } from '@lebonplan/shared-http';
 import { YNoteConfig, YNoteError, YNoteException, YNoteClientOptions } from './types';
@@ -75,7 +78,7 @@ export class HttpClient {
     payload: any,
     headers: Record<string, string> = {},
     baseUrl?: string,
-  ): Promise<T> {
+  ): Promise<SharedHttpResponse<T>> {
     const url = baseUrl ? `${baseUrl}${endpoint}` : `${this.config.apiUrl}${endpoint}`;
     const startTime = Date.now();
 
@@ -87,7 +90,13 @@ export class HttpClient {
     }));
 
     return this.executeWithRetry(async () => {
-      const response = await this.getClient(baseUrl).post<T>(endpoint, payload, { headers });
+      const response = await this.getClient(baseUrl).post<T>(endpoint, payload, {
+        responseMode: 'full',
+        headers: {
+          ...headers,
+          'X-Correlation-Id': this.correlationId,
+        },
+      });
 
       this.log('info', 'HTTP POST Response', {
         url,
@@ -103,7 +112,7 @@ export class HttpClient {
     endpoint: string,
     headers: Record<string, string> = {},
     baseUrl?: string,
-  ): Promise<T> {
+  ): Promise<SharedHttpResponse<T>> {
     const url = baseUrl ? `${baseUrl}${endpoint}` : `${this.config.apiUrl}${endpoint}`;
     const startTime = Date.now();
 
@@ -114,7 +123,13 @@ export class HttpClient {
     }));
 
     return this.executeWithRetry(async () => {
-      const response = await this.getClient(baseUrl).get<T>(endpoint, { headers });
+      const response = await this.getClient(baseUrl).get<T>(endpoint, {
+        responseMode: 'full',
+        headers: {
+          ...headers,
+          'X-Correlation-Id': this.correlationId,
+        },
+      });
 
       this.log('info', 'HTTP GET Response', {
         url,
@@ -142,6 +157,9 @@ export class HttpClient {
         message: error.message,
         details: error.details,
         statusCode: error.status,
+        raw: error.response
+          ? this.createSnapshot('provider.http-request', error.response)
+          : undefined,
       };
       return new YNoteException(ynoteError);
     }
@@ -160,6 +178,27 @@ export class HttpClient {
       details: error,
     };
     return new YNoteException(ynoteError);
+  }
+
+  protected createSnapshot(
+    operation: string,
+    response: SharedHttpResponse<unknown>,
+  ): TransportedHttpSnapshot {
+    return createTransportSnapshot({
+      statusCode: response.statusCode,
+      headers: response.headers,
+      body: response.data,
+      node: {
+        // Keep the shared transport contract explicit at the call site.
+        // The shared package must not infer repo identity from environment state.
+        system: 'lebonplan',
+        component: 'shared-ynote',
+        role: 'sdk',
+        operation,
+        transport: 'http',
+      },
+      correlationId: response.correlationId || this.correlationId,
+    });
   }
 
   private describeError(error: unknown): Record<string, unknown> {

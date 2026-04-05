@@ -14,7 +14,8 @@ export class MoMoPayoutClient extends HttpClient {
   private readonly payoutConfig: MoMoCashoutConfig;
 
   constructor(config: MoMoCashoutConfig, options?: YNoteClientOptions) {
-    const correlationId = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const correlationId =
+      options?.correlationId || `MTN-CASHOUT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
     super(
       {
@@ -25,7 +26,7 @@ export class MoMoPayoutClient extends HttpClient {
       {
         ...options,
         enableLogging: options?.enableLogging ?? true,
-        correlationId: `MTN-CASHOUT-${correlationId}`,
+        correlationId,
       },
     );
 
@@ -65,11 +66,12 @@ export class MoMoPayoutClient extends HttpClient {
     );
 
     return {
-      payoutId: response.MessageId || request.orderId,
-      externalPayoutId: response.MessageId,
-      transactionId: response.MessageId,
-      status: this.mapMoMoStatus(response.Status, response.ErrorCode),
-      message: response.body || response.ErrorMessage,
+      payoutId: response.data.MessageId || request.orderId,
+      externalPayoutId: response.data.MessageId,
+      transactionId: response.data.MessageId,
+      status: this.mapMoMoStatus(response.data.Status, response.data.ErrorCode),
+      message: response.data.body || response.data.ErrorMessage,
+      raw: this.createSnapshot('mtn-momo.create-payout', response),
     };
   }
 
@@ -93,10 +95,11 @@ export class MoMoPayoutClient extends HttpClient {
 
     return {
       payoutId,
-      externalPayoutId: response.paymentRef,
-      transactionId: response.paymentRef,
-      status: this.mapMoMoStatus(response.status),
-      message: response.message,
+      externalPayoutId: response.data.paymentRef,
+      transactionId: response.data.paymentRef,
+      status: this.mapMoMoStatus(response.data.status),
+      message: response.data.message,
+      raw: this.createSnapshot('mtn-momo.get-payout-status', response),
     };
   }
 
@@ -125,8 +128,8 @@ export class MoMoPayoutClient extends HttpClient {
       tokenTarget.baseUrl,
     );
 
-    this.accessToken = tokenResponse.access_token;
-    this.tokenExpiry = now + tokenResponse.expires_in * 1000;
+    this.accessToken = tokenResponse.data.access_token;
+    this.tokenExpiry = now + tokenResponse.data.expires_in * 1000;
   }
 
   private mapMoMoStatus(status?: string, errorCode?: number): 'pending' | 'processing' | 'success' | 'failed' {

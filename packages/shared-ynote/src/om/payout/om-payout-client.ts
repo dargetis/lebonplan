@@ -14,7 +14,8 @@ export class OMPayoutClient extends HttpClient {
   private readonly payoutConfig: OMCashoutConfig;
 
   constructor(config: OMCashoutConfig, options?: YNoteClientOptions) {
-    const correlationId = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const correlationId =
+      options?.correlationId || `OM-CASHOUT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
     super(
       {
@@ -27,7 +28,7 @@ export class OMPayoutClient extends HttpClient {
       {
         ...options,
         enableLogging: options?.enableLogging ?? true,
-        correlationId: `OM-CASHOUT-${correlationId}`,
+        correlationId,
       },
     );
 
@@ -67,11 +68,12 @@ export class OMPayoutClient extends HttpClient {
     );
 
     return {
-      payoutId: response.MessageId || request.orderId,
-      externalPayoutId: response.MessageId,
-      transactionId: response.MessageId,
-      status: this.mapOrangeStatus(response.Status, response.ErrorCode),
-      message: response.body || response.ErrorMessage,
+      payoutId: response.data.MessageId || request.orderId,
+      externalPayoutId: response.data.MessageId,
+      transactionId: response.data.MessageId,
+      status: this.mapOrangeStatus(response.data.Status, response.data.ErrorCode),
+      message: response.data.body || response.data.ErrorMessage,
+      raw: this.createSnapshot('orange-money.create-payout', response),
     };
   }
 
@@ -95,10 +97,11 @@ export class OMPayoutClient extends HttpClient {
 
     return {
       payoutId,
-      externalPayoutId: response.paymentRef,
-      transactionId: response.paymentRef,
-      status: this.mapOrangeStatus(response.status),
-      message: response.message,
+      externalPayoutId: response.data.paymentRef,
+      transactionId: response.data.paymentRef,
+      status: this.mapOrangeStatus(response.data.status),
+      message: response.data.message,
+      raw: this.createSnapshot('orange-money.get-payout-status', response),
     };
   }
 
@@ -127,8 +130,8 @@ export class OMPayoutClient extends HttpClient {
       tokenTarget.baseUrl,
     );
 
-    this.accessToken = tokenResponse.access_token;
-    this.tokenExpiry = now + tokenResponse.expires_in * 1000;
+    this.accessToken = tokenResponse.data.access_token;
+    this.tokenExpiry = now + tokenResponse.data.expires_in * 1000;
   }
 
   private mapOrangeStatus(status?: string, errorCode?: number): 'pending' | 'processing' | 'success' | 'failed' {

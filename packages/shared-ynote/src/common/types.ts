@@ -2,6 +2,8 @@
  * Common types and interfaces for Y-Note payment integration
  */
 
+import { TransportedHttpSnapshot } from '@lebonplan/shared-http';
+
 export interface YNoteConfig {
   apiUrl: string;
   customerKey: string;
@@ -26,6 +28,7 @@ export interface PaymentResponse {
   transactionId?: string; // ID de transaction
   status: 'pending' | 'processing' | 'success' | 'failed';
   message?: string; // Message d'état
+  raw?: TransportedHttpSnapshot;
 }
 
 export interface PayoutRequest {
@@ -43,6 +46,7 @@ export interface PayoutResponse {
   transactionId?: string; // ID de transaction
   status: 'pending' | 'processing' | 'success' | 'failed';
   message?: string; // Message d'état
+  raw?: TransportedHttpSnapshot;
 }
 
 export interface YNoteError {
@@ -50,6 +54,7 @@ export interface YNoteError {
   message: string;
   details?: any;
   statusCode?: number;
+  raw?: TransportedHttpSnapshot;
 }
 
 export class YNoteException extends Error {

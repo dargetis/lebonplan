@@ -15,8 +15,8 @@ export class MoMoPaymentClient extends HttpClient {
   private readonly momoConfig: MoMoConfig;
 
   constructor(config: MoMoConfig, options?: YNoteClientOptions) {
-    // Générer correlation ID d'abord
-    const correlationId = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const correlationId =
+      options?.correlationId || `MTN-SDK-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     
     super({
       apiUrl: config.apiUrl || 'https://omapi.ynote.africa',
@@ -25,7 +25,7 @@ export class MoMoPaymentClient extends HttpClient {
     } as YNoteConfig, {
       ...options,
       enableLogging: options?.enableLogging ?? true,
-      correlationId: `MTN-SDK-${correlationId}`
+      correlationId,
     });
     
     this.momoConfig = config;
@@ -66,10 +66,11 @@ export class MoMoPaymentClient extends HttpClient {
       return {
         paymentToken: '', // MTN n'a pas de paymentToken
         paymentUrl: '', // MTN n'a pas de paymentUrl
-        externalPaymentId: response.MessageId, // MessageId pour cohérence webhook
-        transactionId: response.MessageId, // Utiliser MessageId comme transactionId
-        status: this.mapMoMoStatus(response.ErrorCode === 200 ? 'SUCCESS' : 'FAILED'),
-        message: response.body || response.ErrorMessage
+        externalPaymentId: response.data.MessageId, // MessageId pour cohérence webhook
+        transactionId: response.data.MessageId, // Utiliser MessageId comme transactionId
+        status: this.mapMoMoStatus(response.data.ErrorCode === 200 ? 'SUCCESS' : 'FAILED'),
+        message: response.data.body || response.data.ErrorMessage,
+        raw: this.createSnapshot('mtn-momo.create-payment', response),
       };
     } catch (error) {
       throw error;
@@ -98,12 +99,13 @@ export class MoMoPaymentClient extends HttpClient {
     );
 
     return {
-      paymentToken: response.paytoken || '',
+      paymentToken: response.data.paytoken || '',
       paymentUrl: '', // MTN n'a pas de paymentUrl
-      externalPaymentId: response.paymentRef, // paymentRef pour cohérence webhook
-      transactionId: response.paymentRef,
-      status: this.mapMoMoStatus(response.status),
-      message: response.message
+      externalPaymentId: response.data.paymentRef, // paymentRef pour cohérence webhook
+      transactionId: response.data.paymentRef,
+      status: this.mapMoMoStatus(response.data.status),
+      message: response.data.message,
+      raw: this.createSnapshot('mtn-momo.get-payment-status', response),
     };
   }
 
@@ -143,8 +145,8 @@ export class MoMoPaymentClient extends HttpClient {
       );
       
       
-      this.accessToken = tokenResponse.access_token;
-      this.tokenExpiry = now + (tokenResponse.expires_in * 1000);
+      this.accessToken = tokenResponse.data.access_token;
+      this.tokenExpiry = now + (tokenResponse.data.expires_in * 1000);
     } catch (error) {
       throw error;
     }
