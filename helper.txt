@@ -33,6 +33,8 @@ cd services/frontend && kamal deploy && cd ../..
 
 cd packages/shared-kafka && pnpm exec tsc --noEmit && cd ../../services/logistics-service && pnpm exec tsc --noEmit && cd ../notifications-service && pnpm exec tsc --noEmit && cd ../escrow-sales-service && pnpm exec tsc --noEmit
 
+cd packages/shared-kafka && pnpm build && cd ../../services/logistics-service && pnpm build && cd ../notifications-service && pnpm build && cd ../escrow-sales-service && pnpm build
+
 ./kamal-turbo ann build deliver & ./kamal-turbo logis build deliver & ./kamal-turbo escr build deliver  & ./kamal-turbo pay build deliver  & ./kamal-turbo notif build deliver  & ./kamal-turbo use build deliver 
 
 ./kamal-turbo ann deploy -P
