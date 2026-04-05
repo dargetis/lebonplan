@@ -29,4 +29,10 @@ cd services/frontend && kamal deploy && cd ../..
 ./kamal-turbo notif deploy
 ./kamal-turbo admin deploy
 
+./kamal-turbo ann build deliver & ./kamal-turbo logis build deliver & ./kamal-turbo escr build deliver 
+
+./kamal-turbo ann deploy -P
+./kamal-turbo logis deploy -P
+./kamal-turbo escr deploy -P
+
       

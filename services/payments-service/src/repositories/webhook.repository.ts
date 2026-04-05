@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and, isNotNull } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
 import { webhooks, type Webhook, type NewWebhook } from '../database/schema/webhooks.schema';
@@ -16,7 +16,25 @@ export class WebhookRepositoryService {
     const [result] = await this.db
       .insert(webhooks)
       .values(data)
+      .onConflictDoNothing({ target: [webhooks.provider, webhooks.signature, webhooks.paymentReference] })
       .returning();
+
+    // Doublon idempotent — retourner le webhook existant
+    if (!result) {
+      const [existing] = await this.db
+        .select()
+        .from(webhooks)
+        .where(
+          and(
+            eq(webhooks.provider, data.provider),
+            eq(webhooks.signature, data.signature!),
+            eq(webhooks.paymentReference, data.paymentReference!)
+          )
+        )
+        .limit(1);
+      return existing;
+    }
+
     return result;
   }
 
@@ -25,6 +43,21 @@ export class WebhookRepositoryService {
       .select()
       .from(webhooks)
       .where(eq(webhooks.id, id))
+      .limit(1);
+    return result || null;
+  }
+
+  async findBySignatureAndReference(signature: string, paymentReference: string, provider: string): Promise<Webhook | null> {
+    const [result] = await this.db
+      .select()
+      .from(webhooks)
+      .where(
+        and(
+          eq(webhooks.signature, signature),
+          eq(webhooks.paymentReference, paymentReference),
+          eq(webhooks.provider, provider)
+        )
+      )
       .limit(1);
     return result || null;
   }

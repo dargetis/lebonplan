@@ -27,7 +27,7 @@ export interface PaymentResponse {
   externalPaymentId?: string; // ID optionnel côté Y-Note
   transactionId?: string; // ID de transaction
   status: 'pending' | 'processing' | 'success' | 'failed';
-  message?: string; // Message d'état
+  message?: string; // Message d'état (inclut la raison d'échec si applicable)
   raw?: TransportedHttpSnapshot;
 }
 

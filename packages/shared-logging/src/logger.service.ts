@@ -31,22 +31,16 @@ export class LoggerService {
             const isDev = process.env.NODE_ENV !== 'production';
             transports.push(
                 new winston.transports.Console({
-                    format: isDev
-                        ? winston.format.combine(
-                              winston.format.timestamp({ format: 'HH:mm:ss' }),
-                              winston.format.errors({ stack: true }),
-                              winston.format.colorize({ all: true }),
-                              winston.format.printf(({ timestamp, level, message, correlationId, ...meta }) => {
-                                  const cid = correlationId ? ` [${correlationId}]` : '';
-                                  const extra = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
-                                  return `${timestamp} ${level}${cid}: ${typeof message === 'object' ? JSON.stringify(message) : message}${extra}`;
-                              })
-                          )
-                        : winston.format.combine(
-                              winston.format.timestamp(),
-                              winston.format.errors({ stack: true }),
-                              winston.format.json()
-                          ),
+                    format: winston.format.combine(
+                        winston.format.timestamp({ format: 'HH:mm:ss' }),
+                        winston.format.errors({ stack: true }),
+                        winston.format.colorize({ all: true }),
+                        winston.format.printf(({ timestamp, level, message, correlationId, ...meta }) => {
+                            const cid = correlationId ? ` [${correlationId}]` : '';
+                            const extra = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
+                            return `${timestamp} ${level}${cid}: ${typeof message === 'object' ? JSON.stringify(message) : message}${extra}`;
+                        })
+                    ),
                     level: config.level
                 })
             );

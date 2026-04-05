@@ -48,11 +48,22 @@ export class PaymentStatusCheckScheduler {
         ),
       );
 
+    this.logger.info('PaymentStatusCheckScheduler: payments scan', {
+      found: rows.length,
+      cutoff: cutoff.toISOString(),
+    });
+
     if (rows.length === 0) return;
 
-    this.logger.info('PaymentStatusCheckScheduler: checking payments', { count: rows.length });
-
     for (const payment of rows) {
+      this.logger.info('PaymentStatusCheckScheduler: checking payment', {
+        paymentId: payment.id,
+        reference: payment.reference,
+        paymentMethod: payment.paymentMethod,
+        status: payment.status,
+        createdAt: payment.createdAt,
+        externalPaymentId: payment.externalPaymentId,
+      });
       try {
         if (payment.paymentMethod === 'orange_money') {
           await this.checkOrangePayment(payment);
@@ -84,9 +95,12 @@ export class PaymentStatusCheckScheduler {
         ),
       );
 
-    if (rows.length === 0) return;
+    this.logger.info('PaymentStatusCheckScheduler: cashouts scan', {
+      found: rows.length,
+      cutoff: cutoff.toISOString(),
+    });
 
-    this.logger.info('PaymentStatusCheckScheduler: checking cashouts', { count: rows.length });
+    if (rows.length === 0) return;
 
     for (const cashout of rows) {
       try {

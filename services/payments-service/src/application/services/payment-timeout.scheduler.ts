@@ -26,6 +26,12 @@ export class PaymentTimeoutScheduler {
     const cutoff = new Date(Date.now() - timeoutMinutes * 60 * 1000);
     const stalePayments = await this.paymentRepository.findTimedOutPaymentsBefore(cutoff);
 
+    this.logger.info('PaymentTimeoutScheduler: payments scan', {
+      found: stalePayments.length,
+      cutoff: cutoff.toISOString(),
+      timeoutMinutes,
+    });
+
     if (stalePayments.length === 0) {
       return;
     }

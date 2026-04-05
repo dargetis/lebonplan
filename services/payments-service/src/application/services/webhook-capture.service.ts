@@ -76,31 +76,34 @@ export class WebhookCaptureService {
       hasToken: !!request.securityToken
     });
 
-    // 0. Stocker webhook AVANT traitement pour debug (gestion idempotence)
-    let webhook;
-    try {
-      webhook = await this.webhookRepository.create({
-        provider: request.paymentMethod === 'orange_money' ? 'orange_payment' : 'mtn_payment',
-        eventType: 'payment_update',
-        paymentReference: request.reference, // Reference du payment
-        rawPayload: JSON.stringify(request.payload),
-        signature: request.securityToken, // Clé cryptée pour validation
-        isValid: false, // Pas encore validé
-        processed: false,
-        processedAt: null
+    // 0. Idempotence : vérifier si ce webhook exact a déjà été reçu
+    const provider = request.paymentMethod === 'orange_money' ? 'orange_payment' : 'mtn_payment';
+    const existing = await this.webhookRepository.findBySignatureAndReference(
+      request.securityToken,
+      request.reference,
+      provider
+    );
+    if (existing) {
+      this.logger.info('Webhook already received - idempotency detected', {
+        correlationId,
+        reference: request.reference,
+        webhookId: existing.id,
+        alreadyProcessed: existing.processed
       });
-    } catch (error) {
-      // Si webhook existe déjà (idempotence), retourner le statut déjà traité
-      if (error.code === '23505') { // Contrainte d'unicité violée
-        this.logger.info('Webhook already processed - idempotency detected', {
-          correlationId,
-          reference: request.reference,
-          paymentMethod: request.paymentMethod
-        });
-        return { status: 'already_processed', reference: request.reference };
-      }
-      throw error;
+      return { status: 'already_processed', reference: request.reference };
     }
+
+    // Stocker le webhook pour traçabilité
+    const webhook = await this.webhookRepository.create({
+      provider,
+      eventType: 'payment_update',
+      paymentReference: request.reference,
+      rawPayload: JSON.stringify(request.payload),
+      signature: request.securityToken,
+      isValid: false,
+      processed: false,
+      processedAt: null
+    });
 
     try {
       // 1. Validation sécurité multi-couches
@@ -146,11 +149,16 @@ export class WebhookCaptureService {
       // 6. Émission événement Kafka (payments-service events)
       await this.emitPaymentEvent(payment, newStatus, request.payload, correlationId);
 
+      const failureReason = newStatus === 'failed'
+        ? (request.payload?.Reason || request.payload?.ErrorMessage || request.payload?.message || null)
+        : null;
+
       this.logger.info('Payment status processed successfully', {
         correlationId,
         paymentId: payment.id,
         oldStatus: payment.status,
-        newStatus
+        newStatus,
+        ...(failureReason && { failureReason })
       });
 
       return {
@@ -269,8 +277,13 @@ export class WebhookCaptureService {
       }
     } else {
       // MTN MoMo via Y-Note
-      if (payload.ErrorCode === 200 && payload.Status === 'SUCCESSFUL') {
+      // ErrorCode:200 ne signifie pas succès — MTN peut renvoyer 200 avec Status:FAILED
+      // Le Status est autoritatif
+      const status = String(payload.Status || '').toUpperCase();
+      if (status === 'SUCCESSFUL' || status === 'SUCCESS') {
         return 'completed';
+      } else if (status === 'FAILED' || status === 'REJECTED' || status === 'CANCELLED' || status === 'EXPIRED') {
+        return 'failed';
       } else if (payload.ErrorCode !== 200) {
         return 'failed';
       } else {
