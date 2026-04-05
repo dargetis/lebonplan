@@ -91,7 +91,7 @@ env:
     - YNOTE_ORANGE_DIRECT_X_AUTH_TOKEN
 
 volumes:
-  - /var/log/lebonplan/payments:/app/logs
+  - /var/log/lebonplan/payments:/app/services/payments-service/logs
 
 aliases:
   logs: app logs -f

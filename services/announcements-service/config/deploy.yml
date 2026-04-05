@@ -71,7 +71,7 @@ env:
     - MINIO_SECRET_KEY
 
 volumes:
-  - /var/log/lebonplan/announcements:/app/logs
+  - /var/log/lebonplan/announcements:/app/services/announcements-service/logs
 
 aliases:
   logs: app logs -f

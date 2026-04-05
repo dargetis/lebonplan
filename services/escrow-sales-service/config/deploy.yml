@@ -70,7 +70,7 @@ env:
     - POSTGRES_DATABASE_URL
 
 volumes:
-  - /var/log/lebonplan/escrow-sales:/app/logs
+  - /var/log/lebonplan/escrow-sales:/app/services/escrow-sales-service/logs
 
 aliases:
   logs: app logs -f

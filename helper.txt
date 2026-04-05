@@ -38,4 +38,10 @@ cd services/frontend && kamal deploy && cd ../..
 ./kamal-turbo user deploy -P
 ./kamal-turbo noti deploy -P
 
-      
+
+
+ssh root@37.60.242.191 'docker exec 5ec730eae470 cat /app/services/logistics-service/logs/logistics-2026-04-05.log' > docs/logistics-2026-04-05.log
+
+ssh root@37.60.242.191 'CONTAINER=$(docker ps --filter label=service=lebonplan-escrow-sales-service --filter status=running -q | head -1) && docker exec "$CONTAINER" cat /app/services/escrow-sales-service/logs/escrow-sales-2026-04-05.log' > docs/escrow-sales-2026-04-05.log
+
+ssh root@37.60.242.191 "docker run --rm -v logistics-uploads:/data alpine chown -R 1001:1001 /data"
