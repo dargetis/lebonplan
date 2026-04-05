@@ -48,17 +48,94 @@ export type SharedHttpRequestOptions = {
   headers?: Record<string, string>;
   timeoutMs?: number;
   responseType?: AxiosRequestConfig['responseType'];
+  responseMode?: 'data' | 'full';
 };
 
+export type SharedHttpHeaders = Record<string, string | string[]>;
+
+export type SharedHttpResponse<T> = {
+  statusCode: number;
+  headers: SharedHttpHeaders;
+  data: T;
+  correlationId: string;
+};
+
+/**
+ * Generic provenance information for a response snapshot.
+ * The shared package must stay reusable across repos, so nothing here
+ * should assume a specific microservice topology.
+ */
+export type TransportNode = {
+  system: string;
+  component: string;
+  role: 'http-client' | 'sdk' | 'service' | 'gateway' | 'transport' | 'external' | string;
+  operation: string;
+  transport: 'http' | 'kafka-rpc' | 'event' | 'internal' | string;
+};
+
+/**
+ * A transportable snapshot of a response observed at one node in the chain.
+ * Each service can append its own snapshot without mutating upstream ones.
+ */
+export type TransportedHttpSnapshot = {
+  statusCode: number;
+  headers: SharedHttpHeaders;
+  body: unknown;
+  node: TransportNode;
+  correlationId?: string;
+  timestamp: string;
+};
+
+export type TransportedResult<T> =
+  | {
+      ok: true;
+      data: T;
+      trace: TransportedHttpSnapshot[];
+    }
+  | {
+      ok: false;
+      error: TransportedHttpSnapshot;
+      trace: TransportedHttpSnapshot[];
+    };
+
+export function createTransportSnapshot(input: {
+  statusCode: number;
+  headers?: SharedHttpHeaders;
+  body: unknown;
+  node: TransportNode;
+  correlationId?: string;
+  timestamp?: string;
+}): TransportedHttpSnapshot {
+  return {
+    statusCode: input.statusCode,
+    headers: input.headers ?? {},
+    body: input.body,
+    node: input.node,
+    correlationId: input.correlationId,
+    timestamp: input.timestamp ?? new Date().toISOString(),
+  };
+}
+
+export function appendTransportTrace(
+  trace: TransportedHttpSnapshot[] | undefined,
+  snapshot: TransportedHttpSnapshot,
+): TransportedHttpSnapshot[] {
+  return [...(trace ?? []), snapshot];
+}
+
 export class SharedHttpError extends Error {
+  readonly status?: number;
+
   constructor(
     message: string,
-    readonly status?: number,
+    status?: number,
     readonly code?: string,
     readonly details?: unknown,
+    readonly response?: SharedHttpResponse<unknown>,
   ) {
     super(message);
     this.name = 'SharedHttpError';
+    this.status = status ?? response?.statusCode;
   }
 }
 
@@ -108,29 +185,92 @@ export class SharedHttpClient {
 
   async get<T>(
     path: string,
+    options: Omit<SharedHttpRequestOptions, 'path' | 'method'> & { responseMode: 'full' },
+  ): Promise<SharedHttpResponse<T>>;
+  async get<T>(
+    path: string,
+    options?: Omit<SharedHttpRequestOptions, 'path' | 'method'> & { responseMode?: 'data' },
+  ): Promise<T>;
+  async get<T>(
+    path: string,
     options: Omit<SharedHttpRequestOptions, 'path' | 'method'> = {},
-  ): Promise<T> {
-    return this.request<T>({ ...options, path, method: 'GET' });
+  ): Promise<T | SharedHttpResponse<T>> {
+    const request: SharedHttpRequestOptions = { ...options, path, method: 'GET' };
+    const fullResponse = await this.executeRequest<T>(request);
+    return request.responseMode === 'full' ? fullResponse : fullResponse.data;
   }
 
   async post<T>(
     path: string,
+    body: unknown,
+    options: Omit<SharedHttpRequestOptions, 'path' | 'method' | 'body'> & {
+      responseMode: 'full';
+    },
+  ): Promise<SharedHttpResponse<T>>;
+  async post<T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<SharedHttpRequestOptions, 'path' | 'method' | 'body'> & {
+      responseMode?: 'data';
+    },
+  ): Promise<T>;
+  async post<T>(
+    path: string,
     body?: unknown,
     options: Omit<SharedHttpRequestOptions, 'path' | 'method' | 'body'> = {},
-  ): Promise<T> {
-    return this.request<T>({ ...options, path, method: 'POST', body });
+  ): Promise<T | SharedHttpResponse<T>> {
+    const request: SharedHttpRequestOptions = { ...options, path, method: 'POST', body };
+    const fullResponse = await this.executeRequest<T>(request);
+    return request.responseMode === 'full' ? fullResponse : fullResponse.data;
   }
 
   async patch<T>(
     path: string,
+    body: unknown,
+    options: Omit<SharedHttpRequestOptions, 'path' | 'method' | 'body'> & {
+      responseMode: 'full';
+    },
+  ): Promise<SharedHttpResponse<T>>;
+  async patch<T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<SharedHttpRequestOptions, 'path' | 'method' | 'body'> & {
+      responseMode?: 'data';
+    },
+  ): Promise<T>;
+  async patch<T>(
+    path: string,
     body?: unknown,
     options: Omit<SharedHttpRequestOptions, 'path' | 'method' | 'body'> = {},
-  ): Promise<T> {
-    return this.request<T>({ ...options, path, method: 'PATCH', body });
+  ): Promise<T | SharedHttpResponse<T>> {
+    const request: SharedHttpRequestOptions = { ...options, path, method: 'PATCH', body };
+    const fullResponse = await this.executeRequest<T>(request);
+    return request.responseMode === 'full' ? fullResponse : fullResponse.data;
   }
 
-  async request<T>(request: SharedHttpRequestOptions): Promise<T> {
-    const correlationId = this.createCorrelationId();
+  async request<T>(
+    request: SharedHttpRequestOptions & { responseMode: 'full' },
+  ): Promise<SharedHttpResponse<T>>;
+  async request<T>(
+    request: SharedHttpRequestOptions & { responseMode?: 'data' },
+  ): Promise<T>;
+  /**
+   * Most callers only need the response payload.
+   * `responseMode: 'full'` is reserved for flows that must preserve upstream
+   * status, headers and body across multiple transports.
+   */
+  async request<T>(request: SharedHttpRequestOptions): Promise<T | SharedHttpResponse<T>> {
+    const fullResponse = await this.executeRequest<T>(request);
+    return request.responseMode === 'full' ? fullResponse : fullResponse.data;
+  }
+
+  private async executeRequest<T>(request: SharedHttpRequestOptions): Promise<SharedHttpResponse<T>> {
+    const incomingCorrelationId =
+      request.headers?.['X-Correlation-Id'] ?? request.headers?.['x-correlation-id'];
+    const correlationId =
+      typeof incomingCorrelationId === 'string' && incomingCorrelationId.trim().length > 0
+        ? incomingCorrelationId
+        : this.createCorrelationId();
     const headers = new AxiosHeaders({
       ...(this.options.defaultHeaders ?? {}),
       ...(request.headers ?? {}),
@@ -157,7 +297,12 @@ export class SharedHttpClient {
 
     try {
       const response = await this.breaker.fire(config);
-      return response.data as T;
+      return {
+        statusCode: response.status,
+        headers: this.normalizeHeaders(response.headers),
+        data: response.data as T,
+        correlationId,
+      };
     } catch (error) {
       throw this.toSharedHttpError(error, request.path, correlationId);
     }
@@ -176,11 +321,20 @@ export class SharedHttpClient {
       const axiosError = error as AxiosError;
       const status = axiosError.response?.status;
       const details = axiosError.response?.data;
+      const response = axiosError.response
+        ? {
+            statusCode: axiosError.response.status,
+            headers: this.normalizeHeaders(axiosError.response.headers),
+            data: details,
+            correlationId,
+          }
+        : undefined;
       const mapped = new SharedHttpError(
         `HTTP request failed for ${this.options.serviceName}${path}`,
         status,
         axiosError.code,
         details,
+        response,
       );
 
       this.options.logger?.error?.('shared-http axios failure', error, {
@@ -235,6 +389,26 @@ export class SharedHttpClient {
 
   private createCorrelationId(): string {
     return `${this.options.serviceName}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  private normalizeHeaders(headers: AxiosResponse['headers'] | undefined): SharedHttpHeaders {
+    if (!headers) {
+      return {};
+    }
+
+    const normalized: SharedHttpHeaders = {};
+    for (const [key, value] of Object.entries(headers)) {
+      if (Array.isArray(value)) {
+        normalized[key] = value.map((item) => String(item));
+        continue;
+      }
+
+      if (value !== undefined && value !== null) {
+        normalized[key] = String(value);
+      }
+    }
+
+    return normalized;
   }
 }
 
