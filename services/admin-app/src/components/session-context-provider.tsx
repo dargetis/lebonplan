@@ -7,7 +7,7 @@ import { type Agency, type RelayPoint, type Role, type Transporter, type User, U
 import { useSessionContextStore } from '@/stores/session-context.store';
 
 export function SessionContextProvider({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { data: identity } = useGetIdentity<User>();
+  const { data: identity, isLoading: isIdentityLoading } = useGetIdentity<User>();
   const { data: permissions } = usePermissions<Array<{ roleName: string } | string>>({});
 
   const storeUserId = useSessionContextStore((state) => state.user?.id ?? null);
@@ -54,6 +54,12 @@ export function SessionContextProvider({ children }: Readonly<{ children: React.
   });
 
   useEffect(() => {
+    // Attendre que identity soit résolu avant d'agir :
+    // au premier render identity = null même si l'utilisateur est authentifié.
+    if (isIdentityLoading) {
+      return;
+    }
+
     if (!identity) {
       clearSessionContext();
       return;
@@ -62,7 +68,7 @@ export function SessionContextProvider({ children }: Readonly<{ children: React.
     if (storeUserId && storeUserId !== identity.id) {
       clearSessionContext();
     }
-  }, [clearSessionContext, identity, storeUserId]);
+  }, [clearSessionContext, identity, isIdentityLoading, storeUserId]);
 
   useEffect(() => {
     if (!identity) {
