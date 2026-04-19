@@ -2,6 +2,7 @@ import {
     Controller,
     Get,
     Query,
+    Param,
     HttpStatus,
     HttpException,
     Req,
@@ -19,7 +20,9 @@ import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { QueryValidationError } from '../../domain/errors/domain.error';
 
 import { OrderRepository } from '../../application/ports/order.repository';
+import { EscrowRepository } from '../../application/ports/escrow.repository';
 import { ORDER_REPOSITORY } from '../../application/common/injection-tokens';
+import { ESCROW_REPOSITORY } from '../../application/common/injection-tokens';
 
 import {
     ApiStandardErrors,
@@ -33,6 +36,7 @@ import {
 export class OrderAdminController {
     constructor(
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
+        @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         private readonly logger: LoggerService
     ) { }
 
@@ -164,6 +168,138 @@ export class OrderAdminController {
 
             throw new HttpException(
                 'An unexpected error occurred while retrieving all orders',
+                HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
+    }
+
+    @Get(':orderId')
+    @ApiOperation({
+        summary: 'Get order details (admin only)',
+        description: 'Retrieve a fully enriched order detail with items and escrow status per seller. Admin access only.'
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Order details retrieved successfully'
+    })
+    @ApiError(403, 'Forbidden - Admin access required')
+    @ApiError(404, 'Order not found')
+    async getOrderDetails(
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any,
+        @Param('orderId') orderId: string
+    ) {
+        try {
+            const logger = req.logger || this.logger;
+            const userId = String(user.id);
+            const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin') || user.roles?.includes('admin');
+
+            if (!isAdmin) {
+                throw new HttpException('Admin access required to view order details', HttpStatus.FORBIDDEN);
+            }
+
+            logger.info('Get order details request received (admin)', {
+                userId,
+                orderId,
+            });
+
+            const order = await this.orderRepository.findById(orderId);
+            if (!order) {
+                throw new HttpException(`Order ${orderId} not found`, HttpStatus.NOT_FOUND);
+            }
+
+            const escrows = await this.escrowRepository.findByOrderId(orderId);
+            const sellerAmounts = order.totalAmountBySeller;
+
+            const escrowsBySeller = escrows.map((escrow) => {
+                const sellerItems = order.items.filter((item) => item.sellerId === escrow.sellerId);
+                const sellerAmount = sellerAmounts.get(escrow.sellerId) ?? escrow.amount;
+
+                return {
+                    sellerId: escrow.sellerId,
+                    escrowId: escrow.id,
+                    itemCount: sellerItems.reduce((sum, item) => sum + item.quantity, 0),
+                    totalAmountForSeller: sellerAmount,
+                    totalAmountForSellerInFCFA: sellerAmount / 100,
+                    escrow: {
+                        id: escrow.id,
+                        status: escrow.status,
+                        amount: escrow.amount,
+                        amountInFCFA: escrow.amountInFCFA,
+                        shippingId: escrow.shippingId ?? null,
+                        fundsLockedAt: escrow.fundsLockedAt ?? null,
+                        underReviewAt: escrow.underReviewAt ?? null,
+                        readyForSettlementAt: escrow.readyForSettlementAt ?? null,
+                        settlementStartedAt: escrow.settlementStartedAt ?? null,
+                        settledAt: escrow.settledAt ?? null,
+                        createdAt: escrow.createdAt,
+                        updatedAt: escrow.updatedAt,
+                    },
+                    items: sellerItems.map((item) => ({
+                        itemId: item.id,
+                        announceId: item.announceId,
+                        sellerId: item.sellerId,
+                        name: item.name,
+                        quantity: item.quantity,
+                        unitPrice: item.unitPrice,
+                        unitPriceInFCFA: item.unitPriceInFCFA,
+                        originalUnitPrice: item.originalUnitPrice,
+                        originalUnitPriceInFCFA: item.originalUnitPriceInFCFA,
+                        totalPrice: item.totalPrice,
+                        totalPriceInFCFA: item.totalPriceInFCFA,
+                        discountAmount: item.discountAmount,
+                        discountAmountInFCFA: item.discountAmountInFCFA,
+                        couponId: item.couponId ?? null,
+                        hasCoupon: !!item.couponId,
+                    })),
+                };
+            });
+
+            return {
+                orderId: order.id,
+                buyerId: order.buyerId,
+                buyerPhone: order.buyerPhone,
+                buyerEmail: order.buyerEmail,
+                relayPointId: order.relayPointId,
+                status: order.status,
+                totalAmount: order.totalAmount,
+                totalAmountInFCFA: order.totalAmountInFCFA,
+                totalItems: order.totalItems,
+                uniqueSellers: order.uniqueSellers,
+                createdAt: order.createdAt,
+                updatedAt: order.updatedAt,
+                items: order.items.map((item) => ({
+                    itemId: item.id,
+                    announceId: item.announceId,
+                    sellerId: item.sellerId,
+                    name: item.name,
+                    quantity: item.quantity,
+                    unitPrice: item.unitPrice,
+                    unitPriceInFCFA: item.unitPriceInFCFA,
+                    originalUnitPrice: item.originalUnitPrice,
+                    originalUnitPriceInFCFA: item.originalUnitPriceInFCFA,
+                    totalPrice: item.totalPrice,
+                    totalPriceInFCFA: item.totalPriceInFCFA,
+                    discountAmount: item.discountAmount,
+                    discountAmountInFCFA: item.discountAmountInFCFA,
+                    couponId: item.couponId ?? null,
+                    hasCoupon: !!item.couponId,
+                })),
+                escrows: escrowsBySeller,
+            };
+        } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in get order details endpoint (admin)', error as Error, {
+                userId: String(user.id),
+                orderId,
+            });
+
+            throw new HttpException(
+                'An unexpected error occurred while retrieving the order details',
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
