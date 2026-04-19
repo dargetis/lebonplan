@@ -5,7 +5,9 @@ import { PrismaService } from '../prisma.service';
 import { NotificationsService } from './notifications.service';
 import { NotificationsController } from './notifications.controller';
 import { NotificationEventHandler } from './events/notification.event-handler';
+import { LogisticsNotificationEventHandler } from './events/logistics-notification.event-handler';
 import { RealtimeNotificationsService } from './realtime-notifications.service';
+import { UsersKafkaService } from './services/users.kafka.service';
 
 @Module({
   providers: [
@@ -14,8 +16,9 @@ import { RealtimeNotificationsService } from './realtime-notifications.service';
     EmailNotificationService,
     SMSNotificationService,
     PrismaService,
+    UsersKafkaService,
   ],
-  controllers: [NotificationsController, NotificationEventHandler],
+  controllers: [NotificationsController, NotificationEventHandler, LogisticsNotificationEventHandler],
   exports: [
     NotificationsService,
     RealtimeNotificationsService,

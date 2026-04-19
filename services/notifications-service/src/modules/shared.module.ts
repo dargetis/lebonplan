@@ -17,7 +17,10 @@ import {
                 brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
                 groupId: process.env.KAFKA_GROUP_ID || 'notifications-group'
             },
-            clients: [{ name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' }]
+            clients: [
+                { name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' },
+                { name: 'USERS_RPC_CLIENT', suffix: 'users-rpc' }
+            ]
         })
     ],
 
