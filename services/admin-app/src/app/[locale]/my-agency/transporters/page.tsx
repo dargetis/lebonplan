@@ -41,6 +41,7 @@ const MyAgencyTransportersPage = () => {
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
     const [selectedTransporter, setSelectedTransporter] = useState<Transporter | null>(null);
+    const [transporterToDelete, setTransporterToDelete] = useState<Transporter | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
     const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
     const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
@@ -99,24 +100,29 @@ const MyAgencyTransportersPage = () => {
     };
 
     const handleDelete = (transporter: Transporter) => {
-        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le transporteur "${transporter.name}" ?`)) {
-            deleteTransporter(
-                {
-                    url: `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/transporters/${transporter.id}`,
-                    method: "delete",
-                    values: {},
+        setTransporterToDelete(transporter);
+    };
+
+    const confirmDeleteTransporter = () => {
+        if (!transporterToDelete) return;
+
+        deleteTransporter(
+            {
+                url: `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/transporters/${transporterToDelete.id}`,
+                method: "delete",
+                values: {},
+            },
+            {
+                onSuccess: () => {
+                    setTransporterToDelete(null);
+                    refetch();
                 },
-                {
-                    onSuccess: () => {
-                        refetch();
-                    },
-                    onError: (error) => {
-                        console.error('Error deleting transporter:', error);
-                        alert('Erreur lors de la suppression du transporteur');
-                    },
-                }
-            );
-        }
+                onError: (error) => {
+                    console.error('Error deleting transporter:', error);
+                    alert('Erreur lors de la suppression du transporteur');
+                },
+            }
+        );
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -498,6 +504,27 @@ const MyAgencyTransportersPage = () => {
                         </div>
                     </form>
                 </div>
+            </dialog>
+
+            <dialog id="transporter_delete_modal" className={`modal ${transporterToDelete ? 'modal-open' : ''}`}>
+                <div className="modal-box max-w-md">
+                    <h3 className="font-bold text-lg">Confirmer la suppression</h3>
+                    <p className="py-4 text-sm text-base-content/70">
+                        Le transporteur <span className="font-semibold">{transporterToDelete?.name}</span> sera retiré de votre agence.
+                        Cette action est destructive et doit rester exceptionnelle.
+                    </p>
+                    <div className="modal-action">
+                        <button className="btn btn-ghost" onClick={() => setTransporterToDelete(null)}>
+                            Annuler
+                        </button>
+                        <button className="btn btn-error" onClick={confirmDeleteTransporter}>
+                            Supprimer le transporteur
+                        </button>
+                    </div>
+                </div>
+                <form method="dialog" className="modal-backdrop">
+                    <button onClick={() => setTransporterToDelete(null)}>close</button>
+                </form>
             </dialog>
         </MainLayout>
     );

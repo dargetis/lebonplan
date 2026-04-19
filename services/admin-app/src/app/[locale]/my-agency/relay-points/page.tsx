@@ -41,6 +41,7 @@ const MyAgencyRelayPointsPage = () => {
 
     const [searchText, setSearchText] = useState('');
     const [selectedRelayPoint, setSelectedRelayPoint] = useState<RelayPoint | null>(null);
+    const [relayPointToDelete, setRelayPointToDelete] = useState<RelayPoint | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
     const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
     const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
@@ -137,22 +138,29 @@ const MyAgencyRelayPointsPage = () => {
     };
 
     const handleDelete = (relayPoint: RelayPoint) => {
-        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le point relais "${relayPoint.name}" ?`)) {
-            deleteRelayPoint(
-                {
-                    url: `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points/${relayPoint.id}`,
-                    method: "delete",
-                    values: {},
+        setRelayPointToDelete(relayPoint);
+    };
+
+    const confirmDeleteRelayPoint = () => {
+        if (!relayPointToDelete) return;
+
+        deleteRelayPoint(
+            {
+                url: `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points/${relayPointToDelete.id}`,
+                method: "delete",
+                values: {},
+            },
+            {
+                onSuccess: () => {
+                    setRelayPointToDelete(null);
+                    refetch();
                 },
-                {
-                    onSuccess: () => refetch(),
-                    onError: (error) => {
-                        console.error('Error deleting relay point:', error);
-                        alert('Erreur lors de la suppression du point relais');
-                    },
-                }
-            );
-        }
+                onError: (error) => {
+                    console.error('Error deleting relay point:', error);
+                    alert('Erreur lors de la suppression du point relais');
+                },
+            }
+        );
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -571,6 +579,27 @@ const MyAgencyRelayPointsPage = () => {
                         </div>
                     </form>
                 </div>
+            </dialog>
+
+            <dialog id="relay_point_delete_modal" className={`modal ${relayPointToDelete ? 'modal-open' : ''}`}>
+                <div className="modal-box max-w-md">
+                    <h3 className="font-bold text-lg">Confirmer la suppression</h3>
+                    <p className="py-4 text-sm text-base-content/70">
+                        Le point relais <span className="font-semibold">{relayPointToDelete?.name}</span> sera retiré de votre agence.
+                        Vérifiez d’abord qu’aucun flux logistique critique ne repose encore dessus.
+                    </p>
+                    <div className="modal-action">
+                        <button className="btn btn-ghost" onClick={() => setRelayPointToDelete(null)}>
+                            Annuler
+                        </button>
+                        <button className="btn btn-error" onClick={confirmDeleteRelayPoint}>
+                            Supprimer le point relais
+                        </button>
+                    </div>
+                </div>
+                <form method="dialog" className="modal-backdrop">
+                    <button onClick={() => setRelayPointToDelete(null)}>close</button>
+                </form>
             </dialog>
         </MainLayout>
     );
