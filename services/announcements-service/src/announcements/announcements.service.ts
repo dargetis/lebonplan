@@ -20,6 +20,7 @@ import { ExtendedAuthPayload } from './common/interfaces/extended-auth-payload.i
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
 import type { AnnouncementPriceDisplayMode } from '@lebonplan/shared-pricing';
+import { DecrementAnnouncementStockItemDto } from './dtos/decrement-announcement-stock.dto';
 
 type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
 
@@ -629,6 +630,84 @@ export class AnnouncementsService {
     return this.prisma.announcement.update({
       where: { id: announcementId },
       data: { interactionCount: { increment: 1 } },
+    });
+  }
+
+  async decrementStockBatch(items: DecrementAnnouncementStockItemDto[]) {
+    const aggregatedItems = new Map<string, number>();
+
+    for (const item of items) {
+      this.ensureValidAnnouncementId(item.announcementId);
+      aggregatedItems.set(
+        item.announcementId,
+        (aggregatedItems.get(item.announcementId) ?? 0) + item.quantity,
+      );
+    }
+
+    const decrementedIds = await this.prisma.$transaction(async (tx) => {
+      const updatedIds: string[] = [];
+
+      for (const [announcementId, quantity] of aggregatedItems.entries()) {
+        const result = await tx.announcement.updateMany({
+          where: {
+            id: announcementId,
+            stockQuantity: { gte: quantity },
+          },
+          data: {
+            stockQuantity: { decrement: quantity },
+          },
+        });
+
+        if (result.count === 0) {
+          const existingAnnouncement = await tx.announcement.findUnique({
+            where: { id: announcementId },
+            select: { id: true, stockQuantity: true },
+          });
+
+          if (!existingAnnouncement) {
+            throw new NotFoundException(`Announcement with id ${announcementId} not found`);
+          }
+
+          throw new BadRequestException(
+            `Insufficient stock for announcement ${announcementId}. Available: ${existingAnnouncement.stockQuantity}, requested: ${quantity}`,
+          );
+        }
+
+        updatedIds.push(announcementId);
+      }
+
+      return updatedIds;
+    });
+
+    const updatedAnnouncements = await this.prisma.announcement.findMany({
+      where: {
+        id: { in: decrementedIds },
+      },
+    });
+
+    for (const announcement of updatedAnnouncements) {
+      await this.kafkaProducer.emit(
+        KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_UPDATED,
+        {
+          announceId: announcement.id,
+          sellerId: announcement.seller.id,
+          title: announcement.title,
+          price: announcement.price,
+          description: announcement.description,
+          images: announcement.images,
+          updatedAt: announcement.updatedAt,
+          stockQuantity: announcement.stockQuantity,
+        },
+        `announcement-${announcement.id}`,
+      );
+    }
+
+    return apiResponse({
+      message: 'Stocks décrémentés avec succès',
+      data: updatedAnnouncements.map((announcement) => ({
+        id: announcement.id,
+        stockQuantity: announcement.stockQuantity,
+      })),
     });
   }
 

@@ -158,6 +158,9 @@ export const KAFKA_RPC_PATTERNS = {
         RESOLVE_RELAY_POINTS_BY_REPRESENTANT: 'logistics.rpc.relay-point.resolve-by-representant',
         RESOLVE_TRANSPORTERS_BY_REPRESENTANT: 'logistics.rpc.transporter.resolve-by-representant'
     },
+    'announcements-service': {
+        DECREMENT_STOCK: 'announcements.rpc.stock.decrement'
+    },
     'users-service': {
         GET_USER_CONTACT: 'users.rpc.user.get-contact'
     }

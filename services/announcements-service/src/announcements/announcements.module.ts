@@ -11,10 +11,11 @@ import { PromotionsService } from './promotions/promotions.service';
 import { UserUpdatedHandler } from './events/user-updated.handler';
 import { PriceDisplayService } from './price-display.service';
 import { PricingHttpService } from './pricing.http.service';
+import { AnnouncementsRpcController } from './announcements.rpc.controller';
 
 @Module({
   imports: [PromotionsModule],
-  controllers: [AnnouncementsController, DashboardController, AnnouncementConsumer, UserUpdatedHandler],
+  controllers: [AnnouncementsController, DashboardController, AnnouncementConsumer, UserUpdatedHandler, AnnouncementsRpcController],
   providers: [
     AnnouncementsService,
     PrismaClient,
