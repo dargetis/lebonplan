@@ -6,6 +6,7 @@ import { KAFKA_EVENTS, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
 import { AnnounceService } from '../application/ports/announce.service';
 import { ANNOUNCE_SERVICE } from '../modules/shared.module';
 import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
+import { DeliveryRoute } from '../services/delivery-pricing.service';
 
 // ✅ Communication service-à-service avec announces-service implémentée
 export interface PaymentCompletedEvent {
@@ -49,9 +50,12 @@ export class OrderPaymentCompletedConsumer {
     });
 
     try {
-      // ✅ NOUVEAU : Mettre à jour calculated_routes avec orderId pour protéger de l'expiration
+      // Mettre à jour calculated_routes avec orderId et résoudre les routes par vendeur
+      const parsedSelectedRoutes = payload.calculatedRoutesId
+        ? this.parseSelectedRoutes(payload.selectedRoutes)
+        : [];
+
       if (payload.calculatedRoutesId) {
-        const parsedSelectedRoutes = this.parseSelectedRoutes(payload.selectedRoutes);
         await this.calculatedRoutesRepository.attachOrderSelection(
           payload.calculatedRoutesId,
           payload.orderId,
@@ -64,6 +68,11 @@ export class OrderPaymentCompletedConsumer {
         });
       }
 
+      // Récupérer l'enregistrement complet pour accéder aux steps de chaque route vendeur
+      const fullCalculatedRoutes = payload.calculatedRoutesId
+        ? await this.calculatedRoutesRepository.findByOrderId(payload.orderId)
+        : null;
+
       // BUG FIX: Utiliser le relayPointId de la commande (point relais choisi par l'acheteur)
       const finalRelayPointId = payload.relayPointId;
 
@@ -75,6 +84,11 @@ export class OrderPaymentCompletedConsumer {
         const announceIds = payload.announceIdsBySeller[escrow.sellerId] || [];
         const dimensions = await this.calculatePackageDimensions(announceIds);
 
+        // Résoudre la route sélectionnée pour ce vendeur — sera copiée en steps réels en BD
+        const sellerRoute = fullCalculatedRoutes
+          ? this.resolveSellerRoute(fullCalculatedRoutes.routes ?? [], escrow.sellerId, parsedSelectedRoutes)
+          : null;
+
         const packageData = {
           orderId: payload.orderId,
           sellerId: escrow.sellerId,
@@ -83,7 +97,8 @@ export class OrderPaymentCompletedConsumer {
           weightGrams: dimensions.weightGrams,
           heightCm: dimensions.heightCm,
           widthCm: dimensions.widthCm,
-          description: `Package for order ${payload.orderId} - Seller ${escrow.sellerId} (${announceIds.length} items)`
+          description: `Package for order ${payload.orderId} - Seller ${escrow.sellerId} (${announceIds.length} items)`,
+          sellerRoute,
         };
 
         const createdPackage = await this.packageService.createPackageFromPayment(packageData);
@@ -172,6 +187,19 @@ export class OrderPaymentCompletedConsumer {
         widthCm: 15
       };
     }
+  }
+
+  private resolveSellerRoute(
+    routes: Array<{ routeId: string; sellerId: string; steps: any[]; weightGrams: number; buyerPriceFCFA: number; sellerPriceFCFA: number; estimatedDays: number }>,
+    sellerId: string,
+    selectedRoutes: Array<{ sellerId: string; routeId: string }>,
+  ): DeliveryRoute | null {
+    const selectedRouteId = selectedRoutes.find(s => s.sellerId === sellerId)?.routeId;
+    if (selectedRouteId) {
+      return (routes.find(r => r.sellerId === sellerId && r.routeId === selectedRouteId) ?? null) as DeliveryRoute | null;
+    }
+    const sellerRoutes = routes.filter(r => r.sellerId === sellerId);
+    return sellerRoutes.length === 1 ? sellerRoutes[0] as DeliveryRoute : null;
   }
 
   private parseSelectedRoutes(raw: string): Array<{ sellerId: string; routeId: string }> {

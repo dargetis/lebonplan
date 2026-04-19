@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, or, and, sql, count } from 'drizzle-orm';
+import { eq, desc, or, and, sql, count, inArray, asc, type SQL } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { deliveries, NewDelivery, Delivery, deliverySteps, packages } from '../database/schema';
@@ -257,29 +257,12 @@ export class DeliveryRepository {
     transporterIds: string[],
     statusFilter?: 'current' | 'history' | 'all'
   ): Promise<any[]> {
-    const { packages, relayPoints } = schema;
-
-    // Build status condition
-    let statusCondition;
-    if (statusFilter === 'current') {
-      statusCondition = or(
-        eq(deliverySteps.status, 'pending'),
-        eq(deliverySteps.status, 'active')
-      );
-    } else if (statusFilter === 'history') {
-      statusCondition = or(
-        eq(deliverySteps.status, 'completed'),
-        eq(deliverySteps.status, 'failed'),
-        eq(deliverySteps.status, 'skipped')
-      );
-    } else {
-      statusCondition = sql`1=1`; // all statuses
+    if (transporterIds.length === 0) {
+      return [];
     }
 
-    // Query with joins to get package and relay point information
-    const steps = await this.db
+    return this.db
       .select({
-        // Step information
         stepId: deliverySteps.id,
         stepStatus: deliverySteps.status,
         stepDescription: deliverySteps.description,
@@ -290,13 +273,9 @@ export class DeliveryRepository {
         stepRecipientType: deliverySteps.recipientType,
         stepRecipientId: deliverySteps.recipientId,
         stepRelayPointId: deliverySteps.relayPointId,
-
-        // Delivery information
         deliveryId: deliveries.id,
         deliveryStatus: deliveries.status,
         deliveryEstimatedEnd: deliveries.estimatedEnd,
-
-        // Package information
         packageId: packages.id,
         packageCode: packages.code,
         packageWeightGrams: packages.weightGrams,
@@ -305,35 +284,257 @@ export class DeliveryRepository {
         packageStatus: packages.status,
         packageSellerId: packages.sellerId,
         packageBuyerId: packages.buyerId,
-
-        // Relay point information (if available)
-        relayPointName: relayPoints.name,
-        relayPointAddress: relayPoints.address,
-        relayPointCity: relayPoints.city,
       })
       .from(deliverySteps)
       .innerJoin(deliveries, eq(deliverySteps.deliveryId, deliveries.id))
       .innerJoin(packages, eq(deliveries.packageId, packages.id))
-      .leftJoin(relayPoints, eq(deliverySteps.relayPointId, relayPoints.id))
       .where(
         and(
-          or(
-            // Handler is one of the transporters
-            and(
-              eq(deliverySteps.handlerType, 'TRANSPORTER'),
-              sql`${deliverySteps.handlerId}::uuid IN (${sql.raw(transporterIds.map(id => `'${id}'`).join(','))})`
-            ),
-            // Recipient is one of the transporters
-            and(
-              eq(deliverySteps.recipientType, 'TRANSPORTER'),
-              sql`${deliverySteps.recipientId}::uuid IN (${sql.raw(transporterIds.map(id => `'${id}'`).join(','))})`
-            )
-          ),
-          statusCondition
-        )
+          this.buildTransporterScopeCondition(transporterIds),
+          this.buildStepStatusCondition(statusFilter),
+        ),
       )
       .orderBy(desc(deliverySteps.createdAt));
+  }
 
-    return steps;
+  async findRelevantDeliveriesByTransporterIds(
+    transporterIds: string[],
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    if (transporterIds.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .select({
+        deliveryId: deliveries.id,
+        deliveryStatus: deliveries.status,
+        deliveryCreatedAt: deliveries.createdAt,
+        deliveryStartedAt: deliveries.startedAt,
+        deliveryEstimatedEnd: deliveries.estimatedEnd,
+        deliveryCompletedAt: deliveries.completedAt,
+        packageId: packages.id,
+        packageCode: packages.code,
+        packageDescription: packages.description,
+        packageWeightGrams: packages.weightGrams,
+        packageHeightCm: packages.heightCm,
+        packageWidthCm: packages.widthCm,
+        packageStatus: packages.status,
+        packageSellerId: packages.sellerId,
+        packageBuyerId: packages.buyerId,
+        packageInitialRelayPointId: packages.initialRelayPointId,
+        packageFinalRelayPointId: packages.finalRelayPointId,
+        matchedStepId: deliverySteps.id,
+        matchedStepStatus: deliverySteps.status,
+        matchedStepDescription: deliverySteps.description,
+        matchedStepStartedAt: deliverySteps.startedAt,
+        matchedStepCompletedAt: deliverySteps.completedAt,
+        matchedStepHandlerType: deliverySteps.handlerType,
+        matchedStepHandlerId: deliverySteps.handlerId,
+        matchedStepRecipientType: deliverySteps.recipientType,
+        matchedStepRecipientId: deliverySteps.recipientId,
+        matchedStepRelayPointId: deliverySteps.relayPointId,
+      })
+      .from(deliverySteps)
+      .innerJoin(deliveries, eq(deliverySteps.deliveryId, deliveries.id))
+      .innerJoin(packages, eq(deliveries.packageId, packages.id))
+      .where(
+        and(
+          this.buildTransporterScopeCondition(transporterIds),
+          this.buildStepStatusCondition(statusFilter),
+        ),
+      )
+      .orderBy(desc(deliveries.createdAt), desc(deliverySteps.createdAt));
+  }
+
+  async findRelevantDeliveriesByRelayPointIds(
+    relayPointIds: string[],
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    if (relayPointIds.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .select({
+        deliveryId: deliveries.id,
+        deliveryStatus: deliveries.status,
+        deliveryCreatedAt: deliveries.createdAt,
+        deliveryStartedAt: deliveries.startedAt,
+        deliveryEstimatedEnd: deliveries.estimatedEnd,
+        deliveryCompletedAt: deliveries.completedAt,
+        packageId: packages.id,
+        packageCode: packages.code,
+        packageDescription: packages.description,
+        packageWeightGrams: packages.weightGrams,
+        packageHeightCm: packages.heightCm,
+        packageWidthCm: packages.widthCm,
+        packageStatus: packages.status,
+        packageSellerId: packages.sellerId,
+        packageBuyerId: packages.buyerId,
+        packageInitialRelayPointId: packages.initialRelayPointId,
+        packageFinalRelayPointId: packages.finalRelayPointId,
+        matchedStepId: deliverySteps.id,
+        matchedStepStatus: deliverySteps.status,
+        matchedStepDescription: deliverySteps.description,
+        matchedStepStartedAt: deliverySteps.startedAt,
+        matchedStepCompletedAt: deliverySteps.completedAt,
+        matchedStepHandlerType: deliverySteps.handlerType,
+        matchedStepHandlerId: deliverySteps.handlerId,
+        matchedStepRecipientType: deliverySteps.recipientType,
+        matchedStepRecipientId: deliverySteps.recipientId,
+        matchedStepRelayPointId: deliverySteps.relayPointId,
+      })
+      .from(deliverySteps)
+      .innerJoin(deliveries, eq(deliverySteps.deliveryId, deliveries.id))
+      .innerJoin(packages, eq(deliveries.packageId, packages.id))
+      .where(
+        and(
+          this.buildRelayPointScopeCondition(relayPointIds),
+          this.buildStepStatusCondition(statusFilter),
+        ),
+      )
+      .orderBy(desc(deliveries.createdAt), desc(deliverySteps.createdAt));
+  }
+
+  async findRelevantDeliveriesByAgencyScope(
+    transporterIds: string[],
+    relayPointIds: string[],
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    const actorConditions: SQL<unknown>[] = [];
+
+    if (transporterIds.length > 0) {
+      const transporterCondition = this.buildTransporterScopeCondition(transporterIds);
+      if (transporterCondition) {
+        actorConditions.push(transporterCondition);
+      }
+    }
+
+    if (relayPointIds.length > 0) {
+      const relayPointCondition = this.buildRelayPointScopeCondition(relayPointIds);
+      if (relayPointCondition) {
+        actorConditions.push(relayPointCondition);
+      }
+    }
+
+    if (actorConditions.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .select({
+        deliveryId: deliveries.id,
+        deliveryStatus: deliveries.status,
+        deliveryCreatedAt: deliveries.createdAt,
+        deliveryStartedAt: deliveries.startedAt,
+        deliveryEstimatedEnd: deliveries.estimatedEnd,
+        deliveryCompletedAt: deliveries.completedAt,
+        packageId: packages.id,
+        packageCode: packages.code,
+        packageDescription: packages.description,
+        packageWeightGrams: packages.weightGrams,
+        packageHeightCm: packages.heightCm,
+        packageWidthCm: packages.widthCm,
+        packageStatus: packages.status,
+        packageSellerId: packages.sellerId,
+        packageBuyerId: packages.buyerId,
+        packageInitialRelayPointId: packages.initialRelayPointId,
+        packageFinalRelayPointId: packages.finalRelayPointId,
+        matchedStepId: deliverySteps.id,
+        matchedStepStatus: deliverySteps.status,
+        matchedStepDescription: deliverySteps.description,
+        matchedStepStartedAt: deliverySteps.startedAt,
+        matchedStepCompletedAt: deliverySteps.completedAt,
+        matchedStepHandlerType: deliverySteps.handlerType,
+        matchedStepHandlerId: deliverySteps.handlerId,
+        matchedStepRecipientType: deliverySteps.recipientType,
+        matchedStepRecipientId: deliverySteps.recipientId,
+        matchedStepRelayPointId: deliverySteps.relayPointId,
+      })
+      .from(deliverySteps)
+      .innerJoin(deliveries, eq(deliverySteps.deliveryId, deliveries.id))
+      .innerJoin(packages, eq(deliveries.packageId, packages.id))
+      .where(
+        and(
+          or(...actorConditions),
+          this.buildStepStatusCondition(statusFilter),
+        ),
+      )
+      .orderBy(desc(deliveries.createdAt), desc(deliverySteps.createdAt));
+  }
+
+  async findStepsByDeliveryIds(deliveryIds: string[]): Promise<any[]> {
+    if (deliveryIds.length === 0) {
+      return [];
+    }
+
+    return this.db
+      .select({
+        deliveryId: deliveries.id,
+        deliveryStatus: deliveries.status,
+        stepId: deliverySteps.id,
+        previousStepId: deliverySteps.previousStepId,
+        nextStepId: deliverySteps.nextStepId,
+        stepStatus: deliverySteps.status,
+        stepDescription: deliverySteps.description,
+        stepStartedAt: deliverySteps.startedAt,
+        stepCompletedAt: deliverySteps.completedAt,
+        stepCreatedAt: deliverySteps.createdAt,
+        stepHandlerType: deliverySteps.handlerType,
+        stepHandlerId: deliverySteps.handlerId,
+        stepRecipientType: deliverySteps.recipientType,
+        stepRecipientId: deliverySteps.recipientId,
+        stepRelayPointId: deliverySteps.relayPointId,
+        stepCustomLocation: deliverySteps.customLocation,
+        stepIsMandatory: deliverySteps.isMandatory,
+      })
+      .from(deliverySteps)
+      .innerJoin(deliveries, eq(deliverySteps.deliveryId, deliveries.id))
+      .where(inArray(deliveries.id, deliveryIds))
+      .orderBy(desc(deliveries.createdAt), asc(deliverySteps.createdAt));
+  }
+
+  private buildStepStatusCondition(statusFilter?: 'current' | 'history' | 'all') {
+    if (statusFilter === 'current') {
+      return or(eq(deliverySteps.status, 'pending'), eq(deliverySteps.status, 'active'));
+    }
+
+    if (statusFilter === 'history') {
+      return or(
+        eq(deliverySteps.status, 'completed'),
+        eq(deliverySteps.status, 'failed'),
+        eq(deliverySteps.status, 'skipped'),
+      );
+    }
+
+    return sql`1=1`;
+  }
+
+  private buildTransporterScopeCondition(transporterIds: string[]) {
+    return or(
+      and(
+        eq(deliverySteps.handlerType, 'TRANSPORTER'),
+        inArray(deliverySteps.handlerId, transporterIds),
+      ),
+      and(
+        eq(deliverySteps.recipientType, 'TRANSPORTER'),
+        inArray(deliverySteps.recipientId, transporterIds),
+      ),
+    );
+  }
+
+  private buildRelayPointScopeCondition(relayPointIds: string[]) {
+    return or(
+      inArray(deliverySteps.relayPointId, relayPointIds),
+      and(
+        eq(deliverySteps.handlerType, 'RELAY_POINT'),
+        inArray(deliverySteps.handlerId, relayPointIds),
+      ),
+      and(
+        eq(deliverySteps.recipientType, 'RELAY_POINT'),
+        inArray(deliverySteps.recipientId, relayPointIds),
+      ),
+    );
   }
 }

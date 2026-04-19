@@ -183,7 +183,7 @@ async function seedScanQRCodeData() {
     widthCm: 20,
     description: 'Package at relay point reception step',
     qrCodePath: null, // Laisser null pour génération automatique
-    status: 'DEPOSITED' as const // Package déjà déposé par le vendeur
+    status: 'CREATED' as const // L'état opérationnel est porté par delivery/deliverySteps
   };
 
   await db.insert(schema.packages).values(packageAtRelayPoint);
@@ -221,7 +221,7 @@ async function seedScanQRCodeData() {
     widthCm: 35,
     description: 'Package for transporter pickup test',
     qrCodePath: null, // Laisser null pour génération automatique
-    status: 'DEPOSITED' as const // Package déjà déposé au point relais, prêt pour collecte transporteur
+    status: 'CREATED' as const // L'état opérationnel est porté par delivery/deliverySteps
   };
 
   await db.insert(schema.packages).values(packageForTransporter);

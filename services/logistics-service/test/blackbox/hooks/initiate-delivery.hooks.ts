@@ -129,7 +129,7 @@ async function seedInitiateDeliveryData() {
     widthCm: 25,
     description: 'Package déjà initié par seller1',
     qrCodePath: '/qr-codes/LBP-20250815-INIT002.png',
-    status: 'DEPOSITED' as const // Statut avancé
+    status: 'CREATED' as const // La progression métier est portée par delivery/deliverySteps
   };
 
   await db.insert(schema.packages).values(packageAlreadyInitiated);

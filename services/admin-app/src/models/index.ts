@@ -292,6 +292,35 @@ export interface GetOrderResponse {
     items: OrderItemResponse[];
 }
 
+export interface AdminOrderEscrowResponse {
+    sellerId: string;
+    escrowId: string;
+    itemCount: number;
+    totalAmountForSeller: number;
+    totalAmountForSellerInFCFA: number;
+    escrow: {
+        id: string;
+        status: string;
+        amount: number;
+        amountInFCFA: number;
+        shippingId?: string | null;
+        fundsLockedAt?: Date | string | null;
+        underReviewAt?: Date | string | null;
+        readyForSettlementAt?: Date | string | null;
+        settlementStartedAt?: Date | string | null;
+        settledAt?: Date | string | null;
+        createdAt: Date | string;
+        updatedAt: Date | string;
+    };
+    items: Array<OrderItemResponse & {
+        discountAmountInFCFA?: number;
+    }>;
+}
+
+export interface AdminOrderDetailResponse extends GetOrderResponse {
+    escrows: AdminOrderEscrowResponse[];
+}
+
 // Alias pour compatibilité avec le code existant
 export type Transaction = OrderSummaryResponse;
 export type OrderItem = OrderItemResponse;
@@ -400,78 +429,54 @@ export interface DeliveryStep {
     completedAt?: string;
 }
 
-// ============================================
-// MY DELIVERIES - Response types (GET /deliveries/my-steps)
-// ============================================
-
-export interface MyDeliveryStep {
-    // Step information
+export interface ActorDeliveryStepSummary {
+    deliveryId: string;
     stepId: string;
+    previousStepId?: string | null;
+    nextStepId?: string | null;
     stepStatus: StepStatus;
-    stepDescription?: string;
-    stepStartedAt?: string;
-    stepCompletedAt?: string;
+    stepDescription?: string | null;
+    stepStartedAt?: string | null;
+    stepCompletedAt?: string | null;
+    stepCreatedAt?: string | null;
     stepHandlerType: HandlerType;
     stepHandlerId: string;
     stepRecipientType: HandlerType;
     stepRecipientId: string;
-    stepRelayPointId?: string;
-
-    // Delivery information
-    deliveryId: string;
-    deliveryStatus: DeliveryStatus;
-    deliveryEstimatedEnd?: string;
-
-    // Package information
-    packageId: string;
-    packageCode: string;
-    packageWeightGrams: number;
-    packageHeightCm: number;
-    packageWidthCm: number;
-    packageStatus: PackageStatus;
-    packageSellerId: string;
-    packageBuyerId: string;
-
-    // Relay point information (if available)
-    relayPointName?: string;
-    relayPointAddress?: string;
-    relayPointCity?: string;
+    stepRelayPointId?: string | null;
+    stepCustomLocation?: string | null;
+    stepIsMandatory: boolean;
+    sequence: number;
+    handlerLabel: string;
+    recipientLabel: string;
+    relayPointName?: string | null;
+    relayPointCity?: string | null;
+    relayPointAddress?: string | null;
 }
 
-// ============================================
-// MY RELAY POINT - Response types (GET /packages/at-relay-point/:id)
-// ============================================
-
-export interface PackageAtRelayPoint {
-    // Package information
+export interface ActorDeliverySummary {
+    deliveryId: string;
+    deliveryStatus: DeliveryStatus;
+    deliveryCreatedAt: string;
+    deliveryStartedAt?: string | null;
+    deliveryEstimatedEnd?: string | null;
+    deliveryCompletedAt?: string | null;
     packageId: string;
     packageCode: string;
+    packageDescription?: string | null;
     packageWeightGrams: number;
     packageHeightCm: number;
     packageWidthCm: number;
     packageStatus: PackageStatus;
-    packageDescription?: string;
     packageSellerId: string;
     packageBuyerId: string;
-
-    // Delivery information
-    deliveryId: string;
-    deliveryStatus: DeliveryStatus;
-    deliveryEstimatedEnd?: string;
-
-    // Step information
-    stepId: string;
-    stepStatus: StepStatus;
-    stepDescription?: string;
-    stepStartedAt?: string;
-    stepCompletedAt?: string;
-    stepHandlerType: HandlerType;
-    stepRecipientType: HandlerType;
-
-    // Relay point information
-    relayPointName?: string;
-    relayPointAddress?: string;
-    relayPointCity?: string;
+    packageInitialRelayPointId?: string | null;
+    packageFinalRelayPointId?: string | null;
+    packageInitialRelayPointName?: string | null;
+    packageFinalRelayPointName?: string | null;
+    currentStep?: ActorDeliveryStepSummary | null;
+    focusStep?: ActorDeliveryStepSummary | null;
+    steps: ActorDeliveryStepSummary[];
 }
 
 // ============================================

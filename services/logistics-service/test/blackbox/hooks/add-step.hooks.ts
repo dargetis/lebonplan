@@ -153,7 +153,7 @@ async function seedAddStepData() {
     widthCm: 25,
     description: 'Package pour test ajout étapes',
     qrCodePath: '/qr-codes/LBP-20250816-STEP001.png',
-    status: 'IN_TRANSIT' as const
+    status: 'CREATED' as const
   };
 
   await db.insert(schema.packages).values(packageData);
@@ -182,7 +182,7 @@ async function seedAddStepData() {
     widthCm: 20,
     description: 'Package pour test immutabilité',
     qrCodePath: '/qr-codes/LBP-20250816-IMMU001.png',
-    status: 'IN_TRANSIT' as const
+    status: 'CREATED' as const
   };
 
   await db.insert(schema.packages).values(packageData2);
