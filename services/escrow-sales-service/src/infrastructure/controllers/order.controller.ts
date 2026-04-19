@@ -34,6 +34,8 @@ import { GetMyOrdersUseCase } from '../../application/use-cases/orders/queries/g
 import { GetMyOrdersQuery } from '../../application/use-cases/orders/queries/get-my-orders.query';
 import { GetMySalesUseCase } from '../../application/use-cases/orders/queries/get-my-sales.usecase';
 import { GetMySalesQuery } from '../../application/use-cases/orders/queries/get-my-sales.query';
+import { GetSaleByOrderUseCase } from '../../application/use-cases/orders/queries/get-sale-by-order.usecase';
+import { GetSaleByOrderQuery } from '../../application/use-cases/orders/queries/get-sale-by-order.query';
 
 import { CreateOrderFromCartRequest } from '../dto/requests/create-order-from-cart.request';
 import { StartPaymentRequestDto } from '../dto/requests/start-payment-request';
@@ -57,6 +59,7 @@ export class OrderController {
         private readonly getOrderUseCase: GetOrderUseCase,
         private readonly getMyOrdersUseCase: GetMyOrdersUseCase,
         private readonly getMySalesUseCase: GetMySalesUseCase,
+        private readonly getSaleByOrderUseCase: GetSaleByOrderUseCase,
         private readonly logger: LoggerService
     ) { }
 
@@ -373,6 +376,61 @@ export class OrderController {
 
             throw new HttpException(
                 'An unexpected error occurred while retrieving sales',
+                HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
+    }
+
+    @Get('sales/by-order/:orderId')
+    @ApiOperation({
+        summary: 'Get sale by order ID',
+        description: 'Retrieve the sale details for a specific order (seller only)'
+    })
+    @ApiParam({
+        name: 'orderId',
+        description: 'Order ID',
+        example: 'order_123'
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Sale retrieved successfully'
+    })
+    @ApiStandardErrors()
+    @ApiError(404, 'Sale not found for this order and seller')
+    async getSaleByOrder(
+        @Param('orderId') orderId: string,
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any
+    ) {
+        try {
+            const logger = req.logger || this.logger;
+            const sellerId = String(user.id);
+
+            logger.info('Get sale by order request received', { orderId, sellerId });
+
+            const query = new GetSaleByOrderQuery(sellerId, orderId);
+            const result = await this.getSaleByOrderUseCase.execute(query);
+
+            if (result.isFailure) {
+                logger.warn('Get sale by order failed', { error: result.error, orderId, sellerId });
+                throw new HttpException(result.error, HttpStatus.NOT_FOUND);
+            }
+
+            return result.value;
+
+        } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in get sale by order endpoint', error as Error, {
+                orderId,
+                sellerId: String(user.id)
+            });
+
+            throw new HttpException(
+                'An unexpected error occurred while retrieving the sale',
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }

@@ -13,6 +13,7 @@ import { ConfirmPaymentUseCase } from '../application/use-cases/orders/commands/
 import { GetOrderUseCase } from '../application/use-cases/orders/queries/get-order.usecase';
 import { GetMyOrdersUseCase } from '../application/use-cases/orders/queries/get-my-orders.usecase';
 import { GetMySalesUseCase } from '../application/use-cases/orders/queries/get-my-sales.usecase';
+import { GetSaleByOrderUseCase } from '../application/use-cases/orders/queries/get-sale-by-order.usecase';
 
 // Infrastructure Layer - Event Handlers
 import { PaymentEventHandler } from '../infrastructure/event-handlers/payment.event-handler';
@@ -60,6 +61,7 @@ import { ORDER_REPOSITORY } from '../application/common/injection-tokens';
         GetOrderUseCase,
         GetMyOrdersUseCase,
         GetMySalesUseCase,
+        GetSaleByOrderUseCase,
     ],
 
     exports: [
@@ -70,6 +72,7 @@ import { ORDER_REPOSITORY } from '../application/common/injection-tokens';
         GetOrderUseCase,
         GetMyOrdersUseCase,
         GetMySalesUseCase,
+        GetSaleByOrderUseCase,
         ORDER_REPOSITORY,
     ]
 })

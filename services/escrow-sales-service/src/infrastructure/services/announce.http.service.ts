@@ -13,7 +13,8 @@
  */
 
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Inject, Injectable, HttpException, HttpStatus, OnModuleInit } from '@nestjs/common';
+import { ClientKafka } from '@nestjs/microservices';
 import {
   createSharedHttpClient,
   SharedHttpClient,
@@ -21,6 +22,8 @@ import {
 } from '@lebonplan/shared-http';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { AnnounceService, AnnounceInfo } from '../../application/ports/announce.service';
+import { KAFKA_RPC_PATTERNS } from '@lebonplan/shared-kafka';
+import { catchError, firstValueFrom, timeout } from 'rxjs';
 
 // Interfaces pour typer les réponses HTTP
 interface AnnouncementSeller {
@@ -50,11 +53,14 @@ interface AnnouncementApiResponse {
 }
 
 @Injectable()
-export class AnnounceHttpService implements AnnounceService {
+export class AnnounceHttpService implements AnnounceService, OnModuleInit {
   private readonly announceServiceUrl: string;
   private readonly httpClient: SharedHttpClient;
 
-  constructor(private readonly logger: LoggerService) {
+  constructor(
+    @Inject('ANNOUNCEMENTS_RPC_CLIENT') private readonly announcementsRpcClient: ClientKafka,
+    private readonly logger: LoggerService
+  ) {
     const announcementsServiceBaseUrl = (process.env.ANNOUNCEMENTS_SERVICE_BASE_URL || 'http://127.0.0.1:3003').replace(/\/+$/, '');
     const announcementsServiceUrlPrefix = (process.env.ANNOUNCEMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
     this.announceServiceUrl = announcementsServiceUrlPrefix ? `${announcementsServiceBaseUrl}/${announcementsServiceUrlPrefix}` : announcementsServiceBaseUrl;
@@ -78,6 +84,11 @@ export class AnnounceHttpService implements AnnounceService {
         error: (message, error, meta) => this.logger.error(message, error, meta),
       },
     });
+  }
+
+  async onModuleInit(): Promise<void> {
+    this.announcementsRpcClient.subscribeToResponseOf(KAFKA_RPC_PATTERNS['announcements-service'].DECREMENT_STOCK);
+    await this.announcementsRpcClient.connect();
   }
 
   async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
@@ -194,6 +205,30 @@ export class AnnounceHttpService implements AnnounceService {
       });
       return [];
     }
+  }
+
+  async decrementStockBatch(items: Array<{ announceId: string; quantity: number }>): Promise<void> {
+    await firstValueFrom(
+      this.announcementsRpcClient
+        .send(
+          KAFKA_RPC_PATTERNS['announcements-service'].DECREMENT_STOCK,
+          {
+            items: items.map((item) => ({
+              announcementId: item.announceId,
+              quantity: item.quantity,
+            })),
+          },
+        )
+        .pipe(
+          timeout(10000),
+          catchError((error) => {
+            this.logger.error('Announcement stock decrement Kafka RPC failed', error, {
+              items,
+            });
+            throw error;
+          }),
+        ),
+    );
   }
 
   private async makeHttpRequest(

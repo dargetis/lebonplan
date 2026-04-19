@@ -62,6 +62,10 @@ model Conversation {
   archivedBySeller Boolean   @default(false) @map("archived_by_seller")
   archivedAt       DateTime? @map("archived_at")
 
+  // Read tracking
+  lastReadAtBuyer  DateTime? @map("last_read_at_buyer")
+  lastReadAtSeller DateTime? @map("last_read_at_seller")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

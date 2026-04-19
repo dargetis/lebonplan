@@ -84,7 +84,8 @@ import {
             clients: [
                 { name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' },
                 { name: 'PAYMENTS_RPC_CLIENT', suffix: 'payments-rpc' },
-                { name: 'LOGISTICS_RPC_CLIENT', suffix: 'logistics-rpc' }
+                { name: 'LOGISTICS_RPC_CLIENT', suffix: 'logistics-rpc' },
+                { name: 'ANNOUNCEMENTS_RPC_CLIENT', suffix: 'announcements-rpc' }
             ]
         })
     ],
