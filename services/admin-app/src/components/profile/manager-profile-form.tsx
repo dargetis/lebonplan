@@ -39,8 +39,11 @@ export function ManagerProfileForm() {
     method: 'get',
   });
   const { result: addressesResult, query: addressesQuery } = useCustom<Address[]>({
-    url: `${LOGISTICS_SERVICE_URL}/addresses`,
+    url: currentUser?.id ? `${LOGISTICS_SERVICE_URL}/addresses?userId=${encodeURIComponent(String(currentUser.id))}` : '',
     method: 'get',
+    queryOptions: {
+      enabled: !!currentUser?.id,
+    },
   });
 
   const refetchAddresses = () => addressesQuery.refetch();
