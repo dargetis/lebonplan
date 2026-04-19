@@ -20,6 +20,21 @@ export interface CreateStepData {
   pricingRefs?: Array<Record<string, unknown>>;
 }
 
+function toErrorMeta(error: unknown) {
+  if (error instanceof Error) {
+    return {
+      errorName: error.name,
+      errorMessage: error.message,
+      errorStack: error.stack?.split('\n').slice(0, 6).join('\n'),
+    };
+  }
+
+  return {
+    errorName: typeof error,
+    errorMessage: String(error),
+  };
+}
+
 @Injectable()
 export class StepManagementService {
   constructor(
@@ -388,100 +403,132 @@ export class StepManagementService {
     this.logger.info('Advancing to next step', { deliveryId });
 
     return await this.db.transaction(async (tx) => {
-      const currentStep = await this.findCurrentStep(deliveryId);
+      let currentStep: DeliveryStep | null = null;
+      try {
+        currentStep = await this.findCurrentStep(deliveryId);
 
-      if (!currentStep) {
-        // Pas d'étape courante - prendre la première
-        const firstStepResult = await tx
-          .select()
-          .from(deliverySteps)
-          .where(and(
-            eq(deliverySteps.deliveryId, deliveryId),
-            isNull(deliverySteps.previousStepId)
-          ))
-          .limit(1);
+        if (!currentStep) {
+          // Pas d'étape courante - prendre la première
+          const firstStepResult = await tx
+            .select()
+            .from(deliverySteps)
+            .where(and(
+              eq(deliverySteps.deliveryId, deliveryId),
+              isNull(deliverySteps.previousStepId)
+            ))
+            .limit(1);
 
-        const firstStep = firstStepResult[0] as DeliveryStep;
-        if (firstStep) {
-          const [activatedStep] = await tx
+          const firstStep = firstStepResult[0] as DeliveryStep;
+          if (firstStep) {
+            const [activatedStep] = await tx
+              .update(deliverySteps)
+              .set({
+                status: 'active',
+                startedAt: firstStep.startedAt ?? new Date(),
+              })
+              .where(eq(deliverySteps.id, firstStep.id))
+              .returning();
+
+            await this.syncDeliveryProjection(tx, deliveryId);
+
+            return (activatedStep as DeliveryStep) || firstStep;
+          }
+          return null;
+        }
+
+        // Compléter l'étape courante
+        await tx
+          .update(deliverySteps)
+          .set({
+            status: 'completed',
+            completedAt: new Date()
+          })
+          .where(eq(deliverySteps.id, currentStep.id));
+
+        // Passer à l'étape suivante
+        if (currentStep.nextStepId) {
+          const [nextStep] = await tx
             .update(deliverySteps)
             .set({
               status: 'active',
-              startedAt: firstStep.startedAt ?? new Date(),
+              startedAt: new Date()
             })
-            .where(eq(deliverySteps.id, firstStep.id))
+            .where(eq(deliverySteps.id, currentStep.nextStepId))
             .returning();
 
           await this.syncDeliveryProjection(tx, deliveryId);
 
-          return (activatedStep as DeliveryStep) || firstStep;
-        }
-        return null;
-      }
+          this.logger.info('Advanced to next step', {
+            deliveryId,
+            nextStepId: nextStep.id
+          });
 
-      // Compléter l'étape courante
-      await tx
-        .update(deliverySteps)
-        .set({
-          status: 'completed',
-          completedAt: new Date()
-        })
-        .where(eq(deliverySteps.id, currentStep.id));
+          return nextStep;
+        } else {
+          // Pas d'étape suivante - vérifier si package vraiment livré
+          if (currentStep.recipientType === 'BUYER') {
+            // Mettre à jour le statut du package à DELIVERED
+            const delivery = await tx
+              .select()
+              .from(deliveries)
+              .where(eq(deliveries.id, deliveryId))
+              .limit(1);
 
-      // Passer à l'étape suivante
-      if (currentStep.nextStepId) {
-        const [nextStep] = await tx
-          .update(deliverySteps)
-          .set({
-            status: 'active',
-            startedAt: new Date()
-          })
-          .where(eq(deliverySteps.id, currentStep.nextStepId))
-          .returning();
+            if (delivery[0]) {
+              await tx
+                .update(packages)
+                .set({
+                  status: 'DELIVERED',
+                  updatedAt: new Date()
+                })
+                .where(eq(packages.id, delivery[0].packageId));
+            }
 
-        await this.syncDeliveryProjection(tx, deliveryId);
-
-        this.logger.info('Advanced to next step', {
-          deliveryId,
-          nextStepId: nextStep.id
-        });
-
-        return nextStep;
-      } else {
-        // Pas d'étape suivante - vérifier si package vraiment livré
-        if (currentStep.recipientType === 'BUYER') {
-          // Mettre à jour le statut du package à DELIVERED
-          const delivery = await tx
-            .select()
-            .from(deliveries)
-            .where(eq(deliveries.id, deliveryId))
-            .limit(1);
-
-          if (delivery[0]) {
-            await tx
-              .update(packages)
-              .set({
-                status: 'DELIVERED',
-                updatedAt: new Date()
-              })
-              .where(eq(packages.id, delivery[0].packageId));
+            this.logger.info('Package delivered - buyer final scan completed', { deliveryId, packageId: delivery[0]?.packageId });
+          } else {
+            this.logger.warn('Delivery completed but package not delivered - final step not scanned by buyer', {
+              deliveryId,
+              finalStepRecipientType: currentStep.recipientType
+            });
           }
 
-          this.logger.info('Package delivered - buyer final scan completed', { deliveryId, packageId: delivery[0]?.packageId });
-        } else {
-          this.logger.warn('Delivery completed but package not delivered - final step not scanned by buyer', {
+          await this.syncDeliveryProjection(tx, deliveryId);
+
+          this.logger.info('No next step - returning null', {
             deliveryId,
-            finalStepRecipientType: currentStep.recipientType
+            currentStepRecipientType: currentStep.recipientType
           });
+          return null;
         }
+      } catch (error) {
+        const rawSteps = await tx
+          .select({
+            id: deliverySteps.id,
+            status: deliverySteps.status,
+            handlerType: deliverySteps.handlerType,
+            handlerId: deliverySteps.handlerId,
+            recipientType: deliverySteps.recipientType,
+            recipientId: deliverySteps.recipientId,
+            relayPointId: deliverySteps.relayPointId,
+            previousStepId: deliverySteps.previousStepId,
+            nextStepId: deliverySteps.nextStepId,
+          })
+          .from(deliverySteps)
+          .where(eq(deliverySteps.deliveryId, deliveryId));
 
-        await this.syncDeliveryProjection(tx, deliveryId);
-
-        this.logger.info('No next step - returning null', {
-          deliveryId,
-          currentStepRecipientType: currentStep.recipientType
-        });
-        return null;
+        this.logger.error(
+          'advanceToNextStep failed',
+          error instanceof Error ? error : new Error(String(error)),
+          {
+            deliveryId,
+            currentStepId: currentStep?.id ?? null,
+            currentStepStatus: currentStep?.status ?? null,
+            stepsCount: rawSteps.length,
+            steps: rawSteps,
+            ...toErrorMeta(error),
+          },
+        );
+        throw error;
       }
     });
   }

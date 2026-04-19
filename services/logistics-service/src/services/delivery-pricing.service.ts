@@ -157,8 +157,20 @@ export class DeliveryPricingService {
       );
     }
 
-    // 5. Grouper les annonces par sellerId
-    const announcesBySeller = new Map<string, typeof announces>();
+    const allDepositAddressIds = Array.from(
+      new Set(announces.map((announce) => announce.depositAddressId).filter(Boolean))
+    );
+    const allDepositAddresses = await Promise.all(
+      allDepositAddressIds.map((id) => this.addressRepository.findById(id))
+    );
+    const depositAddressMap = new Map(
+      allDepositAddresses
+        .filter((address): address is NonNullable<typeof address> => address !== null)
+        .map((address) => [address.id, address])
+    );
+
+    // 5. Grouper les annonces par vendeur + dépôt physique
+    const announcesBySellerDeposit = new Map<string, { sellerId: string; announces: typeof announces }>();
     for (const announce of announces) {
       if (!announce.depositAddressId) {
         throw new HttpException(
@@ -166,20 +178,36 @@ export class DeliveryPricingService {
           HttpStatus.BAD_REQUEST
         );
       }
-      if (!announcesBySeller.has(announce.sellerId)) {
-        announcesBySeller.set(announce.sellerId, []);
+
+      const depositAddress = depositAddressMap.get(announce.depositAddressId);
+      if (!depositAddress) {
+        throw new HttpException(
+          `Deposit address ${announce.depositAddressId} not found`,
+          HttpStatus.NOT_FOUND
+        );
       }
-      announcesBySeller.get(announce.sellerId)!.push(announce);
+
+      const normalizedCity = depositAddress.city.toLowerCase().trim();
+      const groupKey = `${announce.sellerId}::${announce.depositAddressId}::${normalizedCity}`;
+
+      if (!announcesBySellerDeposit.has(groupKey)) {
+        announcesBySellerDeposit.set(groupKey, {
+          sellerId: announce.sellerId,
+          announces: [],
+        });
+      }
+
+      announcesBySellerDeposit.get(groupKey)!.announces.push(announce);
     }
 
     // 6. Calculer les routes pour chaque groupe de vendeur
     const allRoutes: DeliveryRoute[] = [];
 
-    for (const [sellerId, sellerAnnounces] of announcesBySeller) {
+    for (const [, group] of announcesBySellerDeposit) {
       try {
         const sellerRoutes = await this.calculateRoutesForSeller({
-          sellerId,
-          announces: sellerAnnounces,
+          sellerId: group.sellerId,
+          announces: group.announces,
           buyerAddress,
           buyerRelayPoint
         });
@@ -188,7 +216,7 @@ export class DeliveryPricingService {
         this.logger.warn(
           'Failed to calculate routes for seller',
           {
-            sellerId,
+            sellerId: group.sellerId,
             error: error instanceof Error ? error : new Error(String(error))
           }
         );
@@ -279,23 +307,15 @@ export class DeliveryPricingService {
       candidateSellerRelayPoints.push(...preferredRelayPoints.filter(rp => rp !== null));
     }
 
-    // Fallback : chercher des points relais proches de chaque depositAddress individuellement
+    // Fallback : 1 groupe = 1 dépôt physique cohérent, nearby direct sur ce dépôt
     if (candidateSellerRelayPoints.length === 0) {
-      const uniqueDepositAddresses = Array.from(
-        new Map(validDepositAddresses.map(addr => [addr.id, addr])).values()
-      );
-      const nearbyResults = await Promise.all(
-        uniqueDepositAddresses.map(addr =>
-          this.relayPointRepository.searchNearby({
-            latitude: Number(addr.latitude),
-            longitude: Number(addr.longitude),
-            radiusKm: 10
-          })
-        )
-      );
-      for (const nearby of nearbyResults) {
-        candidateSellerRelayPoints.push(...nearby.slice(0, 3));
-      }
+      const depositAddress = validDepositAddresses[0];
+      const nearbyRelayPoints = await this.relayPointRepository.searchNearby({
+        latitude: Number(depositAddress.latitude),
+        longitude: Number(depositAddress.longitude),
+        radiusKm: 10
+      });
+      candidateSellerRelayPoints.push(...nearbyRelayPoints.slice(0, 5));
     }
 
     if (candidateSellerRelayPoints.length === 0) {

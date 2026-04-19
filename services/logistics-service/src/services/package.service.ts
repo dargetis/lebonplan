@@ -50,6 +50,21 @@ interface InitialRelayPointChangeResult {
   originalInitialRelayPointId: string;
 }
 
+function toErrorMeta(error: unknown) {
+  if (error instanceof Error) {
+    return {
+      errorName: error.name,
+      errorMessage: error.message,
+      errorStack: error.stack?.split('\n').slice(0, 6).join('\n'),
+    };
+  }
+
+  return {
+    errorName: typeof error,
+    errorMessage: String(error),
+  };
+}
+
 @Injectable()
 export class PackageService {
   constructor(
@@ -358,7 +373,38 @@ export class PackageService {
       throw new BadRequestException('Delivery already initiated for this package');
     }
 
-    const initialStep = await this.stepManagementService.advanceToNextStep(delivery.id);
+    let initialStep;
+    try {
+      initialStep = await this.stepManagementService.advanceToNextStep(delivery.id);
+    } catch (error) {
+      const orderedSteps = await this.stepManagementService.getStepsInOrder(delivery.id).catch(() => []);
+      this.logger.error(
+        'Failed while advancing initial delivery step',
+        error instanceof Error ? error : new Error(String(error)),
+        {
+          packageId,
+          deliveryId: delivery.id,
+          packageStatus: packageData.status,
+          deliveryStatus: delivery.status,
+          currentStepId: currentStep?.id ?? null,
+          stepsCount: orderedSteps.length,
+          steps: orderedSteps.map((step) => ({
+            id: step.id,
+            status: step.status,
+            handlerType: step.handlerType,
+            handlerId: step.handlerId,
+            recipientType: step.recipientType,
+            recipientId: step.recipientId,
+            relayPointId: step.relayPointId,
+            previousStepId: step.previousStepId,
+            nextStepId: step.nextStepId,
+          })),
+          ...toErrorMeta(error),
+        },
+      );
+      throw error;
+    }
+
     if (!initialStep) {
       throw new BadRequestException('No confirmed delivery steps found for this package');
     }

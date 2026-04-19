@@ -49,6 +49,20 @@ import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 
+function toErrorMeta(error: unknown) {
+  if (error instanceof Error) {
+    return {
+      errorName: error.name,
+      errorMessage: error.message,
+      errorStack: error.stack?.split('\n').slice(0, 6).join('\n'),
+    };
+  }
+
+  return {
+    errorName: typeof error,
+    errorMessage: String(error),
+  };
+}
 
 @ApiTags('Packages')
 @ApiBearerAuth('access-token')
@@ -969,7 +983,12 @@ export class PackageController {
       logger.error(
         'Failed to initiate package delivery',
         error instanceof Error ? error : new Error(String(error)),
-        { packageId, sellerId: user.id }
+        {
+          packageId,
+          sellerId: user.id,
+          requestedInitialRelayPointId: dto.initialRelayPointId,
+          ...toErrorMeta(error),
+        }
       );
       throw error;
     }
