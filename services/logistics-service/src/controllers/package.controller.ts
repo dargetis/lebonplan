@@ -528,12 +528,12 @@ export class PackageController {
 
   @Get('at-relay-point/:relayPointId')
   @ApiOperation({
-    summary: 'Obtenir les packages dans un point relais',
-    description: '**Récupère les packages actuellement ou historiquement dans un point relais**\n\n' +
+    summary: 'Obtenir les livraisons d’un point relais en vue colis',
+    description: '**Récupère les livraisons du point relais sous forme de liste de colis avec disclosure des étapes**\n\n' +
       '📦 **Pour la page /my-relay-point (Relay Point Representative)**\n\n' +
       '📋 **Retourne :**\n' +
-      '- Les colis actuellement dans le point relais (status: pending, active)\n' +
-      '- L\'historique des colis passés par ce point (status: completed, failed, skipped)\n\n' +
+      '- Les colis actuellement attendus / présents / sortis du point relais\n' +
+      '- L\'historique des colis passés par ce point\n\n' +
       '🔍 **Query params :**\n' +
       '- `status`: "current", "history", ou "all" (défaut: "current")\n\n' +
       '🔐 **Permissions :**\n' +
@@ -576,7 +576,7 @@ export class PackageController {
       }
     }
 
-    const packages = await this.packageService.getPackagesAtRelayPoint(
+    const packages = await this.packageService.getRelayPointDeliverySummaries(
       relayPointId,
       statusFilter || 'current'
     );

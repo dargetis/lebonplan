@@ -21,6 +21,7 @@ import { AgencyService } from '../services/agency.service';
 import { CreateAgencyDto, UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
 import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
 import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto';
+import { ReassignAgencyTransporterDto } from '../dto/agency-delivery.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Public, Roles } from '@lebonplan/shared-auth';
 import { Agency } from '../database/schema';
@@ -204,6 +205,83 @@ export class AgencyController {
 
     logger.info('Transporters retrieved for agency', { agencyId: id, count: transporters.length });
     return transporters || [];
+  }
+
+  @Get(':id/deliveries')
+  @Roles('agency_owner')
+  @ApiOperation({
+    summary: 'Lister les livraisons liées aux acteurs de mon agence',
+    description:
+      'Retourne une vue package-first des livraisons impliquant les transporteurs et points relais de l’agence.',
+  })
+  @ApiParam({ name: 'id', description: 'ID de l’agence' })
+  @ApiResponse({ status: 200, description: 'Livraisons de l’agence récupérées avec succès' })
+  async getAgencyDeliveries(
+    @Param('id') id: string,
+    @Query('status') statusFilter: 'current' | 'history' | 'all' | undefined,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+  ) {
+    const logger = req.logger || this.logger;
+    const ownerId = String(user.id);
+    logger.info('Getting agency deliveries', { agencyId: id, ownerId, statusFilter });
+
+    const deliveries = await this.agencyService.getAgencyDeliverySummaries(
+      id,
+      ownerId,
+      statusFilter || 'current',
+    );
+
+    logger.info('Agency deliveries retrieved', { agencyId: id, count: deliveries.length });
+    return deliveries;
+  }
+
+  @Put(':id/deliveries/:deliveryId/steps/:stepId/reassign-transporter')
+  @Roles('agency_owner')
+  @ApiOperation({
+    summary: 'Réaffecter un transporteur sur une étape de livraison de l’agence',
+    description:
+      'Permet à une agence de réaffecter un transporteur à une étape encore en attente, uniquement vers un transporteur de la même agence.',
+  })
+  @ApiParam({ name: 'id', description: 'ID de l’agence' })
+  @ApiParam({ name: 'deliveryId', description: 'ID de la livraison' })
+  @ApiParam({ name: 'stepId', description: 'ID de l’étape à réaffecter' })
+  @ApiBody({ type: ReassignAgencyTransporterDto })
+  @ApiResponse({ status: 200, description: 'Transporteur réaffecté avec succès' })
+  async reassignAgencyTransporter(
+    @Param('id') id: string,
+    @Param('deliveryId') deliveryId: string,
+    @Param('stepId') stepId: string,
+    @Body() body: ReassignAgencyTransporterDto,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+  ) {
+    const logger = req.logger || this.logger;
+    const ownerId = String(user.id);
+    logger.info('Reassigning transporter from agency context', {
+      agencyId: id,
+      deliveryId,
+      stepId,
+      newTransporterId: body.newTransporterId,
+      ownerId,
+    });
+
+    const result = await this.agencyService.reassignAgencyDeliveryTransporter(
+      id,
+      deliveryId,
+      stepId,
+      body.newTransporterId,
+      ownerId,
+    );
+
+    logger.info('Agency transporter reassigned successfully', {
+      agencyId: id,
+      deliveryId,
+      stepId,
+      newTransporterId: body.newTransporterId,
+    });
+
+    return result;
   }
 
   /**

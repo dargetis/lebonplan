@@ -571,6 +571,64 @@ export class DeliveryController {
     return steps;
   }
 
+  @Get('my-packages')
+  @ApiOperation({
+    summary: 'Obtenir mes livraisons en vue colis (transporteur)',
+    description:
+      '**Récupère les livraisons du transporteur sous forme de liste de colis, avec disclosure des étapes**\n\n' +
+      '🚚 **Pour la page /my-deliveries (Transporter)**\n\n' +
+      '🔍 **Query params :**\n' +
+      '- `status`: "current", "history", ou "all" (défaut: "current")\n' +
+      '- `transporterId`: optionnel — si fourni, ne retourne que les colis de ce transporteur (doit appartenir au user)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Vue colis du transporteur récupérée avec succès',
+  })
+  async getMyDeliveryPackages(
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+    @Query('status') statusFilter?: 'current' | 'history' | 'all',
+    @Query('transporterId') transporterId?: string,
+  ) {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting my delivery packages for transporter', { userId, statusFilter, transporterId });
+
+    const myTransporters = await this.transporterRepo.findByRepresentantId(userId);
+    if (myTransporters.length === 0) {
+      logger.warn('No transporters found for user while building package view', { userId });
+      return [];
+    }
+
+    let transporterIds: string[];
+    if (transporterId) {
+      const belongs = myTransporters.some((item) => item.id === transporterId);
+      if (!belongs) {
+        logger.warn('Transporter does not belong to user for package view', { userId, transporterId });
+        return [];
+      }
+      transporterIds = [transporterId];
+    } else {
+      transporterIds = myTransporters.map((item) => item.id);
+    }
+
+    const summaries = await this.deliveryService.getPackageSummariesByTransporterIds(
+      transporterIds,
+      statusFilter || 'current',
+    );
+
+    logger.info('Delivery package summaries retrieved for transporter', {
+      userId,
+      transporterCount: transporterIds.length,
+      deliveriesCount: summaries.length,
+      statusFilter,
+    });
+
+    return summaries;
+  }
+
   @Get('by-order/:orderId')
   @ApiOperation({
     summary: 'Get deliveries by order ID',
