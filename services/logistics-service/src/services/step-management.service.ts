@@ -813,6 +813,23 @@ export class StepManagementService {
     return Array.isArray(result) ? result : (result?.rows || []);
   }
 
+  private normalizeTimestamp(value: unknown): Date | null {
+    if (!value) {
+      return null;
+    }
+
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? null : value;
+    }
+
+    if (typeof value === 'string' || typeof value === 'number') {
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    return null;
+  }
+
   private async syncDeliveryProjection(tx: any, deliveryId: string): Promise<void> {
     const [delivery] = await tx
       .select()
@@ -827,21 +844,26 @@ export class StepManagementService {
     const steps = await this.getOrderedStepsInTransaction(tx, deliveryId);
     const status = resolveDeliveryStatusFromSteps(steps as any);
     const startedCandidates = steps
-      .flatMap((step: any) => [step.startedAt, step.completedAt])
-      .filter(Boolean) as Date[];
+      .flatMap((step: any) => [
+        this.normalizeTimestamp(step.startedAt),
+        this.normalizeTimestamp(step.completedAt),
+      ])
+      .filter((value): value is Date => value instanceof Date);
     const completedCandidates = steps
-      .map((step: any) => step.completedAt)
-      .filter(Boolean) as Date[];
+      .map((step: any) => this.normalizeTimestamp(step.completedAt))
+      .filter((value): value is Date => value instanceof Date);
+    const currentStartedAt = this.normalizeTimestamp(delivery.startedAt);
+    const currentCompletedAt = this.normalizeTimestamp(delivery.completedAt);
 
     const startedAt =
       status === DeliveryStatus.PENDING
         ? null
-        : startedCandidates[0] ?? delivery.startedAt ?? null;
+        : startedCandidates[0] ?? currentStartedAt ?? null;
     const completedAt =
       status === DeliveryStatus.COMPLETED ||
       status === DeliveryStatus.FAILED ||
       status === DeliveryStatus.CANCELLED
-        ? completedCandidates[completedCandidates.length - 1] ?? delivery.completedAt ?? null
+        ? completedCandidates[completedCandidates.length - 1] ?? currentCompletedAt ?? null
         : null;
 
     await tx

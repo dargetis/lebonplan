@@ -7,6 +7,8 @@ import { Agency, Transporter, RelayPoint, NewTransporter, NewRelayPoint } from '
 import { CreateAgencyDto, UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
 import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
 import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto';
+import { DeliveryService } from './delivery.service';
+import { StepManagementService } from './step-management.service';
 
 /**
  * Service de gestion des agences de transport
@@ -22,6 +24,8 @@ export class AgencyService {
     private readonly agencyRepo: AgencyRepository,
     private readonly transporterRepo: TransporterRepository,
     private readonly relayPointRepo: RelayPointRepository,
+    private readonly deliveryService: DeliveryService,
+    private readonly stepManagementService: StepManagementService,
     private readonly logger: LoggerService
   ) {}
 
@@ -292,6 +296,99 @@ export class AgencyService {
     }
 
     return this.agencyRepo.findRelayPointsByAgencyIdWithSearch(agencyId, options);
+  }
+
+  async getAgencyDeliverySummaries(
+    agencyId: string,
+    ownerId: string,
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    const agency = await this.findById(agencyId);
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    const [transporterIds, relayPointIds] = await Promise.all([
+      this.agencyRepo.findTransportersByAgencyId(agencyId),
+      this.agencyRepo.findRelayPointsByAgencyId(agencyId),
+    ]);
+
+    return this.deliveryService.getPackageSummariesByAgencyScope(
+      transporterIds,
+      relayPointIds,
+      statusFilter || 'current',
+    );
+  }
+
+  async reassignAgencyDeliveryTransporter(
+    agencyId: string,
+    deliveryId: string,
+    stepId: string,
+    newTransporterId: string,
+    ownerId: string,
+  ): Promise<any> {
+    const agency = await this.findById(agencyId);
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
+    if (!transporterIds.includes(newTransporterId)) {
+      throw new BadRequestException('Le nouveau transporteur doit appartenir à votre agence');
+    }
+
+    const step = await this.stepManagementService.findStepById(stepId);
+    if (!step || step.deliveryId !== deliveryId) {
+      throw new NotFoundException(`L'étape ${stepId} est introuvable pour la livraison ${deliveryId}`);
+    }
+
+    if (step.status !== 'pending') {
+      throw new BadRequestException(
+        'Seules les étapes transport en attente peuvent être réaffectées',
+      );
+    }
+
+    const handlerIsTransporter = step.handlerType === 'TRANSPORTER';
+    const recipientIsTransporter = step.recipientType === 'TRANSPORTER';
+    if (!handlerIsTransporter && !recipientIsTransporter) {
+      throw new BadRequestException(
+        'La réaffectation est réservée aux étapes impliquant un transporteur',
+      );
+    }
+
+    const oldTransporterIds = [
+      handlerIsTransporter ? step.handlerId : null,
+      recipientIsTransporter ? step.recipientId : null,
+    ].filter(Boolean) as string[];
+
+    const oldTransporterInAgency = oldTransporterIds.some((id) => transporterIds.includes(id));
+    if (!oldTransporterInAgency) {
+      throw new ForbiddenException(
+        'Cette étape ne dépend pas d’un transporteur de votre agence',
+      );
+    }
+
+    const updatedStep = await this.stepManagementService.updateStep(stepId, {
+      handlerId: handlerIsTransporter ? newTransporterId : step.handlerId,
+      recipientId: recipientIsTransporter ? newTransporterId : step.recipientId,
+    } as any);
+
+    this.logger.info('Agency transporter reassigned on delivery step', {
+      agencyId,
+      deliveryId,
+      stepId,
+      previousTransporterIds: oldTransporterIds,
+      newTransporterId,
+      ownerId,
+    });
+
+    return {
+      deliveryId,
+      stepId,
+      previousTransporterIds: oldTransporterIds,
+      newTransporterId,
+      updatedStep,
+    };
   }
 
   /**

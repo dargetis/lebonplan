@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { DeliveryRepository } from '../repositories/delivery.repository';
 import { PackageRepository } from '../repositories/package.repository';
+import { TransporterRepository } from '../repositories/transporter.repository';
+import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { NewDelivery, Delivery } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { DeliveryStatus } from './delivery-status.resolver';
@@ -10,6 +12,8 @@ export class DeliveryService {
   constructor(
     private readonly deliveryRepo: DeliveryRepository,
     private readonly packageRepo: PackageRepository,
+    private readonly transporterRepo: TransporterRepository,
+    private readonly relayPointRepo: RelayPointRepository,
     private readonly logger: LoggerService
   ) { }
 
@@ -208,5 +212,288 @@ export class DeliveryService {
     }
 
     return await this.deliveryRepo.findStepsByTransporterIds(transporterIds, statusFilter);
+  }
+
+  async getPackageSummariesByTransporterIds(
+    transporterIds: string[],
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    const relevantRows = await this.deliveryRepo.findRelevantDeliveriesByTransporterIds(
+      transporterIds,
+      statusFilter,
+    );
+
+    return this.buildPackageSummaries(relevantRows, {
+      transporterIds,
+      relayPointIds: [],
+      scope: 'transporter',
+    });
+  }
+
+  async getPackageSummariesByRelayPointIds(
+    relayPointIds: string[],
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    const relevantRows = await this.deliveryRepo.findRelevantDeliveriesByRelayPointIds(
+      relayPointIds,
+      statusFilter,
+    );
+
+    return this.buildPackageSummaries(relevantRows, {
+      transporterIds: [],
+      relayPointIds,
+      scope: 'relay_point',
+    });
+  }
+
+  async getPackageSummariesByAgencyScope(
+    transporterIds: string[],
+    relayPointIds: string[],
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    const relevantRows = await this.deliveryRepo.findRelevantDeliveriesByAgencyScope(
+      transporterIds,
+      relayPointIds,
+      statusFilter,
+    );
+
+    return this.buildPackageSummaries(relevantRows, {
+      transporterIds,
+      relayPointIds,
+      scope: 'agency',
+    });
+  }
+
+  private async buildPackageSummaries(
+    relevantRows: any[],
+    scope: {
+      transporterIds: string[];
+      relayPointIds: string[];
+      scope: 'transporter' | 'relay_point' | 'agency';
+    },
+  ): Promise<any[]> {
+    if (relevantRows.length === 0) {
+      return [];
+    }
+
+    const uniqueDeliveryIds = Array.from(new Set(relevantRows.map((row) => row.deliveryId)));
+    const stepsRows = await this.deliveryRepo.findStepsByDeliveryIds(uniqueDeliveryIds);
+
+    const transporterIdsInSteps = new Set<string>();
+    const relayPointIdsInSteps = new Set<string>();
+
+    for (const row of stepsRows) {
+      if (row.stepHandlerType === 'TRANSPORTER') {
+        transporterIdsInSteps.add(row.stepHandlerId);
+      }
+      if (row.stepRecipientType === 'TRANSPORTER') {
+        transporterIdsInSteps.add(row.stepRecipientId);
+      }
+      if (row.stepHandlerType === 'RELAY_POINT') {
+        relayPointIdsInSteps.add(row.stepHandlerId);
+      }
+      if (row.stepRecipientType === 'RELAY_POINT') {
+        relayPointIdsInSteps.add(row.stepRecipientId);
+      }
+      if (row.stepRelayPointId) {
+        relayPointIdsInSteps.add(row.stepRelayPointId);
+      }
+    }
+
+    const [transporters, relayPoints] = await Promise.all([
+      this.transporterRepo.findByIds(Array.from(transporterIdsInSteps)),
+      this.relayPointRepo.findByIds(Array.from(relayPointIdsInSteps)),
+    ]);
+
+    const transporterMap = new Map(transporters.map((item) => [item.id, item]));
+    const relayPointMap = new Map(relayPoints.map((item) => [item.id, item]));
+
+    const stepsByDelivery = new Map<string, any[]>();
+    for (const row of stepsRows) {
+      const list = stepsByDelivery.get(row.deliveryId) ?? [];
+      list.push(row);
+      stepsByDelivery.set(row.deliveryId, list);
+    }
+
+    const summaryByDelivery = new Map<string, any>();
+    for (const row of relevantRows) {
+      if (!summaryByDelivery.has(row.deliveryId)) {
+        summaryByDelivery.set(row.deliveryId, row);
+      }
+    }
+
+    return uniqueDeliveryIds
+      .map((deliveryId) => {
+        const summary = summaryByDelivery.get(deliveryId);
+        const orderedSteps = this.orderSteps(stepsByDelivery.get(deliveryId) ?? []).map((step, index) =>
+          this.enrichStep(step, index, transporterMap, relayPointMap),
+        );
+        const focusStep = this.selectFocusStep(orderedSteps, scope);
+        const currentStep = orderedSteps.find((step) => step.stepStatus === 'active')
+          ?? orderedSteps.find((step) => step.stepStatus === 'pending')
+          ?? orderedSteps[orderedSteps.length - 1]
+          ?? null;
+
+        return {
+          deliveryId,
+          deliveryStatus: summary.deliveryStatus,
+          deliveryCreatedAt: summary.deliveryCreatedAt,
+          deliveryStartedAt: summary.deliveryStartedAt,
+          deliveryEstimatedEnd: summary.deliveryEstimatedEnd,
+          deliveryCompletedAt: summary.deliveryCompletedAt,
+          packageId: summary.packageId,
+          packageCode: summary.packageCode,
+          packageDescription: summary.packageDescription,
+          packageWeightGrams: summary.packageWeightGrams,
+          packageHeightCm: summary.packageHeightCm,
+          packageWidthCm: summary.packageWidthCm,
+          packageStatus: summary.packageStatus,
+          packageSellerId: summary.packageSellerId,
+          packageBuyerId: summary.packageBuyerId,
+          packageInitialRelayPointId: summary.packageInitialRelayPointId,
+          packageFinalRelayPointId: summary.packageFinalRelayPointId,
+          packageInitialRelayPointName: summary.packageInitialRelayPointId
+            ? relayPointMap.get(summary.packageInitialRelayPointId)?.name ?? null
+            : null,
+          packageFinalRelayPointName: summary.packageFinalRelayPointId
+            ? relayPointMap.get(summary.packageFinalRelayPointId)?.name ?? null
+            : null,
+          currentStep,
+          focusStep,
+          steps: orderedSteps,
+        };
+      })
+      .filter(Boolean);
+  }
+
+  private orderSteps(steps: any[]): any[] {
+    if (steps.length <= 1) {
+      return steps;
+    }
+
+    const byId = new Map(steps.map((step) => [step.stepId, step]));
+    const first = steps.find((step) => !step.previousStepId) ?? steps[0];
+    const ordered: any[] = [];
+    const visited = new Set<string>();
+    let cursor: any = first;
+
+    while (cursor && !visited.has(cursor.stepId)) {
+      ordered.push(cursor);
+      visited.add(cursor.stepId);
+      cursor = cursor.nextStepId ? byId.get(cursor.nextStepId) : null;
+    }
+
+    const remaining = steps.filter((step) => !visited.has(step.stepId));
+    remaining.sort(
+      (a, b) =>
+        new Date(a.stepCreatedAt).getTime() - new Date(b.stepCreatedAt).getTime(),
+    );
+
+    return [...ordered, ...remaining];
+  }
+
+  private enrichStep(
+    step: any,
+    index: number,
+    transporterMap: Map<string, any>,
+    relayPointMap: Map<string, any>,
+  ) {
+    return {
+      ...step,
+      sequence: index + 1,
+      handlerLabel: this.resolveActorLabel(step.stepHandlerType, step.stepHandlerId, transporterMap, relayPointMap),
+      recipientLabel: this.resolveActorLabel(
+        step.stepRecipientType,
+        step.stepRecipientId,
+        transporterMap,
+        relayPointMap,
+      ),
+      relayPointName: step.stepRelayPointId
+        ? relayPointMap.get(step.stepRelayPointId)?.name ?? null
+        : null,
+      relayPointCity: step.stepRelayPointId
+        ? relayPointMap.get(step.stepRelayPointId)?.city ?? null
+        : null,
+      relayPointAddress: step.stepRelayPointId
+        ? relayPointMap.get(step.stepRelayPointId)?.address ?? null
+        : null,
+    };
+  }
+
+  private resolveActorLabel(
+    type: string,
+    actorId: string,
+    transporterMap: Map<string, any>,
+    relayPointMap: Map<string, any>,
+  ): string {
+    if (type === 'TRANSPORTER') {
+      return transporterMap.get(actorId)?.name ?? 'Transporteur';
+    }
+
+    if (type === 'RELAY_POINT') {
+      return relayPointMap.get(actorId)?.name ?? 'Point relais';
+    }
+
+    if (type === 'SELLER') {
+      return 'Vendeur';
+    }
+
+    if (type === 'BUYER') {
+      return 'Acheteur';
+    }
+
+    return type;
+  }
+
+  private selectFocusStep(
+    steps: any[],
+    scope: {
+      transporterIds: string[];
+      relayPointIds: string[];
+      scope: 'transporter' | 'relay_point' | 'agency';
+    },
+  ) {
+    const relevant = steps.filter((step) => this.isStepRelevantToScope(step, scope));
+    if (relevant.length === 0) {
+      return steps[0] ?? null;
+    }
+
+    const weight = (status: string) => {
+      if (status === 'active') return 400;
+      if (status === 'pending') return 300;
+      if (status === 'completed') return 200;
+      if (status === 'failed') return 100;
+      return 50;
+    };
+
+    return [...relevant].sort((a, b) => weight(b.stepStatus) - weight(a.stepStatus))[0];
+  }
+
+  private isStepRelevantToScope(
+    step: any,
+    scope: {
+      transporterIds: string[];
+      relayPointIds: string[];
+      scope: 'transporter' | 'relay_point' | 'agency';
+    },
+  ) {
+    const transporterMatch =
+      (step.stepHandlerType === 'TRANSPORTER' && scope.transporterIds.includes(step.stepHandlerId))
+      || (step.stepRecipientType === 'TRANSPORTER' && scope.transporterIds.includes(step.stepRecipientId));
+
+    const relayPointMatch =
+      (step.stepHandlerType === 'RELAY_POINT' && scope.relayPointIds.includes(step.stepHandlerId))
+      || (step.stepRecipientType === 'RELAY_POINT' && scope.relayPointIds.includes(step.stepRecipientId))
+      || (step.stepRelayPointId && scope.relayPointIds.includes(step.stepRelayPointId));
+
+    if (scope.scope === 'transporter') {
+      return transporterMatch;
+    }
+
+    if (scope.scope === 'relay_point') {
+      return relayPointMatch;
+    }
+
+    return transporterMatch || relayPointMatch;
   }
 }

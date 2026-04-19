@@ -6,11 +6,10 @@ import { QRCodeService } from './qrcode.service';
 import { StepManagementService } from './step-management.service';
 import { DeliveryService } from './delivery.service';
 import { RelayPointService } from './relay-point.service';
-import { DeliveryRoute, DeliveryStep as RouteStep } from './delivery-pricing.service';
+import { DeliveryRoute, DeliveryStep as RouteStep, PaidBy, StepType } from './delivery-pricing.service';
 import { DeliveryStatus } from './delivery-status.resolver';
 import { DistanceService } from './distance.service';
-import { CalculatedRoutesRepository } from '../repositories/calculated-routes.repository';
-import { NewPackage, Package, NewDelivery } from '../database/schema';
+import { NewPackage, Package, NewDelivery, DeliveryStep } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { CreatePackageDto, ChangeInitialRelayPointDto } from '../dto/package.dto';
@@ -25,9 +24,10 @@ interface CreatePackageFromPaymentDto {
   heightCm: number;
   widthCm: number;
   description?: string;
+  sellerRoute?: DeliveryRoute | null;
 }
 
-// Interface interne pour création package manuelle 
+// Interface interne pour création package manuelle
 interface InternalCreatePackageDto {
   orderId: string;
   sellerId: string;
@@ -37,11 +37,6 @@ interface InternalCreatePackageDto {
   heightCm: number;
   widthCm: number;
   description?: string;
-}
-
-interface SelectedRoute {
-  sellerId: string;
-  routeId: string;
 }
 
 interface InitialRelayPointChangeResult {
@@ -76,36 +71,27 @@ export class PackageService {
     private readonly deliveryService: DeliveryService,
     private readonly relayPointService: RelayPointService,
     private readonly distanceService: DistanceService,
-    private readonly calculatedRoutesRepository: CalculatedRoutesRepository,
     private readonly logger: LoggerService,
     private readonly kafkaProducer: KafkaProducerService
   ) { }
 
-  /**
-   * Crée un package depuis un événement payment.confirmed
-   * Crée automatiquement delivery + étapes minimales obligatoires avec Pure LinkedList
-   * @param dto Données du payment confirmé
-   * @returns Package créé
-   */
-  /**
-   * Get packages at a relay point
-   * For /my-relay-point page (Relay Point Representative role)
-   * @param relayPointId Relay point ID
-   * @param statusFilter 'current' (pending/active), 'history' (completed/failed/skipped), or 'all'
-   */
-  async getPackagesAtRelayPoint(
+  async getRelayPointDeliverySummaries(
     relayPointId: string,
-    statusFilter?: 'current' | 'history' | 'all'
+    statusFilter?: 'current' | 'history' | 'all',
   ): Promise<any[]> {
-    this.logger.info('Getting packages at relay point', { relayPointId, statusFilter });
+    this.logger.info('Getting relay point delivery summaries', { relayPointId, statusFilter });
 
-    return await this.packageRepo.findPackagesAtRelayPoint(relayPointId, statusFilter || 'current');
+    return this.deliveryService.getPackageSummariesByRelayPointIds(
+      [relayPointId],
+      statusFilter || 'current',
+    );
   }
 
   async createPackageFromPayment(dto: CreatePackageFromPaymentDto): Promise<Package> {
     this.logger.info('Creating package from payment.confirmed event', {
       orderId: dto.orderId,
-      finalRelayPointId: dto.finalRelayPointId
+      finalRelayPointId: dto.finalRelayPointId,
+      hasSellerRoute: !!dto.sellerRoute,
     });
 
     // Generate unique tracking code
@@ -133,16 +119,28 @@ export class PackageService {
 
     const delivery = await this.deliveryRepo.create(deliveryData);
 
-    // Créer étapes minimales obligatoires LinkedList
-    const createdSteps = await this.createMandatorySteps(delivery.id, dto);
+    // Copier tous les steps de la route sélectionnée en BD, ou créer les steps minimaux obligatoires
+    if (dto.sellerRoute && dto.sellerRoute.steps.length > 0) {
+      await this.createAllStepsFromRoute(delivery.id, dto.sellerRoute, newPackage);
+
+      // Dériver le point relais initial depuis le premier step de la route (SELLER_DEPOSIT)
+      const initialRelayPointId = dto.sellerRoute.steps
+        .find(s => s.type === 'SELLER_DEPOSIT')?.relayPoint?.id;
+      if (initialRelayPointId) {
+        await this.packageRepo.update(newPackage.id, { initialRelayPointId });
+      }
+    } else {
+      // Fallback pour les appels sans route (ex: POST /packages manuel)
+      await this.createMandatorySteps(delivery.id, dto);
+    }
 
     // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
 
-    // Récupérer le package mis à jour avec le QR code path
+    // Récupérer le package mis à jour avec le QR code path et initialRelayPointId
     const updatedPackage = await this.packageRepo.findById(newPackage.id);
 
-    // Publier événement Kafka package.generated (pour notifier l'escrow service)
+    // Publier événement Kafka package.generated
     try {
       await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED, {
         packageId: updatedPackage!.id,
@@ -154,7 +152,7 @@ export class PackageService {
         heightCm: updatedPackage!.heightCm,
         widthCm: updatedPackage!.widthCm,
         qrCodePath: updatedPackage!.qrCodePath,
-        deliveryId: delivery.id, // Ajouté pour l'escrow service
+        deliveryId: delivery.id,
         timestamp: new Date()
       });
 
@@ -177,20 +175,52 @@ export class PackageService {
       trackingCode: newPackage.code
     });
 
-    // Retourner le package avec les steps créés pour éviter les race conditions
-    return { ...updatedPackage!, _createdSteps: createdSteps } as any
+    return updatedPackage!;
   }
 
   /**
-   * Créer les étapes minimales obligatoires avec Pure LinkedList
+   * Copier tous les steps de la route calculée sélectionnée dans de vrais deliverySteps en BD.
+   * Après ce point, plus aucune opération logistique n'accède aux calculatedRoutes.
+   * Pour les steps INTRA_CITY_TRANSFER, stocke pricePerKm dans pricingRefs ({ _pricePerKm: number })
+   * afin que changeInitialRelayPoint puisse le retrouver sans accéder aux calculatedRoutes.
+   */
+  private async createAllStepsFromRoute(
+    deliveryId: string,
+    route: DeliveryRoute,
+    pkg: Package,
+  ): Promise<DeliveryStep[]> {
+    this.logger.info('Creating all steps from selected route', {
+      deliveryId,
+      stepsCount: route.steps.length,
+    });
+
+    const created: DeliveryStep[] = [];
+    for (const routeStep of route.steps) {
+      const stepData = this.mapRouteStepToCreateStepData(routeStep, pkg);
+
+      // Stocker pricePerKm pour les INTRA_CITY_TRANSFER : nécessaire à changeInitialRelayPoint
+      if (routeStep.type === 'INTRA_CITY_TRANSFER' && typeof routeStep.pricePerKm === 'number') {
+        stepData.pricingRefs = [
+          ...(stepData.pricingRefs ?? []),
+          { _pricePerKm: routeStep.pricePerKm },
+        ];
+      }
+
+      const step = await this.stepManagementService.createStep(deliveryId, stepData);
+      created.push(step);
+    }
+
+    this.logger.info('All route steps created in DB', { deliveryId, stepsCount: created.length });
+    return created;
+  }
+
+  /**
+   * Créer les étapes minimales obligatoires (fallback quand pas de route disponible).
+   * Utilisé uniquement pour les créations manuelles via POST /packages.
    */
   private async createMandatorySteps(deliveryId: string, dto: CreatePackageFromPaymentDto): Promise<any[]> {
-    this.logger.info('Creating mandatory delivery steps', { deliveryId });
+    this.logger.info('Creating mandatory delivery steps (fallback)', { deliveryId });
 
-    // Selon la nouvelle architecture: créer UNIQUEMENT l'étape finale (RELAY_POINT → BUYER)
-    // L'étape initiale (SELLER → RELAY_POINT) ne sera créée que lors de l'initiation de livraison par le vendeur
-
-    // Étape finale: RELAY_POINT → BUYER (récupération finale)
     const finalStep = await this.stepManagementService.createStep(deliveryId, {
       handlerType: 'RELAY_POINT',
       handlerId: dto.finalRelayPointId || 'default-relay-point',
@@ -199,11 +229,6 @@ export class PackageService {
       isMandatory: true,
       description: 'Récupération finale par l\'acheteur',
       relayPointId: dto.finalRelayPointId
-    });
-
-    this.logger.info('Final mandatory step created successfully', {
-      deliveryId,
-      finalStepId: finalStep.id
     });
 
     return [finalStep];
@@ -241,8 +266,6 @@ export class PackageService {
     return await this.packageRepo.findByBuyerId(buyerId);
   }
 
-  // updatePackageStatus supprimé - utiliser QR scan workflow pour gérer les statuts via LinkedList
-
   async markAsDelivered(packageId: string): Promise<Package> {
     const deliveredPackage = await this.packageRepo.updateStatus(packageId, 'DELIVERED');
     if (!deliveredPackage) {
@@ -259,8 +282,6 @@ export class PackageService {
   }
 
   // Méthode publique pour le controller POST /packages
-  // TODO: Cette méthode simule exactement ce qui se passe lors de payment.completed
-  // Une fois les communications service-à-service implémentées, elle pourra être simplifiée
   async createPackageFromDto(dto: CreatePackageDto): Promise<Package> {
     this.logger.info('Creating package manually via API (simulating payment.completed workflow)', {
       orderId: dto.orderId,
@@ -268,7 +289,6 @@ export class PackageService {
       finalRelayPointId: dto.finalRelayPointId
     });
 
-    // Utiliser la même logique que payment.completed pour cohérence
     return this.createPackageFromPayment({
       orderId: dto.orderId,
       sellerId: dto.sellerId,
@@ -288,7 +308,6 @@ export class PackageService {
       finalRelayPointId: dto.finalRelayPointId
     });
 
-    // Generate unique tracking code
     const code = this.generateTrackingCode();
 
     const packageData: NewPackage = {
@@ -306,19 +325,15 @@ export class PackageService {
 
     const newPackage = await this.packageRepo.create(packageData);
 
-    // Créer automatiquement la delivery associée (règle métier)
     const deliveryData: NewDelivery = {
       packageId: newPackage.id,
     };
     const delivery = await this.deliveryRepo.create(deliveryData);
 
-    // Créer étapes minimales obligatoires LinkedList
-    const createdSteps = await this.createMandatorySteps(delivery.id, dto);
+    await this.createMandatorySteps(delivery.id, dto);
 
-    // Génération automatique du QR code sécurisé
     await this.qrCodeService.generateAndSaveQRCode(newPackage.id);
 
-    // Récupérer le package mis à jour avec le QR code path
     const updatedPackage = await this.packageRepo.findById(newPackage.id);
 
     this.logger.info('Package + delivery created successfully', {
@@ -327,14 +342,7 @@ export class PackageService {
       trackingCode: newPackage.code
     });
 
-
-    this.logger.info('Package created successfully with QR code', {
-      packageId: newPackage.id,
-      code: newPackage.code
-    });
-
-    // Retourner le package avec les steps créés pour éviter les race conditions
-    return { ...updatedPackage!, _createdSteps: createdSteps } as any
+    return updatedPackage!;
   }
 
   async getPackagesByOrderId(orderId: string): Promise<Package[]> {
@@ -414,7 +422,6 @@ export class PackageService {
       initialStepId: initialStep.id
     });
 
-    // 12. Publier événement Kafka
     try {
       await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].DELIVERY_INITIATED, {
         packageId,
@@ -438,7 +445,6 @@ export class PackageService {
       sellerId
     });
 
-    // 13. Récupérer le package mis à jour pour obtenir l'URL du QR code
     const updatedPackage = await this.packageRepo.findById(packageId);
     const qrCodeUrl = updatedPackage?.qrCodePath ? `/packages/${updatedPackage.code}/qrcode` : null;
 
@@ -481,18 +487,17 @@ export class PackageService {
       throw new BadRequestException('Initial relay point can no longer be changed after delivery start');
     }
 
-    const calculatedRoutes = await this.calculatedRoutesRepository.findByOrderId(packageData.orderId);
-    if (!calculatedRoutes) {
-      throw new NotFoundException(`Calculated routes not found for order ${packageData.orderId}`);
+    // Travailler uniquement depuis les steps réels en BD — les calculatedRoutes ne sont
+    // plus accessibles ni fiables après la création du package
+    const existingSteps = await this.stepManagementService.getStepsInOrder(delivery.id);
+    if (existingSteps.length === 0) {
+      throw new BadRequestException(
+        'No delivery steps found for this package. Route was not properly initialized at payment time.'
+      );
     }
 
-    const originalRoute = this.resolveSelectedRouteForSeller(calculatedRoutes, sellerId) as DeliveryRoute | null;
-    if (!originalRoute) {
-      throw new NotFoundException(`Selected route not found for seller ${sellerId}`);
-    }
-
-    const preview = await this.previewInitialRelayPointChange(packageData, originalRoute, dto.newInitialRelayPointId);
-    const currentState = await this.getCurrentInitialRelayPointState(packageData, delivery.id, originalRoute);
+    const preview = await this.previewRelayPointChangeFromSteps(packageData, existingSteps, dto.newInitialRelayPointId);
+    const currentState = this.extractCurrentStateFromSteps(packageData, existingSteps);
     const additionalSellerCostFcfa = preview.sellerPriceFcfa - currentState.sellerPriceFcfa;
 
     if (dto.mode === 'confirm') {
@@ -526,44 +531,54 @@ export class PackageService {
   }
 
   private generateTrackingCode(): string {
-    // Generate unique tracking code format: LBP-YYYYMMDD-XXXXXX
     const date = new Date();
     const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
     const random = Math.random().toString(36).substr(2, 6).toUpperCase();
     return `LBP-${dateStr}-${random}`;
   }
 
-  private resolveSelectedRouteForSeller(calculatedRoutes: any, sellerId: string): any | null {
-    const routes = Array.isArray(calculatedRoutes.routes) ? calculatedRoutes.routes : [];
-    const selections = Array.isArray(calculatedRoutes.selectedRoutes)
-      ? (calculatedRoutes.selectedRoutes as SelectedRoute[])
-      : [];
+  /**
+   * Extrait l'état courant (relay point initial + coût vendeur) depuis les steps réels en BD.
+   */
+  private extractCurrentStateFromSteps(
+    packageData: Package,
+    steps: DeliveryStep[],
+  ): { initialRelayPointId: string; sellerPriceFcfa: number } {
+    const firstStep = steps[0];
+    const initialRelayPointId =
+      firstStep?.relayPointId
+      ?? packageData.initialRelayPointId
+      ?? '';
 
-    const selectedRouteId = selections.find((selection) => selection.sellerId === sellerId)?.routeId;
-    if (selectedRouteId) {
-      return routes.find((route: any) => route.sellerId === sellerId && route.routeId === selectedRouteId) || null;
-    }
+    const sellerPriceFcfa = steps.reduce(
+      (sum, step) => sum + (step.paidBy === 'SELLER' ? (step.priceFcfa ?? 0) : 0),
+      0,
+    );
 
-    const sellerRoutes = routes.filter((route: any) => route.sellerId === sellerId);
-    if (sellerRoutes.length === 1) {
-      return sellerRoutes[0];
-    }
-
-    return null;
+    return { initialRelayPointId, sellerPriceFcfa };
   }
 
-  private async previewInitialRelayPointChange(
+  /**
+   * Prévisualise le changement de relay point initial en se basant uniquement sur les steps BD.
+   * Remplace previewInitialRelayPointChange qui utilisait les calculatedRoutes.
+   */
+  private async previewRelayPointChangeFromSteps(
     packageData: Package,
-    originalRoute: DeliveryRoute,
+    existingSteps: DeliveryStep[],
     newInitialRelayPointId: string,
   ): Promise<InitialRelayPointChangeResult> {
-    const originalInitialRelayPointId = originalRoute.steps[0]?.relayPoint?.id;
+    const firstStep = existingSteps[0];
+    const originalInitialRelayPointId = firstStep?.relayPointId ?? packageData.initialRelayPointId;
+
     if (!originalInitialRelayPointId) {
-      throw new BadRequestException('Selected route has no initial relay point');
+      throw new BadRequestException('No initial relay point found in delivery steps');
     }
 
-    const originalInitialRelayPoint = await this.relayPointService.findById(originalInitialRelayPointId);
-    const newInitialRelayPoint = await this.relayPointService.findById(newInitialRelayPointId);
+    const [originalInitialRelayPoint, newInitialRelayPoint] = await Promise.all([
+      this.relayPointService.findById(originalInitialRelayPointId),
+      this.relayPointService.findById(newInitialRelayPointId),
+    ]);
+
     if (!originalInitialRelayPoint || !newInitialRelayPoint) {
       throw new NotFoundException('Initial relay point not found');
     }
@@ -572,29 +587,37 @@ export class PackageService {
       throw new BadRequestException('Initial relay point change must remain in the same city');
     }
 
+    // Convertir les steps BD en RouteStep pour la manipulation et la réponse
+    const currentRouteSteps = this.dbStepsToMinimalRouteSteps(existingSteps);
+    const currentSellerPriceFcfa = this.extractCurrentStateFromSteps(packageData, existingSteps).sellerPriceFcfa;
+
+    // Même relay point → retourner les steps avec les infos à jour
     if (newInitialRelayPointId === originalInitialRelayPointId) {
       return {
         steps: this.renumberRouteSteps(
-          originalRoute.steps.map((step, index) => index === 0
-            ? {
-              ...step,
-              relayPoint: {
-                id: newInitialRelayPoint.id,
-                name: newInitialRelayPoint.name,
-                address: newInitialRelayPoint.address,
-                city: newInitialRelayPoint.city,
-              },
-            }
-            : step),
+          currentRouteSteps.map((step, index) =>
+            index === 0
+              ? {
+                ...step,
+                relayPoint: {
+                  id: newInitialRelayPoint.id,
+                  name: newInitialRelayPoint.name,
+                  address: newInitialRelayPoint.address,
+                  city: newInitialRelayPoint.city,
+                },
+              }
+              : step,
+          ),
         ),
-        sellerPriceFcfa: originalRoute.sellerPriceFCFA,
+        sellerPriceFcfa: currentSellerPriceFcfa,
         originalInitialRelayPointId,
       };
     }
 
+    // Nouveau relay point : construire les steps ajustés
     const adjustedSteps: RouteStep[] = [
       {
-        ...originalRoute.steps[0],
+        ...currentRouteSteps[0],
         relayPoint: {
           id: newInitialRelayPoint.id,
           name: newInitialRelayPoint.name,
@@ -602,7 +625,7 @@ export class PackageService {
           city: newInitialRelayPoint.city,
         },
         priceFcfa: 0,
-        paidBy: 'FREE',
+        paidBy: 'FREE' as PaidBy,
       },
     ];
 
@@ -615,8 +638,14 @@ export class PackageService {
     );
 
     if (!sameAgencySwap) {
-      const connectionStep = await this.buildSellerConnectionStep(
-        originalRoute,
+      const pricePerKm = this.extractPricePerKmFromSteps(existingSteps);
+      if (!pricePerKm) {
+        throw new BadRequestException(
+          'No transporter pricing basis available in delivery steps. Cannot compute relay point change cost.'
+        );
+      }
+      const connectionStep = await this.buildConnectionStep(
+        pricePerKm,
         newInitialRelayPoint,
         originalInitialRelayPoint,
       );
@@ -624,61 +653,89 @@ export class PackageService {
       additionalSellerCostFcfa += connectionStep.priceFcfa;
     }
 
-    adjustedSteps.push(...originalRoute.steps.slice(1));
+    adjustedSteps.push(...currentRouteSteps.slice(1));
 
     return {
       steps: this.renumberRouteSteps(adjustedSteps),
-      sellerPriceFcfa: originalRoute.sellerPriceFCFA + additionalSellerCostFcfa,
+      sellerPriceFcfa: currentSellerPriceFcfa + additionalSellerCostFcfa,
       originalInitialRelayPointId,
     };
   }
 
-  private async getCurrentInitialRelayPointState(
-    packageData: Package,
-    deliveryId: string,
-    originalRoute: DeliveryRoute,
-  ): Promise<{ initialRelayPointId: string; sellerPriceFcfa: number }> {
-    const fallbackInitialRelayPointId = originalRoute.steps[0]?.relayPoint?.id;
-    if (!fallbackInitialRelayPointId) {
-      throw new BadRequestException('Selected route has no initial relay point');
+  /**
+   * Extrait pricePerKm depuis les pricingRefs d'un step INTRA_CITY_TRANSFER.
+   * Cette valeur est stockée à { _pricePerKm: number } lors de createAllStepsFromRoute.
+   */
+  private extractPricePerKmFromSteps(steps: DeliveryStep[]): number | null {
+    for (const step of steps) {
+      const ref = (step.pricingRefs ?? []).find(r => typeof r['_pricePerKm'] === 'number');
+      if (ref) return ref['_pricePerKm'] as number;
     }
-
-    if (!packageData.initialRelayPointId) {
-      return {
-        initialRelayPointId: fallbackInitialRelayPointId,
-        sellerPriceFcfa: originalRoute.sellerPriceFCFA,
-      };
-    }
-
-    const existingSteps = await this.stepManagementService.getStepsInOrder(deliveryId);
-    if (existingSteps.length === 0) {
-      return {
-        initialRelayPointId: packageData.initialRelayPointId,
-        sellerPriceFcfa: originalRoute.sellerPriceFCFA,
-      };
-    }
-
-    return {
-      initialRelayPointId: existingSteps[0]?.relayPointId || packageData.initialRelayPointId,
-      sellerPriceFcfa: existingSteps.reduce((sum, step) => {
-        return sum + (step.paidBy === 'SELLER' ? step.priceFcfa ?? 0 : 0);
-      }, 0),
-    };
+    return null;
   }
 
-  private async buildSellerConnectionStep(
-    originalRoute: DeliveryRoute,
+  /**
+   * Convertit des DeliveryStep (BD) en RouteStep (format pricing service) minimal.
+   * Seuls les champs nécessaires au flow confirm/response sont renseignés.
+   * _pricePerKm est filtré des pricingRefs (c'est une clé interne).
+   */
+  private dbStepsToMinimalRouteSteps(steps: DeliveryStep[]): RouteStep[] {
+    return steps.map((step, index) => {
+      const pricePerKm = (step.pricingRefs ?? []).find(r => typeof r['_pricePerKm'] === 'number')?._pricePerKm as number | undefined;
+      const cleanPricingRefs = (step.pricingRefs ?? []).filter(r => typeof r['_pricePerKm'] !== 'number') as any;
+
+      if (step.handlerType === 'SELLER' && step.recipientType === 'RELAY_POINT') {
+        return {
+          step: index + 1,
+          type: 'SELLER_DEPOSIT' as StepType,
+          description: step.description ?? '',
+          relayPoint: step.relayPointId
+            ? { id: step.relayPointId, name: '', address: '', city: '' }
+            : undefined,
+          priceFcfa: step.priceFcfa ?? 0,
+          paidBy: step.paidBy as PaidBy,
+          pricingRefs: cleanPricingRefs,
+        };
+      }
+
+      if (step.handlerType === 'RELAY_POINT' && step.recipientType === 'BUYER') {
+        return {
+          step: index + 1,
+          type: 'BUYER_PICKUP' as StepType,
+          description: step.description ?? '',
+          relayPoint: step.relayPointId
+            ? { id: step.relayPointId, name: '', address: '', city: '' }
+            : undefined,
+          priceFcfa: step.priceFcfa ?? 0,
+          paidBy: step.paidBy as PaidBy,
+          pricingRefs: cleanPricingRefs,
+        };
+      }
+
+      // RELAY_POINT → RELAY_POINT (intra ou inter-city transfer)
+      return {
+        step: index + 1,
+        type: 'INTRA_CITY_TRANSFER' as StepType,
+        description: step.description ?? '',
+        from: { id: step.handlerId, name: '', city: '' },
+        to: { id: step.recipientId, name: '', city: '' },
+        priceFcfa: step.priceFcfa ?? 0,
+        paidBy: step.paidBy as PaidBy,
+        pricePerKm,
+        pricingRefs: cleanPricingRefs,
+      };
+    });
+  }
+
+  /**
+   * Construit le step de connexion intra-ville entre deux relay points.
+   * Utilisé quand le vendeur change de relay point vers une autre agence.
+   */
+  private async buildConnectionStep(
+    pricePerKm: number,
     newInitialRelayPoint: any,
     originalInitialRelayPoint: any,
   ): Promise<RouteStep> {
-    const pricedTransferStep = originalRoute.steps.find(
-      (step) => step.type === 'INTRA_CITY_TRANSFER' && typeof step.pricePerKm === 'number',
-    );
-
-    if (!pricedTransferStep?.pricePerKm) {
-      throw new BadRequestException('Cannot compute seller adjustment because no transporter pricing basis is available on the selected route');
-    }
-
     const distance = await this.distanceService.calculateDistance(
       Number(newInitialRelayPoint.latitude),
       Number(newInitialRelayPoint.longitude),
@@ -700,12 +757,12 @@ export class PackageService {
         name: originalInitialRelayPoint.name,
         city: originalInitialRelayPoint.city,
       },
-      priceFcfa: Math.round(distance.distanceKm * pricedTransferStep.pricePerKm),
+      priceFcfa: Math.round(distance.distanceKm * pricePerKm),
       paidBy: 'SELLER',
       distanceKm: distance.distanceKm,
       distanceText: distance.distanceText,
-      pricePerKm: pricedTransferStep.pricePerKm,
-      pricingRefs: Array.isArray(pricedTransferStep.pricingRefs) ? pricedTransferStep.pricingRefs : [],
+      pricePerKm,
+      pricingRefs: [],
     };
   }
 
