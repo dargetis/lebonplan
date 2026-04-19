@@ -315,6 +315,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                     </li>
                                     <li>
                                         <Link
+                                            href={`/${locale}/my-agency/deliveries`}
+                                            className={isActive('/my-agency/deliveries') ? 'active' : ''}
+                                        >
+                                            <Package size={18} />
+                                            Livraisons réseau
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
                                             href={`/${locale}/my-agency/transporters`}
                                             className={isActive('/my-agency/transporters') ? 'active' : ''}
                                         >

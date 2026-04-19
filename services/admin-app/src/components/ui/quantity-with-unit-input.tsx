@@ -28,6 +28,25 @@ function baseToValue(valueBase: number, unitId: string, config: QuantityWithUnit
   return u ? valueBase / u.factorToBase : valueBase;
 }
 
+function pickBestDisplayUnit(
+  config: QuantityWithUnitConfig,
+  valueInReturnUnit: number | null | undefined,
+  defaultDisplayUnit?: string,
+) {
+  if (defaultDisplayUnit && getUnit(config, defaultDisplayUnit)) {
+    return defaultDisplayUnit;
+  }
+
+  if (valueInReturnUnit == null || Number.isNaN(Number(valueInReturnUnit))) {
+    return config.returnUnit;
+  }
+
+  const baseValue = valueToBase(Number(valueInReturnUnit), config.returnUnit, config);
+  const sortedUnits = [...config.units].sort((a, b) => b.factorToBase - a.factorToBase);
+  const bestUnit = sortedUnits.find((unit) => baseValue / unit.factorToBase >= 1);
+  return bestUnit?.id ?? config.returnUnit;
+}
+
 export interface QuantityWithUnitInputProps {
   /** Config définie par la page (returnUnit + units avec shortLabel, longLabel, factorToBase). */
   config: QuantityWithUnitConfig;
@@ -71,7 +90,7 @@ export const QuantityWithUnitInput: React.FC<QuantityWithUnitInputProps> = ({
   className = '',
 }) => {
   const returnUnitId = config.returnUnit;
-  const defaultUnit = defaultDisplayUnit ?? returnUnitId;
+  const defaultUnit = pickBestDisplayUnit(config, value, defaultDisplayUnit);
   const [unitDisplay, setUnitDisplay] = useState<string>(defaultUnit);
   const [valueDisplay, setValueDisplay] = useState<string>(() => {
     if (value == null || (typeof value === 'number' && Number.isNaN(value))) return '';
@@ -90,6 +109,11 @@ export const QuantityWithUnitInput: React.FC<QuantityWithUnitInputProps> = ({
   }, [valueDisplay, unitDisplay, config, returnUnitId]);
 
   // Sync from parent value when it changes (e.g. reset form or load)
+  useEffect(() => {
+    const suggestedUnit = pickBestDisplayUnit(config, value, defaultDisplayUnit);
+    setUnitDisplay((current) => (current === suggestedUnit ? current : suggestedUnit));
+  }, [config, defaultDisplayUnit, value]);
+
   useEffect(() => {
     if (value == null) {
       setValueDisplay('');
