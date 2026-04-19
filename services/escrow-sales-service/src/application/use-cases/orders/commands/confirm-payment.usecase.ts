@@ -9,8 +9,10 @@ import { OrderRepository } from '../../../ports/order.repository';
 import { CreateEscrowUseCase } from '../../escrows/commands/create-escrow.usecase';
 import { CreateEscrowCommand } from '../../escrows/commands/create-escrow.command';
 import { OrderPricingBreakdownService } from '../../../services/order-pricing-breakdown.service';
+import { AnnounceService } from '../../../ports/announce.service';
 
 import { ORDER_REPOSITORY } from '../../../common/injection-tokens';
+import { ANNOUNCE_SERVICE } from '../../../common/injection-tokens';
 
 export interface EscrowCreatedInfo {
     escrowId: string;
@@ -33,6 +35,7 @@ export interface ConfirmPaymentResponse {
 export class ConfirmPaymentUseCase {
     constructor(
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
+        @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly createEscrowUseCase: CreateEscrowUseCase,
         private readonly orderPricingBreakdownService: OrderPricingBreakdownService,
         private readonly logger: LoggerService,
@@ -120,13 +123,19 @@ export class ConfirmPaymentUseCase {
                 return Result.failure('Failed to update order status');
             }
 
-            // 4. Demander la création des escrows pour chaque vendeur
+            // 4. Décrémenter le stock des annonces payées
+            const stockDecremented = await this.decrementAnnouncementStocks(updatedOrder, logger);
+            if (!stockDecremented) {
+                return Result.failure('Payment confirmed but announcement stock synchronization failed');
+            }
+
+            // 5. Demander la création des escrows pour chaque vendeur
             const escrowsCreated = await this.requestEscrowsCreation(updatedOrder, logger);
 
-            // 5. Publier l'événement Kafka
+            // 6. Publier l'événement Kafka
             await this.publishPaymentConfirmedEvent(updatedOrder, escrowsCreated, cleanPaymentId, logger);
 
-            // 6. Préparer la réponse
+            // 7. Préparer la réponse
             const response: ConfirmPaymentResponse = {
                 orderId: order.id,
                 paymentId: cleanPaymentId,
@@ -160,6 +169,53 @@ export class ConfirmPaymentUseCase {
                 paymentId: command.paymentId
             });
             return Result.failure('An unexpected error occurred while confirming payment');
+        }
+    }
+
+    private async decrementAnnouncementStocks(order: any, logger: LoggerService): Promise<boolean> {
+        try {
+            const quantitiesByAnnounce = new Map<string, number>();
+
+            for (const item of order.items ?? []) {
+                if (!item?.announceId || typeof item.quantity !== 'number' || item.quantity <= 0) {
+                    continue;
+                }
+
+                quantitiesByAnnounce.set(
+                    item.announceId,
+                    (quantitiesByAnnounce.get(item.announceId) ?? 0) + item.quantity,
+                );
+            }
+
+            if (quantitiesByAnnounce.size === 0) {
+                logger.warn('No announcement stock to decrement for confirmed order', {
+                    orderId: order.id,
+                });
+                return true;
+            }
+
+            await this.announceService.decrementStockBatch(
+                Array.from(quantitiesByAnnounce.entries()).map(([announceId, quantity]) => ({
+                    announceId,
+                    quantity,
+                })),
+            );
+
+            logger.info('Announcement stock decremented after payment confirmation', {
+                orderId: order.id,
+                announcementsCount: quantitiesByAnnounce.size,
+                decrements: Array.from(quantitiesByAnnounce.entries()).map(([announceId, quantity]) => ({
+                    announceId,
+                    quantity,
+                })),
+            });
+
+            return true;
+        } catch (error) {
+            logger.error('Failed to decrement announcement stock after payment confirmation', error as Error, {
+                orderId: order.id,
+            });
+            return false;
         }
     }
 
