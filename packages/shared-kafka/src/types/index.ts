@@ -157,6 +157,9 @@ export const KAFKA_RPC_PATTERNS = {
         RESOLVE_AGENCY_BY_TRANSPORTER: 'logistics.rpc.agency.resolve-by-transporter',
         RESOLVE_RELAY_POINTS_BY_REPRESENTANT: 'logistics.rpc.relay-point.resolve-by-representant',
         RESOLVE_TRANSPORTERS_BY_REPRESENTANT: 'logistics.rpc.transporter.resolve-by-representant'
+    },
+    'users-service': {
+        GET_USER_CONTACT: 'users.rpc.user.get-contact'
     }
 } as const;
 
