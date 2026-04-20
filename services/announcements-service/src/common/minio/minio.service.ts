@@ -1,21 +1,38 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
-import * as Minio from 'minio';
 import { randomUUID } from 'crypto';
+import { createStorageRegistry, type StorageRegistry } from '@lebonplan/shared-storage';
 
 @Injectable()
 export class MinioService {
-  private client: Minio.Client;
   private readonly logger = new Logger(MinioService.name);
-  private readonly bucketName = 'announcements';
+  private readonly bucketName = process.env.MINIO_BUCKET_ANNOUNCEMENTS || 'announcements';
+  private readonly diskName = 'announcements-public';
+  private readonly storage: StorageRegistry;
 
   constructor() {
     const endPoint = process.env.MINIO_ENDPOINT || '127.0.0.1';
-    this.client = new Minio.Client({
-      endPoint: endPoint === 'localhost' ? '127.0.0.1' : endPoint,
-      port: Number(process.env.MINIO_PORT) || 9000,
-      useSSL: false,
-      accessKey: process.env.MINIO_ACCESS_KEY || 'minioadmin',
-      secretKey: process.env.MINIO_SECRET_KEY || 'minioadmin123',
+    const port = Number(process.env.MINIO_PORT) || 9000;
+    const useSSL = (process.env.MINIO_USE_SSL || 'false') === 'true';
+    const publicBase = process.env.MINIO_PUBLIC_URL
+      ? `${process.env.MINIO_PUBLIC_URL.replace(/\/+$/, '')}/${this.bucketName}`
+      : `${useSSL ? 'https' : 'http'}://${endPoint}:${port}/${this.bucketName}`;
+
+    this.storage = createStorageRegistry({
+      disks: [
+        {
+          name: this.diskName,
+          driver: 's3',
+          bucket: this.bucketName,
+          visibility: 'public',
+          endpoint: endPoint,
+          port,
+          useSSL,
+          accessKey: process.env.MINIO_ACCESS_KEY || 'minioadmin',
+          secretKey: process.env.MINIO_SECRET_KEY || 'minioadmin123',
+          publicBaseUrl: publicBase,
+          autoCreateBucket: true,
+        },
+      ],
     });
   }
 
@@ -23,38 +40,9 @@ export class MinioService {
     await this.ensureBucketExists();
   }
 
-  /** Politique S3 : lecture publique des objets (GET anonyme autorisé). */
-  private getPublicReadPolicy(): string {
-    return JSON.stringify({
-      Version: '2012-10-17',
-      Statement: [
-        {
-          Effect: 'Allow',
-          Principal: '*',
-          Action: ['s3:GetObject'],
-          Resource: [`arn:aws:s3:::${this.bucketName}/*`],
-        },
-      ],
-    });
-  }
-
   async ensureBucketExists() {
     try {
-      const bucketExists = await this.client
-        .bucketExists(this.bucketName)
-        .catch(() => false);
-
-      if (!bucketExists) {
-        await this.client.makeBucket(this.bucketName, 'us-east-1');
-        this.logger.log(`✅ Bucket "${this.bucketName}" créé avec succès.`);
-      } else {
-        this.logger.log(`✅ Bucket "${this.bucketName}" déjà existant.`);
-      }
-
-      await this.client.setBucketPolicy(
-        this.bucketName,
-        this.getPublicReadPolicy(),
-      );
+      await this.storage.disk(this.diskName).ensureReady();
       this.logger.log(`✅ Bucket "${this.bucketName}" : lecture publique activée.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -66,19 +54,19 @@ export class MinioService {
 
   async upload(
     file: Express.Multer.File,
-    bucket = 'announcements',
+    _bucket = 'announcements',
   ): Promise<string> {
     const fileName = `${randomUUID()}-${file.originalname}`;
-    const metaData = { 'Content-Type': file.mimetype };
 
     try {
-      await this.client.putObject(
-        bucket,
+      const disk = this.storage.disk(this.diskName);
+      await disk.write(
         fileName,
         file.buffer,
-        file.size,
-        metaData,
+        { contentType: file.mimetype }
       );
+
+      return disk.publicUrl(fileName);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.error('Minio upload failed', { fileName, message });
@@ -86,10 +74,5 @@ export class MinioService {
         `Impossible d'uploader l'image (stockage indisponible). Vérifiez MINIO_* (${message})`,
       );
     }
-
-    const endpoint =
-      process.env.MINIO_PUBLIC_URL ||
-      `http://${process.env.MINIO_ENDPOINT}:${process.env.MINIO_PORT}`;
-    return `${endpoint}/${bucket}/${fileName}`;
   }
 }
