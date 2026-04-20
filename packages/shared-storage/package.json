@@ -1,0 +1,23 @@
+{
+  "name": "@lebonplan/shared-storage",
+  "version": "1.0.0",
+  "description": "Abstraction de stockage partagée basée sur des disks logiques",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run clean && npm run build"
+  },
+  "dependencies": {
+    "minio": "^8.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.3",
+    "typescript": "^5.9.2"
+  }
+}
