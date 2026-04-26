@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
+import { useList, useCreate, useUpdate, useDelete, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
-import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
@@ -14,8 +14,9 @@ import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
 import { GOOGLE_PROXY_BASE_URL } from '@/config/services';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
-import { User } from '@/models';
+import { KycStatus, RelayPoint, User } from '@/models';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
+import { LOGISTICS_SERVICE_URL } from '@/config/services';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
     returnUnit: 'g',
@@ -34,35 +35,15 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
     ],
 };
 
-interface RelayPoint {
-    id: string;
-    representantId: string;
-    name: string;
-    address: string;
-    city?: string; // optionnel : parfois absent dans la réponse API
-    latitude: number | string; // Peut être string depuis l'API
-    longitude: number | string; // Peut être string depuis l'API
-    metadata?: any;
-    capacityWeightGrams: number;
-    capacityHeightCm: number;
-    capacityWidthCm: number;
-    contactPerson: string;
-    contactPhone: string;
-    contactEmail: string;
-    status: 'active' | 'maintenance' | 'full';
-    openingHours?: string;
-    specialInstructions?: string;
-    createdAt: string;
-    updatedAt: string;
-}
+const KYC_STATUSES: KycStatus[] = ['pending', 'approved', 'rejected', 'exempt'];
 
 const DepotsPage = () => {
     const { locale = 'fr' } = useParams();
     const t = translations[locale as 'fr' | 'en'];
 
-    const [searchText, setSearchText] = useState('');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
+    const [kycFilter, setKycFilter] = useState<KycStatus | ''>('');
     const [selectedRelayPoint, setSelectedRelayPoint] = useState<RelayPoint | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
     const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
@@ -105,6 +86,7 @@ const DepotsPage = () => {
     // Hooks Refine
     const { result, query } = useList<RelayPoint>({
         resource: "depots",
+        filters: kycFilter ? [{ field: 'kycStatus', operator: 'eq', value: kycFilter }] : [],
         pagination: {
             currentPage: page,
             pageSize,
@@ -120,6 +102,7 @@ const DepotsPage = () => {
     const { mutate: createRelayPoint } = useCreate();
     const { mutate: updateRelayPoint } = useUpdate();
     const { mutate: deleteRelayPoint } = useDelete();
+    const { mutate: customMutation } = useCustomMutation();
 
     // Définition des colonnes du tableau
     const columns: TableColumn<RelayPoint>[] = [
@@ -172,12 +155,24 @@ const DepotsPage = () => {
             key: 'status',
             title: 'Statut',
             render: (record) => (
-                <span className={`badge ${record.status === 'active' ? 'badge-success' :
-                    record.status === 'maintenance' ? 'badge-warning' :
-                        'badge-error'
-                    }`}>
-                    {record.status}
-                </span>
+                <div className="space-y-1">
+                    <span className={`badge ${record.status === 'active' ? 'badge-success' :
+                        record.status === 'maintenance' ? 'badge-warning' :
+                            'badge-error'
+                        }`}>
+                        {record.status}
+                    </span>
+                    <div>
+                        <span className={`badge badge-sm ${record.kycStatus === 'approved' || record.kycStatus === 'exempt'
+                            ? 'badge-success'
+                            : record.kycStatus === 'rejected'
+                                ? 'badge-error'
+                                : 'badge-warning'
+                            }`}>
+                            {record.kycStatus}
+                        </span>
+                    </div>
+                </div>
             ),
         },
         {
@@ -191,6 +186,15 @@ const DepotsPage = () => {
                     >
                         <Edit size={18} />
                     </button>
+                    <Link href={`/${locale}/relay-points/${record.id}/kyc`} className="btn btn-xs btn-outline">
+                        KYC
+                    </Link>
+                    <button className="btn btn-xs btn-success" onClick={() => handleApprove(record.id)}>
+                        OK
+                    </button>
+                    <button className="btn btn-xs btn-warning" onClick={() => handleReject(record.id)}>
+                        KO
+                    </button>
                     <button
                         className="btn btn-square btn-sm btn-ghost text-error"
                         onClick={() => handleDelete(record)}
@@ -201,11 +205,6 @@ const DepotsPage = () => {
             ),
         },
     ];
-
-    // Fonction de recherche
-    const handleSearch = () => {
-        console.log("Searching for:", searchText);
-    };
 
     // Handlers
     const handleAdd = () => {
@@ -257,6 +256,31 @@ const DepotsPage = () => {
                 }
             );
         }
+    };
+
+    const handleApprove = (id: string) => {
+        customMutation(
+            {
+                url: `${LOGISTICS_SERVICE_URL}/admin/relay-points/${id}/approve`,
+                method: 'post',
+                values: {},
+            },
+            { onSuccess: () => refetch() },
+        );
+    };
+
+    const handleReject = (id: string) => {
+        const reason = window.prompt('Motif du rejet KYC');
+        if (!reason) return;
+
+        customMutation(
+            {
+                url: `${LOGISTICS_SERVICE_URL}/admin/relay-points/${id}/reject`,
+                method: 'post',
+                values: { reason },
+            },
+            { onSuccess: () => refetch() },
+        );
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -343,15 +367,23 @@ const DepotsPage = () => {
                     </button>
                 </div>
 
-                {/* Recherche */}
+                {/* Filtres */}
                 <div className="flex justify-end">
-                    <SearchBar
-                        value={searchText}
-                        onChange={setSearchText}
-                        onSearch={handleSearch}
-                        placeholder={t.common.search}
-                        className="w-full md:w-1/3"
-                    />
+                    <div className="flex w-full gap-3 md:w-auto">
+                        <select
+                            className="select select-bordered"
+                            value={kycFilter}
+                            onChange={(e) => {
+                                setPage(1);
+                                setKycFilter(e.target.value as KycStatus | '');
+                            }}
+                        >
+                            <option value="">Tous les KYC</option>
+                            {KYC_STATUSES.map((status) => (
+                                <option key={status} value={status}>{status}</option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
                 {/* Tableau des points relais */}
