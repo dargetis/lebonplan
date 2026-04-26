@@ -114,6 +114,42 @@ export class AuthService {
     });
   }
 
+  async refreshSession(userId: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { roles: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+
+    if (user.status !== UserStatus.active) {
+      throw new UnauthorizedException('Compte désactivé. Contactez l’administrateur.');
+    }
+
+    const payload = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      roles: user.roles.map((r) => r.roleName),
+      purpose: 'auth',
+    };
+    const token = await this.dataSigner.sign(payload, this.getAuthTokenTtlSeconds());
+
+    return apiResponse({
+      data: {
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          roles: payload.roles,
+        },
+      },
+      message: 'Session actualisée',
+    });
+  }
+
   async verifyAccount(
     email: string,
     code: string,

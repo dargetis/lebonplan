@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Headers } from '@nestjs/common';
+import { Body, Controller, Post, Headers, Req, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { ResendCodeDto } from './dto/resend-code.dto';
@@ -17,6 +17,8 @@ import {
   ApiVerifyResetCode,
 } from './decorators/auth-swagger.decorators';
 import { ApiBearerAuth, ApiParam } from '@nestjs/swagger';
+import { DverifyAuthGuard } from './guards/dverify-auth.guard';
+import { RequestWithUser } from './interfaces/request-with-user.interface';
 
 @Controller('auth')
 export class AuthController {
@@ -32,6 +34,13 @@ export class AuthController {
   @ApiLogin()
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post('refresh-session')
+  @UseGuards(DverifyAuthGuard)
+  @ApiBearerAuth('access-token')
+  async refreshSession(@Req() req: RequestWithUser) {
+    return this.authService.refreshSession(req.user.id);
   }
 
   @ApiVerifyAccount()

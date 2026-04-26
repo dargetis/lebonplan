@@ -371,6 +371,44 @@ export class UsersService {
     });
   }
 
+  async ensureRole(role: string, userId: number): Promise<{
+    assigned: boolean;
+    alreadyHadRole: boolean;
+    roles: string[];
+  }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { roles: true },
+    });
+    if (!user) throw new NotFoundException('Utilisateur non trouvé');
+
+    const roleRecord = await this.prisma.role.findUnique({
+      where: { roleName: role },
+    });
+    if (!roleRecord) throw new NotFoundException('Rôle non trouvé');
+
+    const alreadyHadRole = user.roles.some((item) => item.roleName === role);
+    if (alreadyHadRole) {
+      return {
+        assigned: false,
+        alreadyHadRole: true,
+        roles: user.roles.map((item) => item.roleName),
+      };
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { roles: { connect: { id: roleRecord.id } } },
+      include: { roles: true },
+    });
+
+    return {
+      assigned: true,
+      alreadyHadRole: false,
+      roles: updated.roles.map((item) => item.roleName),
+    };
+  }
+
   /**
    * Supprimer un rôle d’un utilisateur
    */

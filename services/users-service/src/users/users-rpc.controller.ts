@@ -20,4 +20,9 @@ export class UsersRpcController {
       return null;
     }
   }
+
+  @MessagePattern(KAFKA_RPC_PATTERNS['users-service'].ENSURE_USER_ROLE)
+  async ensureUserRole(@Payload() payload: { userId: number; roleName: string }) {
+    return this.usersService.ensureRole(payload.roleName, payload.userId);
+  }
 }
