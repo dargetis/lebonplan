@@ -14,6 +14,13 @@ export const transporterStatusEnum = pgEnum('transporter_status', [
   'LIBRE'
 ]);
 
+export const actorKycStatusEnum = pgEnum('actor_kyc_status', [
+  'pending',
+  'approved',
+  'rejected',
+  'exempt',
+]);
+
 export const transporters = pgTable('transporters', {
   id: uuid('id').primaryKey().defaultRandom(),
   representantId: varchar('representant_id', { length: 255 }).notNull(), // User ID from users-service  
@@ -28,6 +35,7 @@ export const transporters = pgTable('transporters', {
   licenseNumber: varchar('license_number', { length: 100 }),
   vehicleInfo: text('vehicle_info'),
   status: transporterStatusEnum('status').notNull().default('LIBRE'),
+  kycStatus: actorKycStatusEnum('kyc_status').notNull().default('pending'),
   currentLocation: text('current_location'),
   isAvailable: boolean('is_available').notNull().default(true),
   createdAt: timestamp('created_at').defaultNow().notNull(),

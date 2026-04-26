@@ -1,4 +1,5 @@
 import { pgTable, uuid, varchar, text, decimal, pgEnum, integer, timestamp, jsonb } from 'drizzle-orm/pg-core';
+import { actorKycStatusEnum } from './transporters.schema';
 
 export const relayPointStatusEnum = pgEnum('relay_point_status', [
   'active',
@@ -28,6 +29,7 @@ export const relayPoints = pgTable('relay_points', {
   contactPhone: varchar('contact_phone', { length: 20 }),
   contactEmail: varchar('contact_email', { length: 255 }),
   status: relayPointStatusEnum('status').notNull().default('active'),
+  kycStatus: actorKycStatusEnum('kyc_status').notNull().default('pending'),
   openingHours: text('opening_hours'),
   specialInstructions: text('special_instructions'),
   createdAt: timestamp('created_at').defaultNow().notNull(),

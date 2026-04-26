@@ -1,4 +1,5 @@
 import { pgTable, uuid, varchar, text, boolean, timestamp, jsonb } from 'drizzle-orm/pg-core';
+import { actorKycStatusEnum } from './transporters.schema';
 
 /**
  * Table agencies - Compagnies de transport
@@ -31,6 +32,7 @@ export const agencies = pgTable('agencies', {
 
   // Statut et licence
   isActive: boolean('is_active').notNull().default(true),
+  kycStatus: actorKycStatusEnum('kyc_status').notNull().default('pending'),
   licenseNumber: varchar('license_number', { length: 100 }), // Numéro de licence transport
 
   // Métadonnées additionnelles (JSONB pour flexibilité)

@@ -1,5 +1,6 @@
 export * from './relay-points.schema';
 export * from './transporters.schema';
+export * from './kyc-documents.schema';
 export * from './packages.schema';
 export * from './deliveries.schema';
 export * from './delivery-steps.schema';
