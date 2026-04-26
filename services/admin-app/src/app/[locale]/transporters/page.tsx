@@ -1,19 +1,20 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
+import { useList, useCreate, useUpdate, useDelete, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
-import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, Truck } from 'lucide-react';
-import { Transporter, TransporterType, User } from '@/models';
+import { KycStatus, Transporter, TransporterType, User } from '@/models';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
+import { LOGISTICS_SERVICE_URL } from '@/config/services';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
     returnUnit: 'g',
@@ -33,14 +34,15 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 };
 
 const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
+const KYC_STATUSES: KycStatus[] = ['pending', 'approved', 'rejected', 'exempt'];
 
 const TransportersPage = () => {
     const { locale = 'fr' } = useParams();
     const t = translations[locale as 'fr' | 'en'];
 
-    const [searchText, setSearchText] = useState('');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
+    const [kycFilter, setKycFilter] = useState<KycStatus | ''>('');
     const [selectedTransporter, setSelectedTransporter] = useState<Transporter | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
     const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
@@ -62,6 +64,7 @@ const TransportersPage = () => {
     // Hooks Refine
     const { result: transportersResult, query: transportersQuery } = useList<Transporter>({
         resource: "transporters",
+        filters: kycFilter ? [{ field: 'kycStatus', operator: 'eq', value: kycFilter }] : [],
         pagination: {
             currentPage: page,
             pageSize,
@@ -77,6 +80,7 @@ const TransportersPage = () => {
     const { mutate: createTransporter } = useCreate();
     const { mutate: updateTransporter } = useUpdate();
     const { mutate: deleteTransporter } = useDelete();
+    const { mutate: customMutation } = useCustomMutation();
 
     // Définition des colonnes du tableau
     const columns: TableColumn<Transporter>[] = [
@@ -135,6 +139,22 @@ const TransportersPage = () => {
             ),
         },
         {
+            key: 'kycStatus',
+            title: 'KYC',
+            render: (record) => (
+                <StatusBadge
+                    type={
+                        record.kycStatus === 'approved' || record.kycStatus === 'exempt'
+                            ? 'success'
+                            : record.kycStatus === 'rejected'
+                                ? 'error'
+                                : 'warning'
+                    }
+                    label={record.kycStatus}
+                />
+            ),
+        },
+        {
             key: 'createdAt',
             title: t.transporters.createdAt || 'Date création',
             render: (record) => new Date(record.createdAt).toLocaleDateString(),
@@ -150,6 +170,21 @@ const TransportersPage = () => {
                     >
                         <Edit size={18} />
                     </button>
+                    <Link href={`/${locale}/transporters/${record.id}/kyc`} className="btn btn-xs btn-outline">
+                        KYC
+                    </Link>
+                    <button
+                        className="btn btn-xs btn-success"
+                        onClick={() => handleApprove(record.id)}
+                    >
+                        OK
+                    </button>
+                    <button
+                        className="btn btn-xs btn-warning"
+                        onClick={() => handleReject(record.id)}
+                    >
+                        KO
+                    </button>
                     <button
                         className="btn btn-square btn-sm btn-ghost text-error"
                         onClick={() => handleDelete(record)}
@@ -160,11 +195,6 @@ const TransportersPage = () => {
             ),
         },
     ];
-
-    // Fonction de recherche
-    const handleSearch = () => {
-        console.log("Searching for:", searchText);
-    };
 
     // Handlers
     const handleAdd = () => {
@@ -197,6 +227,35 @@ const TransportersPage = () => {
                 }
             );
         }
+    };
+
+    const handleApprove = (id: string) => {
+        customMutation(
+            {
+                url: `${LOGISTICS_SERVICE_URL}/admin/transporters/${id}/approve`,
+                method: 'post',
+                values: {},
+            },
+            {
+                onSuccess: () => refetch(),
+            },
+        );
+    };
+
+    const handleReject = (id: string) => {
+        const reason = window.prompt('Motif du rejet KYC');
+        if (!reason) return;
+
+        customMutation(
+            {
+                url: `${LOGISTICS_SERVICE_URL}/admin/transporters/${id}/reject`,
+                method: 'post',
+                values: { reason },
+            },
+            {
+                onSuccess: () => refetch(),
+            },
+        );
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -279,15 +338,23 @@ const TransportersPage = () => {
                     </button>
                 </div>
 
-                {/* Search Bar */}
+                {/* Filters */}
                 <div className="flex justify-end">
-                    <SearchBar
-                        value={searchText}
-                        onChange={setSearchText}
-                        onSearch={handleSearch}
-                        placeholder={t.common.search || 'Rechercher...'}
-                        className="w-full md:w-1/3"
-                    />
+                    <div className="flex w-full gap-3 md:w-auto">
+                        <select
+                            className="select select-bordered"
+                            value={kycFilter}
+                            onChange={(e) => {
+                                setPage(1);
+                                setKycFilter(e.target.value as KycStatus | '');
+                            }}
+                        >
+                            <option value="">Tous les KYC</option>
+                            {KYC_STATUSES.map((status) => (
+                                <option key={status} value={status}>{status}</option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
                 {/* Table */}
