@@ -27,6 +27,13 @@ export function getEntityProfilePath(
     return `/${locale}/profile/${entityType}`;
 }
 
+export function getEntityKycPath(
+    locale: string,
+    entityType: Exclude<ProfileEntityType, 'agency'>,
+): string {
+    return `/${locale}/profile/${entityType}/kyc`;
+}
+
 export function getManagerProfilePath(locale: string): string {
     return `/${locale}/profile/me`;
 }
@@ -39,8 +46,16 @@ export function getTransporterProfilePath(locale: string): string {
     return getEntityProfilePath(locale, 'transporter');
 }
 
+export function getTransporterKycPath(locale: string): string {
+    return getEntityKycPath(locale, 'transporter');
+}
+
 export function getRelayProfilePath(locale: string): string {
     return getEntityProfilePath(locale, 'relay');
+}
+
+export function getRelayKycPath(locale: string): string {
+    return getEntityKycPath(locale, 'relay');
 }
 
 type ProfileContext = {

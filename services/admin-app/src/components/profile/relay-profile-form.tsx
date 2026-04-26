@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { useCustom, useCustomMutation, useGetIdentity } from '@refinedev/core';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
@@ -9,6 +11,7 @@ import type { AddressSelectionData } from '@lebonplan/shared-address-selector';
 import type { RelayPoint } from '@/models';
 import { useSessionContextStore } from '@/stores/session-context.store';
 import { MapPin, Save } from 'lucide-react';
+import { getRelayKycPath } from './profile-routes';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: 'g',
@@ -28,6 +31,7 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 };
 
 export function RelayProfileForm() {
+  const { locale = 'fr' } = useParams();
   const { data: identity } = useGetIdentity<{ id?: string }>();
   const entityId = useSessionContextStore((state) => state.activeRelayPointId);
   const { result, query } = useCustom<RelayPoint[]>({
@@ -124,6 +128,33 @@ export function RelayProfileForm() {
         <div>
           <h2 className="text-xl font-semibold">Profil du point relais</h2>
           <p className="text-sm text-base-content/70">Mettez à jour votre adresse, votre capacité et vos informations de contact.</p>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-base-300 bg-base-200/60 p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Contrôle KYC</div>
+            <div className="mt-2 flex items-center gap-2">
+              <span
+                className={`badge ${
+                  relayPoint.kycStatus === 'approved' || relayPoint.kycStatus === 'exempt'
+                    ? 'badge-success'
+                    : relayPoint.kycStatus === 'rejected'
+                      ? 'badge-error'
+                      : 'badge-warning'
+                }`}
+              >
+                {relayPoint.kycStatus}
+              </span>
+              <span className="text-sm text-base-content/70">
+                Déposez et suivez vos pièces KYC dans l’onglet dédié.
+              </span>
+            </div>
+          </div>
+          <Link href={getRelayKycPath(String(locale))} className="btn btn-outline btn-sm">
+            Ouvrir le dossier KYC
+          </Link>
         </div>
       </div>
 

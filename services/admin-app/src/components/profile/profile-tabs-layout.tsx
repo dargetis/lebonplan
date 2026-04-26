@@ -8,6 +8,7 @@ import { useSessionContextStore } from '@/stores/session-context.store';
 import { translations } from '@/utils/i18n';
 import {
     getEntityProfileLabel,
+    getEntityKycPath,
     getEntityProfilePath,
     getEntityTypeFromRole,
     getManagerProfilePath,
@@ -56,11 +57,21 @@ export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
         activeEntity?.id != null
             ? getEntityProfilePath(String(locale), activeEntity.type)
             : null;
+    const entityHasKyc =
+        activeEntity?.type === 'transporter' || activeEntity?.type === 'relay';
+    const entityKycPath =
+        activeEntity?.id != null && entityHasKyc
+            ? getEntityKycPath(String(locale), activeEntity.type as 'transporter' | 'relay')
+            : null;
     const entityActive = Boolean(
         activeEntity?.type &&
             ((activeEntity.type === 'agency' && pathname.endsWith('/profile/agency')) ||
                 (activeEntity.type === 'transporter' && pathname.endsWith('/profile/transporter')) ||
                 (activeEntity.type === 'relay' && pathname.endsWith('/profile/relay'))),
+    );
+    const entityKycActive = Boolean(
+        (activeEntity?.type === 'transporter' && pathname.includes('/profile/transporter/kyc')) ||
+            (activeEntity?.type === 'relay' && pathname.includes('/profile/relay/kyc')),
     );
     const description = activeEntity
         ? "Modifiez votre profil personnel puis les informations de votre activité dans l'onglet dédié."
@@ -90,16 +101,30 @@ export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
                                 Profil personnel
                             </Link>
                             {entityPath && activeEntity && (
-                                <Link
-                                    href={entityPath}
-                                    className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                                        entityActive
-                                            ? 'border-primary text-base-content'
-                                            : 'border-transparent text-base-content/60 hover:text-base-content'
-                                    }`}
-                                >
-                                    {getEntityProfileLabel(activeEntity.type, String(locale))}
-                                </Link>
+                                <>
+                                    <Link
+                                        href={entityPath}
+                                        className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                            entityActive
+                                                ? 'border-primary text-base-content'
+                                                : 'border-transparent text-base-content/60 hover:text-base-content'
+                                        }`}
+                                    >
+                                        {getEntityProfileLabel(activeEntity.type, String(locale))}
+                                    </Link>
+                                    {entityKycPath && (
+                                        <Link
+                                            href={entityKycPath}
+                                            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                                entityKycActive
+                                                    ? 'border-primary text-base-content'
+                                                    : 'border-transparent text-base-content/60 hover:text-base-content'
+                                            }`}
+                                        >
+                                            KYC
+                                        </Link>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>

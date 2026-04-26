@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { useCustom, useCustomMutation, useGetIdentity } from '@refinedev/core';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { LOGISTICS_SERVICE_URL } from '@/config/services';
 import type { Transporter, TransporterType } from '@/models';
 import { useSessionContextStore } from '@/stores/session-context.store';
 import { Truck, Save } from 'lucide-react';
+import { getTransporterKycPath } from './profile-routes';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: 'g',
@@ -28,6 +31,7 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
 export function TransporterProfileForm() {
+  const { locale = 'fr' } = useParams();
   const { data: identity } = useGetIdentity<{ id?: string }>();
   const entityId = useSessionContextStore((state) => state.activeTransporterId);
   const { result, query } = useCustom<Transporter[]>({
@@ -108,6 +112,33 @@ export function TransporterProfileForm() {
         <div>
           <h2 className="text-xl font-semibold">Profil du transporteur</h2>
           <p className="text-sm text-base-content/70">Mettez à jour votre véhicule, vos capacités et vos zones desservies.</p>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-base-300 bg-base-200/60 p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Contrôle KYC</div>
+            <div className="mt-2 flex items-center gap-2">
+              <span
+                className={`badge ${
+                  transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
+                    ? 'badge-success'
+                    : transporter.kycStatus === 'rejected'
+                      ? 'badge-error'
+                      : 'badge-warning'
+                }`}
+              >
+                {transporter.kycStatus}
+              </span>
+              <span className="text-sm text-base-content/70">
+                Déposez et suivez vos pièces KYC dans l’onglet dédié.
+              </span>
+            </div>
+          </div>
+          <Link href={getTransporterKycPath(String(locale))} className="btn btn-outline btn-sm">
+            Ouvrir le dossier KYC
+          </Link>
         </div>
       </div>
 
