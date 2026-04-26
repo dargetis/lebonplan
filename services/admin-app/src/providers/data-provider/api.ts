@@ -120,6 +120,8 @@ const buildQueryParams = (
                     // Pour les autres ressources, utiliser le paramètre status
                     if (filter.field === 'status' && filter.operator === 'eq') {
                         params.append('status', String(filter.value));
+                    } else if (filter.field === 'kycStatus' && filter.operator === 'eq') {
+                        params.append('kycStatus', String(filter.value));
                     }
                 }
             }

@@ -74,6 +74,27 @@ export interface Agency {
 
 export type TransporterType = 'TAXI' | 'MOTO' | 'VELO' | 'CARGO' | 'BUS' | 'CAMION';
 export type TransporterStatus = 'ENCOURSE' | 'LIBRE';
+export type KycStatus = 'pending' | 'approved' | 'rejected' | 'exempt';
+export type KycDocumentType =
+    | 'IDENTITY'
+    | 'SELFIE'
+    | 'DRIVING_LICENSE'
+    | 'VEHICLE_PHOTO'
+    | 'SHOP_FRONT_PHOTO'
+    | 'SHOP_INTERIOR_PHOTO';
+export type KycDocumentReviewStatus = 'pending' | 'approved' | 'rejected';
+
+export interface KycDocument {
+    id: string;
+    documentType: KycDocumentType;
+    originalFilename: string;
+    mimeType: string;
+    status: KycDocumentReviewStatus;
+    rejectionReason?: string | null;
+    storageRef: string;
+    createdAt: string;
+    updatedAt: string;
+}
 
 export interface Transporter {
     id: string;
@@ -89,6 +110,7 @@ export interface Transporter {
     licenseNumber?: string;
     vehicleInfo?: string;
     status: TransporterStatus;
+    kycStatus: KycStatus;
     currentLocation?: string;
     isAvailable: boolean;
     createdAt: string;
@@ -117,6 +139,7 @@ export interface RelayPoint {
     contactPhone?: string;
     contactEmail?: string;
     status: RelayPointStatus;
+    kycStatus: KycStatus;
     openingHours?: string;
     specialInstructions?: string;
     createdAt: string;
