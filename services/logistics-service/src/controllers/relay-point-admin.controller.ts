@@ -6,7 +6,9 @@ import {
   Delete,
   Param,
   Body,
-  Req
+  Query,
+  Req,
+  Res,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,6 +18,7 @@ import {
   ApiBody,
   ApiBearerAuth
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { RelayPointService } from '../services/relay-point.service';
 import {
   RelayPointResponseDto,
@@ -25,6 +28,9 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 import { RelayPoint } from '../database/schema';
+import { ActorKycService } from '../services/actor-kyc.service';
+import { RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
+import { UserRoleSyncService } from '../services/user-role-sync.service';
 
 @ApiTags('Relay Points Administration')
 @ApiBearerAuth('access-token')
@@ -32,6 +38,8 @@ import { RelayPoint } from '../database/schema';
 export class RelayPointAdminController {
   constructor(
     private readonly relayPointService: RelayPointService,
+    private readonly actorKycService: ActorKycService,
+    private readonly userRoleSyncService: UserRoleSyncService,
     private readonly logger: LoggerService
   ) { }
 
@@ -47,6 +55,7 @@ export class RelayPointAdminController {
     type: [RelayPointResponseDto]
   })
   async getAllRelayPoints(
+    @Query('kycStatus') kycStatus: 'pending' | 'approved' | 'rejected' | 'exempt' | undefined,
     @CurrentUser() user: AuthPayload,
     @Req() req: any
   ): Promise<RelayPointResponseDto[]> {
@@ -55,7 +64,7 @@ export class RelayPointAdminController {
 
     logger.info('Getting all relay points (admin)', { userId });
 
-    const relayPoints = await this.relayPointService.getAllRelayPoints();
+    const relayPoints = await this.relayPointService.getAllRelayPoints(kycStatus);
 
     logger.info('All relay points retrieved (admin)', {
       count: relayPoints.length,
@@ -96,6 +105,9 @@ export class RelayPointAdminController {
 
     try {
       const createdRelayPoint = await this.relayPointService.createRelayPoint(createRelayPointDto);
+      await this.userRoleSyncService.ensureRole(createdRelayPoint.representantId, 'relay_point_representative');
+      await this.actorKycService.setActorApproved('RELAY_POINT', createdRelayPoint.id);
+      const approvedRelayPoint = await this.relayPointService.getRelayPointById(createdRelayPoint.id);
 
       logger.info('Relay point created successfully (admin)', {
         relayPointId: createdRelayPoint.id,
@@ -103,7 +115,7 @@ export class RelayPointAdminController {
         userId
       });
 
-      return this.mapToResponseDto(createdRelayPoint);
+      return this.mapToResponseDto(approvedRelayPoint);
     } catch (error) {
       logger.error('FAILED to create relay point (admin)', {
         error: error.message,
@@ -157,13 +169,16 @@ export class RelayPointAdminController {
 
     try {
       const updatedRelayPoint = await this.relayPointService.updateRelayPoint(id, updateRelayPointDto);
+      await this.userRoleSyncService.ensureRole(updatedRelayPoint.representantId, 'relay_point_representative');
+      await this.actorKycService.setActorApproved('RELAY_POINT', id);
+      const approvedRelayPoint = await this.relayPointService.getRelayPointById(id);
 
       logger.info('Relay point updated successfully (admin)', {
         relayPointId: id,
         userId
       });
 
-      return this.mapToResponseDto(updatedRelayPoint);
+      return this.mapToResponseDto(approvedRelayPoint);
     } catch (error) {
       logger.error('FAILED to update relay point (admin)', {
         error: error.message,
@@ -174,6 +189,56 @@ export class RelayPointAdminController {
       });
       throw error;
     }
+  }
+
+  @Post(':id/approve')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Valider le KYC d’un point relais' })
+  async approve(@Param('id') id: string) {
+    await this.actorKycService.setActorApproved('RELAY_POINT', id);
+    const relayPoint = await this.relayPointService.getRelayPointById(id);
+    return this.mapToResponseDto(relayPoint);
+  }
+
+  @Post(':id/reject')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Rejeter le KYC d’un point relais' })
+  async reject(@Param('id') id: string, @Body() body: RejectActorKycDto) {
+    await this.actorKycService.setActorRejected('RELAY_POINT', id, body.reason);
+    const relayPoint = await this.relayPointService.getRelayPointById(id);
+    return this.mapToResponseDto(relayPoint);
+  }
+
+  @Post(':id/kyc-documents/:documentId/review')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Réviser un document KYC de point relais' })
+  async reviewDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @Body() body: ReviewKycDocumentDto,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    await this.actorKycService.reviewDocument(documentId, body, String(user.id));
+    const relayPoint = await this.relayPointService.getRelayPointById(id);
+    return this.mapToResponseDto(relayPoint);
+  }
+
+  @Get(':id/kyc-documents/:documentId/download')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Télécharger un document KYC de point relais (admin)' })
+  async downloadDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const file = await this.actorKycService.getDocumentBinary(documentId, {
+      actorType: 'RELAY_POINT',
+      actorId: id,
+    });
+
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.originalFilename)}"`);
+    res.send(file.content);
   }
 
   @Delete(':id')
@@ -248,6 +313,7 @@ export class RelayPointAdminController {
       contactPhone: relayPoint.contactPhone ?? undefined,
       contactEmail: relayPoint.contactEmail ?? undefined,
       status: relayPoint.status,
+      kycStatus: relayPoint.kycStatus,
       openingHours: relayPoint.openingHours ?? undefined,
       specialInstructions: relayPoint.specialInstructions ?? undefined
     };

@@ -6,7 +6,8 @@ import {
   Delete,
   Param,
   Body,
-  Req
+  Req,
+  Res,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,11 +17,14 @@ import {
   ApiBody,
   ApiBearerAuth
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { AgencyService } from '../services/agency.service';
 import { CreateAgencyDto, UpdateAgencyDto } from '../dto/agency.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 import { Agency } from '../database/schema';
+import { ActorKycService } from '../services/actor-kyc.service';
+import { RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
 
 @ApiTags('Agencies Administration')
 @ApiBearerAuth('access-token')
@@ -28,6 +32,7 @@ import { Agency } from '../database/schema';
 export class AgencyAdminController {
   constructor(
     private readonly agencyService: AgencyService,
+    private readonly actorKycService: ActorKycService,
     private readonly logger: LoggerService
   ) { }
 
@@ -51,7 +56,7 @@ export class AgencyAdminController {
     const logger = req.logger || this.logger;
     logger.info('Creating new agency (admin)', { ownerId: createAgencyDto.ownerId, adminId: user.id });
 
-    const agency = await this.agencyService.create(createAgencyDto);
+    const agency = await this.agencyService.create({ ...createAgencyDto, kycStatus: 'exempt' });
 
     logger.info('Agency created successfully (admin)', { agencyId: agency.id, name: agency.name });
     return agency;
@@ -132,6 +137,60 @@ export class AgencyAdminController {
 
     logger.info('Agency updated successfully (admin)', { agencyId: id });
     return agency;
+  }
+
+  @Post(':id/exempt')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Activer une agence en la passant à exempt' })
+  async exempt(@Param('id') id: string) {
+    await this.actorKycService.setActorApproved('AGENCY', id);
+    return this.agencyService.findById(id);
+  }
+
+  @Post(':id/reject')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Rejeter une agence' })
+  async reject(@Param('id') id: string, @Body() body: RejectActorKycDto) {
+    await this.actorKycService.setActorRejected('AGENCY', id, body.reason);
+    return this.agencyService.findById(id);
+  }
+
+  @Post(':id/kyc-documents/:documentId/review')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Réviser un document KYC d’agence' })
+  async reviewDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @Body() body: ReviewKycDocumentDto,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    await this.actorKycService.reviewDocument(documentId, body, String(user.id));
+    return this.agencyService.findById(id);
+  }
+
+  @Get(':id/kyc-documents')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Lister les documents KYC d’une agence (admin)' })
+  async listDocuments(@Param('id') id: string) {
+    return this.actorKycService.listDocuments('AGENCY', id);
+  }
+
+  @Get(':id/kyc-documents/:documentId/download')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Télécharger un document KYC d’agence (admin)' })
+  async downloadDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const file = await this.actorKycService.getDocumentBinary(documentId, {
+      actorType: 'AGENCY',
+      actorId: id,
+    });
+
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.originalFilename)}"`);
+    res.send(file.content);
   }
 
   /**

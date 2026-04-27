@@ -6,30 +6,41 @@ import {
   Body,
   Param,
   ForbiddenException,
-  Req,
+  UploadedFile,
+  UseInterceptors,
+  Res,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
-import { Roles, CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { TransporterService } from '../services/transporter.service';
 import { BecomeTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
+import { ActorKycService } from '../services/actor-kyc.service';
+import {
+  KycDocumentResponseDto,
+  UploadKycDocumentDto,
+} from '../dto/kyc.dto';
 
 @ApiTags('Transporters')
 @ApiBearerAuth('access-token')
 @Controller('transporters')
 export class TransporterController {
-  constructor(private readonly transporterService: TransporterService) { }
+  constructor(
+    private readonly transporterService: TransporterService,
+    private readonly actorKycService: ActorKycService,
+  ) { }
 
   @Post('become')
-  @Roles('transporter')
   @ApiOperation({
     summary: 'Devenir transporteur — créer son profil véhicule',
     description:
-      '**Contexte** : Appelé par un utilisateur qui a déjà le rôle `transporter` mais qui n’a pas encore de véhicule associé (ex. page « Devenir transporteur »).\n\n' +
+      '**Contexte** : Appelé par un utilisateur authentifié qui veut créer son profil transporteur, même s’il ne porte pas encore le rôle `transporter`.\n\n' +
       '**Comportement** :\n' +
       '- Crée un transporteur (véhicule) avec les données envoyées.\n' +
       '- Associe automatiquement ce transporteur à l’utilisateur connecté : le champ `representantId` du body est **ignoré** et remplacé par l’ID de l’utilisateur courant.\n' +
-      '- Le payload est le même que pour la création admin (CreateTransporterDto), sans attribution de rôle (seul un admin peut attribuer le rôle).\n\n' +
-      '**Authentification** : JWT requis. Rôle requis : `transporter`.',
+      '- Le payload est le même que pour la création admin (CreateTransporterDto), sans attribution de rôle.\n\n' +
+      '**Authentification** : JWT requis.',
   })
   @ApiBody({
     type: BecomeTransporterDto,
@@ -42,19 +53,15 @@ export class TransporterController {
   })
   @ApiResponse({ status: 400, description: 'Données invalides (validation du body : champs requis, types, limites).' })
   @ApiResponse({ status: 401, description: 'Non authentifié (token absent ou invalide).' })
-  @ApiResponse({ status: 403, description: 'Accès refusé : l’utilisateur n’a pas le rôle transporteur.' })
   async becomeTransporter(
     @Body() dto: BecomeTransporterDto,
     @CurrentUser() user: AuthPayload,
-    @Req() req: any
   ) {
     const userId = String(user.id);
-    const payload = { ...dto, representantId: userId };
-    return this.transporterService.create(payload);
+    return this.transporterService.become(userId, dto);
   }
 
   @Get('by-representant/:representantId')
-  @Roles('transporter', 'admin')
   @ApiOperation({
     summary: 'Obtenir les transporteurs gérés par un représentant',
     description: 'Récupère tous les transporteurs gérés par un représentant spécifique. Un transporteur ne peut consulter que ses propres véhicules.'
@@ -86,7 +93,6 @@ export class TransporterController {
   }
 
   @Put(':id')
-  @Roles('transporter', 'admin')
   @ApiOperation({
     summary: 'Mettre à jour un transporteur',
     description:
@@ -121,4 +127,63 @@ export class TransporterController {
     return this.transporterService.update(id, payload);
   }
 
+  @Get(':id/kyc-documents')
+  @ApiOperation({ summary: 'Lister les documents KYC d’un transporteur' })
+  @ApiResponse({ status: 200, type: [KycDocumentResponseDto] })
+  async listKycDocuments(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    const transporter = await this.transporterService.findById(id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin && String(transporter.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez consulter que vos propres documents KYC');
+    }
+
+    return this.actorKycService.listDocuments('TRANSPORTER', id);
+  }
+
+  @Post(':id/kyc-documents')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiOperation({ summary: 'Uploader un document KYC pour un transporteur' })
+  @ApiBody({ type: UploadKycDocumentDto })
+  @ApiResponse({ status: 201, type: KycDocumentResponseDto })
+  async uploadKycDocument(
+    @Param('id') id: string,
+    @Body() body: UploadKycDocumentDto,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    const transporter = await this.transporterService.findById(id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin && String(transporter.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez téléverser que pour vos propres transporteurs');
+    }
+
+    return this.actorKycService.uploadDocument('TRANSPORTER', id, body.documentType, file);
+  }
+
+  @Get(':id/kyc-documents/:documentId/download')
+  @ApiOperation({ summary: 'Télécharger un document KYC de transporteur' })
+  async downloadKycDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @CurrentUser() user: AuthPayload,
+    @Res() res: Response,
+  ): Promise<void> {
+    const transporter = await this.transporterService.findById(id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin && String(transporter.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez télécharger que vos propres documents KYC');
+    }
+
+    const file = await this.actorKycService.getDocumentBinary(documentId, {
+      actorType: 'TRANSPORTER',
+      actorId: id,
+    });
+
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.originalFilename)}"`);
+    res.send(file.content);
+  }
 }

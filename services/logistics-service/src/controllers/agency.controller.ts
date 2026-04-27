@@ -7,7 +7,10 @@ import {
   Param,
   Body,
   Query,
-  Req
+  Req,
+  UploadedFile,
+  UseInterceptors,
+  Res,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,14 +20,18 @@ import {
   ApiBody,
   ApiBearerAuth
 } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { AgencyService } from '../services/agency.service';
-import { CreateAgencyDto, UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
+import { UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
 import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
 import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto';
 import { ReassignAgencyTransporterDto } from '../dto/agency-delivery.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { CurrentUser, AuthPayload, Public, Roles } from '@lebonplan/shared-auth';
+import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 import { Agency } from '../database/schema';
+import { ActorKycService } from '../services/actor-kyc.service';
+import { KycDocumentResponseDto, UploadKycDocumentDto } from '../dto/kyc.dto';
 
 @ApiTags('Agencies')
 @ApiBearerAuth('access-token')
@@ -32,6 +39,7 @@ import { Agency } from '../database/schema';
 export class AgencyController {
   constructor(
     private readonly agencyService: AgencyService,
+    private readonly actorKycService: ActorKycService,
     private readonly logger: LoggerService
   ) { }
 
@@ -406,10 +414,9 @@ export class AgencyController {
    * L'utilisateur connecté devient automatiquement le propriétaire
    */
   @Post('register')
-  @Roles('agency_owner')
   @ApiOperation({
-    summary: 'Enregistrer une nouvelle agence (agency_owner)',
-    description: 'Permet à un utilisateur avec le rôle agency_owner de créer sa propre agence. Un agency_owner ne peut créer qu\'une seule agence.'
+    summary: 'Enregistrer une nouvelle agence',
+    description: 'Permet à un utilisateur authentifié de créer sa propre agence. Le rôle agency_owner est attribué automatiquement si nécessaire.'
   })
   @ApiBody({ type: RegisterAgencyDto })
   @ApiResponse({ status: 201, description: 'Agence créée avec succès' })
@@ -428,5 +435,48 @@ export class AgencyController {
 
     logger.info('Agency registered successfully', { agencyId: agency.id, ownerId, name: agency.name });
     return agency;
+  }
+
+  @Get('me/kyc-documents')
+  @Roles('agency_owner')
+  @ApiOperation({ summary: 'Lister les documents KYC de mon agence' })
+  @ApiResponse({ status: 200, type: [KycDocumentResponseDto] })
+  async listMyKycDocuments(@CurrentUser() user: AuthPayload) {
+    const agency = await this.agencyService.findByOwnerId(String(user.id));
+    return this.actorKycService.listDocuments('AGENCY', agency.id);
+  }
+
+  @Post('me/kyc-documents')
+  @Roles('agency_owner')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiOperation({ summary: 'Uploader un document KYC pour mon agence' })
+  @ApiBody({ type: UploadKycDocumentDto })
+  @ApiResponse({ status: 201, type: KycDocumentResponseDto })
+  async uploadMyKycDocument(
+    @Body() body: UploadKycDocumentDto,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    const agency = await this.agencyService.findByOwnerId(String(user.id));
+    return this.actorKycService.uploadDocument('AGENCY', agency.id, body.documentType, file);
+  }
+
+  @Get('me/kyc-documents/:documentId/download')
+  @Roles('agency_owner')
+  @ApiOperation({ summary: 'Télécharger un document KYC de mon agence' })
+  async downloadMyKycDocument(
+    @Param('documentId') documentId: string,
+    @CurrentUser() user: AuthPayload,
+    @Res() res: Response,
+  ): Promise<void> {
+    const agency = await this.agencyService.findByOwnerId(String(user.id));
+    const file = await this.actorKycService.getDocumentBinary(documentId, {
+      actorType: 'AGENCY',
+      actorId: agency.id,
+    });
+
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.originalFilename)}"`);
+    res.send(file.content);
   }
 }

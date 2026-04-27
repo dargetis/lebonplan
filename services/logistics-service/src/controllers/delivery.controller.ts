@@ -535,7 +535,7 @@ export class DeliveryController {
 
     logger.info('Getting my delivery steps for transporter', { userId, statusFilter, transporterId });
 
-    const myTransporters = await this.transporterRepo.findByRepresentantId(userId);
+    const myTransporters = await this.transporterRepo.findEligibleByRepresentantId(userId);
 
     if (myTransporters.length === 0) {
       logger.warn('No transporters found for user', { userId });
@@ -596,7 +596,7 @@ export class DeliveryController {
 
     logger.info('Getting my delivery packages for transporter', { userId, statusFilter, transporterId });
 
-    const myTransporters = await this.transporterRepo.findByRepresentantId(userId);
+    const myTransporters = await this.transporterRepo.findEligibleByRepresentantId(userId);
     if (myTransporters.length === 0) {
       logger.warn('No transporters found for user while building package view', { userId });
       return [];

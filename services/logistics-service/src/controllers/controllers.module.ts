@@ -13,6 +13,7 @@ import { RelayPointAdminController } from './relay-point-admin.controller';
 import { DeliveryAdminController } from './delivery-admin.controller';
 import { DashboardController } from './dashboard.controller';
 import { GoogleProxyController } from './google-proxy.controller';
+import { KycContractTemplateController } from './kyc-contract-template.controller';
 import { ServicesModule } from '../services/services.module';
 import { RepositoriesModule } from '../repositories/repositories.module';
 import { SharedModule } from '../modules/shared.module';
@@ -34,6 +35,7 @@ import { SharedModule } from '../modules/shared.module';
     RelayPointAdminController,
     DashboardController,
     GoogleProxyController,
+    KycContractTemplateController,
   ],
   exports: []
 })

@@ -28,7 +28,7 @@ import { QRCodeService } from '../services/qrcode.service';
 import { StepManagementService } from '../services/step-management.service';
 import { DeliveryService } from '../services/delivery.service';
 import { RelayPointService } from '../services/relay-point.service';
-import { TransporterRepository } from '../repositories/transporter.repository';
+import { TransporterService } from '../services/transporter.service';
 import {
   CreatePackageDto,
   PackageResponseDto,
@@ -46,8 +46,6 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
-import * as path from 'path';
-import * as fs from 'fs/promises';
 
 function toErrorMeta(error: unknown) {
   if (error instanceof Error) {
@@ -75,7 +73,7 @@ export class PackageController {
     private readonly stepManagementService: StepManagementService,
     private readonly deliveryService: DeliveryService,
     private readonly relayPointService: RelayPointService,
-    private readonly transporterRepository: TransporterRepository,
+    private readonly transporterService: TransporterService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) { }
@@ -500,28 +498,16 @@ export class PackageController {
       userId
     });
 
-    // Utiliser la nouvelle méthode qui régénère automatiquement si nécessaire
-    const qrCodePath = await this.qrCodeService.getOrRegenerateQRCodePath(trackingCode);
-    if (!qrCodePath) {
+    const qrCodePayload = await this.qrCodeService.getQRCodeBinary(trackingCode);
+    if (!qrCodePayload) {
       throw new NotFoundException(`Package not found: ${trackingCode}`);
     }
 
-    const fullPath = path.join(process.cwd(), qrCodePath);
+    res.setHeader('Content-Type', qrCodePayload.contentType || 'image/png');
+    res.setHeader('Content-Disposition', `attachment; filename="qr-${trackingCode}.png"`);
+    res.send(qrCodePayload.content);
 
-    // À ce point, le fichier devrait exister car la méthode le régénère si nécessaire
-    try {
-      await fs.access(fullPath);
-
-      res.setHeader('Content-Type', 'image/png');
-      res.setHeader('Content-Disposition', `attachment; filename="qr-${trackingCode}.png"`);
-      res.sendFile(fullPath);
-
-      logger.info('QR code served successfully', { trackingCode, path: qrCodePath });
-    } catch (error) {
-      // Ceci ne devrait normalement jamais arriver avec la nouvelle logique
-      logger.error('QR code file still not accessible after regeneration', { trackingCode, path: fullPath, error });
-      throw new NotFoundException(`Failed to serve QR code for package ${trackingCode}`);
-    }
+    logger.info('QR code served successfully', { trackingCode, path: qrCodePayload.reference });
   }
 
   // Endpoint PUT ':id/status' supprimé - utiliser POST 'scan' pour le workflow QR code
@@ -567,7 +553,7 @@ export class PackageController {
     // Verify user manages this relay point (except for admin)
     const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
     if (!isAdmin) {
-      const relayPoint = await this.relayPointService.findById(relayPointId);
+      const relayPoint = await this.relayPointService.getOperationalRelayPointById(relayPointId);
       if (!relayPoint) {
         throw new NotFoundException(`Relay point ${relayPointId} not found`);
       }
@@ -887,7 +873,7 @@ export class PackageController {
         case 'RELAY_POINT': {
           // L'utilisateur doit être le représentant du relay point
           if (!step.relayPointId) return false;
-          const relayPoint = await this.relayPointService.findById(step.relayPointId);
+          const relayPoint = await this.relayPointService.getOperationalRelayPointById(step.relayPointId);
           return relayPoint?.representantId === userId;
         }
 
@@ -897,7 +883,7 @@ export class PackageController {
           if (!step.recipientId) return false;
 
           // Vérifier que l'utilisateur est le représentant du transporteur 
-          const transporter = await this.transporterRepository.findById(step.recipientId);
+          const transporter = await this.transporterService.getOperationalTransporterById(step.recipientId);
           this.logger.info('Transporter validation debug', {
             userId,
             stepRecipientId: step.recipientId,

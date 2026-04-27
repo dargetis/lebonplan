@@ -70,12 +70,22 @@ export class DashboardController {
     const [activeAgenciesResult] = await this.db
       .select({ count: count() })
       .from(agencies)
-      .where(eq(agencies.isActive, true));
+      .where(
+        and(
+          eq(agencies.isActive, true),
+          or(eq(agencies.kycStatus, 'approved'), eq(agencies.kycStatus, 'exempt')),
+        ),
+      );
 
     const [activeRelayPointsResult] = await this.db
       .select({ count: count() })
       .from(relayPoints)
-      .where(eq(relayPoints.status, 'active'));
+      .where(
+        and(
+          eq(relayPoints.status, 'active'),
+          or(eq(relayPoints.kycStatus, 'approved'), eq(relayPoints.kycStatus, 'exempt')),
+        ),
+      );
 
     const [totalPackagesResult] = await this.db
       .select({ count: count() })

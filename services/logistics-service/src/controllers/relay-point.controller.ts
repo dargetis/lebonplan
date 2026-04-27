@@ -9,7 +9,10 @@ import {
   Body,
   NotFoundException,
   ForbiddenException,
-  Req
+  Req,
+  UploadedFile,
+  UseInterceptors,
+  Res,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -20,19 +23,24 @@ import {
   ApiBody,
   ApiBearerAuth
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { RelayPointService } from '../services/relay-point.service';
 import {
   SearchRelayPointsDto,
   RelayPointResponseDto,
   SearchRelayPointsResponseDto,
   BecomeRelayPointDto,
-  CreateRelayPointDto,
   UpdateRelayPointDto
 } from '../dto/relay-point.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { CurrentUser, AuthPayload, Public, Roles } from '@lebonplan/shared-auth';
+import { CurrentUser, AuthPayload, Public } from '@lebonplan/shared-auth';
 import { RelayPoint } from '../database/schema';
-import { DeliveryStepInfoDto } from 'src/dto/package.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ActorKycService } from '../services/actor-kyc.service';
+import {
+  KycDocumentResponseDto,
+  UploadKycDocumentDto,
+} from '../dto/kyc.dto';
 
 @ApiTags('Relay Points')
 @ApiBearerAuth('access-token')
@@ -40,20 +48,20 @@ import { DeliveryStepInfoDto } from 'src/dto/package.dto';
 export class RelayPointController {
   constructor(
     private readonly relayPointService: RelayPointService,
+    private readonly actorKycService: ActorKycService,
     private readonly logger: LoggerService
   ) { }
 
   @Post('become')
-  @Roles('relay_point_representative')
   @ApiOperation({
     summary: 'Devenir point relais — créer son point relais',
     description:
-      '**Contexte** : Appelé par un utilisateur qui a déjà le rôle `relay_point_representative` mais qui n’a pas encore de point relais associé (ex. page « Devenir point relais »).\n\n' +
+      '**Contexte** : Appelé par un utilisateur authentifié qui veut créer son point relais, même s’il ne porte pas encore le rôle `relay_point_representative`.\n\n' +
       '**Comportement** :\n' +
       '- Crée un point relais avec les données envoyées (adresse, coordonnées, capacités, contact, horaires, etc.).\n' +
       '- Associe automatiquement ce point relais à l’utilisateur connecté : le champ `representantId` du body est **ignoré** et remplacé par l’ID de l’utilisateur courant.\n' +
       '- Le payload est le même que pour la création admin (CreateRelayPointDto). Latitude et longitude sont **obligatoires** côté service.\n\n' +
-      '**Authentification** : JWT requis. Rôle requis : `relay_point_representative`.',
+      '**Authentification** : JWT requis.',
   })
   @ApiBody({
     type: BecomeRelayPointDto,
@@ -66,31 +74,13 @@ export class RelayPointController {
   })
   @ApiResponse({ status: 400, description: 'Données invalides (validation du body) ou latitude/longitude manquantes.' })
   @ApiResponse({ status: 401, description: 'Non authentifié (token absent ou invalide).' })
-  @ApiResponse({ status: 403, description: 'Accès refusé : l’utilisateur n’a pas le rôle relay_point_representative.' })
   async becomeRelayPoint(
     @Body() dto: BecomeRelayPointDto,
     @CurrentUser() user: AuthPayload,
-    @Req() req: any
   ) {
     const userId = String(user.id);
     this.logger.info('Become relay point', { userId });
-    const payload = { ...dto, representantId: userId };
-    return this.relayPointService.createRelayPoint({
-      representantId: payload.representantId,
-      name: payload.name,
-      address: payload.address,
-      city: payload.city,
-      latitude: payload.latitude,
-      longitude: payload.longitude,
-      capacityWeightGrams: payload.capacityWeightGrams,
-      capacityHeightCm: payload.capacityHeightCm,
-      capacityWidthCm: payload.capacityWidthCm,
-      contactPerson: payload.contactPerson,
-      contactPhone: payload.contactPhone,
-      contactEmail: payload.contactEmail,
-      openingHours: payload.openingHours,
-      specialInstructions: payload.specialInstructions,
-    });
+    return this.relayPointService.becomeRelayPoint(userId, dto);
   }
 
   @Get('search')
@@ -294,10 +284,7 @@ export class RelayPointController {
 
     logger.info('Getting relay point by ID via API', { id, userId });
 
-    const relayPoint = await this.relayPointService.getRelayPointById(id);
-    if (!relayPoint) {
-      throw new NotFoundException(`Point relais avec l'ID ${id} non trouvé`);
-    }
+    const relayPoint = await this.relayPointService.getOperationalRelayPointById(id);
 
     logger.info('Relay point retrieved via API', { id, userId });
 
@@ -305,7 +292,6 @@ export class RelayPointController {
   }
 
   @Put(':id')
-  @Roles('relay_point_representative', 'admin')
   @ApiOperation({
     summary: 'Mettre à jour un point relais',
     description:
@@ -349,6 +335,66 @@ export class RelayPointController {
     });
 
     return this.mapToResponseDto(updatedRelayPoint);
+  }
+
+  @Get(':id/kyc-documents')
+  @ApiOperation({ summary: 'Lister les documents KYC d’un point relais' })
+  @ApiResponse({ status: 200, type: [KycDocumentResponseDto] })
+  async listKycDocuments(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    const relayPoint = await this.relayPointService.getRelayPointById(id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin && String(relayPoint.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez consulter que vos propres documents KYC');
+    }
+
+    return this.actorKycService.listDocuments('RELAY_POINT', id);
+  }
+
+  @Post(':id/kyc-documents')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiOperation({ summary: 'Uploader un document KYC pour un point relais' })
+  @ApiBody({ type: UploadKycDocumentDto })
+  @ApiResponse({ status: 201, type: KycDocumentResponseDto })
+  async uploadKycDocument(
+    @Param('id') id: string,
+    @Body() body: UploadKycDocumentDto,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: AuthPayload,
+  ) {
+    const relayPoint = await this.relayPointService.getRelayPointById(id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin && String(relayPoint.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez téléverser que pour vos propres points relais');
+    }
+
+    return this.actorKycService.uploadDocument('RELAY_POINT', id, body.documentType, file);
+  }
+
+  @Get(':id/kyc-documents/:documentId/download')
+  @ApiOperation({ summary: 'Télécharger un document KYC de point relais' })
+  async downloadKycDocument(
+    @Param('id') id: string,
+    @Param('documentId') documentId: string,
+    @CurrentUser() user: AuthPayload,
+    @Res() res: Response,
+  ): Promise<void> {
+    const relayPoint = await this.relayPointService.getRelayPointById(id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+    if (!isAdmin && String(relayPoint.representantId) !== String(user.id)) {
+      throw new ForbiddenException('Vous ne pouvez télécharger que vos propres documents KYC');
+    }
+
+    const file = await this.actorKycService.getDocumentBinary(documentId, {
+      actorType: 'RELAY_POINT',
+      actorId: id,
+    });
+
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.originalFilename)}"`);
+    res.send(file.content);
   }
 
 
@@ -415,6 +461,7 @@ export class RelayPointController {
       contactPhone: relayPoint.contactPhone ?? undefined,
       contactEmail: relayPoint.contactEmail ?? undefined,
       status: relayPoint.status,
+      kycStatus: relayPoint.kycStatus,
       openingHours: relayPoint.openingHours ?? undefined,
       specialInstructions: relayPoint.specialInstructions ?? undefined
     };
