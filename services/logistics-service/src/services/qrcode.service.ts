@@ -1,21 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PackageRepository } from '../repositories/package.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { parseStorageReference, type StorageRegistry } from '@lebonplan/shared-storage';
+import { parseStorageReference, STORAGE, type StorageRegistry } from '@lebonplan/shared-storage';
 import * as crypto from 'crypto';
 import * as QRCode from 'qrcode';
-import * as path from 'path';
-import * as fs from 'fs/promises';
-import { LOGISTICS_STORAGE_REGISTRY } from './logistics-storage-registry.provider';
 
 @Injectable()
 export class QRCodeService {
-  private readonly qrDiskName = process.env.LOGISTICS_QR_DISK_NAME || 'logistics-qr';
+  private readonly qrDiskName = process.env.LOGISTICS_QR_DISK_NAME || 'qr';
 
   constructor(
     private readonly packageRepo: PackageRepository,
     private readonly logger: LoggerService,
-    @Inject(LOGISTICS_STORAGE_REGISTRY)
+    @Inject(STORAGE)
     private readonly storage: StorageRegistry,
   ) {}
 
@@ -115,13 +112,11 @@ export class QRCodeService {
 
     const parsedReference = parseStorageReference(reference);
     if (!parsedReference) {
-      const legacyPath = path.join(process.cwd(), reference);
-      const content = await fs.readFile(legacyPath);
-      return {
-        content,
-        contentType: 'image/png',
+      this.logger.warn('QR code reference is not normalized after regeneration attempt', {
+        trackingCode,
         reference,
-      };
+      });
+      return null;
     }
 
     const disk = this.storage.disk(parsedReference.disk);
@@ -153,22 +148,22 @@ export class QRCodeService {
       return await this.generateAndSaveQRCode(packageData.id);
     }
 
-    // Vérifier si le fichier physique existe
+    // Les QR codes doivent désormais être stockés sur le disque partagé S3.
+    // Une ancienne référence locale est régénérée immédiatement dans ce storage.
     const parsedReference = parseStorageReference(packageData.qrCodePath);
     if (parsedReference) {
-      const disk = this.storage.disk(parsedReference.disk);
-      if (await disk.exists(parsedReference.path)) {
-        this.logger.info('QR code file exists, returning existing path', { trackingCode, path: packageData.qrCodePath });
-        return packageData.qrCodePath;
-      }
-    } else {
-      const fullPath = path.join(process.cwd(), packageData.qrCodePath);
       try {
-        await fs.access(fullPath);
-        this.logger.info('Legacy QR code file exists, returning existing path', { trackingCode, path: packageData.qrCodePath });
-        return packageData.qrCodePath;
-      } catch {
-        // Legacy file missing, regenerate into the normalized storage layer.
+        const disk = this.storage.disk(parsedReference.disk);
+        if (await disk.exists(parsedReference.path)) {
+          this.logger.info('QR code file exists, returning existing path', { trackingCode, path: packageData.qrCodePath });
+          return packageData.qrCodePath;
+        }
+      } catch (error) {
+        this.logger.warn('QR code disk alias could not be resolved, regenerating reference', {
+          trackingCode,
+          diskName: parsedReference.disk,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
       }
     }
 

@@ -26,7 +26,10 @@ export class KycDocumentRepository {
     return document || null;
   }
 
-  async findByActor(actorType: 'TRANSPORTER' | 'RELAY_POINT', actorId: string): Promise<KycDocument[]> {
+  async findByActor(
+    actorType: 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY',
+    actorId: string,
+  ): Promise<KycDocument[]> {
     return await this.db
       .select()
       .from(kycDocuments)
@@ -38,10 +41,10 @@ export class KycDocumentRepository {
   }
 
   async findByActorAndTypes(
-    actorType: 'TRANSPORTER' | 'RELAY_POINT',
+    actorType: 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY',
     actorId: string,
     documentTypes: Array<
-      'IDENTITY' | 'SELFIE' | 'DRIVING_LICENSE' | 'VEHICLE_PHOTO' | 'SHOP_FRONT_PHOTO' | 'SHOP_INTERIOR_PHOTO'
+      'IDENTITY' | 'SELFIE' | 'DRIVING_LICENSE' | 'VEHICLE_PHOTO' | 'SHOP_FRONT_PHOTO' | 'SHOP_INTERIOR_PHOTO' | 'SIGNED_CONTRACT'
     >,
   ): Promise<KycDocument[]> {
     return await this.db

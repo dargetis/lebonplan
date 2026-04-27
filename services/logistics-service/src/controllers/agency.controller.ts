@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import type { UploadedFilePayload } from '../types/uploaded-file.type';
 import { AgencyService } from '../services/agency.service';
 import { UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
 import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
@@ -454,7 +455,7 @@ export class AgencyController {
   @ApiResponse({ status: 201, type: KycDocumentResponseDto })
   async uploadMyKycDocument(
     @Body() body: UploadKycDocumentDto,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: UploadedFilePayload,
     @CurrentUser() user: AuthPayload,
   ) {
     const agency = await this.agencyService.findByOwnerId(String(user.id));

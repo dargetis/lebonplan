@@ -12,6 +12,7 @@ import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto
 import { DeliveryService } from './delivery.service';
 import { StepManagementService } from './step-management.service';
 import { UserRoleSyncService } from './user-role-sync.service';
+import { KycStatusDto } from '../dto/kyc.dto';
 
 /**
  * Service de gestion des agences de transport
@@ -767,7 +768,7 @@ export class AgencyService {
         licenseNumber: dto.licenseNumber,
         metadata: dto.metadata,
         isActive: true,
-        kycStatus: 'pending',
+        kycStatus: KycStatusDto.PENDING,
       };
 
       const newAgency = await this.agencyRepo.create(createDto);

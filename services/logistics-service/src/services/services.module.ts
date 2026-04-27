@@ -23,13 +23,11 @@ import { PricingHttpService } from '../infrastructure/services/pricing.http.serv
 import { GoogleProxyService } from './google-proxy.service';
 import { ActorKycService } from './actor-kyc.service';
 import { KycContractTemplateService } from './kyc-contract-template.service';
-import { logisticsStorageRegistryProvider } from './logistics-storage-registry.provider';
 import { UserRoleSyncService } from './user-role-sync.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
   providers: [
-    logisticsStorageRegistryProvider,
     PackageService,
     DeliveryService,
     QRCodeService,

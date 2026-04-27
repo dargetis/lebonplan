@@ -13,6 +13,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import type { UploadedFilePayload } from '../types/uploaded-file.type';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { TransporterService } from '../services/transporter.service';
 import { BecomeTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
@@ -151,7 +152,7 @@ export class TransporterController {
   async uploadKycDocument(
     @Param('id') id: string,
     @Body() body: UploadKycDocumentDto,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: UploadedFilePayload,
     @CurrentUser() user: AuthPayload,
   ) {
     const transporter = await this.transporterService.findById(id);

@@ -107,6 +107,10 @@ export class PackageService {
       hasSellerRoute: !!dto.sellerRoute,
     });
 
+    if (!dto.finalRelayPointId) {
+      throw new BadRequestException('finalRelayPointId est requis pour créer un colis');
+    }
+
     await this.relayPointService.getOperationalRelayPointById(dto.finalRelayPointId);
 
     // Generate unique tracking code

@@ -24,7 +24,7 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 import { Agency } from '../database/schema';
 import { ActorKycService } from '../services/actor-kyc.service';
-import { RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
+import { KycStatusDto, RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
 
 @ApiTags('Agencies Administration')
 @ApiBearerAuth('access-token')
@@ -56,7 +56,7 @@ export class AgencyAdminController {
     const logger = req.logger || this.logger;
     logger.info('Creating new agency (admin)', { ownerId: createAgencyDto.ownerId, adminId: user.id });
 
-    const agency = await this.agencyService.create({ ...createAgencyDto, kycStatus: 'exempt' });
+    const agency = await this.agencyService.create({ ...createAgencyDto, kycStatus: KycStatusDto.EXEMPT });
 
     logger.info('Agency created successfully (admin)', { agencyId: agency.id, name: agency.name });
     return agency;

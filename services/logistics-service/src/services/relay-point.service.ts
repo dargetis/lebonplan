@@ -295,8 +295,8 @@ export class RelayPointService {
     name: string;
     address: string;
     city: string;
-    latitude?: string;
-    longitude?: string;
+    latitude: string;
+    longitude: string;
     capacityWeightGrams: number;
     capacityHeightCm: number;
     capacityWidthCm: number;

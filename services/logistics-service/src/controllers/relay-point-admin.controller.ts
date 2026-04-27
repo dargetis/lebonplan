@@ -29,7 +29,7 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 import { RelayPoint } from '../database/schema';
 import { ActorKycService } from '../services/actor-kyc.service';
-import { RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
+import { KycStatusDto, RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
 import { UserRoleSyncService } from '../services/user-role-sync.service';
 
 @ApiTags('Relay Points Administration')
@@ -313,7 +313,7 @@ export class RelayPointAdminController {
       contactPhone: relayPoint.contactPhone ?? undefined,
       contactEmail: relayPoint.contactEmail ?? undefined,
       status: relayPoint.status,
-      kycStatus: relayPoint.kycStatus,
+      kycStatus: relayPoint.kycStatus as KycStatusDto,
       openingHours: relayPoint.openingHours ?? undefined,
       specialInstructions: relayPoint.specialInstructions ?? undefined
     };

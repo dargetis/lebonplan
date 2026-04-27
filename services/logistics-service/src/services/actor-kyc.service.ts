@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {
   parseStorageReference,
+  STORAGE,
   type StorageRegistry,
 } from '@lebonplan/shared-storage';
 import { LoggerService } from '@lebonplan/shared-logging';
@@ -11,7 +12,7 @@ import { KycDocumentRepository } from '../repositories/kyc-document.repository';
 import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { TransporterRepository } from '../repositories/transporter.repository';
 import type { KycDocument } from '../database/schema';
-import { LOGISTICS_STORAGE_REGISTRY } from './logistics-storage-registry.provider';
+import type { UploadedFilePayload } from '../types/uploaded-file.type';
 
 type ActorType = 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY';
 type ActorKycStatus = 'pending' | 'approved' | 'rejected' | 'exempt';
@@ -27,7 +28,7 @@ type KycDocumentStatus = 'pending' | 'approved' | 'rejected';
 
 @Injectable()
 export class ActorKycService {
-  private readonly kycDiskName = process.env.LOGISTICS_KYC_DISK_NAME || 'logistics-kyc-private';
+  private readonly kycDiskName = process.env.LOGISTICS_KYC_DISK_NAME || 'kyc';
 
   constructor(
     private readonly transporterRepo: TransporterRepository,
@@ -35,7 +36,7 @@ export class ActorKycService {
     private readonly agencyRepo: AgencyRepository,
     private readonly kycDocumentRepo: KycDocumentRepository,
     private readonly logger: LoggerService,
-    @Inject(LOGISTICS_STORAGE_REGISTRY)
+    @Inject(STORAGE)
     private readonly storage: StorageRegistry,
   ) {}
 
@@ -78,7 +79,7 @@ export class ActorKycService {
     actorType: ActorType,
     actorId: string,
     documentType: KycDocumentType,
-    file: Express.Multer.File,
+    file: UploadedFilePayload,
   ): Promise<KycDocument> {
     await this.ensureActorExists(actorType, actorId);
 

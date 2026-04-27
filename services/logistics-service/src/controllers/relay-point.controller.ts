@@ -24,6 +24,7 @@ import {
   ApiBearerAuth
 } from '@nestjs/swagger';
 import type { Response } from 'express';
+import type { UploadedFilePayload } from '../types/uploaded-file.type';
 import { RelayPointService } from '../services/relay-point.service';
 import {
   SearchRelayPointsDto,
@@ -39,6 +40,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ActorKycService } from '../services/actor-kyc.service';
 import {
   KycDocumentResponseDto,
+  KycStatusDto,
   UploadKycDocumentDto,
 } from '../dto/kyc.dto';
 
@@ -361,7 +363,7 @@ export class RelayPointController {
   async uploadKycDocument(
     @Param('id') id: string,
     @Body() body: UploadKycDocumentDto,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: UploadedFilePayload,
     @CurrentUser() user: AuthPayload,
   ) {
     const relayPoint = await this.relayPointService.getRelayPointById(id);
@@ -424,6 +426,11 @@ export class RelayPointController {
   ): Promise<RelayPointResponseDto[]> {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
+    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
+
+    if (!isAdmin && userId !== representantId) {
+      throw new ForbiddenException('Vous ne pouvez consulter que vos propres points relais');
+    }
 
     logger.info('Getting relay points by representant via API', {
       representantId,
@@ -461,7 +468,7 @@ export class RelayPointController {
       contactPhone: relayPoint.contactPhone ?? undefined,
       contactEmail: relayPoint.contactEmail ?? undefined,
       status: relayPoint.status,
-      kycStatus: relayPoint.kycStatus,
+      kycStatus: relayPoint.kycStatus as KycStatusDto,
       openingHours: relayPoint.openingHours ?? undefined,
       specialInstructions: relayPoint.specialInstructions ?? undefined
     };
