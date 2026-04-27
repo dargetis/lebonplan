@@ -144,6 +144,16 @@ export default function SessionPage() {
   };
 
   useEffect(() => {
+    if (!identity || permissionsLoading) {
+      return;
+    }
+
+    if (appRoles.length === 0) {
+      router.replace(`/${locale}/become`);
+    }
+  }, [appRoles.length, identity, locale, permissionsLoading, router]);
+
+  useEffect(() => {
     if (!identity?.id) return;
     if (step === "role" && !needRoleChoice && currentRole) {
       setSelectedRole(currentRole);

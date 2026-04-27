@@ -269,8 +269,8 @@ const TransportersPage = () => {
             capacityWeightGrams: parseInt(formData.get('capacityWeightGrams') as string),
             capacityHeightCm: parseInt(formData.get('capacityHeightCm') as string),
             capacityWidthCm: parseInt(formData.get('capacityWidthCm') as string),
-            zones: formData.get('zones') as string,
-            phoneNumber: formData.get('phoneNumber') as string || undefined,
+            zones: ((formData.get('zones') as string) ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+            phoneNumber: formData.get('phoneNumber') as string,
             email: formData.get('email') as string || undefined,
             licenseNumber: formData.get('licenseNumber') as string || undefined,
             vehicleInfo: formData.get('vehicleInfo') as string || undefined,
@@ -494,15 +494,15 @@ const TransportersPage = () => {
                                     type="text"
                                     name="zones"
                                     className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.zones || ''}
-                                    placeholder="Douala, Yaoundé"
+                                    defaultValue={selectedTransporter?.zones?.join(', ') || ''}
+                                    placeholder="cm:douala, cm:yaounde"
                                     required
                                 />
                             </div>
 
                             <div className="form-control w-full">
                                 <label className="label">
-                                    <span className="label-text">Téléphone</span>
+                                    <span className="label-text">Téléphone *</span>
                                 </label>
                                 <input
                                     type="tel"
@@ -510,6 +510,7 @@ const TransportersPage = () => {
                                     className="input input-bordered w-full"
                                     defaultValue={selectedTransporter?.phoneNumber || ''}
                                     placeholder="+237 6XX XXX XXX"
+                                    required
                                 />
                             </div>
 
