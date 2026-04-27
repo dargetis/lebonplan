@@ -162,7 +162,8 @@ export const KAFKA_RPC_PATTERNS = {
         DECREMENT_STOCK: 'announcements.rpc.stock.decrement'
     },
     'users-service': {
-        GET_USER_CONTACT: 'users.rpc.user.get-contact'
+        GET_USER_CONTACT: 'users.rpc.user.get-contact',
+        ENSURE_USER_ROLE: 'users.rpc.user.ensure-role',
     }
 } as const;
 
