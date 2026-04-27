@@ -12,6 +12,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
+import { TransporterZonesSelector } from '@/components/logistics/transporter-zones-selector';
 import { Plus, Edit, Trash2, Truck } from 'lucide-react';
 import { KycStatus, Transporter, TransporterType, User } from '@/models';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
@@ -49,6 +50,7 @@ const TransportersPage = () => {
     const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
     const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
     const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+    const [zones, setZones] = useState<string[]>([]);
     const [transporterToDelete, setTransporterToDelete] = useState<Transporter | null>(null);
 
     useEffect(() => {
@@ -56,10 +58,12 @@ const TransportersPage = () => {
             setCapacityWeightGrams(selectedTransporter.capacityWeightGrams ?? null);
             setCapacityHeightCm(selectedTransporter.capacityHeightCm ?? null);
             setCapacityWidthCm(selectedTransporter.capacityWidthCm ?? null);
+            setZones(Array.isArray(selectedTransporter.zones) ? selectedTransporter.zones : []);
         } else {
             setCapacityWeightGrams(null);
             setCapacityHeightCm(null);
             setCapacityWidthCm(null);
+            setZones([]);
         }
     }, [selectedTransporter]);
 
@@ -202,6 +206,10 @@ const TransportersPage = () => {
     const handleAdd = () => {
         setSelectedTransporter(null);
         setRepresentantId('');
+        setCapacityWeightGrams(null);
+        setCapacityHeightCm(null);
+        setCapacityWidthCm(null);
+        setZones([]);
         const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -515,14 +523,7 @@ const TransportersPage = () => {
                                 <label className="label">
                                     <span className="label-text">Zones desservies *</span>
                                 </label>
-                                <input
-                                    type="text"
-                                    name="zones"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.zones?.join(', ') || ''}
-                                    placeholder="cm:douala, cm:yaounde"
-                                    required
-                                />
+                                <TransporterZonesSelector value={zones} onChange={setZones} name="zones" />
                             </div>
 
                             <div className="form-control w-full">

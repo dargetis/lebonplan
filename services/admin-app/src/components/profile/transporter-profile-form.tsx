@@ -10,6 +10,7 @@ import type { Transporter, TransporterType } from '@/models';
 import { useSessionContextStore } from '@/stores/session-context.store';
 import { Truck, Save } from 'lucide-react';
 import { getTransporterKycPath } from './profile-routes';
+import { TransporterZonesSelector } from '@/components/logistics/transporter-zones-selector';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: 'g',
@@ -30,6 +31,15 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 
 const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
+const TYPE_LABELS: Record<TransporterType, string> = {
+  TAXI: 'Taxi',
+  MOTO: 'Moto',
+  VELO: 'Vélo',
+  CARGO: 'Cargo / Fourgon',
+  BUS: 'Bus / Minibus',
+  CAMION: 'Camion',
+};
+
 export function TransporterProfileForm() {
   const { locale = 'fr' } = useParams();
   const { data: identity } = useGetIdentity<{ id?: string }>();
@@ -47,12 +57,14 @@ export function TransporterProfileForm() {
   const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
   const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
   const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+  const [zones, setZones] = useState<string[]>([]);
 
   React.useEffect(() => {
     if (!transporter) return;
     setCapacityWeightGrams(transporter.capacityWeightGrams);
     setCapacityHeightCm(transporter.capacityHeightCm);
     setCapacityWidthCm(transporter.capacityWidthCm);
+    setZones(Array.isArray(transporter.zones) ? transporter.zones : []);
   }, [transporter?.id]);
 
   const { mutate: updateTransporter, mutation } = useCustomMutation();
@@ -118,26 +130,34 @@ export function TransporterProfileForm() {
       <div className="rounded-2xl border border-base-300 bg-base-200/60 p-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Contrôle KYC</div>
+            <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Vérification d’identité</div>
             <div className="mt-2 flex items-center gap-2">
               <span
                 className={`badge ${
-                  transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
-                    ? 'badge-success'
-                    : transporter.kycStatus === 'rejected'
-                      ? 'badge-error'
-                      : 'badge-warning'
+                  transporter.kycStatus === ‘approved’ || transporter.kycStatus === ‘exempt’
+                    ? ‘badge-success’
+                    : transporter.kycStatus === ‘rejected’
+                      ? ‘badge-error’
+                      : ‘badge-warning’
                 }`}
               >
-                {transporter.kycStatus}
+                {transporter.kycStatus === ‘approved’ || transporter.kycStatus === ‘exempt’
+                  ? ‘Vérifié’
+                  : transporter.kycStatus === ‘rejected’
+                    ? ‘Refusé’
+                    : ‘En attente’}
               </span>
               <span className="text-sm text-base-content/70">
-                Déposez et suivez vos pièces KYC dans l’onglet dédié.
+                {transporter.kycStatus === ‘approved’ || transporter.kycStatus === ‘exempt’
+                  ? ‘Vos documents ont été validés.’
+                  : transporter.kycStatus === ‘rejected’
+                    ? ‘Des documents ont été refusés. Consultez l’onglet dédié.’
+                    : ‘Envoyez vos pièces justificatives pour valider votre compte.’}
               </span>
             </div>
           </div>
           <Link href={getTransporterKycPath(String(locale))} className="btn btn-outline btn-sm">
-            Ouvrir le dossier KYC
+            Mes documents
           </Link>
         </div>
       </div>
@@ -154,7 +174,7 @@ export function TransporterProfileForm() {
               <label className="label"><span className="label-text">Type *</span></label>
               <select name="type" className="select select-bordered w-full" defaultValue={transporter.type} required>
                 {TRANSPORTER_TYPES.map((type) => (
-                  <option key={type} value={type}>{type}</option>
+                  <option key={type} value={type}>{TYPE_LABELS[type]}</option>
                 ))}
               </select>
             </div>
@@ -168,8 +188,8 @@ export function TransporterProfileForm() {
             <QuantityWithUnitInput config={LENGTH_CM_CONFIG} label="Hauteur max *" name="capacityHeightCm" value={capacityHeightCm} onChange={setCapacityHeightCm} min={1} required />
             <QuantityWithUnitInput config={LENGTH_CM_CONFIG} label="Largeur max *" name="capacityWidthCm" value={capacityWidthCm} onChange={setCapacityWidthCm} min={1} required />
             <div className="form-control md:col-span-2">
-              <label className="label"><span className="label-text">Zones desservies *</span></label>
-              <textarea name="zones" className="textarea textarea-bordered w-full" defaultValue={Array.isArray(transporter.zones) ? transporter.zones.join(', ') : transporter.zones} rows={2} required />
+              <label className="label"><span className="label-text">Villes desservies *</span></label>
+              <TransporterZonesSelector value={zones} onChange={setZones} name="zones" />
             </div>
           </div>
         </fieldset>

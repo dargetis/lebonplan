@@ -9,6 +9,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
+import { TransporterZonesSelector } from '@/components/logistics/transporter-zones-selector';
 import { Plus, Edit, Trash2, Truck } from 'lucide-react';
 import { LOGISTICS_SERVICE_URL } from '@/config/services';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
@@ -46,16 +47,19 @@ const MyAgencyTransportersPage = () => {
     const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
     const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
     const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+    const [zones, setZones] = useState<string[]>([]);
 
     useEffect(() => {
         if (selectedTransporter) {
             setCapacityWeightGrams(selectedTransporter.capacityWeightGrams ?? null);
             setCapacityHeightCm(selectedTransporter.capacityHeightCm ?? null);
             setCapacityWidthCm(selectedTransporter.capacityWidthCm ?? null);
+            setZones(Array.isArray(selectedTransporter.zones) ? selectedTransporter.zones : []);
         } else {
             setCapacityWeightGrams(null);
             setCapacityHeightCm(null);
             setCapacityWidthCm(null);
+            setZones([]);
         }
     }, [selectedTransporter]);
 
@@ -88,6 +92,10 @@ const MyAgencyTransportersPage = () => {
     const handleAdd = () => {
         setSelectedTransporter(null);
         setRepresentantId('');
+        setCapacityWeightGrams(null);
+        setCapacityHeightCm(null);
+        setCapacityWidthCm(null);
+        setZones([]);
         const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -412,14 +420,7 @@ const MyAgencyTransportersPage = () => {
                                     <label className="label">
                                         <span className="label-text">Zones desservies *</span>
                                     </label>
-                                    <textarea
-                                        name="zones"
-                                        className="textarea textarea-bordered w-full"
-                                        defaultValue={Array.isArray(selectedTransporter?.zones) ? selectedTransporter.zones.join(', ') : selectedTransporter?.zones || ''}
-                                        placeholder="cm:douala, cm:yaounde"
-                                        rows={2}
-                                        required
-                                    />
+                                    <TransporterZonesSelector value={zones} onChange={setZones} name="zones" />
                                 </div>
                             </div>
                         </div>

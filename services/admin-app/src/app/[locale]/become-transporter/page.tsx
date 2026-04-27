@@ -10,6 +10,7 @@ import { Truck } from "lucide-react";
 import { LOGISTICS_SERVICE_URL } from "@/config/services";
 import { TransporterType } from "@/models";
 import { refreshAuthSession } from "@/utils/refresh-auth-session";
+import { TransporterZonesSelector } from "@/components/logistics/transporter-zones-selector";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: "g",
@@ -30,6 +31,15 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 
 const TRANSPORTER_TYPES: TransporterType[] = ["TAXI", "MOTO", "VELO", "CARGO", "BUS", "CAMION"];
 
+const TYPE_LABELS: Record<TransporterType, string> = {
+  TAXI: "Taxi",
+  MOTO: "Moto",
+  VELO: "Vélo",
+  CARGO: "Cargo / Fourgon",
+  BUS: "Bus / Minibus",
+  CAMION: "Camion",
+};
+
 export default function BecomeTransporterPage() {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
@@ -37,6 +47,7 @@ export default function BecomeTransporterPage() {
   const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
   const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
   const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+  const [zones, setZones] = useState<string[]>([]);
 
   const { mutate: becomeTransporter, mutation } = useCustomMutation();
   const isLoading = mutation.isPending;
@@ -95,7 +106,7 @@ export default function BecomeTransporterPage() {
           <h1 className="text-2xl font-bold">Devenir transporteur</h1>
         </div>
         <p className="text-base-content/80 mb-6">
-          Créez votre profil transporteur pour ouvrir votre espace, compléter votre KYC et attendre ensuite la validation.
+          Renseignez vos informations pour commencer à livrer sur la plateforme. Une fois votre profil créé, vous pourrez envoyer vos documents d'identité pour que votre compte soit validé.
         </p>
 
         <form onSubmit={handleSubmit} className="card bg-base-100 border border-base-300 shadow-sm">
@@ -112,7 +123,7 @@ export default function BecomeTransporterPage() {
                   <select id="become-transporter-type" name="type" className="select select-bordered w-full" required>
                     <option value="">Sélectionner un type</option>
                     {TRANSPORTER_TYPES.map((type) => (
-                      <option key={type} value={type}>{type}</option>
+                      <option key={type} value={type}>{TYPE_LABELS[type]}</option>
                     ))}
                   </select>
                 </div>
@@ -153,8 +164,10 @@ export default function BecomeTransporterPage() {
                   renderBelowLabel={({ longLabel }) => <>Largeur en {longLabel}</>}
                 />
                 <div className="form-control md:col-span-2">
-                  <label htmlFor="become-transporter-zones" className="label"><span className="label-text">Zones desservies *</span></label>
-                  <textarea id="become-transporter-zones" name="zones" className="textarea textarea-bordered w-full" placeholder="cm:douala, cm:yaounde" rows={2} required />
+                  <label className="label"><span className="label-text">Villes desservies *</span></label>
+                  <p className="text-xs text-base-content/60 mb-2">Indiquez les villes dans lesquelles vous effectuez des livraisons.</p>
+                  <TransporterZonesSelector value={zones} onChange={setZones} name="zones" />
+                  {zones.length === 0 && <p className="text-xs text-error mt-1">Ajoutez au moins une ville.</p>}
                 </div>
               </div>
             </div>
