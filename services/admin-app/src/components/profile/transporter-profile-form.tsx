@@ -87,7 +87,7 @@ export function TransporterProfileForm() {
           capacityHeightCm: Number(formData.get('capacityHeightCm')),
           capacityWidthCm: Number(formData.get('capacityWidthCm')),
           zones: ((formData.get('zones') as string) ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-          phoneNumber: (formData.get('phoneNumber') as string) || undefined,
+          phoneNumber: (formData.get('phoneNumber') as string) ?? '',
           email: (formData.get('email') as string) || undefined,
           licenseNumber: (formData.get('licenseNumber') as string) || undefined,
           vehicleInfo: (formData.get('vehicleInfo') as string) || undefined,
@@ -178,8 +178,8 @@ export function TransporterProfileForm() {
           <legend className="px-2 text-base font-semibold">Contact et véhicule</legend>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="form-control">
-              <label className="label"><span className="label-text">Téléphone</span></label>
-              <input type="text" name="phoneNumber" className="input input-bordered w-full" defaultValue={transporter.phoneNumber || ''} />
+              <label className="label"><span className="label-text">Téléphone *</span></label>
+              <input type="text" name="phoneNumber" className="input input-bordered w-full" defaultValue={transporter.phoneNumber || ''} required />
             </div>
             <div className="form-control">
               <label className="label"><span className="label-text">Email</span></label>

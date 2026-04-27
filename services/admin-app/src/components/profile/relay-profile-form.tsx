@@ -103,7 +103,7 @@ export function RelayProfileForm() {
           capacityHeightCm: Number(formData.get('capacityHeightCm')),
           capacityWidthCm: Number(formData.get('capacityWidthCm')),
           contactPerson: (formData.get('contactPerson') as string) || undefined,
-          contactPhone: (formData.get('contactPhone') as string) || undefined,
+          contactPhone: (formData.get('contactPhone') as string) ?? '',
           contactEmail: (formData.get('contactEmail') as string) || undefined,
           openingHours: (formData.get('openingHours') as string) || undefined,
           specialInstructions: (formData.get('specialInstructions') as string) || undefined,
@@ -200,8 +200,8 @@ export function RelayProfileForm() {
               <input type="text" name="contactPerson" className="input input-bordered w-full" defaultValue={relayPoint.contactPerson || ''} />
             </div>
             <div className="form-control">
-              <label className="label"><span className="label-text">Téléphone</span></label>
-              <input type="text" name="contactPhone" className="input input-bordered w-full" defaultValue={relayPoint.contactPhone || ''} />
+              <label className="label"><span className="label-text">Téléphone *</span></label>
+              <input type="text" name="contactPhone" className="input input-bordered w-full" defaultValue={relayPoint.contactPhone || ''} required />
             </div>
             <div className="form-control md:col-span-2">
               <label className="label"><span className="label-text">Email</span></label>
