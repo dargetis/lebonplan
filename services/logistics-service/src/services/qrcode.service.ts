@@ -1,29 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PackageRepository } from '../repositories/package.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { parseStorageReference, type StorageRegistry } from '@lebonplan/shared-storage';
 import * as crypto from 'crypto';
 import * as QRCode from 'qrcode';
 import * as path from 'path';
 import * as fs from 'fs/promises';
+import { LOGISTICS_STORAGE_REGISTRY } from './logistics-storage-registry.provider';
 
 @Injectable()
 export class QRCodeService {
-  private readonly uploadDir = path.join(process.cwd(), 'uploads', 'qrcodes');
+  private readonly qrDiskName = process.env.LOGISTICS_QR_DISK_NAME || 'logistics-qr';
 
   constructor(
     private readonly packageRepo: PackageRepository,
-    private readonly logger: LoggerService
-  ) {
-    this.ensureUploadDirectory();
-  }
-
-  private async ensureUploadDirectory(): Promise<void> {
-    try {
-      await fs.mkdir(this.uploadDir, { recursive: true });
-    } catch (error) {
-      this.logger.warn('Failed to create QR upload directory', { error });
-    }
-  }
+    private readonly logger: LoggerService,
+    @Inject(LOGISTICS_STORAGE_REGISTRY)
+    private readonly storage: StorageRegistry,
+  ) {}
 
   /**
    * Génère et sauvegarde automatiquement un QR code sécurisé pour un package
@@ -41,26 +35,28 @@ export class QRCodeService {
     // Create secure QR data with AES-256 encryption
     const qrData = this.createSecureQRData(packageData.code, packageId);
     
+    const disk = this.storage.disk(this.qrDiskName);
+
     // Generate QR code image
     const filename = `qr-${packageData.code}.png`;
-    const filepath = path.join(this.uploadDir, filename);
-
-    await QRCode.toFile(filepath, qrData, {
+    const storagePath = filename;
+    const qrBuffer = await QRCode.toBuffer(qrData, {
       errorCorrectionLevel: 'M',
       type: 'png',
       width: 256
     });
 
-    // Update package with QR code path
-    const relativePath = `uploads/qrcodes/${filename}`;
-    await this.packageRepo.updateQRCodePath(packageId, relativePath);
+    const stored = await disk.write(storagePath, qrBuffer, {
+      contentType: 'image/png',
+    });
+    await this.packageRepo.updateQRCodePath(packageId, stored.reference);
 
     this.logger.info('QR code generated and saved', { 
       packageId, 
-      filepath: relativePath 
+      filepath: stored.reference,
     });
 
-    return relativePath;
+    return stored.reference;
   }
 
   /**
@@ -104,6 +100,39 @@ export class QRCodeService {
     return packageData.qrCodePath;
   }
 
+  async getQRCodeBinary(trackingCode: string): Promise<{ content: Buffer; contentType: string; reference: string } | null> {
+    this.logger.info('Getting QR code binary', { trackingCode });
+
+    const packageData = await this.packageRepo.findByCode(trackingCode);
+    if (!packageData) {
+      return null;
+    }
+
+    const reference = await this.getOrRegenerateQRCodePath(trackingCode);
+    if (!reference) {
+      return null;
+    }
+
+    const parsedReference = parseStorageReference(reference);
+    if (!parsedReference) {
+      const legacyPath = path.join(process.cwd(), reference);
+      const content = await fs.readFile(legacyPath);
+      return {
+        content,
+        contentType: 'image/png',
+        reference,
+      };
+    }
+
+    const disk = this.storage.disk(parsedReference.disk);
+    const payload = await disk.read(parsedReference.path);
+    return {
+      content: payload.content,
+      contentType: payload.contentType || 'image/png',
+      reference,
+    };
+  }
+
   /**
    * Récupère ou régénère automatiquement le QR code si le fichier physique est manquant
    * @param trackingCode Code de tracking du package
@@ -125,20 +154,30 @@ export class QRCodeService {
     }
 
     // Vérifier si le fichier physique existe
-    const fullPath = path.join(process.cwd(), packageData.qrCodePath);
-    try {
-      await fs.access(fullPath);
-      this.logger.info('QR code file exists, returning existing path', { trackingCode, path: packageData.qrCodePath });
-      return packageData.qrCodePath;
-    } catch (error) {
-      // Le fichier physique est manquant, régénérer
-      this.logger.warn('QR code file missing, regenerating', { 
-        trackingCode, 
-        packageId: packageData.id,
-        missingPath: packageData.qrCodePath 
-      });
-      return await this.generateAndSaveQRCode(packageData.id);
+    const parsedReference = parseStorageReference(packageData.qrCodePath);
+    if (parsedReference) {
+      const disk = this.storage.disk(parsedReference.disk);
+      if (await disk.exists(parsedReference.path)) {
+        this.logger.info('QR code file exists, returning existing path', { trackingCode, path: packageData.qrCodePath });
+        return packageData.qrCodePath;
+      }
+    } else {
+      const fullPath = path.join(process.cwd(), packageData.qrCodePath);
+      try {
+        await fs.access(fullPath);
+        this.logger.info('Legacy QR code file exists, returning existing path', { trackingCode, path: packageData.qrCodePath });
+        return packageData.qrCodePath;
+      } catch {
+        // Legacy file missing, regenerate into the normalized storage layer.
+      }
     }
+
+    this.logger.warn('QR code file missing, regenerating', { 
+      trackingCode, 
+      packageId: packageData.id,
+      missingPath: packageData.qrCodePath 
+    });
+    return await this.generateAndSaveQRCode(packageData.id);
   }
 
   /**

@@ -21,10 +21,15 @@ import { AddressService } from './address.service';
 import { CalculatedRoutesCleanupScheduler } from './calculated-routes-cleanup.scheduler';
 import { PricingHttpService } from '../infrastructure/services/pricing.http.service';
 import { GoogleProxyService } from './google-proxy.service';
+import { ActorKycService } from './actor-kyc.service';
+import { KycContractTemplateService } from './kyc-contract-template.service';
+import { logisticsStorageRegistryProvider } from './logistics-storage-registry.provider';
+import { UserRoleSyncService } from './user-role-sync.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
   providers: [
+    logisticsStorageRegistryProvider,
     PackageService,
     DeliveryService,
     QRCodeService,
@@ -44,6 +49,9 @@ import { GoogleProxyService } from './google-proxy.service';
     AgencyService,
     AddressService,
     GoogleProxyService,
+    ActorKycService,
+    KycContractTemplateService,
+    UserRoleSyncService,
     CalculatedRoutesCleanupScheduler,
   ],
   exports: [
@@ -66,6 +74,9 @@ import { GoogleProxyService } from './google-proxy.service';
     AgencyService,
     AddressService,
     GoogleProxyService,
+    ActorKycService,
+    KycContractTemplateService,
+    UserRoleSyncService,
   ],
 })
 export class ServicesModule {}

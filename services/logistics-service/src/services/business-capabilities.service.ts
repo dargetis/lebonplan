@@ -77,7 +77,7 @@ export class BusinessCapabilitiesService {
 
       // 4. Vérifier TRANSPORTER capability
       // 4a. Vérifier si l'utilisateur est représentant d'un transporteur
-      const userTransporters = await this.transporterRepo.findByRepresentantId(userId);
+      const userTransporters = await this.transporterRepo.findEligibleByRepresentantId(userId);
       if (userTransporters.length > 0) {
         capabilities.push('TRANSPORTER');
         this.logger.debug('User has TRANSPORTER capability (transporter representative)', { 
@@ -103,7 +103,7 @@ export class BusinessCapabilitiesService {
       }
 
       // 5. Vérifier RELAY_POINT_REPRESENTATIVE capability
-      const userRelayPoints = await this.relayPointRepo.findByRepresentantId(userId);
+      const userRelayPoints = await this.relayPointRepo.findEligibleByRepresentantId(userId);
       if (userRelayPoints.length > 0) {
         capabilities.push('RELAY_POINT_REPRESENTATIVE');
         this.logger.debug('User has RELAY_POINT_REPRESENTATIVE capability', { 
@@ -185,7 +185,7 @@ export class BusinessCapabilitiesService {
     
     const delivery = await this.deliveryRepo.findById(deliveryId);
     const packageData = delivery ? await this.packageRepo.findById(delivery.packageId) : null;
-    const userRelayPoints = await this.relayPointRepo.findByRepresentantId(userId);
+    const userRelayPoints = await this.relayPointRepo.findEligibleByRepresentantId(userId);
     
     // Check if user has TRANSPORTER role via delivery steps
     const userSteps = delivery ? await this.deliveryRepo.findStepsByActorUserId(deliveryId, userId) : [];

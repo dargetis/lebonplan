@@ -1,8 +1,12 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { AgencyRepository } from '../repositories/agency.repository';
 import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { RelayPoint } from '../database/schema';
-import { SearchRelayPointsDto } from '../dto/relay-point.dto';
+import { BecomeRelayPointDto, CreateRelayPointDto, SearchRelayPointsDto } from '../dto/relay-point.dto';
+import { UserRoleSyncService } from './user-role-sync.service';
 
 /**
  * Valide qu'une chaîne est un UUID v4 valide
@@ -18,8 +22,23 @@ function isValidUUID(id: string): boolean {
 export class RelayPointService {
   constructor(
     private readonly relayPointRepo: RelayPointRepository,
-    private readonly logger: LoggerService
+    private readonly agencyRepository: AgencyRepository,
+    private readonly logger: LoggerService,
+    private readonly userRoleSyncService: UserRoleSyncService,
   ) {}
+
+  private validateRelayPointSnapshot(data: Record<string, unknown>): void {
+    const dto = plainToInstance(CreateRelayPointDto, data);
+    const errors = validateSync(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: false,
+    });
+
+    if (errors.length > 0) {
+      const messages = errors.flatMap((error) => Object.values(error.constraints ?? {}));
+      throw new BadRequestException(messages);
+    }
+  }
 
   /**
    * Recherche de points relais par critères géographiques
@@ -110,6 +129,29 @@ export class RelayPointService {
     return relayPoint;
   }
 
+  async getOperationalRelayPointById(id: string): Promise<RelayPoint> {
+    const relayPoint = await this.getRelayPointById(id);
+
+    if (!['approved', 'exempt'].includes(relayPoint.kycStatus)) {
+      throw new NotFoundException(`Point relais avec l'ID ${id} non trouvé`);
+    }
+
+    if (relayPoint.kycStatus === 'exempt') {
+      const agencyId = await this.agencyRepository.findAgencyByRelayPointId(id);
+      if (!agencyId) {
+        throw new NotFoundException(`Point relais avec l'ID ${id} non trouvé`);
+      }
+
+      const agency = await this.agencyRepository.findById(agencyId);
+      const isOperational = agency?.isActive && ['approved', 'exempt'].includes(agency.kycStatus);
+      if (!isOperational) {
+        throw new NotFoundException(`Point relais avec l'ID ${id} non trouvé`);
+      }
+    }
+
+    return relayPoint;
+  }
+
   async findById(id: string): Promise<RelayPoint | null> {
     return await this.relayPointRepo.findById(id);
   }
@@ -118,9 +160,9 @@ export class RelayPointService {
    * Obtenir tous les points relais (admin uniquement), tous statuts (active, maintenance, full).
    * Pas de filtre par statut : l’admin doit voir tous les points pour les gérer.
    */
-  async getAllRelayPoints(): Promise<RelayPoint[]> {
+  async getAllRelayPoints(kycStatus?: 'pending' | 'approved' | 'rejected' | 'exempt'): Promise<RelayPoint[]> {
     this.logger.info('Getting all relay points (admin, all statuses)');
-    return await this.relayPointRepo.findAll();
+    return await this.relayPointRepo.findAllByKycStatus(kycStatus);
   }
 
   /**
@@ -239,6 +281,10 @@ export class RelayPointService {
     return relayPoints;
   }
 
+  async getEligibleRelayPointsByRepresentant(representantId: string): Promise<RelayPoint[]> {
+    return await this.relayPointRepo.findEligibleByRepresentantId(representantId);
+  }
+
   /**
    * Créer un nouveau point relais avec représentant
    * @param relayPointData Données du point relais
@@ -277,11 +323,6 @@ export class RelayPointService {
       throw new BadRequestException('Les capacités du point relais doivent être positives');
     }
 
-    // Validate required fields
-    if (!relayPointData.latitude || !relayPointData.longitude) {
-      throw new BadRequestException('Latitude and longitude are required');
-    }
-
     try {
       const newRelayPoint = await this.relayPointRepo.create({
         representantId: relayPointData.representantId,
@@ -298,7 +339,8 @@ export class RelayPointService {
         contactEmail: relayPointData.contactEmail,
         openingHours: relayPointData.openingHours,
         specialInstructions: relayPointData.specialInstructions,
-        status: 'active'
+        status: 'active',
+        kycStatus: 'pending',
       });
 
       this.logger.info('Relay point created successfully', { 
@@ -316,6 +358,29 @@ export class RelayPointService {
     }
   }
 
+  async becomeRelayPoint(representantId: string, relayPointData: BecomeRelayPointDto): Promise<RelayPoint> {
+    const relayPoint = await this.createRelayPoint({
+      representantId,
+      name: relayPointData.name,
+      address: relayPointData.address,
+      city: relayPointData.city,
+      latitude: relayPointData.latitude,
+      longitude: relayPointData.longitude,
+      capacityWeightGrams: relayPointData.capacityWeightGrams,
+      capacityHeightCm: relayPointData.capacityHeightCm,
+      capacityWidthCm: relayPointData.capacityWidthCm,
+      contactPerson: relayPointData.contactPerson,
+      contactPhone: relayPointData.contactPhone,
+      contactEmail: relayPointData.contactEmail,
+      openingHours: relayPointData.openingHours,
+      specialInstructions: relayPointData.specialInstructions,
+    });
+
+    await this.userRoleSyncService.ensureRole(representantId, 'relay_point_representative');
+
+    return relayPoint;
+  }
+
   /**
    * Mettre à jour un point relais
    * @param id ID du point relais
@@ -326,6 +391,7 @@ export class RelayPointService {
     representantId: string;
     name: string;
     address: string;
+    city: string;
     latitude: string;
     longitude: string;
     capacityWeightGrams: number;
@@ -337,11 +403,28 @@ export class RelayPointService {
     status: 'active' | 'maintenance' | 'full';
     openingHours: string;
     specialInstructions: string;
+    kycStatus: 'pending' | 'approved' | 'rejected' | 'exempt';
   }>): Promise<RelayPoint> {
     this.logger.info('Updating relay point', { id, updateData });
 
     // Vérifier que le point relais existe
     const existingRelayPoint = await this.getRelayPointById(id);
+    this.validateRelayPointSnapshot({
+      representantId: updateData.representantId ?? existingRelayPoint.representantId,
+      name: updateData.name ?? existingRelayPoint.name,
+      address: updateData.address ?? existingRelayPoint.address,
+      city: updateData.city ?? existingRelayPoint.city,
+      latitude: updateData.latitude ?? existingRelayPoint.latitude,
+      longitude: updateData.longitude ?? existingRelayPoint.longitude,
+      capacityWeightGrams: updateData.capacityWeightGrams ?? existingRelayPoint.capacityWeightGrams,
+      capacityHeightCm: updateData.capacityHeightCm ?? existingRelayPoint.capacityHeightCm,
+      capacityWidthCm: updateData.capacityWidthCm ?? existingRelayPoint.capacityWidthCm,
+      contactPerson: updateData.contactPerson ?? existingRelayPoint.contactPerson,
+      contactPhone: updateData.contactPhone ?? existingRelayPoint.contactPhone,
+      contactEmail: updateData.contactEmail ?? existingRelayPoint.contactEmail,
+      openingHours: updateData.openingHours ?? existingRelayPoint.openingHours,
+      specialInstructions: updateData.specialInstructions ?? existingRelayPoint.specialInstructions,
+    });
 
     // Validation des capacités si fournies
     if (updateData.capacityWeightGrams !== undefined && updateData.capacityWeightGrams <= 0) {
@@ -355,7 +438,26 @@ export class RelayPointService {
     }
 
     try {
-      const updatedRelayPoint = await this.relayPointRepo.update(id, updateData);
+      const agencyId = await this.agencyRepository.findAgencyByRelayPointId(id);
+      const shouldResetKyc = !agencyId && [
+        updateData.name,
+        updateData.address,
+        updateData.latitude,
+        updateData.longitude,
+        updateData.capacityWeightGrams,
+        updateData.capacityHeightCm,
+        updateData.capacityWidthCm,
+        updateData.contactPerson,
+        updateData.contactPhone,
+        updateData.contactEmail,
+        updateData.openingHours,
+        updateData.specialInstructions,
+      ].some((value) => value !== undefined);
+
+      const updatedRelayPoint = await this.relayPointRepo.update(id, {
+        ...updateData,
+        ...(shouldResetKyc ? { kycStatus: 'pending' } : {}),
+      });
       if (!updatedRelayPoint) {
         throw new NotFoundException(`Impossible de mettre à jour le point relais ${id}`);
       }
@@ -396,7 +498,30 @@ export class RelayPointService {
     this.logger.info('Deleting relay point', { id });
 
     // Vérifier que le point relais existe
-    const existingRelayPoint = await this.getRelayPointById(id);
+    await this.getRelayPointById(id);
+
+    const blockers: string[] = [];
+    const agencyId = await this.agencyRepository.findAgencyByRelayPointId(id);
+    if (agencyId) {
+      blockers.push(`Point relais rattaché à l'agence ${agencyId}`);
+    }
+
+    const packageRefs = await this.relayPointRepo.countPackageReferences(id);
+    if (packageRefs > 0) {
+      blockers.push(`Référencé par ${packageRefs} colis`);
+    }
+
+    const deliveryStepRefs = await this.relayPointRepo.countDeliveryStepReferences(id);
+    if (deliveryStepRefs > 0) {
+      blockers.push(`Référencé dans ${deliveryStepRefs} étape(s) de livraison`);
+    }
+
+    if (blockers.length > 0) {
+      throw new ConflictException({
+        message: 'Suppression du point relais impossible',
+        blockers,
+      });
+    }
 
     try {
       const deletedRelayPoint = await this.relayPointRepo.delete(id);

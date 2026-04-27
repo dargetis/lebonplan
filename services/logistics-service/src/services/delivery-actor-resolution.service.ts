@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransporterRepository } from '../repositories/transporter.repository';
 import { RelayPointRepository } from '../repositories/relay-point.repository';
+import { AgencyRepository } from '../repositories/agency.repository';
 import { BusinessCapabilitiesService, BusinessCapability } from './business-capabilities.service';
 import { HandlerType, AddStepDto } from '../dto/delivery-step.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
@@ -23,8 +24,35 @@ export class DeliveryActorResolutionService {
   constructor(
     private readonly transporterRepo: TransporterRepository,
     private readonly relayPointRepo: RelayPointRepository,
+    private readonly agencyRepo: AgencyRepository,
     private readonly logger: LoggerService
   ) {}
+
+  private async ensureAgencyOperationalForExemptActor(
+    actorType: 'TRANSPORTER' | 'RELAY_POINT',
+    actorId: string,
+  ): Promise<void> {
+    const agencyId =
+      actorType === 'TRANSPORTER'
+        ? await this.agencyRepo.findAgencyByTransporterId(actorId)
+        : await this.agencyRepo.findAgencyByRelayPointId(actorId);
+
+    if (!agencyId) {
+      throw new BadRequestException([
+        `${actorType === 'TRANSPORTER' ? 'Transporteur' : 'Point relais'} ${actorId} exempt sans agence opérationnelle`,
+      ]);
+    }
+
+    const agency = await this.agencyRepo.findById(agencyId);
+    const isAgencyOperational =
+      agency?.isActive && (agency.kycStatus === 'approved' || agency.kycStatus === 'exempt');
+
+    if (!isAgencyOperational) {
+      throw new BadRequestException([
+        `${actorType === 'TRANSPORTER' ? 'Transporteur' : 'Point relais'} ${actorId} rattaché à une agence non vérifiée`,
+      ]);
+    }
+  }
 
   /**
    * Résout les acteurs handler et recipient pour une étape
@@ -129,11 +157,17 @@ export class DeliveryActorResolutionService {
           if (!transporter) {
             throw new BadRequestException([`Transporteur ${providedEntityId} non trouvé`]);
           }
+          if (!['approved', 'exempt'].includes(transporter.kycStatus)) {
+            throw new BadRequestException([`Transporteur ${providedEntityId} non validé KYC`]);
+          }
+          if (transporter.kycStatus === 'exempt') {
+            await this.ensureAgencyOperationalForExemptActor('TRANSPORTER', providedEntityId);
+          }
           return providedEntityId;
         }
 
         // Auto-résolution : trouver le transporteur géré par cet utilisateur
-        const transportersByUser = await this.transporterRepo.findByRepresentantId(userId);
+        const transportersByUser = await this.transporterRepo.findEligibleByRepresentantId(userId);
         if (!transportersByUser || transportersByUser.length === 0) {
           throw new BadRequestException([`Aucun transporteur trouvé pour l'utilisateur ${userId}`]);
         }
@@ -159,11 +193,17 @@ export class DeliveryActorResolutionService {
           if (!relayPoint) {
             throw new BadRequestException([`Point relais ${providedEntityId} non trouvé`]);
           }
+          if (!['approved', 'exempt'].includes(relayPoint.kycStatus)) {
+            throw new BadRequestException([`Point relais ${providedEntityId} non validé KYC`]);
+          }
+          if (relayPoint.kycStatus === 'exempt') {
+            await this.ensureAgencyOperationalForExemptActor('RELAY_POINT', providedEntityId);
+          }
           return providedEntityId;
         }
 
         // Auto-résolution : trouver le relay point géré par cet utilisateur
-        const relayPointsByUser = await this.relayPointRepo.findByRepresentantId(userId);
+        const relayPointsByUser = await this.relayPointRepo.findEligibleByRepresentantId(userId);
         if (!relayPointsByUser || relayPointsByUser.length === 0) {
           throw new BadRequestException([`Aucun point relais trouvé pour l'utilisateur ${userId}`]);
         }

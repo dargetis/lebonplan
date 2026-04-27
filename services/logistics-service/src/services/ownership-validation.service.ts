@@ -106,7 +106,7 @@ export class OwnershipValidationService {
     this.logger.debug('Validating relay point representative', { userId, deliveryId });
 
     try {
-      const userRelayPoints = await this.relayPointRepo.findByRepresentantId(userId);
+      const userRelayPoints = await this.relayPointRepo.findEligibleByRepresentantId(userId);
       const isRepresentative = userRelayPoints.length > 0;
       
       this.logger.debug('Relay point representative validation result', { 

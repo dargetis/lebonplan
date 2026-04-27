@@ -147,6 +147,27 @@ export class DeliveryPricingService {
         HttpStatus.NOT_FOUND
       );
     }
+    if (!['approved', 'exempt'].includes(buyerRelayPoint.kycStatus)) {
+      throw new HttpException(
+        `Buyer relay point ${buyerSelectedRelayPointId} not found`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+    if (buyerRelayPoint.kycStatus === 'exempt') {
+      const buyerRelayAgencyId = await this.agencyRepository.findAgencyByRelayPointId(buyerSelectedRelayPointId);
+      const buyerRelayAgency = buyerRelayAgencyId
+        ? await this.agencyRepository.findById(buyerRelayAgencyId)
+        : null;
+      const isBuyerRelayOperational =
+        buyerRelayAgency?.isActive &&
+        ['approved', 'exempt'].includes(buyerRelayAgency.kycStatus);
+      if (!isBuyerRelayOperational) {
+        throw new HttpException(
+          `Buyer relay point ${buyerSelectedRelayPointId} not found`,
+          HttpStatus.NOT_FOUND,
+        );
+      }
+    }
 
     // 4. Récupérer toutes les annonces
     const announces = await this.announceService.getMultipleAnnounces(announceIds);
@@ -304,7 +325,29 @@ export class DeliveryPricingService {
       const preferredRelayPoints = await Promise.all(
         Array.from(preferredRelayPointIds).map(id => this.relayPointRepository.findById(id))
       );
-      candidateSellerRelayPoints.push(...preferredRelayPoints.filter(rp => rp !== null));
+      const operationalPreferredRelayPoints = await Promise.all(
+        preferredRelayPoints
+          .filter((relayPoint): relayPoint is NonNullable<typeof relayPoint> => relayPoint !== null)
+          .map(async (relayPoint) => {
+            if (!['approved', 'exempt'].includes(relayPoint.kycStatus)) {
+              return null;
+            }
+            if (relayPoint.kycStatus === 'approved') {
+              return relayPoint;
+            }
+
+            const agencyId = await this.agencyRepository.findAgencyByRelayPointId(relayPoint.id);
+            const agency = agencyId ? await this.agencyRepository.findById(agencyId) : null;
+            return agency?.isActive && ['approved', 'exempt'].includes(agency.kycStatus)
+              ? relayPoint
+              : null;
+          }),
+      );
+      candidateSellerRelayPoints.push(
+        ...operationalPreferredRelayPoints.filter(
+          (relayPoint): relayPoint is NonNullable<typeof relayPoint> => relayPoint !== null,
+        ),
+      );
     }
 
     // Fallback : 1 groupe = 1 dépôt physique cohérent, nearby direct sur ce dépôt
@@ -1058,6 +1101,17 @@ export class DeliveryPricingService {
       const transporter = await this.transporterRepository.findById(transporterId);
       if (!transporter) {
         return null;
+      }
+      if (!['approved', 'exempt'].includes(transporter.kycStatus)) {
+        return null;
+      }
+      if (transporter.kycStatus === 'exempt') {
+        const agencyId = await this.agencyRepository.findAgencyByTransporterId(transporterId);
+        const agency = agencyId ? await this.agencyRepository.findById(agencyId) : null;
+        const isOperational = agency?.isActive && ['approved', 'exempt'].includes(agency.kycStatus);
+        if (!isOperational) {
+          return null;
+        }
       }
       return {
         id: transporter.id,

@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { AgencyRepository } from '../repositories/agency.repository';
 import { TransporterRepository } from '../repositories/transporter.repository';
 import { RelayPointRepository } from '../repositories/relay-point.repository';
@@ -9,6 +11,7 @@ import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.d
 import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto';
 import { DeliveryService } from './delivery.service';
 import { StepManagementService } from './step-management.service';
+import { UserRoleSyncService } from './user-role-sync.service';
 
 /**
  * Service de gestion des agences de transport
@@ -26,8 +29,42 @@ export class AgencyService {
     private readonly relayPointRepo: RelayPointRepository,
     private readonly deliveryService: DeliveryService,
     private readonly stepManagementService: StepManagementService,
+    private readonly userRoleSyncService: UserRoleSyncService,
     private readonly logger: LoggerService
   ) {}
+
+  private validateDtoSnapshot<T extends object>(cls: new () => T, data: Record<string, unknown>): void {
+    const dto = plainToInstance(cls, data);
+    const errors = validateSync(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: false,
+    });
+
+    if (errors.length > 0) {
+      const messages = errors.flatMap((error) => Object.values(error.constraints ?? {}));
+      throw new BadRequestException(messages);
+    }
+  }
+
+  private isAgencyOperational(agency: Agency): boolean {
+    return agency.isActive && (agency.kycStatus === 'approved' || agency.kycStatus === 'exempt');
+  }
+
+  private async ensureAgencyOperationalForOwner(agencyId: string, ownerId: string): Promise<Agency> {
+    const agency = await this.findById(agencyId);
+
+    if (agency.ownerId !== ownerId) {
+      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
+    }
+
+    if (!this.isAgencyOperational(agency)) {
+      throw new ForbiddenException(
+        'Cette agence n’est pas encore vérifiée pour les opérations. Complétez le dossier puis attendez l’activation admin.',
+      );
+    }
+
+    return agency;
+  }
 
   /**
    * Créer une nouvelle agence
@@ -47,6 +84,7 @@ export class AgencyService {
 
     try {
       const newAgency = await this.agencyRepo.create(createAgencyDto);
+      await this.userRoleSyncService.ensureRole(createAgencyDto.ownerId, 'agency_owner');
       this.logger.info('Agency created successfully', { agencyId: newAgency.id, name: newAgency.name });
       return newAgency;
     } catch (error) {
@@ -110,8 +148,20 @@ export class AgencyService {
    * Mettre à jour une agence
    */
   async update(id: string, updateAgencyDto: UpdateAgencyDto): Promise<Agency> {
-    // Vérifier que l'agence existe
-    await this.findById(id);
+    const existingAgency = await this.findById(id);
+    this.validateDtoSnapshot(CreateAgencyDto, {
+      ownerId: existingAgency.ownerId,
+      name: updateAgencyDto.name ?? existingAgency.name,
+      description: updateAgencyDto.description ?? existingAgency.description,
+      phoneNumber: updateAgencyDto.phoneNumber ?? existingAgency.phoneNumber,
+      email: updateAgencyDto.email ?? existingAgency.email,
+      address: updateAgencyDto.address ?? existingAgency.address,
+      city: updateAgencyDto.city ?? existingAgency.city,
+      licenseNumber: updateAgencyDto.licenseNumber ?? existingAgency.licenseNumber,
+      metadata: updateAgencyDto.metadata ?? existingAgency.metadata,
+      isActive: updateAgencyDto.isActive ?? existingAgency.isActive,
+      kycStatus: updateAgencyDto.kycStatus ?? existingAgency.kycStatus,
+    });
 
     try {
       const updated = await this.agencyRepo.update(id, updateAgencyDto);
@@ -180,6 +230,11 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.addTransporter(agencyId, transporterId);
+      await this.transporterRepo.update(transporterId, { kycStatus: 'exempt' });
+      const transporter = await this.transporterRepo.findById(transporterId);
+      if (transporter) {
+        await this.userRoleSyncService.ensureRole(transporter.representantId, 'transporter');
+      }
       this.logger.info('Transporter added to agency', { agencyId, transporterId });
     } catch (error) {
       this.logger.error('Failed to add transporter to agency',
@@ -198,6 +253,7 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.removeTransporter(agencyId, transporterId);
+      await this.transporterRepo.update(transporterId, { kycStatus: 'pending' });
       this.logger.info('Transporter removed from agency', { agencyId, transporterId });
     } catch (error) {
       this.logger.error('Failed to remove transporter from agency',
@@ -212,12 +268,7 @@ export class AgencyService {
    * Lister les transporteurs d'une agence avec détails complets
    */
   async getTransportersWithDetails(agencyId: string, ownerId: string) {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
 
@@ -251,6 +302,11 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.addRelayPoint(agencyId, relayPointId);
+      await this.relayPointRepo.update(relayPointId, { kycStatus: 'exempt' });
+      const relayPoint = await this.relayPointRepo.findById(relayPointId);
+      if (relayPoint) {
+        await this.userRoleSyncService.ensureRole(relayPoint.representantId, 'relay_point_representative');
+      }
       this.logger.info('Relay point added to agency', { agencyId, relayPointId });
     } catch (error) {
       this.logger.error('Failed to add relay point to agency',
@@ -269,6 +325,7 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.removeRelayPoint(agencyId, relayPointId);
+      await this.relayPointRepo.update(relayPointId, { kycStatus: 'pending' });
       this.logger.info('Relay point removed from agency', { agencyId, relayPointId });
     } catch (error) {
       this.logger.error('Failed to remove relay point from agency',
@@ -288,12 +345,7 @@ export class AgencyService {
     ownerId: string,
     options?: { q?: string; limit?: number }
   ): Promise<RelayPoint[]> {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     return this.agencyRepo.findRelayPointsByAgencyIdWithSearch(agencyId, options);
   }
@@ -303,10 +355,7 @@ export class AgencyService {
     ownerId: string,
     statusFilter?: 'current' | 'history' | 'all',
   ): Promise<any[]> {
-    const agency = await this.findById(agencyId);
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     const [transporterIds, relayPointIds] = await Promise.all([
       this.agencyRepo.findTransportersByAgencyId(agencyId),
@@ -327,10 +376,7 @@ export class AgencyService {
     newTransporterId: string,
     ownerId: string,
   ): Promise<any> {
-    const agency = await this.findById(agencyId);
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
     if (!transporterIds.includes(newTransporterId)) {
@@ -395,12 +441,7 @@ export class AgencyService {
    * Créer un transporteur ET l'associer à une agence
    */
   async createAndAddTransporter(agencyId: string, dto: CreateTransporterDto, ownerId: string): Promise<Transporter> {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     this.logger.info('Creating and adding transporter to agency', { agencyId, transporterData: dto, ownerId });
 
@@ -430,7 +471,7 @@ export class AgencyService {
       await this.addTransporter(agencyId, transporter.id);
 
       this.logger.info('Transporter created and added to agency successfully', { agencyId, transporterId: transporter.id });
-      return transporter;
+      return (await this.transporterRepo.findById(transporter.id))!;
     } catch (error) {
       this.logger.error('Failed to create and add transporter to agency',
         error instanceof Error ? error : new Error(String(error)),
@@ -444,18 +485,35 @@ export class AgencyService {
    * Mettre à jour un transporteur d'une agence
    */
   async updateTransporter(agencyId: string, transporterId: string, dto: UpdateTransporterDto, ownerId: string): Promise<Transporter> {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     // Vérifier que le transporteur appartient à l'agence
     const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
     if (!transporterIds.includes(transporterId)) {
       throw new NotFoundException(`Le transporteur ${transporterId} n'appartient pas à l'agence ${agencyId}`);
     }
+
+    const existingTransporter = await this.transporterRepo.findById(transporterId);
+    if (!existingTransporter) {
+      throw new NotFoundException(`Le transporteur ${transporterId} est introuvable`);
+    }
+
+    this.validateDtoSnapshot(CreateTransporterDto, {
+      representantId: dto.representantId ?? existingTransporter.representantId,
+      name: dto.name ?? existingTransporter.name,
+      type: dto.type ?? existingTransporter.type,
+      capacityWeightGrams: dto.capacityWeightGrams ?? existingTransporter.capacityWeightGrams,
+      capacityHeightCm: dto.capacityHeightCm ?? existingTransporter.capacityHeightCm,
+      capacityWidthCm: dto.capacityWidthCm ?? existingTransporter.capacityWidthCm,
+      zones: dto.zones ?? existingTransporter.zones,
+      phoneNumber: dto.phoneNumber ?? existingTransporter.phoneNumber,
+      email: dto.email ?? existingTransporter.email,
+      licenseNumber: dto.licenseNumber ?? existingTransporter.licenseNumber,
+      vehicleInfo: dto.vehicleInfo ?? existingTransporter.vehicleInfo,
+      status: dto.status ?? existingTransporter.status,
+      currentLocation: dto.currentLocation ?? existingTransporter.currentLocation,
+      isAvailable: dto.isAvailable ?? existingTransporter.isAvailable,
+    });
 
     this.logger.info('Updating transporter', { agencyId, transporterId, updateData: dto });
 
@@ -482,7 +540,7 @@ export class AgencyService {
       }
 
       this.logger.info('Transporter updated successfully', { agencyId, transporterId });
-      return updated;
+      return (await this.transporterRepo.findById(transporterId))!;
     } catch (error) {
       this.logger.error('Failed to update transporter',
         error instanceof Error ? error : new Error(String(error)),
@@ -496,12 +554,7 @@ export class AgencyService {
    * Supprimer un transporteur ET le dissocier de l'agence
    */
   async deleteAndRemoveTransporter(agencyId: string, transporterId: string, ownerId: string): Promise<void> {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     // Vérifier que le transporteur appartient à l'agence
     const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
@@ -511,33 +564,31 @@ export class AgencyService {
 
     this.logger.info('Deleting and removing transporter from agency', { agencyId, transporterId });
 
-    try {
-      // Dissocier d'abord
-      await this.agencyRepo.removeTransporter(agencyId, transporterId);
-      this.logger.info('Transporter removed from agency', { agencyId, transporterId });
-
-      // Puis supprimer
-      await this.transporterRepo.delete(transporterId);
-      this.logger.info('Transporter deleted successfully', { agencyId, transporterId });
-    } catch (error) {
-      this.logger.error('Failed to delete and remove transporter',
-        error instanceof Error ? error : new Error(String(error)),
-        { agencyId, transporterId }
-      );
-      throw new BadRequestException('Impossible de supprimer le transporteur');
+    const blockers: string[] = [];
+    const deliveryStepRefs = await this.transporterRepo.countDeliveryStepReferences(transporterId);
+    if (deliveryStepRefs > 0) {
+      blockers.push(`Référencé dans ${deliveryStepRefs} étape(s) de livraison`);
     }
+
+    if (blockers.length > 0) {
+      throw new ConflictException({
+        message: 'Suppression du transporteur impossible',
+        blockers,
+      });
+    }
+
+    await this.agencyRepo.removeTransporter(agencyId, transporterId);
+    this.logger.info('Transporter removed from agency', { agencyId, transporterId });
+
+    await this.transporterRepo.delete(transporterId);
+    this.logger.info('Transporter deleted successfully', { agencyId, transporterId });
   }
 
   /**
    * Créer un point relais ET l'associer à une agence
    */
   async createAndAddRelayPoint(agencyId: string, dto: CreateRelayPointDto, ownerId: string): Promise<RelayPoint> {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     this.logger.info('Creating and adding relay point to agency', { agencyId, relayPointData: dto, ownerId });
 
@@ -568,7 +619,7 @@ export class AgencyService {
       await this.addRelayPoint(agencyId, relayPoint.id);
 
       this.logger.info('Relay point created and added to agency successfully', { agencyId, relayPointId: relayPoint.id });
-      return relayPoint;
+      return (await this.relayPointRepo.findById(relayPoint.id))!;
     } catch (error) {
       this.logger.error('Failed to create and add relay point to agency',
         error instanceof Error ? error : new Error(String(error)),
@@ -582,18 +633,35 @@ export class AgencyService {
    * Mettre à jour un point relais d'une agence
    */
   async updateRelayPoint(agencyId: string, relayPointId: string, dto: UpdateRelayPointDto, ownerId: string): Promise<RelayPoint> {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     // Vérifier que le point relais appartient à l'agence
     const relayPointIds = await this.agencyRepo.findRelayPointsByAgencyId(agencyId);
     if (!relayPointIds.includes(relayPointId)) {
       throw new NotFoundException(`Le point relais ${relayPointId} n'appartient pas à l'agence ${agencyId}`);
     }
+
+    const existingRelayPoint = await this.relayPointRepo.findById(relayPointId);
+    if (!existingRelayPoint) {
+      throw new NotFoundException(`Le point relais ${relayPointId} est introuvable`);
+    }
+
+    this.validateDtoSnapshot(CreateRelayPointDto, {
+      representantId: dto.representantId ?? existingRelayPoint.representantId,
+      name: dto.name ?? existingRelayPoint.name,
+      address: dto.address ?? existingRelayPoint.address,
+      city: dto.city ?? existingRelayPoint.city,
+      latitude: dto.latitude ?? existingRelayPoint.latitude,
+      longitude: dto.longitude ?? existingRelayPoint.longitude,
+      capacityWeightGrams: dto.capacityWeightGrams ?? existingRelayPoint.capacityWeightGrams,
+      capacityHeightCm: dto.capacityHeightCm ?? existingRelayPoint.capacityHeightCm,
+      capacityWidthCm: dto.capacityWidthCm ?? existingRelayPoint.capacityWidthCm,
+      contactPerson: dto.contactPerson ?? existingRelayPoint.contactPerson,
+      contactPhone: dto.contactPhone ?? existingRelayPoint.contactPhone,
+      contactEmail: dto.contactEmail ?? existingRelayPoint.contactEmail,
+      openingHours: dto.openingHours ?? existingRelayPoint.openingHours,
+      specialInstructions: dto.specialInstructions ?? existingRelayPoint.specialInstructions,
+    });
 
     this.logger.info('Updating relay point', { agencyId, relayPointId, updateData: dto });
 
@@ -602,6 +670,7 @@ export class AgencyService {
         ...(dto.representantId && { representantId: dto.representantId }),
         ...(dto.name && { name: dto.name }),
         ...(dto.address && { address: dto.address }),
+        ...(dto.city && { city: dto.city }),
         ...(dto.latitude && { latitude: dto.latitude }),
         ...(dto.longitude && { longitude: dto.longitude }),
         ...(dto.capacityWeightGrams !== undefined && { capacityWeightGrams: dto.capacityWeightGrams }),
@@ -621,7 +690,7 @@ export class AgencyService {
       }
 
       this.logger.info('Relay point updated successfully', { agencyId, relayPointId });
-      return updated;
+      return (await this.relayPointRepo.findById(relayPointId))!;
     } catch (error) {
       this.logger.error('Failed to update relay point',
         error instanceof Error ? error : new Error(String(error)),
@@ -635,12 +704,7 @@ export class AgencyService {
    * Supprimer un point relais ET le dissocier de l'agence
    */
   async deleteAndRemoveRelayPoint(agencyId: string, relayPointId: string, ownerId: string): Promise<void> {
-    const agency = await this.findById(agencyId);
-
-    // Vérifier ownership
-    if (agency.ownerId !== ownerId) {
-      throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
-    }
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
     // Vérifier que le point relais appartient à l'agence
     const relayPointIds = await this.agencyRepo.findRelayPointsByAgencyId(agencyId);
@@ -650,21 +714,29 @@ export class AgencyService {
 
     this.logger.info('Deleting and removing relay point from agency', { agencyId, relayPointId });
 
-    try {
-      // Dissocier d'abord
-      await this.agencyRepo.removeRelayPoint(agencyId, relayPointId);
-      this.logger.info('Relay point removed from agency', { agencyId, relayPointId });
-
-      // Puis supprimer
-      await this.relayPointRepo.delete(relayPointId);
-      this.logger.info('Relay point deleted successfully', { agencyId, relayPointId });
-    } catch (error) {
-      this.logger.error('Failed to delete and remove relay point',
-        error instanceof Error ? error : new Error(String(error)),
-        { agencyId, relayPointId }
-      );
-      throw new BadRequestException('Impossible de supprimer le point relais');
+    const blockers: string[] = [];
+    const packageRefs = await this.relayPointRepo.countPackageReferences(relayPointId);
+    if (packageRefs > 0) {
+      blockers.push(`Référencé par ${packageRefs} colis`);
     }
+
+    const deliveryStepRefs = await this.relayPointRepo.countDeliveryStepReferences(relayPointId);
+    if (deliveryStepRefs > 0) {
+      blockers.push(`Référencé dans ${deliveryStepRefs} étape(s) de livraison`);
+    }
+
+    if (blockers.length > 0) {
+      throw new ConflictException({
+        message: 'Suppression du point relais impossible',
+        blockers,
+      });
+    }
+
+    await this.agencyRepo.removeRelayPoint(agencyId, relayPointId);
+    this.logger.info('Relay point removed from agency', { agencyId, relayPointId });
+
+    await this.relayPointRepo.delete(relayPointId);
+    this.logger.info('Relay point deleted successfully', { agencyId, relayPointId });
   }
 
   /**
@@ -695,9 +767,11 @@ export class AgencyService {
         licenseNumber: dto.licenseNumber,
         metadata: dto.metadata,
         isActive: true,
+        kycStatus: 'pending',
       };
 
       const newAgency = await this.agencyRepo.create(createDto);
+      await this.userRoleSyncService.ensureRole(ownerId, 'agency_owner');
       this.logger.info('Agency registered successfully', { agencyId: newAgency.id, ownerId, name: newAgency.name });
       return newAgency;
     } catch (error) {
