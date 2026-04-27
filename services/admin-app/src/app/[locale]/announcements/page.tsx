@@ -1334,7 +1334,7 @@ const AnnouncementsPage = () => {
 
     // Supprimer une annonce
     const handleDelete = (id: string) => {
-        const announcement = announcements.find((item) => item.id === id) ?? null;
+        const announcement = data.data.find((item) => item.id === id) ?? null;
         setAnnouncementToDelete(announcement);
     };
 

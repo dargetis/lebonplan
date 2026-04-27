@@ -124,7 +124,7 @@ const AgenciesPage = () => {
                     >
                         <Edit size={18} />
                     </button>
-                    <Link className="btn btn-square btn-sm btn-ghost" href={`/${locale}/agencies/${record.id}/kyc`}>
+                    <Link className="btn btn-square btn-sm btn-ghost" href={`/${locale}/agencies/kyc?id=${record.id}`}>
                         <ShieldCheck size={18} />
                     </Link>
                     {record.kycStatus !== 'exempt' && (

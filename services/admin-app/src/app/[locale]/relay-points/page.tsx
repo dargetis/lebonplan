@@ -188,7 +188,7 @@ const DepotsPage = () => {
                     >
                         <Edit size={18} />
                     </button>
-                    <Link href={`/${locale}/relay-points/${record.id}/kyc`} className="btn btn-xs btn-outline">
+                    <Link href={`/${locale}/relay-points/kyc?id=${record.id}`} className="btn btn-xs btn-outline">
                         KYC
                     </Link>
                     <button className="btn btn-xs btn-success" onClick={() => handleApprove(record.id)}>

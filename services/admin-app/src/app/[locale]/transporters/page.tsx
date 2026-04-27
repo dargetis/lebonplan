@@ -172,7 +172,7 @@ const TransportersPage = () => {
                     >
                         <Edit size={18} />
                     </button>
-                    <Link href={`/${locale}/transporters/${record.id}/kyc`} className="btn btn-xs btn-outline">
+                    <Link href={`/${locale}/transporters/kyc?id=${record.id}`} className="btn btn-xs btn-outline">
                         KYC
                     </Link>
                     <button

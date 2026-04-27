@@ -106,7 +106,7 @@ const CommandesPage = () => {
             title: '',
             render: (record) => (
                 <div className="flex justify-end space-x-2">
-                    <a href={`/${locale}/commandes/${record.orderId}`} className="btn btn-square btn-sm btn-ghost">
+                    <a href={`/${locale}/commandes/detail?id=${record.orderId}`} className="btn btn-square btn-sm btn-ghost">
                         <Eye size={18} />
                     </a>
                     <a href={`/${locale}/deliveries?orderId=${record.orderId}`} className="btn btn-square btn-sm btn-ghost">
