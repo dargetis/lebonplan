@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -30,6 +31,7 @@ const AgenciesPage = () => {
     const [selectedAgency, setSelectedAgency] = useState<Agency | null>(null);
     const [ownerId, setOwnerId] = useState<string>('');
     const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
+    const [agencyToDelete, setAgencyToDelete] = useState<Agency | null>(null);
 
     // Hooks Refine
     const { result: agenciesResult, query: agenciesQuery } = useList<Agency>({
@@ -176,23 +178,30 @@ const AgenciesPage = () => {
     };
 
     const handleDelete = (agency: Agency) => {
-        if (window.confirm(t.agencies.confirmDelete)) {
-            deleteAgency(
-                {
-                    resource: "agencies",
-                    id: agency.id,
-                },
-                {
-                    onSuccess: () => {
-                        refetch();
-                    },
-                    onError: (error) => {
-                        console.error('Erreur lors de la suppression:', error);
-                        alert('Erreur lors de la suppression de l\'agence');
-                    },
-                }
-            );
+        setAgencyToDelete(agency);
+    };
+
+    const confirmDeleteAgency = () => {
+        if (!agencyToDelete) {
+            return;
         }
+
+        deleteAgency(
+            {
+                resource: "agencies",
+                id: agencyToDelete.id,
+            },
+            {
+                onSuccess: () => {
+                    setAgencyToDelete(null);
+                    refetch();
+                },
+                onError: (error) => {
+                    console.error('Erreur lors de la suppression:', error);
+                    alert('Erreur lors de la suppression de l\'agence');
+                },
+            }
+        );
     };
 
     const handleExempt = async (agency: Agency) => {
@@ -317,6 +326,20 @@ const AgenciesPage = () => {
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={!!agencyToDelete}
+                title="Confirmer la suppression"
+                message={
+                    <>
+                        L’agence <span className="font-semibold">{agencyToDelete?.name}</span> sera supprimée.
+                        Cette action est destructive.
+                    </>
+                }
+                confirmLabel="Supprimer l’agence"
+                onCancel={() => setAgencyToDelete(null)}
+                onConfirm={confirmDeleteAgency}
+            />
 
             {/* Modal CRUD Agence */}
             <dialog id="agency_modal" className="modal" style={{ zIndex: 50 }}>

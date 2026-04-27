@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -48,6 +49,7 @@ const TransportersPage = () => {
     const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
     const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
     const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+    const [transporterToDelete, setTransporterToDelete] = useState<Transporter | null>(null);
 
     useEffect(() => {
         if (selectedTransporter) {
@@ -212,21 +214,30 @@ const TransportersPage = () => {
     };
 
     const handleDelete = (transporter: Transporter) => {
-        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le transporteur "${transporter.name}" ?`)) {
-            deleteTransporter(
-                {
-                    resource: "transporters",
-                    id: transporter.id,
-                },
-                {
-                    onSuccess: () => refetch(),
-                    onError: (error) => {
-                        console.error('Error deleting transporter:', error);
-                        alert('Erreur lors de la suppression du transporteur');
-                    },
-                }
-            );
+        setTransporterToDelete(transporter);
+    };
+
+    const confirmDeleteTransporter = () => {
+        if (!transporterToDelete) {
+            return;
         }
+
+        deleteTransporter(
+            {
+                resource: "transporters",
+                id: transporterToDelete.id,
+            },
+            {
+                onSuccess: () => {
+                    setTransporterToDelete(null);
+                    refetch();
+                },
+                onError: (error) => {
+                    console.error('Error deleting transporter:', error);
+                    alert('Erreur lors de la suppression du transporteur');
+                },
+            }
+        );
     };
 
     const handleApprove = (id: string) => {
@@ -382,6 +393,20 @@ const TransportersPage = () => {
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={!!transporterToDelete}
+                title="Confirmer la suppression"
+                message={
+                    <>
+                        Le transporteur <span className="font-semibold">{transporterToDelete?.name}</span> sera supprimé.
+                        Cette action est destructive.
+                    </>
+                }
+                confirmLabel="Supprimer le transporteur"
+                onCancel={() => setTransporterToDelete(null)}
+                onConfirm={confirmDeleteTransporter}
+            />
 
             {/* Modal Form */}
             <dialog id="transporter_modal" className="modal" style={{ zIndex: 50 }}>

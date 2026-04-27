@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
@@ -69,6 +70,7 @@ const DepotsPage = () => {
     const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
     const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
     const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+    const [relayPointToDelete, setRelayPointToDelete] = useState<RelayPoint | null>(null);
 
     useEffect(() => {
         if (selectedRelayPoint) {
@@ -240,23 +242,30 @@ const DepotsPage = () => {
     };
 
     const handleDelete = (relayPoint: RelayPoint) => {
-        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le point relais "${relayPoint.name}" ?`)) {
-            deleteRelayPoint(
-                {
-                    resource: "depots",
-                    id: relayPoint.id,
-                },
-                {
-                    onSuccess: () => {
-                        refetch();
-                    },
-                    onError: (error) => {
-                        console.error('Erreur lors de la suppression:', error);
-                        alert('Erreur lors de la suppression du point relais');
-                    },
-                }
-            );
+        setRelayPointToDelete(relayPoint);
+    };
+
+    const confirmDeleteRelayPoint = () => {
+        if (!relayPointToDelete) {
+            return;
         }
+
+        deleteRelayPoint(
+            {
+                resource: "depots",
+                id: relayPointToDelete.id,
+            },
+            {
+                onSuccess: () => {
+                    setRelayPointToDelete(null);
+                    refetch();
+                },
+                onError: (error) => {
+                    console.error('Erreur lors de la suppression:', error);
+                    alert('Erreur lors de la suppression du point relais');
+                },
+            }
+        );
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -603,6 +612,20 @@ const DepotsPage = () => {
                     </form>
                 </div>
             </dialog>
+
+            <ConfirmDialog
+                open={!!relayPointToDelete}
+                title="Confirmer la suppression"
+                message={
+                    <>
+                        Le point relais <span className="font-semibold">{relayPointToDelete?.name}</span> sera supprimé.
+                        Cette action est destructive.
+                    </>
+                }
+                confirmLabel="Supprimer le point relais"
+                onCancel={() => setRelayPointToDelete(null)}
+                onConfirm={confirmDeleteRelayPoint}
+            />
         </MainLayout>
     );
 };

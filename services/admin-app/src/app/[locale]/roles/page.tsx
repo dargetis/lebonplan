@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { Edit, Trash2, Plus, Users } from 'lucide-react';
@@ -26,6 +27,7 @@ const RolesPage = () => {
     const [pageSize] = useState(10);
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [roleToDelete, setRoleToDelete] = useState<Role | null>(null);
 
     // Hooks Refine
     const { result, query } = useList<Role>({
@@ -121,23 +123,30 @@ const RolesPage = () => {
             return;
         }
 
-        if (window.confirm(`Êtes-vous sûr de vouloir supprimer le rôle "${role.roleName}" ?`)) {
-            deleteRole(
-                {
-                    resource: "roles",
-                    id: role.id,
-                },
-                {
-                    onSuccess: () => {
-                        refetch();
-                    },
-                    onError: (error) => {
-                        console.error('Erreur lors de la suppression:', error);
-                        alert('Erreur lors de la suppression du rôle');
-                    },
-                }
-            );
+        setRoleToDelete(role);
+    };
+
+    const confirmDeleteRole = () => {
+        if (!roleToDelete) {
+            return;
         }
+
+        deleteRole(
+            {
+                resource: "roles",
+                id: roleToDelete.id,
+            },
+            {
+                onSuccess: () => {
+                    setRoleToDelete(null);
+                    refetch();
+                },
+                onError: (error) => {
+                    console.error('Erreur lors de la suppression:', error);
+                    alert('Erreur lors de la suppression du rôle');
+                },
+            }
+        );
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -232,6 +241,20 @@ const RolesPage = () => {
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={!!roleToDelete}
+                title="Confirmer la suppression"
+                message={
+                    <>
+                        Le rôle <span className="font-semibold">{roleToDelete?.roleName}</span> sera supprimé.
+                        Cette action est destructive.
+                    </>
+                }
+                confirmLabel="Supprimer le rôle"
+                onCancel={() => setRoleToDelete(null)}
+                onConfirm={confirmDeleteRole}
+            />
 
             {/* Modal CRUD Role */}
             <dialog id="role_modal" className="modal" style={{ zIndex: 50 }}>

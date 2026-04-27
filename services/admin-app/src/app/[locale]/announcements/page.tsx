@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { CrudFilters, useList, useCustom, useDelete, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { SearchBar } from '@/components/ui/search-bar';
 import { AnnouncementFilters, AnnouncementFilters as FiltersType } from '@/components/ui/announcement-filters';
 import { Pagination } from '@/components/ui/pagination';
@@ -1119,6 +1120,7 @@ const AnnouncementsPage = () => {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [announcementToEdit, setAnnouncementToEdit] = useState<AnnouncementPageItem | null>(null);
+    const [announcementToDelete, setAnnouncementToDelete] = useState<AnnouncementPageItem | null>(null);
 
     // Note: Les tabs filters de statut ne sont pas pertinents car le modèle Announcement
     // n'a pas de champs isArchived, isSuspended, isBanned dans le backend
@@ -1332,23 +1334,31 @@ const AnnouncementsPage = () => {
 
     // Supprimer une annonce
     const handleDelete = (id: string) => {
-        if (window.confirm('Êtes-vous sûr de vouloir supprimer cette annonce ?')) {
-            deleteAnnouncement(
-                {
-                    resource: "announcements",
-                    id,
-                },
-                {
-                    onSuccess: () => {
-                        refetch();
-                    },
-                    onError: (error) => {
-                        console.error('Erreur lors de la suppression:', error);
-                        alert('Erreur lors de la suppression de l\'annonce');
-                    },
-                }
-            );
+        const announcement = announcements.find((item) => item.id === id) ?? null;
+        setAnnouncementToDelete(announcement);
+    };
+
+    const confirmDeleteAnnouncement = () => {
+        if (!announcementToDelete) {
+            return;
         }
+
+        deleteAnnouncement(
+            {
+                resource: "announcements",
+                id: announcementToDelete.id,
+            },
+            {
+                onSuccess: () => {
+                    setAnnouncementToDelete(null);
+                    refetch();
+                },
+                onError: (error) => {
+                    console.error('Erreur lors de la suppression:', error);
+                    alert('Erreur lors de la suppression de l\'annonce');
+                },
+            }
+        );
     };
 
     // Suspendre une annonce (via update - à implémenter si le backend le supporte)
@@ -1839,6 +1849,20 @@ const AnnouncementsPage = () => {
                     </div>
                 </div>
             </dialog>
+
+            <ConfirmDialog
+                open={!!announcementToDelete}
+                title="Confirmer la suppression"
+                message={
+                    <>
+                        Cette annonce sera supprimée.
+                        Cette action est destructive.
+                    </>
+                }
+                confirmLabel="Supprimer l’annonce"
+                onCancel={() => setAnnouncementToDelete(null)}
+                onConfirm={confirmDeleteAnnouncement}
+            />
 
         </MainLayout>
     );

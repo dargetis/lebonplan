@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useList, useCreate, useUpdate, useDelete } from "@refinedev/core";
 import { MainLayout } from "@/components/layout/main-layout";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { translations } from "@/utils/i18n";
 import {
   Plus,
@@ -58,6 +59,7 @@ export default function AnnouncementCategoriesPage() {
   const [createImage, setCreateImage] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [categoryToDelete, setCategoryToDelete] = useState<{ id: string; name: string } | null>(null);
 
   const { result, query } = useList<CategoryTreeItem>({
     resource: RESOURCE,
@@ -159,11 +161,18 @@ export default function AnnouncementCategoriesPage() {
   };
 
   const handleDelete = (id: string, name: string) => {
-    if (!globalThis.confirm(`Supprimer la catégorie « ${name} » ?`)) return;
+    setCategoryToDelete({ id, name });
+  };
+
+  const confirmDeleteCategory = () => {
+    if (!categoryToDelete) return;
     deleteMutate(
-      { resource: RESOURCE, id },
+      { resource: RESOURCE, id: categoryToDelete.id },
       {
-        onSuccess: () => refetch(),
+        onSuccess: () => {
+          setCategoryToDelete(null);
+          refetch();
+        },
         onError: (err: any) => {
           alert(err?.response?.data?.message ?? "Erreur lors de la suppression");
         },
@@ -521,6 +530,20 @@ export default function AnnouncementCategoriesPage() {
           <button type="button" onClick={closeEditModal}>Fermer</button>
         </form>
       </dialog>
+
+      <ConfirmDialog
+        open={!!categoryToDelete}
+        title="Confirmer la suppression"
+        message={
+          <>
+            La catégorie <span className="font-semibold">« {categoryToDelete?.name} »</span> sera supprimée.
+            Cette action est destructive.
+          </>
+        }
+        confirmLabel="Supprimer la catégorie"
+        onCancel={() => setCategoryToDelete(null)}
+        onConfirm={confirmDeleteCategory}
+      />
     </MainLayout>
   );
 }

@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import { useList } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TabFilter } from '@/components/ui/tab-filter';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
@@ -34,6 +35,7 @@ const AdsPage = () => {
     const [pageSize] = useState(10);
     const [selectedAd, setSelectedAd] = useState<Ad | null>(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [adToDelete, setAdToDelete] = useState<Ad | null>(null);
 
     // Filtres basés sur le statut de la publicité
     const statusFilterOptions = [
@@ -185,11 +187,18 @@ const AdsPage = () => {
     };
 
     const handleDelete = (id: string) => {
-        // Confirmer avant de supprimer
-        if (window.confirm("Êtes-vous sûr de vouloir supprimer cette publicité ?")) {
-            console.log("Deleting ad:", id);
-            // Appel API pour supprimer la publicité
+        const ad = (data?.data || []).find((item) => item.id === id) ?? null;
+        setAdToDelete(ad);
+    };
+
+    const confirmDeleteAd = () => {
+        if (!adToDelete) {
+            return;
         }
+
+        console.log("Deleting ad:", adToDelete.id);
+        setAdToDelete(null);
+        // Appel API pour supprimer la publicité
     };
 
     const handleSubmitAd = (e: React.FormEvent<HTMLFormElement>) => {
@@ -271,6 +280,15 @@ const AdsPage = () => {
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={!!adToDelete}
+                title="Confirmer la suppression"
+                message="Cette publicité sera supprimée. Cette action est destructive."
+                confirmLabel="Supprimer la publicité"
+                onCancel={() => setAdToDelete(null)}
+                onConfirm={confirmDeleteAd}
+            />
 
             {/* Modale de visualisation */}
             <dialog id="view_ad_modal" className="modal" style={{ zIndex: 50 }}>
