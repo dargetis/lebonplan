@@ -14,6 +14,7 @@
     "prepublishOnly": "npm run clean && npm run build"
   },
   "dependencies": {
+    "@nestjs/common": "^11.0.1",
     "minio": "^8.0.4"
   },
   "devDependencies": {

@@ -256,6 +256,10 @@ export class StorageRegistry {
     return disk;
   }
 
+  listDisks(): StorageDisk[] {
+    return Array.from(this.disks.values());
+  }
+
   listPublicLocalDisks(): Array<{ name: string; mountPath: string; root: string }> {
     return Array.from(this.disks.values())
       .filter((disk): disk is LocalStorageDisk => disk.driver === 'local' && typeof (disk as LocalStorageDisk).getRoot === 'function')
