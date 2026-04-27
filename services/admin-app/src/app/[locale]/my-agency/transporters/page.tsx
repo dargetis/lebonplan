@@ -136,8 +136,8 @@ const MyAgencyTransportersPage = () => {
             capacityWeightGrams: parseInt(formData.get('capacityWeightGrams') as string),
             capacityHeightCm: parseInt(formData.get('capacityHeightCm') as string),
             capacityWidthCm: parseInt(formData.get('capacityWidthCm') as string),
-            zones: formData.get('zones') as string,
-            phoneNumber: formData.get('phoneNumber') as string || undefined,
+            zones: ((formData.get('zones') as string) ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+            phoneNumber: formData.get('phoneNumber') as string,
             email: formData.get('email') as string || undefined,
             licenseNumber: formData.get('licenseNumber') as string || undefined,
             vehicleInfo: formData.get('vehicleInfo') as string || undefined,
@@ -215,7 +215,7 @@ const MyAgencyTransportersPage = () => {
         {
             key: 'zones',
             title: 'Zones',
-            render: (record) => record.zones,
+            render: (record) => Array.isArray(record.zones) ? record.zones.join(', ') : record.zones,
         },
         {
             key: 'contact',
@@ -415,8 +415,8 @@ const MyAgencyTransportersPage = () => {
                                     <textarea
                                         name="zones"
                                         className="textarea textarea-bordered w-full"
-                                        defaultValue={selectedTransporter?.zones || ''}
-                                        placeholder="Douala, Yaoundé"
+                                        defaultValue={Array.isArray(selectedTransporter?.zones) ? selectedTransporter.zones.join(', ') : selectedTransporter?.zones || ''}
+                                        placeholder="cm:douala, cm:yaounde"
                                         rows={2}
                                         required
                                     />
@@ -430,13 +430,14 @@ const MyAgencyTransportersPage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="form-control">
                                     <label className="label">
-                                        <span className="label-text">Téléphone</span>
+                                        <span className="label-text">Téléphone *</span>
                                     </label>
                                     <input
                                         type="text"
                                         name="phoneNumber"
                                         className="input input-bordered w-full"
                                         defaultValue={selectedTransporter?.phoneNumber || ''}
+                                        required
                                     />
                                 </div>
 

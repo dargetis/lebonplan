@@ -184,7 +184,7 @@ const MyAgencyRelayPointsPage = () => {
             capacityHeightCm: parseInt(formData.get('capacityHeightCm') as string),
             capacityWidthCm: parseInt(formData.get('capacityWidthCm') as string),
             contactPerson: formData.get('contactPerson') as string || undefined,
-            contactPhone: formData.get('contactPhone') as string || undefined,
+            contactPhone: formData.get('contactPhone') as string,
             contactEmail: formData.get('contactEmail') as string || undefined,
             status: formData.get('status') as RelayPointStatus,
             openingHours: formData.get('openingHours') as string || undefined,
@@ -504,13 +504,14 @@ const MyAgencyRelayPointsPage = () => {
 
                                 <div className="form-control">
                                     <label className="label">
-                                        <span className="label-text">Téléphone</span>
+                                        <span className="label-text">Téléphone *</span>
                                     </label>
                                     <input
                                         type="text"
                                         name="contactPhone"
                                         className="input input-bordered w-full"
                                         defaultValue={selectedRelayPoint?.contactPhone || ''}
+                                        required
                                     />
                                 </div>
 
