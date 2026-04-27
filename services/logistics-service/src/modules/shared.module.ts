@@ -33,7 +33,10 @@ export const ANNOUNCE_SERVICE = 'ANNOUNCE_SERVICE';
                 brokers: (process.env.KAFKA_BROKER || '127.0.0.1:9092').split(','),
                 groupId: process.env.KAFKA_GROUP_ID || 'logistics-group'
             },
-            clients: [{ name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' }]
+            clients: [
+                { name: 'KAFKA_DEFAULT_CLIENT', suffix: 'default' },
+                { name: 'USERS_RPC_CLIENT', suffix: 'users-rpc' },
+            ]
         })
     ],
 

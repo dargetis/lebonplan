@@ -51,9 +51,11 @@ export async function decodeStoredPackageQRCode(packageData: { qrCodePath?: stri
   if (!packageData.qrCodePath) {
     throw new Error('Package does not have a QR code path');
   }
-  
-  // Construire le chemin complet vers le QR code
-  const fullQRPath = path.join(process.cwd(), packageData.qrCodePath);
+
+  const isStorageReference = packageData.qrCodePath.includes(':');
+  const fullQRPath = isStorageReference
+    ? path.join(process.cwd(), 'uploads', 'qrcodes', packageData.qrCodePath.split(':', 2)[1])
+    : path.join(process.cwd(), packageData.qrCodePath);
   
   return await decodeQRCodeFromFile(fullQRPath);
 }
