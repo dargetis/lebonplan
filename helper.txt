@@ -35,8 +35,9 @@ cd packages/shared-kafka && pnpm exec tsc --noEmit && cd ../../services/logistic
 
 cd packages/shared-kafka && pnpm build && cd ../../services/logistics-service && pnpm build && cd ../notifications-service && pnpm build && cd ../escrow-sales-service && pnpm build
 
-./kamal-turbo ann build deliver & ./kamal-turbo logis build deliver & ./kamal-turbo escr build deliver  & ./kamal-turbo pay build deliver  & ./kamal-turbo notif build deliver  & ./kamal-turbo use build deliver 
+./kamal-turbo adm build deliver & ./kamal-turbo ann build deliver & ./kamal-turbo logis build deliver & ./kamal-turbo escr build deliver & ./kamal-turbo pay build deliver  & ./kamal-turbo notif build deliver  & ./kamal-turbo use build deliver 
 
+./kamal-turbo admi deploy -P
 ./kamal-turbo ann deploy -P
 ./kamal-turbo logis deploy -P
 ./kamal-turbo escr deploy -P
@@ -44,6 +45,10 @@ cd packages/shared-kafka && pnpm build && cd ../../services/logistics-service &&
 ./kamal-turbo user deploy -P
 ./kamal-turbo noti deploy -P
 
+./kamal-turbo adm build deliver & ./kamal-turbo logis build deliver & ./kamal-turbo escr build deliver & ./kamal-turbo notif build deliver
+./kamal-turbo admi deploy -P
+./kamal-turbo logis deploy -P
+./kamal-turbo escr deploy -P
 
 
 ssh root@37.60.242.191 'docker exec 5ec730eae470 cat /app/services/logistics-service/logs/logistics-2026-04-05.log' > docs/logistics-2026-04-05.log

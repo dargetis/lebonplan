@@ -50,3 +50,5 @@ https://github.com/rushikeshmore/CodeCortex?tab=readme-ov-file
 https://github.com/CSCSoftware/AiDex?tab=readme-ov-file#features
 
 https://github.com/Elmoaid/TempoGraph
+
+https://awesome-nestjs.com/integrations/file-storage.html

@@ -48,6 +48,10 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                                 list: "/transporters",
                             },
                             {
+                                name: "agencies",
+                                list: "/agencies",
+                            },
+                            {
                                 name: "deliveries",
                                 list: "/deliveries",
                             },

@@ -62,7 +62,8 @@ export interface Agency {
     address: string;
     city: string;
     isActive: boolean;
-    licenseNumber?: string;
+    kycStatus: KycStatus;
+    licenseNumber: string;
     metadata?: Record<string, any>;
     createdAt: string;
     updatedAt: string;
@@ -81,7 +82,8 @@ export type KycDocumentType =
     | 'DRIVING_LICENSE'
     | 'VEHICLE_PHOTO'
     | 'SHOP_FRONT_PHOTO'
-    | 'SHOP_INTERIOR_PHOTO';
+    | 'SHOP_INTERIOR_PHOTO'
+    | 'SIGNED_CONTRACT';
 export type KycDocumentReviewStatus = 'pending' | 'approved' | 'rejected';
 
 export interface KycDocument {
@@ -104,8 +106,8 @@ export interface Transporter {
     capacityWeightGrams: number;
     capacityHeightCm: number;
     capacityWidthCm: number;
-    zones: string;
-    phoneNumber?: string;
+    zones: string[];
+    phoneNumber: string;
     email?: string;
     licenseNumber?: string;
     vehicleInfo?: string;
@@ -136,7 +138,7 @@ export interface RelayPoint {
     capacityHeightCm: number;
     capacityWidthCm: number;
     contactPerson?: string;
-    contactPhone?: string;
+    contactPhone: string;
     contactEmail?: string;
     status: RelayPointStatus;
     kycStatus: KycStatus;

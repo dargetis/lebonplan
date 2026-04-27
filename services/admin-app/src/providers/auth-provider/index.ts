@@ -3,7 +3,6 @@
 import { AuthProvider } from "@refinedev/core";
 import axios from "axios";
 import Cookies from "js-cookie";
-import { axiosInstance } from "@/utils/axios-instance";
 import {
     USERS_SERVICE_URL,
     TOKEN_KEY,
@@ -41,7 +40,7 @@ export const authProvider: AuthProvider = {
 
                 // On entre toujours par /session dès qu'un rôle métier existe.
                 // La page session décide ensuite du bon contexte actif ou du redirect final.
-                let redirectTo = "/fr/dashboard";
+                let redirectTo = "/fr/become";
                 const userRoles = Array.isArray(user.roles)
                     ? user.roles
                           .map((r: { roleName?: string } | string) => (typeof r === "string" ? r : (r as { roleName?: string })?.roleName))
