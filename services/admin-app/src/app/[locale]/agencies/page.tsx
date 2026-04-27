@@ -1,29 +1,32 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
-import { SearchBar } from '@/components/ui/search-bar';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
-import { Plus, Edit, Trash2, Building2 } from 'lucide-react';
-import { Agency, User } from '@/models';
+import { Plus, Edit, Trash2, Building2, ShieldCheck } from 'lucide-react';
+import { Agency, KycStatus, User } from '@/models';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
-import { GOOGLE_PROXY_BASE_URL } from '@/config/services';
+import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
+import { axiosInstance } from '@/utils/axios-instance';
+
+const KYC_STATUSES: KycStatus[] = ['pending', 'approved', 'rejected', 'exempt'];
 
 const AgenciesPage = () => {
     const { locale = 'fr' } = useParams();
     const t = translations[locale as 'fr' | 'en'];
 
-    const [searchText, setSearchText] = useState('');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
+    const [kycFilter, setKycFilter] = useState<KycStatus | ''>('');
     const [selectedAgency, setSelectedAgency] = useState<Agency | null>(null);
     const [ownerId, setOwnerId] = useState<string>('');
     const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
@@ -31,6 +34,7 @@ const AgenciesPage = () => {
     // Hooks Refine
     const { result: agenciesResult, query: agenciesQuery } = useList<Agency>({
         resource: "agencies",
+        filters: kycFilter ? [{ field: 'kycStatus', operator: 'eq', value: kycFilter }] : [],
         pagination: {
             currentPage: page,
             pageSize,
@@ -86,10 +90,20 @@ const AgenciesPage = () => {
             key: 'status',
             title: t.agencies.status,
             render: (record) => (
-                <StatusBadge
-                    type={record.isActive ? 'success' : 'error'}
-                    label={record.isActive ? t.agencies.active : t.agencies.inactive}
-                />
+                <div className="flex flex-wrap gap-2">
+                    <StatusBadge
+                        type={record.isActive ? 'success' : 'error'}
+                        label={record.isActive ? t.agencies.active : t.agencies.inactive}
+                    />
+                    <span className={`badge badge-sm ${record.kycStatus === 'approved' || record.kycStatus === 'exempt'
+                        ? 'badge-success'
+                        : record.kycStatus === 'rejected'
+                            ? 'badge-error'
+                            : 'badge-warning'
+                        }`}>
+                        {record.kycStatus}
+                    </span>
+                </div>
             ),
         },
         {
@@ -108,6 +122,17 @@ const AgenciesPage = () => {
                     >
                         <Edit size={18} />
                     </button>
+                    <Link className="btn btn-square btn-sm btn-ghost" href={`/${locale}/agencies/${record.id}/kyc`}>
+                        <ShieldCheck size={18} />
+                    </Link>
+                    {record.kycStatus !== 'exempt' && (
+                        <button
+                            className="btn btn-square btn-sm btn-ghost text-success"
+                            onClick={() => handleExempt(record)}
+                        >
+                            <ShieldCheck size={18} />
+                        </button>
+                    )}
                     <button
                         className="btn btn-square btn-sm btn-ghost text-error"
                         onClick={() => handleDelete(record)}
@@ -118,11 +143,6 @@ const AgenciesPage = () => {
             ),
         },
     ];
-
-    // Fonction de recherche
-    const handleSearch = () => {
-        console.log("Searching for:", searchText);
-    };
 
     // Handlers
     const handleAdd = () => {
@@ -175,11 +195,22 @@ const AgenciesPage = () => {
         }
     };
 
+    const handleExempt = async (agency: Agency) => {
+        try {
+            await axiosInstance.post(`${LOGISTICS_SERVICE_URL}/admin/agencies/${agency.id}/exempt`, {});
+            refetch();
+        } catch (error) {
+            console.error('Erreur lors du passage à exempt:', error);
+            alert("Erreur lors de l'activation B2B de l'agence");
+        }
+    };
+
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
         const address = selectedAddress?.displayAddress ?? (formData.get('address') as string) ?? '';
         const city = selectedAddress?.city ?? (formData.get('city') as string) ?? '';
+        const { serviceCities: _removedServiceCities, ...metadataWithoutServiceCities } = (selectedAgency?.metadata ?? {}) as Record<string, unknown>;
         const agencyData = {
             ownerId: ownerId,
             name: formData.get('name') as string,
@@ -188,8 +219,9 @@ const AgenciesPage = () => {
             email: formData.get('email') as string,
             address,
             city,
-            licenseNumber: formData.get('licenseNumber') as string || undefined,
+            licenseNumber: formData.get('licenseNumber') as string,
             isActive: formData.get('isActive') === 'true',
+            metadata: metadataWithoutServiceCities,
         };
 
         if (selectedAgency) {
@@ -239,24 +271,27 @@ const AgenciesPage = () => {
             <div className="flex flex-col space-y-6">
                 <div className="flex justify-between items-center">
                     <h1 className="text-2xl font-bold">{t.agencies.title}</h1>
-                    <button
-                        className="btn btn-primary btn-sm"
-                        onClick={handleAdd}
-                    >
-                        <Plus size={18} />
-                        {t.agencies.createAgency}
-                    </button>
-                </div>
-
-                {/* Recherche */}
-                <div className="flex justify-end">
-                    <SearchBar
-                        value={searchText}
-                        onChange={setSearchText}
-                        onSearch={handleSearch}
-                        placeholder={t.common.search}
-                        className="w-full md:w-1/3"
-                    />
+                    <div className="flex items-center gap-3">
+                        <select
+                            className="select select-bordered select-sm"
+                            value={kycFilter}
+                            onChange={(e) => setKycFilter((e.target.value as KycStatus) || '')}
+                        >
+                            <option value="">Tous les statuts KYC</option>
+                            {KYC_STATUSES.map((status) => (
+                                <option key={status} value={status}>
+                                    {status}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            className="btn btn-primary btn-sm"
+                            onClick={handleAdd}
+                        >
+                            <Plus size={18} />
+                            {t.agencies.createAgency}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Tableau des agences */}
@@ -431,7 +466,7 @@ const AgenciesPage = () => {
                             </p>
                             <div className="form-control">
                                 <label className="label">
-                                    <span className="label-text">{t.agencies.licenseNumber}</span>
+                                        <span className="label-text">{t.agencies.licenseNumber} *</span>
                                 </label>
                                 <input
                                     type="text"
@@ -439,6 +474,7 @@ const AgenciesPage = () => {
                                     className="input input-bordered w-full"
                                     defaultValue={selectedAgency?.licenseNumber || ''}
                                     placeholder="TL-2024-0042"
+                                    required
                                 />
                             </div>
                         </div>
