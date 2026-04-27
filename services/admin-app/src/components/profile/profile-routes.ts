@@ -29,7 +29,7 @@ export function getEntityProfilePath(
 
 export function getEntityKycPath(
     locale: string,
-    entityType: Exclude<ProfileEntityType, 'agency'>,
+    entityType: ProfileEntityType,
 ): string {
     return `/${locale}/profile/${entityType}/kyc`;
 }
@@ -56,6 +56,10 @@ export function getRelayProfilePath(locale: string): string {
 
 export function getRelayKycPath(locale: string): string {
     return getEntityKycPath(locale, 'relay');
+}
+
+export function getAgencyKycPath(locale: string): string {
+    return getEntityKycPath(locale, 'agency');
 }
 
 type ProfileContext = {

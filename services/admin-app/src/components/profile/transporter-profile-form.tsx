@@ -86,7 +86,7 @@ export function TransporterProfileForm() {
           capacityWeightGrams: Number(formData.get('capacityWeightGrams')),
           capacityHeightCm: Number(formData.get('capacityHeightCm')),
           capacityWidthCm: Number(formData.get('capacityWidthCm')),
-          zones: (formData.get('zones') as string) ?? '',
+          zones: ((formData.get('zones') as string) ?? '').split(',').map((s) => s.trim()).filter(Boolean),
           phoneNumber: (formData.get('phoneNumber') as string) || undefined,
           email: (formData.get('email') as string) || undefined,
           licenseNumber: (formData.get('licenseNumber') as string) || undefined,
@@ -169,7 +169,7 @@ export function TransporterProfileForm() {
             <QuantityWithUnitInput config={LENGTH_CM_CONFIG} label="Largeur max *" name="capacityWidthCm" value={capacityWidthCm} onChange={setCapacityWidthCm} min={1} required />
             <div className="form-control md:col-span-2">
               <label className="label"><span className="label-text">Zones desservies *</span></label>
-              <textarea name="zones" className="textarea textarea-bordered w-full" defaultValue={transporter.zones} rows={2} required />
+              <textarea name="zones" className="textarea textarea-bordered w-full" defaultValue={Array.isArray(transporter.zones) ? transporter.zones.join(', ') : transporter.zones} rows={2} required />
             </div>
           </div>
         </fieldset>

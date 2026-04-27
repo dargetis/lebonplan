@@ -53,6 +53,7 @@ export function AgencyProfileForm() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    const { serviceCities: _removedServiceCities, ...metadataWithoutServiceCities } = (agency?.metadata ?? {}) as Record<string, unknown>;
     const payload = {
       name: (formData.get('name') as string) ?? '',
       description: (formData.get('description') as string) || undefined,
@@ -60,7 +61,8 @@ export function AgencyProfileForm() {
       email: (formData.get('email') as string) ?? '',
       address: selectedAddress?.displayAddress || (formData.get('address') as string),
       city: selectedAddress?.city || (formData.get('city') as string),
-      licenseNumber: (formData.get('licenseNumber') as string) || undefined,
+      licenseNumber: (formData.get('licenseNumber') as string) ?? '',
+      metadata: metadataWithoutServiceCities,
     };
 
     updateAgency(
@@ -100,6 +102,13 @@ export function AgencyProfileForm() {
   }
 
   const currentAgency = agency;
+  const agencyReady = currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt';
+  const agencyKycBadgeClass =
+    currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt'
+      ? 'badge-success'
+      : currentAgency.kycStatus === 'rejected'
+        ? 'badge-error'
+        : 'badge-warning';
 
   return (
     <div className="flex flex-col gap-6">
@@ -110,6 +119,15 @@ export function AgencyProfileForm() {
           <p className="text-sm text-base-content/70">Mettez à jour les informations publiques et opérationnelles de votre agence.</p>
         </div>
       </div>
+
+      {!agencyReady ? (
+        <div className="alert alert-warning">
+          <span>
+            Votre agence n’est pas encore exploitable dans les flows métier. Déposez le contrat signé dans l’onglet KYC puis attendez
+            que l’admin la passe à l’état exempt.
+          </span>
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <fieldset className="rounded-2xl border border-base-300 p-5">
@@ -124,8 +142,8 @@ export function AgencyProfileForm() {
               <textarea name="description" className="textarea textarea-bordered w-full" defaultValue={currentAgency.description || ''} rows={3} />
             </div>
             <div className="form-control">
-              <label className="label"><span className="label-text font-medium">Numéro de licence</span></label>
-              <input type="text" name="licenseNumber" className="input input-bordered w-full" defaultValue={currentAgency.licenseNumber || ''} />
+              <label className="label"><span className="label-text font-medium">Numéro de licence *</span></label>
+              <input type="text" name="licenseNumber" className="input input-bordered w-full" defaultValue={currentAgency.licenseNumber || ''} required />
             </div>
           </div>
         </fieldset>
@@ -159,13 +177,19 @@ export function AgencyProfileForm() {
         </fieldset>
 
         <div className="rounded-2xl border border-base-300 bg-base-200/50 p-5">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <p className="text-sm text-base-content/60">Statut</p>
+              <p className="text-sm text-base-content/60">Activation</p>
               <div className="mt-2">
                 <span className={`badge ${currentAgency.isActive ? 'badge-success' : 'badge-error'}`}>
                   {currentAgency.isActive ? 'Active' : 'Inactive'}
                 </span>
+              </div>
+            </div>
+            <div>
+              <p className="text-sm text-base-content/60">Statut KYC</p>
+              <div className="mt-2">
+                <span className={`badge ${agencyKycBadgeClass}`}>{currentAgency.kycStatus}</span>
               </div>
             </div>
             <div>

@@ -58,10 +58,12 @@ export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
             ? getEntityProfilePath(String(locale), activeEntity.type)
             : null;
     const entityHasKyc =
-        activeEntity?.type === 'transporter' || activeEntity?.type === 'relay';
+        activeEntity?.type === 'agency' ||
+        activeEntity?.type === 'transporter' ||
+        activeEntity?.type === 'relay';
     const entityKycPath =
         activeEntity?.id != null && entityHasKyc
-            ? getEntityKycPath(String(locale), activeEntity.type as 'transporter' | 'relay')
+            ? getEntityKycPath(String(locale), activeEntity.type)
             : null;
     const entityActive = Boolean(
         activeEntity?.type &&
@@ -70,6 +72,7 @@ export function ProfileTabsLayout({ children }: ProfileTabsLayoutProps) {
                 (activeEntity.type === 'relay' && pathname.endsWith('/profile/relay'))),
     );
     const entityKycActive = Boolean(
+        (activeEntity?.type === 'agency' && pathname.includes('/profile/agency/kyc')) ||
         (activeEntity?.type === 'transporter' && pathname.includes('/profile/transporter/kyc')) ||
             (activeEntity?.type === 'relay' && pathname.includes('/profile/relay/kyc')),
     );

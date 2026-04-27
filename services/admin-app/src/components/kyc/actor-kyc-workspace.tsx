@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useCustom } from "@refinedev/core";
-import { FileText, Eye, Upload, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react";
+import { Download, FileText, Eye, Upload, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react";
 import { LOGISTICS_SERVICE_URL } from "@/config/services";
 import { axiosInstance } from "@/utils/axios-instance";
 import type {
@@ -12,7 +12,7 @@ import type {
   KycStatus,
 } from "@/models";
 
-type ActorType = "transporter" | "relay-point";
+type ActorType = "transporter" | "relay-point" | "agency";
 type WorkspaceMode = "profile" | "admin";
 
 type ActorKycWorkspaceProps = {
@@ -26,13 +26,15 @@ type ActorKycWorkspaceProps = {
 };
 
 const AVAILABLE_DOCUMENTS: Record<ActorType, KycDocumentType[]> = {
-  transporter: ["IDENTITY", "SELFIE", "DRIVING_LICENSE", "VEHICLE_PHOTO"],
-  "relay-point": ["IDENTITY", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO"],
+  transporter: ["IDENTITY", "SELFIE", "DRIVING_LICENSE", "VEHICLE_PHOTO", "SIGNED_CONTRACT"],
+  "relay-point": ["IDENTITY", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "SIGNED_CONTRACT"],
+  agency: ["SIGNED_CONTRACT"],
 };
 
 const REQUIRED_DOCUMENTS: Record<ActorType, KycDocumentType[]> = {
-  transporter: ["IDENTITY", "SELFIE", "VEHICLE_PHOTO"],
-  "relay-point": ["IDENTITY", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO"],
+  transporter: ["IDENTITY", "SELFIE", "VEHICLE_PHOTO", "SIGNED_CONTRACT"],
+  "relay-point": ["IDENTITY", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "SIGNED_CONTRACT"],
+  agency: ["SIGNED_CONTRACT"],
 };
 
 const DOCUMENT_LABELS: Record<KycDocumentType, string> = {
@@ -42,6 +44,13 @@ const DOCUMENT_LABELS: Record<KycDocumentType, string> = {
   VEHICLE_PHOTO: "Photo du véhicule",
   SHOP_FRONT_PHOTO: "Photo extérieure du point relais",
   SHOP_INTERIOR_PHOTO: "Photo intérieure du point relais",
+  SIGNED_CONTRACT: "Contrat signé",
+};
+
+const CONTRACT_TEMPLATE_URLS: Record<ActorType, string> = {
+  transporter: `${LOGISTICS_SERVICE_URL}/kyc/contracts/transporter/template`,
+  "relay-point": `${LOGISTICS_SERVICE_URL}/kyc/contracts/relay-point/template`,
+  agency: `${LOGISTICS_SERVICE_URL}/kyc/contracts/agency/template`,
 };
 
 const STATUS_STYLES: Record<KycStatus | KycDocumentReviewStatus, string> = {
@@ -68,19 +77,23 @@ function actorPaths(actorType: ActorType, actorId: string, mode: WorkspaceMode) 
   const publicBase =
     actorType === "transporter"
       ? `${LOGISTICS_SERVICE_URL}/transporters/${actorId}`
-      : `${LOGISTICS_SERVICE_URL}/relay-points/${actorId}`;
+      : actorType === "relay-point"
+        ? `${LOGISTICS_SERVICE_URL}/relay-points/${actorId}`
+        : `${LOGISTICS_SERVICE_URL}/agencies/me`;
   const adminBase =
     actorType === "transporter"
       ? `${LOGISTICS_SERVICE_URL}/admin/transporters/${actorId}`
-      : `${LOGISTICS_SERVICE_URL}/admin/relay-points/${actorId}`;
+      : actorType === "relay-point"
+        ? `${LOGISTICS_SERVICE_URL}/admin/relay-points/${actorId}`
+        : `${LOGISTICS_SERVICE_URL}/admin/agencies/${actorId}`;
 
   return {
-    listUrl: `${publicBase}/kyc-documents`,
+    listUrl: `${mode === "admin" && actorType === "agency" ? adminBase : publicBase}/kyc-documents`,
     uploadUrl: `${publicBase}/kyc-documents`,
     downloadUrl: (documentId: string) =>
       `${mode === "admin" ? adminBase : publicBase}/kyc-documents/${documentId}/download`,
     reviewUrl: (documentId: string) => `${adminBase}/kyc-documents/${documentId}/review`,
-    approveActorUrl: `${adminBase}/approve`,
+    approveActorUrl: actorType === "agency" ? `${adminBase}/exempt` : `${adminBase}/approve`,
     rejectActorUrl: `${adminBase}/reject`,
   };
 }
@@ -95,6 +108,7 @@ export function ActorKycWorkspace({
   refreshActor,
 }: ActorKycWorkspaceProps) {
   const paths = actorPaths(actorType, actorId, mode);
+  const contractTemplateUrl = CONTRACT_TEMPLATE_URLS[actorType];
   const requiredTypes = REQUIRED_DOCUMENTS[actorType];
   const availableTypes = AVAILABLE_DOCUMENTS[actorType];
   const [documentType, setDocumentType] = useState<KycDocumentType>(availableTypes[0]);
@@ -157,6 +171,28 @@ export function ActorKycWorkspace({
     const blobUrl = URL.createObjectURL(blob);
     window.open(blobUrl, "_blank", "noopener,noreferrer");
     window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  };
+
+  const downloadContractTemplate = async () => {
+    try {
+      const response = await axiosInstance.get<ArrayBuffer>(contractTemplateUrl, {
+        responseType: "arraybuffer",
+      });
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const blobUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const actorSlug = actorType === "relay-point" ? "point-relais" : actorType;
+
+      anchor.href = blobUrl;
+      anchor.download = `contrat-partenaire-${actorSlug}-lebonplan.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    } catch (error) {
+      console.error("Failed to download contract template:", error);
+      alert("Impossible de télécharger le modèle de contrat pour le moment.");
+    }
   };
 
   const reviewDocument = async (
@@ -233,6 +269,11 @@ export function ActorKycWorkspace({
                 Le permis est facultatif pour les transporteurs.
               </div>
             ) : null}
+            {actorType === "agency" ? (
+              <div className="text-xs leading-5 text-base-content/60">
+                L’agence reste invisible dans les flows métier tant qu’un admin ne l’a pas passée à l’état exempt.
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -274,6 +315,16 @@ export function ActorKycWorkspace({
                         >
                           <Eye size={16} />
                           Ouvrir
+                        </button>
+                      ) : null}
+                      {type === "SIGNED_CONTRACT" ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost gap-2"
+                          onClick={downloadContractTemplate}
+                        >
+                          <Download size={16} />
+                          Modèle
                         </button>
                       ) : null}
                       {mode === "admin" && document ? (
@@ -373,6 +424,18 @@ export function ActorKycWorkspace({
                     accept="image/*,.pdf"
                   />
                 </div>
+                {documentType === "SIGNED_CONTRACT" ? (
+                  <div className="rounded-2xl border border-base-300 bg-base-200/60 px-4 py-3 text-sm text-base-content/75">
+                    Téléchargez d’abord le modèle de contrat, faites-le signer, puis revenez ici pour téléverser la version
+                    finale.
+                    <div className="mt-3">
+                      <button type="button" onClick={downloadContractTemplate} className="btn btn-sm btn-outline gap-2">
+                        <Download size={15} />
+                        Télécharger le modèle
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <button type="submit" className="btn btn-primary w-full" disabled={!selectedFile || uploading}>
                   {uploading ? <span className="loading loading-spinner loading-sm" /> : "Envoyer le document"}
                 </button>
@@ -391,7 +454,7 @@ export function ActorKycWorkspace({
                   disabled={actorActionPending !== null}
                   onClick={handleActorApprove}
                 >
-                  Valider le dossier KYC
+                  {actorType === "agency" ? "Passer l’agence à exempt" : "Valider le dossier KYC"}
                 </button>
                 <textarea
                   className="textarea textarea-bordered w-full"

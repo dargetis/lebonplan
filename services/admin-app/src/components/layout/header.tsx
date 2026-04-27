@@ -212,6 +212,12 @@ const Header: React.FC<HeaderProps> = ({ translations }) => {
                             </li>
                         )}
                         <li>
+                            <a onClick={() => router.push(`/${locale}/become`)}>
+                                <Repeat size={16} className="mr-2" />
+                                Devenir acteur
+                            </a>
+                        </li>
+                        <li>
                             <a onClick={handleLogout}>
                                 <LogOut size={16} className="mr-2" />
                                 {translations.header.logout}
