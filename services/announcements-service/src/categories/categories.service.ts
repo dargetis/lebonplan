@@ -1,15 +1,17 @@
 // src/categories/categories.service.ts
 import {
+  BadGatewayException,
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Category, PrismaClient } from '@generated/prisma';
+import { STORAGE, type StorageRegistry } from '@lebonplan/shared-storage';
 import { CreateCategoryDto } from './dtos/create-category.dto';
 import { UpdateCategoryDto } from './dtos/update-category.dto';
 import { Types } from 'mongoose';
 import { apiResponse } from '../common/responses/api-response.util';
-import { MinioService } from '../common/minio/minio.service';
 
 export interface CategoryTree extends Category {
   children: CategoryTree[];
@@ -17,10 +19,28 @@ export interface CategoryTree extends Category {
 
 @Injectable()
 export class CategoriesService {
+  private readonly mediaDiskName = process.env.ANNOUNCEMENTS_MEDIA_DISK_NAME || 'media';
+
   constructor(
     private prisma: PrismaClient,
-    private minioService: MinioService,
+    @Inject(STORAGE)
+    private readonly storage: StorageRegistry,
   ) { }
+
+  private async uploadImage(file: Express.Multer.File): Promise<string> {
+    const fileName = `${new Types.ObjectId().toHexString()}-${file.originalname}`;
+
+    try {
+      const disk = this.storage.disk(this.mediaDiskName);
+      await disk.write(fileName, file.buffer, { contentType: file.mimetype });
+      return disk.publicUrl(fileName);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new BadGatewayException(
+        `Impossible d'uploader l'image (stockage indisponible). Vérifiez MINIO_* (${message})`,
+      );
+    }
+  }
 
   async create(dto: CreateCategoryDto, file?: Express.Multer.File) {
     // Validation du parentId
@@ -44,7 +64,7 @@ export class CategoriesService {
     let imageUrl: string | undefined = undefined;
 
     if (file) {
-      imageUrl = await this.minioService.upload(file);
+      imageUrl = await this.uploadImage(file);
     }
 
     const newCategory = await this.prisma.category.create({
@@ -110,7 +130,7 @@ export class CategoriesService {
       ...dto,
     };
     if (file) {
-      data.image = await this.minioService.upload(file);
+      data.image = await this.uploadImage(file);
     }
     return this.prisma.category.update({ where: { id }, data });
   }

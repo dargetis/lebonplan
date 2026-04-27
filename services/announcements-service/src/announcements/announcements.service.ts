@@ -1,7 +1,9 @@
 // src/announcements/announcements.service.ts
 
 import {
+  BadGatewayException,
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,9 +13,9 @@ import { UpdateAnnouncementDto } from './dtos/update-announcement.dto';
 import { SearchAnnouncementDto } from './dtos/search-announcement.dto';
 import { PreviewAnnouncementPricingDto } from './dtos/preview-announcement-pricing.dto';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
+import { STORAGE, type StorageRegistry } from '@lebonplan/shared-storage';
 import { Types } from 'mongoose';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
-import { MinioService } from '../common/minio/minio.service';
 import { PromotionsService } from './promotions/promotions.service';
 import { PriceDisplayService } from './price-display.service';
 import { ExtendedAuthPayload } from './common/interfaces/extended-auth-payload.interface';
@@ -26,14 +28,32 @@ type AnnouncementWhereClause = Prisma.AnnouncementWhereInput;
 
 @Injectable()
 export class AnnouncementsService {
+  private readonly mediaDiskName = process.env.ANNOUNCEMENTS_MEDIA_DISK_NAME || 'media';
+
   constructor(
     private prisma: PrismaClient,
     private kafkaProducer: KafkaProducerService,
     private elasticsearchService: ElasticsearchService,
-    private minioService: MinioService,
     private promotionsService: PromotionsService,
     private priceDisplayService: PriceDisplayService,
+    @Inject(STORAGE)
+    private readonly storage: StorageRegistry,
   ) { }
+
+  private async uploadImage(file: Express.Multer.File): Promise<string> {
+    const fileName = `${new Types.ObjectId().toHexString()}-${file.originalname}`;
+
+    try {
+      const disk = this.storage.disk(this.mediaDiskName);
+      await disk.write(fileName, file.buffer, { contentType: file.mimetype });
+      return disk.publicUrl(fileName);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new BadGatewayException(
+        `Impossible d'uploader l'image (stockage indisponible). Vérifiez MINIO_* (${message})`,
+      );
+    }
+  }
 
   private ensureValidAnnouncementId(id: string) {
     if (!Types.ObjectId.isValid(id)) {
@@ -116,7 +136,7 @@ export class AnnouncementsService {
 
     if (files && files.length > 0) {
       for (const file of files) {
-        const imageUrl = await this.minioService.upload(file);
+        const imageUrl = await this.uploadImage(file);
         images.push(imageUrl);
       }
     }
@@ -216,7 +236,7 @@ export class AnnouncementsService {
     const newImages: string[] = [];
 
     for (const file of files) {
-      const imageUrl = await this.minioService.upload(file);
+      const imageUrl = await this.uploadImage(file);
       newImages.push(imageUrl);
     }
 

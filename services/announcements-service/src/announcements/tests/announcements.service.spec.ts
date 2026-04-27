@@ -4,8 +4,8 @@ import { PrismaClient } from '@generated/prisma';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { createMock } from '@golevelup/ts-jest';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
+import { STORAGE, createStorageRegistry } from '@lebonplan/shared-storage';
 import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.service';
-import { MinioService } from '../../common/minio/minio.service';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
 import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
 import { PromotionsService } from '../promotions/promotions.service';
@@ -93,9 +93,21 @@ describe('AnnouncementsService', () => {
           provide: ElasticsearchService,
           useValue: createMock<ElasticsearchService>(),
         },
-        { provide: MinioService, useValue: createMock<MinioService>() },
         { provide: PromotionsService, useValue: createMock<PromotionsService>() },
         { provide: PriceDisplayService, useValue: createMock<PriceDisplayService>() },
+        {
+          provide: STORAGE,
+          useValue: createStorageRegistry({
+            disks: [
+              {
+                name: 'media',
+                driver: 'local',
+                root: 'tmp/test-announcements-media',
+                visibility: 'public',
+              },
+            ],
+          }),
+        },
       ],
     }).compile();
 

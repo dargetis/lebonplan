@@ -5,7 +5,6 @@ import { AnnouncementsController } from './announcements.controller';
 import { DashboardController } from './dashboard.controller';
 import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.service';
 import { AnnouncementConsumer } from './events/announcement.consumer';
-import { MinioService } from '../common/minio/minio.service';
 import { PromotionsModule } from './promotions/promotions.module';
 import { PromotionsService } from './promotions/promotions.service';
 import { UserUpdatedHandler } from './events/user-updated.handler';
@@ -20,7 +19,6 @@ import { AnnouncementsRpcController } from './announcements.rpc.controller';
     AnnouncementsService,
     PrismaClient,
     ElasticsearchService,
-    MinioService,
     PromotionsService,
     PricingHttpService,
     PriceDisplayService,
