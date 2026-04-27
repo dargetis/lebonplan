@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { getSettingsByService, initializeDefaults, SettingsByCategory } from '@/services/settings-service';
 import { SettingCategorySection } from '@/components/settings/SettingCategorySection';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { CreditCard, RefreshCw } from 'lucide-react';
 
 interface PaymentsSettingsProps {
@@ -13,6 +14,7 @@ export const PaymentsSettings: React.FC<PaymentsSettingsProps> = ({ onRefresh })
   const [isInitializing, setIsInitializing] = useState(false);
   const [settings, setSettings] = useState<SettingsByCategory>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [pendingInitialization, setPendingInitialization] = useState<boolean | null>(null);
 
   const loadSettings = async () => {
     setIsLoading(true);
@@ -31,15 +33,7 @@ export const PaymentsSettings: React.FC<PaymentsSettingsProps> = ({ onRefresh })
     loadSettings();
   }, []);
 
-  const handleInitialize = async (erase: boolean = false) => {
-    if (!confirm(
-      erase
-        ? 'Êtes-vous sûr de vouloir réinitialiser tous les paramètres de paiement ? Cette action est irréversible.'
-        : 'Initialiser les paramètres de paiement par défaut ?'
-    )) {
-      return;
-    }
-
+  const runInitialize = async (erase: boolean = false) => {
     setIsInitializing(true);
     try {
       await initializeDefaults('payments', erase);
@@ -49,6 +43,7 @@ export const PaymentsSettings: React.FC<PaymentsSettingsProps> = ({ onRefresh })
       alert(err.response?.data?.message || 'Erreur lors de l\'initialisation des paramètres');
     } finally {
       setIsInitializing(false);
+      setPendingInitialization(null);
     }
   };
 
@@ -69,7 +64,7 @@ export const PaymentsSettings: React.FC<PaymentsSettingsProps> = ({ onRefresh })
         </button>
         <button
           className="btn btn-sm btn-primary"
-          onClick={() => handleInitialize(false)}
+          onClick={() => setPendingInitialization(false)}
           disabled={isInitializing}
         >
           {isInitializing ? (
@@ -83,7 +78,7 @@ export const PaymentsSettings: React.FC<PaymentsSettingsProps> = ({ onRefresh })
         </button>
         <button
           className="btn btn-sm btn-error"
-          onClick={() => handleInitialize(true)}
+          onClick={() => setPendingInitialization(true)}
           disabled={isInitializing}
         >
           {isInitializing ? (
@@ -115,6 +110,19 @@ export const PaymentsSettings: React.FC<PaymentsSettingsProps> = ({ onRefresh })
             />
           ))
       )}
+      <ConfirmDialog
+        open={pendingInitialization !== null}
+        title="Confirmer l’initialisation"
+        message={
+          pendingInitialization
+            ? 'Tous les paramètres de paiement seront effacés puis réinitialisés. Cette action est irréversible.'
+            : 'Les paramètres de paiement par défaut seront initialisés.'
+        }
+        confirmLabel={pendingInitialization ? 'Effacer et réinitialiser' : 'Initialiser'}
+        busy={isInitializing}
+        onCancel={() => setPendingInitialization(null)}
+        onConfirm={() => void runInitialize(Boolean(pendingInitialization))}
+      />
     </div>
   );
 };

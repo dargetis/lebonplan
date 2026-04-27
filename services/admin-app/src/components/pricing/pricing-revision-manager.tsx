@@ -20,6 +20,7 @@ import {
 } from '@/models';
 import { ANNOUNCEMENTS_SERVICE_URL, PAYMENTS_SERVICE_URL } from '@/config/services';
 import { normalizeSymmetricRouteKey } from '@lebonplan/shared-pricing';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { AnnouncementPricingEditor } from './announcement-pricing-editor';
 import { PaymentProviderPricingEditor } from './payment-provider-pricing-editor';
 import { TransporterPricingEditor } from './transporter-pricing-editor';
@@ -242,6 +243,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isResetScopeConfirmOpen, setIsResetScopeConfirmOpen] = useState(false);
 
   const updateRules = React.useCallback((nextRules: PricingRulesByFamily[PricingFamily]) => {
     rulesRef.current = nextRules;
@@ -479,10 +481,10 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
   };
 
   const handleResetScope = async () => {
-    if (!window.confirm('Supprimer toutes les revisions de cette famille et revenir a l’etat vide ?')) {
-      return;
-    }
+    setIsResetScopeConfirmOpen(true);
+  };
 
+  const confirmResetScope = async () => {
     setBusy(true);
     setActionError(null);
 
@@ -504,6 +506,7 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
       setActionError(getErrorMessage(error, 'Impossible de reinitialiser cette famille pricing.'));
     } finally {
       setBusy(false);
+      setIsResetScopeConfirmOpen(false);
     }
   };
 
@@ -797,6 +800,15 @@ export const PricingRevisionManager: React.FC<PricingRevisionManagerProps> = ({
           <div className="rounded-2xl border border-base-300 bg-base-200/40 px-4 py-3">{fullActions}</div>
         </div>
       </div>
+      <ConfirmDialog
+        open={isResetScopeConfirmOpen}
+        title="Confirmer le reset"
+        message="Toutes les revisions de cette famille seront supprimées et le scope reviendra à l’état vide."
+        confirmLabel="Réinitialiser"
+        busy={busy}
+        onCancel={() => setIsResetScopeConfirmOpen(false)}
+        onConfirm={() => void confirmResetScope()}
+      />
     </section>
   );
 };

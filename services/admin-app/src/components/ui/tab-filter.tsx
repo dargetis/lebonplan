@@ -20,19 +20,21 @@ export const TabFilter: React.FC<TabFilterProps> = ({
     className = '',
 }) => {
     return (
-        <div className={`join ${className}`}>
-            {options.map((option) => (
-                <input
-                    key={option.key}
-                    className={`join-item btn ${value === option.key ? 'btn-active' : ''}`}
-                    type="radio"
-                    name="options"
-                    aria-label={option.label}
-                    title={option.title || option.label}
-                    onChange={() => onChange(option.key)}
-                    checked={value === option.key}
-                />
-            ))}
+        <div className={`w-full overflow-x-auto pb-1 ${className}`}>
+            <div className="join w-max min-w-full md:min-w-0">
+                {options.map((option) => (
+                    <input
+                        key={option.key}
+                        className={`join-item btn shrink-0 ${value === option.key ? 'btn-active' : ''}`}
+                        type="radio"
+                        name="options"
+                        aria-label={option.label}
+                        title={option.title || option.label}
+                        onChange={() => onChange(option.key)}
+                        checked={value === option.key}
+                    />
+                ))}
+            </div>
         </div>
     );
 };
