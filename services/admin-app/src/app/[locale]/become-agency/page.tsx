@@ -9,14 +9,11 @@ import { type AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { Building2, Save } from 'lucide-react';
 import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import { translations } from '@/utils/i18n';
-import { getAgencyProfilePath } from '@/components/profile/profile-routes';
-import { UserRole } from '@/models';
-import { useSessionContextStore } from '@/stores/session-context.store';
+import { refreshAuthSession } from '@/utils/refresh-auth-session';
 
 export default function BecomeAgencyPage() {
   const { locale = 'fr' } = useParams();
   const t = translations[locale as 'fr' | 'en'];
-  const setActiveContext = useSessionContextStore((state) => state.setActiveContext);
   const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
   const { mutate: registerAgency, mutation } = useCustomMutation();
 
@@ -34,22 +31,12 @@ export default function BecomeAgencyPage() {
           email: (formData.get('email') as string) ?? '',
           address: selectedAddress?.displayAddress || '',
           city: selectedAddress?.city || '',
-          licenseNumber: (formData.get('licenseNumber') as string) || undefined,
+          licenseNumber: (formData.get('licenseNumber') as string) ?? '',
         },
       },
       {
-        onSuccess: (data: unknown) => {
-          const created = data as { id?: string };
-          if (created?.id) {
-            setActiveContext({
-              activeRole: UserRole.AGENCY_OWNER,
-              activeAgencyId: created.id,
-              activeTransporterId: null,
-              activeRelayPointId: null,
-            });
-            globalThis.window?.location.replace(getAgencyProfilePath(String(locale)));
-            return;
-          }
+        onSuccess: async () => {
+          await refreshAuthSession();
           globalThis.window?.location.replace(`/${locale}/session`);
         },
         onError: (error) => {
@@ -68,7 +55,7 @@ export default function BecomeAgencyPage() {
           <div>
             <h1 className="text-2xl font-bold">Créer mon agence</h1>
             <p className="text-base-content/70">
-              Configurez votre agence une première fois. Vous pourrez ensuite la modifier depuis votre profil.
+              Configurez votre agence puis déposez son contrat signé. L’activation opérationnelle reste soumise à la validation admin.
             </p>
           </div>
         </div>
@@ -86,8 +73,8 @@ export default function BecomeAgencyPage() {
                 <textarea name="description" className="textarea textarea-bordered w-full" rows={3} />
               </div>
               <div className="form-control">
-                <label className="label"><span className="label-text">Numéro de licence</span></label>
-                <input type="text" name="licenseNumber" className="input input-bordered w-full" />
+                <label className="label"><span className="label-text">Numéro de licence *</span></label>
+                <input type="text" name="licenseNumber" className="input input-bordered w-full" required />
               </div>
             </div>
           </fieldset>

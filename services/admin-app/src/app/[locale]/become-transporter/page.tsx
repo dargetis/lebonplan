@@ -8,9 +8,8 @@ import { translations } from "@/utils/i18n";
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from "@/components/ui/quantity-with-unit-input";
 import { Truck } from "lucide-react";
 import { LOGISTICS_SERVICE_URL } from "@/config/services";
-import { TransporterType, UserRole } from "@/models";
-import { getTransporterProfilePath } from "@/components/profile/profile-routes";
-import { useSessionContextStore } from "@/stores/session-context.store";
+import { TransporterType } from "@/models";
+import { refreshAuthSession } from "@/utils/refresh-auth-session";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: "g",
@@ -34,7 +33,6 @@ const TRANSPORTER_TYPES: TransporterType[] = ["TAXI", "MOTO", "VELO", "CARGO", "
 export default function BecomeTransporterPage() {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
-  const setActiveContext = useSessionContextStore((state) => state.setActiveContext);
   const { data: identity } = useGetIdentity<{ id: string }>();
   const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
   const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
@@ -54,8 +52,8 @@ export default function BecomeTransporterPage() {
       capacityWeightGrams: Number(formData.get("capacityWeightGrams")),
       capacityHeightCm: Number(formData.get("capacityHeightCm")),
       capacityWidthCm: Number(formData.get("capacityWidthCm")),
-      zones: (formData.get("zones") as string) ?? "",
-      phoneNumber: (formData.get("phoneNumber") as string) || undefined,
+      zones: ((formData.get("zones") as string) ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+      phoneNumber: (formData.get("phoneNumber") as string) ?? "",
       email: (formData.get("email") as string) || undefined,
       licenseNumber: (formData.get("licenseNumber") as string) || undefined,
       vehicleInfo: (formData.get("vehicleInfo") as string) || undefined,
@@ -68,18 +66,8 @@ export default function BecomeTransporterPage() {
         values: payload,
       },
       {
-        onSuccess: (data: unknown) => {
-          const created = data as { id?: string };
-          if (created?.id) {
-            setActiveContext({
-              activeRole: UserRole.TRANSPORTER,
-              activeAgencyId: null,
-              activeTransporterId: created.id,
-              activeRelayPointId: null,
-            });
-            globalThis.window?.location.replace(getTransporterProfilePath(String(locale)));
-            return;
-          }
+        onSuccess: async () => {
+          await refreshAuthSession();
           globalThis.window?.location.replace(`/${locale}/session`);
         },
         onError: () => {
@@ -107,8 +95,7 @@ export default function BecomeTransporterPage() {
           <h1 className="text-2xl font-bold">Devenir transporteur</h1>
         </div>
         <p className="text-base-content/80 mb-6">
-          Vous avez le rôle transporteur mais aucun véhicule ne vous est encore associé. Renseignez les informations
-          ci-dessous pour créer votre profil transporteur.
+          Créez votre profil transporteur pour ouvrir votre espace, compléter votre KYC et attendre ensuite la validation.
         </p>
 
         <form onSubmit={handleSubmit} className="card bg-base-100 border border-base-300 shadow-sm">
@@ -167,7 +154,7 @@ export default function BecomeTransporterPage() {
                 />
                 <div className="form-control md:col-span-2">
                   <label htmlFor="become-transporter-zones" className="label"><span className="label-text">Zones desservies *</span></label>
-                  <textarea id="become-transporter-zones" name="zones" className="textarea textarea-bordered w-full" placeholder="Douala, Yaoundé" rows={2} required />
+                  <textarea id="become-transporter-zones" name="zones" className="textarea textarea-bordered w-full" placeholder="cm:douala, cm:yaounde" rows={2} required />
                 </div>
               </div>
             </div>
@@ -176,8 +163,8 @@ export default function BecomeTransporterPage() {
               <h4 className="font-semibold text-base border-b pb-2">Contact</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="form-control">
-                  <label htmlFor="become-transporter-phone" className="label"><span className="label-text">Téléphone</span></label>
-                  <input id="become-transporter-phone" type="text" name="phoneNumber" className="input input-bordered w-full" />
+                  <label htmlFor="become-transporter-phone" className="label"><span className="label-text">Téléphone *</span></label>
+                  <input id="become-transporter-phone" type="text" name="phoneNumber" className="input input-bordered w-full" required />
                 </div>
                 <div className="form-control">
                   <label htmlFor="become-transporter-email" className="label"><span className="label-text">Email</span></label>

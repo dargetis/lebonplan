@@ -10,9 +10,7 @@ import { QuantityWithUnitInput, type QuantityWithUnitConfig } from "@/components
 import { MapPin } from "lucide-react";
 import { LOGISTICS_SERVICE_URL, GOOGLE_PROXY_BASE_URL } from "@/config/services";
 import type { AddressSelectionData } from "@lebonplan/shared-address-selector";
-import { UserRole } from "@/models";
-import { getRelayProfilePath } from "@/components/profile/profile-routes";
-import { useSessionContextStore } from "@/stores/session-context.store";
+import { refreshAuthSession } from "@/utils/refresh-auth-session";
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: "g",
@@ -34,7 +32,6 @@ const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
 export default function BecomeRelayPointPage() {
   const { locale = "fr" } = useParams();
   const t = translations[locale as "fr" | "en"];
-  const setActiveContext = useSessionContextStore((state) => state.setActiveContext);
   const { data: identity } = useGetIdentity<{ id: string }>();
   const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
   const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
@@ -68,7 +65,7 @@ export default function BecomeRelayPointPage() {
       capacityHeightCm: Number(formData.get("capacityHeightCm")),
       capacityWidthCm: Number(formData.get("capacityWidthCm")),
       contactPerson: (formData.get("contactPerson") as string) || undefined,
-      contactPhone: (formData.get("contactPhone") as string) || undefined,
+      contactPhone: (formData.get("contactPhone") as string) ?? "",
       contactEmail: (formData.get("contactEmail") as string) || undefined,
       openingHours: (formData.get("openingHours") as string) || undefined,
       specialInstructions: (formData.get("specialInstructions") as string) || undefined,
@@ -81,18 +78,8 @@ export default function BecomeRelayPointPage() {
         values: payload,
       },
       {
-        onSuccess: (data: unknown) => {
-          const created = data as { id?: string };
-          if (created?.id) {
-            setActiveContext({
-              activeRole: UserRole.RELAY_POINT_REPRESENTATIVE,
-              activeAgencyId: null,
-              activeTransporterId: null,
-              activeRelayPointId: created.id,
-            });
-            globalThis.window?.location.replace(getRelayProfilePath(String(locale)));
-            return;
-          }
+        onSuccess: async () => {
+          await refreshAuthSession();
           globalThis.window?.location.replace(`/${locale}/session`);
         },
         onError: () => {
@@ -120,8 +107,7 @@ export default function BecomeRelayPointPage() {
           <h1 className="text-2xl font-bold">Devenir point relais</h1>
         </div>
         <p className="text-base-content/80 mb-6">
-          Vous avez le rôle point relais mais aucun point relais ne vous est encore associé.
-          Renseignez les informations ci-dessous pour créer votre profil point relais.
+          Créez votre point relais pour ouvrir votre espace, déposer votre dossier KYC et attendre ensuite la validation.
         </p>
 
         <form onSubmit={handleSubmit} className="card bg-base-100 border border-base-300 shadow-sm">
@@ -191,8 +177,8 @@ export default function BecomeRelayPointPage() {
                   <input id="become-relay-contact-person" type="text" name="contactPerson" className="input input-bordered w-full" />
                 </div>
                 <div className="form-control">
-                  <label htmlFor="become-relay-contact-phone" className="label"><span className="label-text">Téléphone</span></label>
-                  <input id="become-relay-contact-phone" type="text" name="contactPhone" className="input input-bordered w-full" />
+                  <label htmlFor="become-relay-contact-phone" className="label"><span className="label-text">Téléphone *</span></label>
+                  <input id="become-relay-contact-phone" type="text" name="contactPhone" className="input input-bordered w-full" required />
                 </div>
                 <div className="form-control md:col-span-2">
                   <label htmlFor="become-relay-contact-email" className="label"><span className="label-text">Email</span></label>
