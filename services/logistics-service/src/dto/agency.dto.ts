@@ -1,5 +1,6 @@
 import { IsString, IsNotEmpty, IsEmail, IsBoolean, IsOptional, IsObject } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { KycStatusDto } from './kyc.dto';
 
 export class CreateAgencyDto {
   @ApiProperty({ description: 'ID du propriétaire (user avec rôle agency_owner)', example: 'user-uuid-123' })
@@ -37,10 +38,10 @@ export class CreateAgencyDto {
   @IsNotEmpty()
   city: string;
 
-  @ApiProperty({ description: 'Numéro de licence transport', example: 'TL-2024-0042', required: false })
+  @ApiProperty({ description: 'Numéro de licence transport', example: 'TL-2024-0042' })
   @IsString()
-  @IsOptional()
-  licenseNumber?: string;
+  @IsNotEmpty()
+  licenseNumber: string;
 
   @ApiProperty({ description: 'Métadonnées additionnelles (JSONB)', required: false })
   @IsObject()
@@ -51,6 +52,10 @@ export class CreateAgencyDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @ApiProperty({ description: 'Statut KYC agence', enum: KycStatusDto, required: false })
+  @IsOptional()
+  kycStatus?: KycStatusDto;
 }
 
 export class UpdateAgencyDto {
@@ -98,6 +103,10 @@ export class UpdateAgencyDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @ApiProperty({ description: 'Statut KYC agence', enum: KycStatusDto, required: false })
+  @IsOptional()
+  kycStatus?: KycStatusDto;
 }
 
 // Ces DTOs ne sont plus utilisés - on utilise directement CreateTransporterDto et CreateRelayPointDto
@@ -146,10 +155,10 @@ export class RegisterAgencyDto {
   @IsNotEmpty()
   city: string;
 
-  @ApiProperty({ description: 'Numéro de licence transport', example: 'TL-2024-0042', required: false })
+  @ApiProperty({ description: 'Numéro de licence transport', example: 'TL-2024-0042' })
   @IsString()
-  @IsOptional()
-  licenseNumber?: string;
+  @IsNotEmpty()
+  licenseNumber: string;
 
   @ApiProperty({ description: 'Métadonnées additionnelles (JSONB)', required: false })
   @IsObject()

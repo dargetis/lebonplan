@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Type, Transform } from 'class-transformer';
+import { KycStatusDto } from './kyc.dto';
 
 /** Accepte string ou number, normalise en string (pour lat/lng stockés en string en base). */
 function toLatLngString({ value }: { value: unknown }): string | undefined {
@@ -163,25 +164,25 @@ export class CreateRelayPointDto {
   @IsNotEmpty()
   city: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
-      'Latitude (string ou number acceptés, stocké en string). Optionnel dans le DTO mais **obligatoire** pour POST /relay-points/become (le service rejette sans lat/lng).',
+      'Latitude (string ou number acceptés, stocké en string).',
     example: '48.8566'
   })
-  @IsOptional()
   @Transform(toLatLngString)
   @IsString()
-  latitude?: string;
+  @IsNotEmpty()
+  latitude: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
-      'Longitude (string ou number acceptés, stocké en string). Optionnel dans le DTO mais **obligatoire** pour POST /relay-points/become (le service rejette sans lat/lng).',
+      'Longitude (string ou number acceptés, stocké en string).',
     example: '2.3522'
   })
-  @IsOptional()
   @Transform(toLatLngString)
   @IsString()
-  longitude?: string;
+  @IsNotEmpty()
+  longitude: string;
 
   @ApiProperty({
     description: 'Capacité poids maximum en grammes (string ou number acceptés)',
@@ -227,13 +228,13 @@ export class CreateRelayPointDto {
   @IsString()
   contactPerson?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description: 'Téléphone de contact',
     example: '01 23 45 67 89'
   })
-  @IsOptional()
   @IsString()
-  contactPhone?: string;
+  @IsNotEmpty()
+  contactPhone: string;
 
   @ApiPropertyOptional({
     description: 'Email de contact',
@@ -287,6 +288,15 @@ export class UpdateRelayPointDto {
   @IsString()
   @IsNotEmpty()
   address?: string;
+
+  @ApiPropertyOptional({
+    description: 'Ville',
+    example: 'Paris'
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  city?: string;
 
   @ApiPropertyOptional({
     description: 'Latitude (string ou number acceptés)',
@@ -476,6 +486,13 @@ export class RelayPointResponseDto {
     example: 'active'
   })
   status: string;
+
+  @ApiProperty({
+    description: 'Statut KYC du point relais',
+    enum: KycStatusDto,
+    example: KycStatusDto.PENDING,
+  })
+  kycStatus: KycStatusDto;
 
   @ApiPropertyOptional({
     description: 'Horaires d\'ouverture',

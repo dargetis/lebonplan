@@ -1,5 +1,6 @@
-import { IsString, IsNotEmpty, IsEnum, IsInt, IsOptional, IsBoolean, Min, Max } from 'class-validator';
+import { IsString, IsNotEmpty, IsEnum, IsInt, IsOptional, IsBoolean, IsArray, ArrayNotEmpty, Min, Max } from 'class-validator';
 import { ApiProperty, OmitType } from '@nestjs/swagger';
+import { KycStatusDto } from './kyc.dto';
 
 /** Capacité poids max en grammes, aligné schéma DB (integer). */
 const MAX_WEIGHT_GRAMS = 100_000_000; // 100 tonnes
@@ -17,6 +18,8 @@ export enum TransporterStatus {
   ENCOURSE = 'ENCOURSE',
   LIBRE = 'LIBRE',
 }
+
+export { KycStatusDto };
 
 export class CreateTransporterDto {
   @ApiProperty({
@@ -53,15 +56,16 @@ export class CreateTransporterDto {
   @Min(1)
   capacityWidthCm: number;
 
-  @ApiProperty({ description: 'Zones desservies', example: 'Douala, Yaoundé' })
+  @ApiProperty({ description: 'Zones desservies (liste de clés de ville, ex: ["cm:douala", "cm:yaounde"])', example: ['cm:douala', 'cm:yaounde'] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  zones: string[];
+
+  @ApiProperty({ description: 'Numéro de téléphone', example: '+237690000000' })
   @IsString()
   @IsNotEmpty()
-  zones: string;
-
-  @ApiProperty({ description: 'Numéro de téléphone', example: '+237690000000', required: false })
-  @IsString()
-  @IsOptional()
-  phoneNumber?: string;
+  phoneNumber: string;
 
   @ApiProperty({ description: 'Email', example: 'contact@transport.com', required: false })
   @IsString()
@@ -129,10 +133,11 @@ export class UpdateTransporterDto {
   @IsOptional()
   capacityWidthCm?: number;
 
-  @ApiProperty({ description: 'Zones desservies', required: false })
-  @IsString()
+  @ApiProperty({ description: 'Zones desservies (liste de clés de ville)', required: false })
+  @IsArray()
+  @IsString({ each: true })
   @IsOptional()
-  zones?: string;
+  zones?: string[];
 
   @ApiProperty({ description: 'Numéro de téléphone', required: false })
   @IsString()

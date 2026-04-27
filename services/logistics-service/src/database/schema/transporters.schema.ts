@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, integer, pgEnum, boolean, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, integer, pgEnum, boolean, timestamp, jsonb } from 'drizzle-orm/pg-core';
 
 export const transporterTypeEnum = pgEnum('transporter_type', [
   'TAXI',
@@ -29,7 +29,7 @@ export const transporters = pgTable('transporters', {
   capacityWeightGrams: integer('capacity_weight_grams').notNull(),
   capacityHeightCm: integer('capacity_height_cm').notNull(),
   capacityWidthCm: integer('capacity_width_cm').notNull(),
-  zones: text('zones').notNull(),
+  zones: jsonb('zones').$type<string[]>().notNull().default([]),
   phoneNumber: varchar('phone_number', { length: 20 }),
   email: varchar('email', { length: 255 }),
   licenseNumber: varchar('license_number', { length: 100 }),
