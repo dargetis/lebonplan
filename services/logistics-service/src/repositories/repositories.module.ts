@@ -9,6 +9,7 @@ import { SettingsRepository } from './settings.repository';
 import { AgencyRepository } from './agency.repository';
 import { AddressRepository } from './address.repository';
 import { CalculatedRoutesRepository } from './calculated-routes.repository';
+import { KycDocumentRepository } from './kyc-document.repository';
 
 @Module({
   imports: [DrizzleModule],
@@ -22,6 +23,7 @@ import { CalculatedRoutesRepository } from './calculated-routes.repository';
     AgencyRepository,
     AddressRepository,
     CalculatedRoutesRepository,
+    KycDocumentRepository,
   ],
   exports: [
     PackageRepository,
@@ -33,6 +35,7 @@ import { CalculatedRoutesRepository } from './calculated-routes.repository';
     AgencyRepository,
     AddressRepository,
     CalculatedRoutesRepository,
+    KycDocumentRepository,
   ],
 })
 export class RepositoriesModule { }

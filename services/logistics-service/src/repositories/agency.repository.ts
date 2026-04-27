@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc, and, ilike, sql } from 'drizzle-orm';
+import { eq, desc, and, ilike, or, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { agencies, NewAgency, Agency, agencyTransporter, agencyRelayPoint, relayPoints, RelayPoint } from '../database/schema';
@@ -64,7 +64,15 @@ export class AgencyRepository {
     return await this.db
       .select()
       .from(agencies)
-      .where(eq(agencies.isActive, true))
+      .where(
+        and(
+          eq(agencies.isActive, true),
+          or(
+            eq(agencies.kycStatus, 'approved'),
+            eq(agencies.kycStatus, 'exempt'),
+          ),
+        ),
+      )
       .orderBy(agencies.name);
   }
 
@@ -249,7 +257,15 @@ export class AgencyRepository {
       .where(
         and(
           eq(agencies.isActive, true),
+          or(
+            eq(agencies.kycStatus, 'approved'),
+            eq(agencies.kycStatus, 'exempt'),
+          ),
           eq(relayPoints.status, 'active'),
+          or(
+            eq(relayPoints.kycStatus, 'approved'),
+            eq(relayPoints.kycStatus, 'exempt'),
+          ),
           sql`lower(trim(${relayPoints.city})) = ${normalizedCity}`,
         ),
       )

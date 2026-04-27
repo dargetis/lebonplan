@@ -3,7 +3,31 @@ import { DrizzleAsyncProvider } from '../database/drizzle.provider';
 import { eq, desc, and, ilike, or, sql, inArray } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
-import { relayPoints, NewRelayPoint, RelayPoint, relayPointStatusEnum } from '../database/schema';
+import {
+  relayPoints,
+  NewRelayPoint,
+  RelayPoint,
+  relayPointStatusEnum,
+  packages,
+  deliverySteps,
+  agencies,
+  agencyRelayPoint,
+} from '../database/schema';
+
+const relayPointOperationalKycCondition = or(
+  eq(relayPoints.kycStatus, 'approved'),
+  and(
+    eq(relayPoints.kycStatus, 'exempt'),
+    sql`exists (
+      select 1
+      from ${agencyRelayPoint}
+      inner join ${agencies} on ${agencyRelayPoint.agencyId} = ${agencies.id}
+      where ${agencyRelayPoint.relayPointId} = ${relayPoints.id}
+        and ${agencies.isActive} = true
+        and ${agencies.kycStatus} in ('approved', 'exempt')
+    )`,
+  ),
+);
 
 @Injectable()
 export class RelayPointRepository {
@@ -46,12 +70,26 @@ export class RelayPointRepository {
       .orderBy(desc(relayPoints.createdAt));
   }
 
+  async findEligibleByRepresentantId(representantId: string): Promise<RelayPoint[]> {
+    return await this.db
+      .select()
+      .from(relayPoints)
+      .where(and(
+        eq(relayPoints.representantId, representantId),
+        relayPointOperationalKycCondition,
+      ))
+      .orderBy(desc(relayPoints.createdAt));
+  }
+
   async findActive(packageDimensions?: {
     weight?: number;
     height?: number;
     width?: number;
   }): Promise<RelayPoint[]> {
-    const baseConditions = [eq(relayPoints.status, 'active')];
+    const baseConditions = [
+      eq(relayPoints.status, 'active'),
+      relayPointOperationalKycCondition,
+    ];
     
     // Ajouter les filtres de compatibilité si des dimensions sont fournies
     if (packageDimensions) {
@@ -83,7 +121,10 @@ export class RelayPointRepository {
     return await this.db
       .select()
       .from(relayPoints)
-      .where(eq(relayPoints.status, 'active'))
+      .where(and(
+        eq(relayPoints.status, 'active'),
+        relayPointOperationalKycCondition,
+      ))
       .orderBy(relayPoints.name);
   }
 
@@ -92,6 +133,18 @@ export class RelayPointRepository {
     return await this.db
       .select()
       .from(relayPoints)
+      .orderBy(relayPoints.name);
+  }
+
+  async findAllByKycStatus(kycStatus?: 'pending' | 'approved' | 'rejected' | 'exempt'): Promise<RelayPoint[]> {
+    if (!kycStatus) {
+      return this.findAll();
+    }
+
+    return await this.db
+      .select()
+      .from(relayPoints)
+      .where(eq(relayPoints.kycStatus, kycStatus))
       .orderBy(relayPoints.name);
   }
 
@@ -105,6 +158,7 @@ export class RelayPointRepository {
       .from(relayPoints)
       .where(and(
         eq(relayPoints.status, 'active'),
+        relayPointOperationalKycCondition,
         sql`${relayPoints.latitude}::float BETWEEN ${latitude - latDelta} AND ${latitude + latDelta}`,
         sql`${relayPoints.longitude}::float BETWEEN ${longitude - lngDelta} AND ${longitude + lngDelta}`
       ))
@@ -117,6 +171,7 @@ export class RelayPointRepository {
       .from(relayPoints)
       .where(and(
         eq(relayPoints.status, 'active'),
+        relayPointOperationalKycCondition,
         ilike(relayPoints.address, `%${searchTerm}%`)
       ))
       .orderBy(relayPoints.name);
@@ -128,6 +183,7 @@ export class RelayPointRepository {
       .from(relayPoints)
       .where(and(
         eq(relayPoints.status, 'active'),
+        relayPointOperationalKycCondition,
         or(
           ilike(relayPoints.address, `%${city}%`),
           ilike(relayPoints.name, `%${city}%`)
@@ -149,7 +205,8 @@ export class RelayPointRepository {
     console.log('🔍 REPOSITORY: searchNearby called with params:', JSON.stringify(searchParams, null, 2));
     
     const conditions: any[] = [
-      eq(relayPoints.status, 'active')
+      eq(relayPoints.status, 'active'),
+      relayPointOperationalKycCondition,
     ];
 
     // Priority: coordinates > address > city
@@ -257,6 +314,7 @@ export class RelayPointRepository {
       .from(relayPoints)
       .where(and(
         eq(relayPoints.status, 'active'),
+        relayPointOperationalKycCondition,
         sql`${relayPoints.capacityWeightGrams} >= ${minWeightGrams}`,
         sql`${relayPoints.capacityHeightCm} >= ${minHeightCm}`,
         sql`${relayPoints.capacityWidthCm} >= ${minWidthCm}`
@@ -274,6 +332,35 @@ export class RelayPointRepository {
       .where(eq(relayPoints.id, id))
       .returning();
     return updated || null;
+  }
+
+  async countPackageReferences(id: string): Promise<number> {
+    const result = await this.db
+      .select({
+        count: sql<number>`count(*)`,
+      })
+      .from(packages)
+      .where(or(
+        eq(packages.initialRelayPointId, id),
+        eq(packages.finalRelayPointId, id),
+      ));
+
+    return Number(result[0]?.count || 0);
+  }
+
+  async countDeliveryStepReferences(id: string): Promise<number> {
+    const result = await this.db
+      .select({
+        count: sql<number>`count(*)`,
+      })
+      .from(deliverySteps)
+      .where(or(
+        and(eq(deliverySteps.handlerType, 'RELAY_POINT'), eq(deliverySteps.handlerId, id)),
+        and(eq(deliverySteps.recipientType, 'RELAY_POINT'), eq(deliverySteps.recipientId, id)),
+        eq(deliverySteps.relayPointId, id),
+      ));
+
+    return Number(result[0]?.count || 0);
   }
 
   async delete(id: string): Promise<RelayPoint | null> {
