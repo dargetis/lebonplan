@@ -134,25 +134,25 @@ export function TransporterProfileForm() {
             <div className="mt-2 flex items-center gap-2">
               <span
                 className={`badge ${
-                  transporter.kycStatus === ‘approved’ || transporter.kycStatus === ‘exempt’
-                    ? ‘badge-success’
-                    : transporter.kycStatus === ‘rejected’
-                      ? ‘badge-error’
-                      : ‘badge-warning’
+                  transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
+                    ? 'badge-success'
+                    : transporter.kycStatus === 'rejected'
+                      ? 'badge-error'
+                      : 'badge-warning'
                 }`}
               >
-                {transporter.kycStatus === ‘approved’ || transporter.kycStatus === ‘exempt’
-                  ? ‘Vérifié’
-                  : transporter.kycStatus === ‘rejected’
-                    ? ‘Refusé’
-                    : ‘En attente’}
+                {transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
+                  ? 'Vérifié'
+                  : transporter.kycStatus === 'rejected'
+                    ? 'Refusé'
+                    : 'En attente'}
               </span>
               <span className="text-sm text-base-content/70">
-                {transporter.kycStatus === ‘approved’ || transporter.kycStatus === ‘exempt’
-                  ? ‘Vos documents ont été validés.’
-                  : transporter.kycStatus === ‘rejected’
-                    ? ‘Des documents ont été refusés. Consultez l’onglet dédié.’
-                    : ‘Envoyez vos pièces justificatives pour valider votre compte.’}
+                {transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
+                  ? 'Vos documents ont été validés.'
+                  : transporter.kycStatus === 'rejected'
+                    ? "Des documents ont été refusés. Consultez l'onglet dédié."
+                    : 'Envoyez vos pièces justificatives pour valider votre compte.'}
               </span>
             </div>
           </div>
