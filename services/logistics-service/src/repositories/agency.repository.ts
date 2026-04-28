@@ -47,6 +47,15 @@ export class AgencyRepository {
     return agency || null;
   }
 
+  async findByInvitationCode(invitationCode: string): Promise<Agency | null> {
+    const [agency] = await this.db
+      .select()
+      .from(agencies)
+      .where(eq(agencies.invitationCode, invitationCode))
+      .limit(1);
+    return agency || null;
+  }
+
   /**
    * Lister toutes les agences (pour admin)
    */

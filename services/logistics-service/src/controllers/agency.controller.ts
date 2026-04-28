@@ -25,6 +25,13 @@ import type { Response } from 'express';
 import type { UploadedFilePayload } from '../types/uploaded-file.type';
 import { AgencyService } from '../services/agency.service';
 import { UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
+import {
+  AgencyInvitationCodeResponseDto,
+  AgencyAttachmentRequestResponseDto,
+  CreateAgencyAttachmentRequestDto,
+  ListAgencyAttachmentRequestsDto,
+  ReviewAgencyAttachmentRequestDto,
+} from '../dto/agency-attachment-request.dto';
 import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
 import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto';
 import { ReassignAgencyTransporterDto } from '../dto/agency-delivery.dto';
@@ -68,6 +75,41 @@ export class AgencyController {
 
     logger.info('Agency retrieved for owner', { agencyId: agency.id, ownerId: userId });
     return agency;
+  }
+
+  @Post('invitations/requests')
+  @ApiOperation({
+    summary: 'Demander le rattachement d’un acteur via un code d’invitation',
+    description:
+      "YAGNI: cette premiere version implémente uniquement la demande de rattachement émise par le représentant d’un transporteur ou d’un point relais à partir du code d’invitation de l’agence.",
+  })
+  @ApiBody({ type: CreateAgencyAttachmentRequestDto })
+  @ApiResponse({ status: 201, type: AgencyAttachmentRequestResponseDto })
+  async createAttachmentRequest(
+    @Body() dto: CreateAgencyAttachmentRequestDto,
+    @CurrentUser() user: AuthPayload,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    return this.agencyService.createAttachmentRequest(String(user.id), dto);
+  }
+
+  @Get('invitations/requests/mine')
+  @ApiOperation({ summary: 'Lister mes demandes de rattachement agence via code' })
+  @ApiResponse({ status: 200, type: [AgencyAttachmentRequestResponseDto] })
+  async listOwnAttachmentRequests(
+    @Query() query: ListAgencyAttachmentRequestsDto,
+    @CurrentUser() user: AuthPayload,
+  ): Promise<AgencyAttachmentRequestResponseDto[]> {
+    return this.agencyService.listOwnAttachmentRequests(String(user.id), query);
+  }
+
+  @Post('invitations/requests/:requestId/cancel')
+  @ApiOperation({ summary: 'Annuler ma demande de rattachement agence' })
+  @ApiResponse({ status: 200, type: AgencyAttachmentRequestResponseDto })
+  async cancelAttachmentRequest(
+    @Param('requestId') requestId: string,
+    @CurrentUser() user: AuthPayload,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    return this.agencyService.cancelOwnAttachmentRequest(requestId, String(user.id));
   }
 
   /**
@@ -436,6 +478,57 @@ export class AgencyController {
 
     logger.info('Agency registered successfully', { agencyId: agency.id, ownerId, name: agency.name });
     return agency;
+  }
+
+  @Get('me/invitation-code')
+  @Roles('agency_owner')
+  @ApiOperation({ summary: "Obtenir le code d'invitation actif de mon agence" })
+  @ApiResponse({ status: 200, type: AgencyInvitationCodeResponseDto })
+  async getMyInvitationCode(@CurrentUser() user: AuthPayload): Promise<AgencyInvitationCodeResponseDto> {
+    return this.agencyService.getInvitationCode(String(user.id));
+  }
+
+  @Post('me/invitation-code/regenerate')
+  @Roles('agency_owner')
+  @ApiOperation({ summary: "Régénérer le code d'invitation de mon agence" })
+  @ApiResponse({ status: 200, type: AgencyInvitationCodeResponseDto })
+  async regenerateMyInvitationCode(@CurrentUser() user: AuthPayload): Promise<AgencyInvitationCodeResponseDto> {
+    return this.agencyService.regenerateInvitationCode(String(user.id));
+  }
+
+  @Get('me/invitations/requests')
+  @Roles('agency_owner')
+  @ApiOperation({ summary: 'Lister les demandes de rattachement de mon agence' })
+  @ApiResponse({ status: 200, type: [AgencyAttachmentRequestResponseDto] })
+  async listMyAgencyAttachmentRequests(
+    @Query() query: ListAgencyAttachmentRequestsDto,
+    @CurrentUser() user: AuthPayload,
+  ): Promise<AgencyAttachmentRequestResponseDto[]> {
+    return this.agencyService.listAgencyAttachmentRequests(String(user.id), query);
+  }
+
+  @Post('me/invitations/requests/:requestId/approve')
+  @Roles('agency_owner')
+  @ApiOperation({ summary: 'Approuver une demande de rattachement de mon agence' })
+  @ApiResponse({ status: 200, type: AgencyAttachmentRequestResponseDto })
+  async approveMyAgencyAttachmentRequest(
+    @Param('requestId') requestId: string,
+    @CurrentUser() user: AuthPayload,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    return this.agencyService.approveAgencyAttachmentRequest(String(user.id), requestId);
+  }
+
+  @Post('me/invitations/requests/:requestId/reject')
+  @Roles('agency_owner')
+  @ApiOperation({ summary: 'Rejeter une demande de rattachement de mon agence' })
+  @ApiBody({ type: ReviewAgencyAttachmentRequestDto })
+  @ApiResponse({ status: 200, type: AgencyAttachmentRequestResponseDto })
+  async rejectMyAgencyAttachmentRequest(
+    @Param('requestId') requestId: string,
+    @Body() body: ReviewAgencyAttachmentRequestDto,
+    @CurrentUser() user: AuthPayload,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    return this.agencyService.rejectAgencyAttachmentRequest(String(user.id), requestId, body);
   }
 
   @Get('me/kyc-documents')

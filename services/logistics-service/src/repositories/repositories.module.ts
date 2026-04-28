@@ -7,6 +7,7 @@ import { TransporterRepository } from './transporter.repository';
 import { DeliveryStepRepository } from './delivery-step.repository';
 import { SettingsRepository } from './settings.repository';
 import { AgencyRepository } from './agency.repository';
+import { AgencyAttachmentRequestRepository } from './agency-attachment-request.repository';
 import { AddressRepository } from './address.repository';
 import { CalculatedRoutesRepository } from './calculated-routes.repository';
 import { KycDocumentRepository } from './kyc-document.repository';
@@ -21,6 +22,7 @@ import { KycDocumentRepository } from './kyc-document.repository';
     DeliveryStepRepository,
     SettingsRepository,
     AgencyRepository,
+    AgencyAttachmentRequestRepository,
     AddressRepository,
     CalculatedRoutesRepository,
     KycDocumentRepository,
@@ -33,6 +35,7 @@ import { KycDocumentRepository } from './kyc-document.repository';
     DeliveryStepRepository,
     SettingsRepository,
     AgencyRepository,
+    AgencyAttachmentRequestRepository,
     AddressRepository,
     CalculatedRoutesRepository,
     KycDocumentRepository,

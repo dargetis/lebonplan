@@ -1,12 +1,22 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { AgencyRepository } from '../repositories/agency.repository';
+import { AgencyAttachmentRequestRepository } from '../repositories/agency-attachment-request.repository';
 import { TransporterRepository } from '../repositories/transporter.repository';
 import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { Agency, Transporter, RelayPoint, NewTransporter, NewRelayPoint } from '../database/schema';
 import { CreateAgencyDto, UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
+import {
+  AgencyAttachmentActorTypeDto,
+  AgencyInvitationCodeResponseDto,
+  AgencyAttachmentRequestResponseDto,
+  AgencyAttachmentRequestStatusDto,
+  CreateAgencyAttachmentRequestDto,
+  ReviewAgencyAttachmentRequestDto,
+} from '../dto/agency-attachment-request.dto';
 import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
 import { CreateRelayPointDto, UpdateRelayPointDto } from '../dto/relay-point.dto';
 import { DeliveryService } from './delivery.service';
@@ -26,6 +36,7 @@ import { KycStatusDto } from '../dto/kyc.dto';
 export class AgencyService {
   constructor(
     private readonly agencyRepo: AgencyRepository,
+    private readonly agencyAttachmentRequestRepo: AgencyAttachmentRequestRepository,
     private readonly transporterRepo: TransporterRepository,
     private readonly relayPointRepo: RelayPointRepository,
     private readonly deliveryService: DeliveryService,
@@ -49,6 +60,114 @@ export class AgencyService {
 
   private isAgencyOperational(agency: Agency): boolean {
     return agency.isActive && (agency.kycStatus === 'approved' || agency.kycStatus === 'exempt');
+  }
+
+  private normalizeInvitationCode(code: string): string {
+    const normalized = code.trim().toUpperCase();
+    if (!normalized) {
+      throw new BadRequestException("Le code d'invitation est obligatoire");
+    }
+    return normalized;
+  }
+
+  private generateInvitationCode(): string {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = randomBytes(8);
+    return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+  }
+
+  private async generateUniqueInvitationCode(): Promise<string> {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const candidate = this.generateInvitationCode();
+      const existing = await this.agencyRepo.findByInvitationCode(candidate);
+      if (!existing) {
+        return candidate;
+      }
+    }
+
+    throw new ConflictException("Impossible de générer un code d'invitation unique");
+  }
+
+  private async buildAttachmentRequestResponse(
+    request: {
+      id: string;
+      agencyId: string;
+      actorType: 'TRANSPORTER' | 'RELAY_POINT';
+      actorId: string;
+      requesterUserId: string;
+      submittedCode: string;
+      status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+      rejectionReason: string | null;
+      reviewedByUserId: string | null;
+      reviewedAt: Date | null;
+      createdAt: Date;
+      updatedAt: Date;
+    },
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    const agency = await this.findById(request.agencyId);
+    const actorName =
+      request.actorType === AgencyAttachmentActorTypeDto.TRANSPORTER
+        ? (await this.transporterRepo.findById(request.actorId))?.name
+        : (await this.relayPointRepo.findById(request.actorId))?.name;
+
+    return {
+      id: request.id,
+      agencyId: request.agencyId,
+      agencyName: agency.name,
+      actorType: request.actorType,
+      actorId: request.actorId,
+      actorName: actorName ?? request.actorId,
+      requesterUserId: request.requesterUserId,
+      submittedCode: request.submittedCode,
+      status: request.status,
+      rejectionReason: request.rejectionReason,
+      reviewedByUserId: request.reviewedByUserId,
+      reviewedAt: request.reviewedAt,
+      createdAt: request.createdAt,
+      updatedAt: request.updatedAt,
+    };
+  }
+
+  private async ensureActorOwnedByRequester(
+    actorType: AgencyAttachmentActorTypeDto,
+    actorId: string,
+    requesterUserId: string,
+  ): Promise<void> {
+    if (actorType === AgencyAttachmentActorTypeDto.TRANSPORTER) {
+      const transporter = await this.transporterRepo.findById(actorId);
+      if (!transporter) {
+        throw new NotFoundException(`Transporteur ${actorId} introuvable`);
+      }
+
+      if (transporter.representantId !== requesterUserId) {
+        throw new ForbiddenException('Vous ne pouvez demander le rattachement que de vos propres transporteurs');
+      }
+
+      return;
+    }
+
+    const relayPoint = await this.relayPointRepo.findById(actorId);
+    if (!relayPoint) {
+      throw new NotFoundException(`Point relais ${actorId} introuvable`);
+    }
+
+    if (relayPoint.representantId !== requesterUserId) {
+      throw new ForbiddenException('Vous ne pouvez demander le rattachement que de vos propres points relais');
+    }
+  }
+
+  private async ensureActorNotAlreadyAttached(
+    actorType: AgencyAttachmentActorTypeDto,
+    actorId: string,
+  ): Promise<void> {
+    const existingAgencyId =
+      actorType === AgencyAttachmentActorTypeDto.TRANSPORTER
+        ? await this.agencyRepo.findAgencyByTransporterId(actorId)
+        : await this.agencyRepo.findAgencyByRelayPointId(actorId);
+
+    if (existingAgencyId) {
+      throw new ConflictException('Cet acteur est deja rattache a une agence');
+    }
   }
 
   private async ensureAgencyOperationalForOwner(agencyId: string, ownerId: string): Promise<Agency> {
@@ -84,7 +203,10 @@ export class AgencyService {
     }
 
     try {
-      const newAgency = await this.agencyRepo.create(createAgencyDto);
+      const newAgency = await this.agencyRepo.create({
+        ...createAgencyDto,
+        invitationCode: null,
+      });
       await this.userRoleSyncService.ensureRole(createAgencyDto.ownerId, 'agency_owner');
       this.logger.info('Agency created successfully', { agencyId: newAgency.id, name: newAgency.name });
       return newAgency;
@@ -143,6 +265,206 @@ export class AgencyService {
    */
   async findActive(): Promise<Agency[]> {
     return await this.agencyRepo.findActive();
+  }
+
+  async getInvitationCode(ownerId: string): Promise<AgencyInvitationCodeResponseDto> {
+    const agency = await this.findByOwnerId(ownerId);
+    return {
+      agencyId: agency.id,
+      agencyName: agency.name,
+      invitationCode: agency.invitationCode,
+    };
+  }
+
+  async regenerateInvitationCode(ownerId: string): Promise<AgencyInvitationCodeResponseDto> {
+    const agency = await this.findByOwnerId(ownerId);
+    const invitationCode = await this.generateUniqueInvitationCode();
+    const updated = await this.agencyRepo.update(agency.id, { invitationCode });
+    const nextAgency = updated ?? agency;
+
+    return {
+      agencyId: nextAgency.id,
+      agencyName: nextAgency.name,
+      invitationCode: nextAgency.invitationCode,
+    };
+  }
+
+  async createAttachmentRequest(
+    requesterUserId: string,
+    dto: CreateAgencyAttachmentRequestDto,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    const normalizedCode = this.normalizeInvitationCode(dto.code);
+    const agency = await this.agencyRepo.findByInvitationCode(normalizedCode);
+    if (!agency) {
+      throw new NotFoundException("Code d'invitation invalide");
+    }
+
+    if (!this.isAgencyOperational(agency)) {
+      throw new ConflictException("Cette agence n'est pas ouverte aux rattachements");
+    }
+
+    await this.ensureActorOwnedByRequester(dto.actorType, dto.actorId, requesterUserId);
+    await this.ensureActorNotAlreadyAttached(dto.actorType, dto.actorId);
+
+    const existingPendingRequest = await this.agencyAttachmentRequestRepo.findPendingByActor(
+      dto.actorType,
+      dto.actorId,
+    );
+    if (existingPendingRequest) {
+      throw new ConflictException('Une demande de rattachement est deja en attente pour cet acteur');
+    }
+
+    const created = await this.agencyAttachmentRequestRepo.create({
+      agencyId: agency.id,
+      actorType: dto.actorType,
+      actorId: dto.actorId,
+      requesterUserId,
+      submittedCode: normalizedCode,
+      status: AgencyAttachmentRequestStatusDto.PENDING,
+    });
+
+    return this.buildAttachmentRequestResponse(created);
+  }
+
+  async listOwnAttachmentRequests(
+    requesterUserId: string,
+    filters?: {
+      actorType?: AgencyAttachmentActorTypeDto;
+      actorId?: string;
+      status?: AgencyAttachmentRequestStatusDto;
+    },
+  ): Promise<AgencyAttachmentRequestResponseDto[]> {
+    const requests = await this.agencyAttachmentRequestRepo.listForRequester(requesterUserId, filters);
+    return Promise.all(requests.map((request) => this.buildAttachmentRequestResponse(request)));
+  }
+
+  async cancelOwnAttachmentRequest(
+    requestId: string,
+    requesterUserId: string,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    const request = await this.agencyAttachmentRequestRepo.findById(requestId);
+    if (!request) {
+      throw new NotFoundException(`Demande ${requestId} introuvable`);
+    }
+
+    if (request.requesterUserId !== requesterUserId) {
+      throw new ForbiddenException('Vous ne pouvez annuler que vos propres demandes');
+    }
+
+    if (request.status !== AgencyAttachmentRequestStatusDto.PENDING) {
+      throw new ConflictException("Seules les demandes en attente peuvent etre annulees");
+    }
+
+    const cancelled = await this.agencyAttachmentRequestRepo.updateStatus(
+      requestId,
+      AgencyAttachmentRequestStatusDto.CANCELLED,
+    );
+
+    if (!cancelled) {
+      throw new NotFoundException(`Demande ${requestId} introuvable`);
+    }
+
+    return this.buildAttachmentRequestResponse(cancelled);
+  }
+
+  async listAgencyAttachmentRequests(
+    ownerId: string,
+    filters?: {
+      actorType?: AgencyAttachmentActorTypeDto;
+      status?: AgencyAttachmentRequestStatusDto;
+    },
+  ): Promise<AgencyAttachmentRequestResponseDto[]> {
+    const agency = await this.findByOwnerId(ownerId);
+    const requests = await this.agencyAttachmentRequestRepo.listForAgency(agency.id, filters);
+    return Promise.all(requests.map((request) => this.buildAttachmentRequestResponse(request)));
+  }
+
+  async approveAgencyAttachmentRequest(
+    ownerId: string,
+    requestId: string,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    const agency = await this.findByOwnerId(ownerId);
+    const request = await this.agencyAttachmentRequestRepo.findById(requestId);
+
+    if (!request) {
+      throw new NotFoundException(`Demande ${requestId} introuvable`);
+    }
+
+    if (request.agencyId !== agency.id) {
+      throw new ForbiddenException('Vous ne pouvez traiter que les demandes de votre agence');
+    }
+
+    if (request.status !== AgencyAttachmentRequestStatusDto.PENDING) {
+      throw new ConflictException("Cette demande n'est plus en attente");
+    }
+
+    await this.ensureActorNotAlreadyAttached(request.actorType, request.actorId);
+
+    if (request.actorType === AgencyAttachmentActorTypeDto.TRANSPORTER) {
+      await this.addTransporter(agency.id, request.actorId);
+    } else {
+      await this.addRelayPoint(agency.id, request.actorId);
+    }
+
+    const approved = await this.agencyAttachmentRequestRepo.updateStatus(
+      request.id,
+      AgencyAttachmentRequestStatusDto.APPROVED,
+      {
+        reviewedByUserId: ownerId,
+        reviewedAt: new Date(),
+      },
+    );
+
+    await this.agencyAttachmentRequestRepo.rejectOtherPendingForActor(
+      request.actorType,
+      request.actorId,
+      request.id,
+      ownerId,
+      'Acteur deja rattache a une autre agence',
+    );
+
+    if (!approved) {
+      throw new NotFoundException(`Demande ${requestId} introuvable`);
+    }
+
+    return this.buildAttachmentRequestResponse(approved);
+  }
+
+  async rejectAgencyAttachmentRequest(
+    ownerId: string,
+    requestId: string,
+    dto?: ReviewAgencyAttachmentRequestDto,
+  ): Promise<AgencyAttachmentRequestResponseDto> {
+    const agency = await this.findByOwnerId(ownerId);
+    const request = await this.agencyAttachmentRequestRepo.findById(requestId);
+
+    if (!request) {
+      throw new NotFoundException(`Demande ${requestId} introuvable`);
+    }
+
+    if (request.agencyId !== agency.id) {
+      throw new ForbiddenException('Vous ne pouvez traiter que les demandes de votre agence');
+    }
+
+    if (request.status !== AgencyAttachmentRequestStatusDto.PENDING) {
+      throw new ConflictException("Cette demande n'est plus en attente");
+    }
+
+    const rejected = await this.agencyAttachmentRequestRepo.updateStatus(
+      request.id,
+      AgencyAttachmentRequestStatusDto.REJECTED,
+      {
+        reviewedByUserId: ownerId,
+        rejectionReason: dto?.reason?.trim() || null,
+        reviewedAt: new Date(),
+      },
+    );
+
+    if (!rejected) {
+      throw new NotFoundException(`Demande ${requestId} introuvable`);
+    }
+
+    return this.buildAttachmentRequestResponse(rejected);
   }
 
   /**
@@ -757,7 +1079,7 @@ export class AgencyService {
     }
 
     try {
-      const createDto: CreateAgencyDto = {
+      const createDto: NewAgency = {
         ownerId,
         name: dto.name,
         description: dto.description,
@@ -769,6 +1091,7 @@ export class AgencyService {
         metadata: dto.metadata,
         isActive: true,
         kycStatus: KycStatusDto.PENDING,
+        invitationCode: null,
       };
 
       const newAgency = await this.agencyRepo.create(createDto);
