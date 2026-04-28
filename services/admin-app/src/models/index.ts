@@ -64,9 +64,30 @@ export interface Agency {
     isActive: boolean;
     kycStatus: KycStatus;
     licenseNumber: string;
+    invitationCode: string;
     metadata?: Record<string, any>;
     createdAt: string;
     updatedAt: string;
+}
+
+export type AgencyAttachmentActorType = 'TRANSPORTER' | 'RELAY_POINT';
+export type AgencyAttachmentRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface AgencyAttachmentRequest {
+    id: string;
+    agencyId: string;
+    agencyName: string;
+    actorType: AgencyAttachmentActorType;
+    actorId: string;
+    actorName: string;
+    requesterUserId: string;
+    submittedCode: string;
+    status: AgencyAttachmentRequestStatus;
+    rejectionReason?: string | null;
+    reviewedByUserId?: string | null;
+    reviewedAt?: Date | string | null;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
 
 // ============================================
