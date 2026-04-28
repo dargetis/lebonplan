@@ -6,7 +6,13 @@ import { Building2, Save } from 'lucide-react';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { type AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
-import type { Agency } from '@/models';
+import type { Agency, AgencyAttachmentRequest } from '@/models';
+
+type AgencyInvitationCode = {
+  agencyId: string;
+  agencyName: string;
+  invitationCode: string;
+};
 
 export function AgencyProfileForm() {
   const { result: agencyResult, query: agencyQuery } = useCustom<Agency>({
@@ -20,6 +26,25 @@ export function AgencyProfileForm() {
 
   const { mutate: updateAgency, mutation } = useCustomMutation();
   const isUpdating = mutation.isPending;
+  const {
+    result: attachmentRequestsResult,
+    query: attachmentRequestsQuery,
+  } = useCustom<AgencyAttachmentRequest[]>({
+    url: `${LOGISTICS_SERVICE_URL}/agencies/me/invitations/requests?status=pending`,
+    method: 'get',
+    queryOptions: { enabled: hasAgency },
+  });
+  const {
+    result: invitationCodeResult,
+    query: invitationCodeQuery,
+  } = useCustom<AgencyInvitationCode>({
+    url: `${LOGISTICS_SERVICE_URL}/agencies/me/invitation-code`,
+    method: 'get',
+    queryOptions: { enabled: hasAgency },
+  });
+  const { mutate: approveAttachmentRequest, mutation: approveAttachmentRequestMutation } = useCustomMutation();
+  const { mutate: rejectAttachmentRequest, mutation: rejectAttachmentRequestMutation } = useCustomMutation();
+  const { mutate: regenerateInvitationCode, mutation: regenerateInvitationCodeMutation } = useCustomMutation();
 
   const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
   const initializedAgencyIdRef = useRef<string | null>(null);
@@ -102,6 +127,8 @@ export function AgencyProfileForm() {
   }
 
   const currentAgency = agency;
+  const pendingAttachmentRequests = Array.isArray(attachmentRequestsResult?.data) ? attachmentRequestsResult.data : [];
+  const invitationCode = invitationCodeResult?.data?.invitationCode || currentAgency.invitationCode;
   const agencyReady = currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt';
   const agencyKycBadgeClass =
     currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt'
@@ -128,6 +155,131 @@ export function AgencyProfileForm() {
           </span>
         </div>
       ) : null}
+
+      <div className="rounded-2xl border border-base-300 bg-base-200/60 p-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 className="text-lg font-semibold">Code d&apos;invitation agence</h3>
+            <p className="text-sm text-base-content/70">
+              Un seul code actif par agence. Le régénérer met à jour le code courant sans toucher aux demandes déjà créées.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={regenerateInvitationCodeMutation.isPending || invitationCodeQuery.isLoading}
+            onClick={() =>
+              regenerateInvitationCode(
+                {
+                  url: `${LOGISTICS_SERVICE_URL}/agencies/me/invitation-code/regenerate`,
+                  method: 'post',
+                  values: {},
+                },
+                {
+                  onSuccess: async () => {
+                    await invitationCodeQuery.refetch();
+                  },
+                  onError: () => {
+                    alert("Erreur lors de la régénération du code d'invitation");
+                  },
+                },
+              )
+            }
+          >
+            {regenerateInvitationCodeMutation.isPending ? 'Régénération...' : 'Régénérer le code'}
+          </button>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-base-300 bg-base-100 px-4 py-4">
+          <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Code actif</div>
+          <div className="mt-2 text-2xl font-semibold tracking-[0.3em]">{invitationCode}</div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-base-300 bg-base-200/60 p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold">Demandes de rattachement</h3>
+            <p className="text-sm text-base-content/70">
+              Version YAGNI: l’agence traite ici les demandes envoyées par des transporteurs et points relais existants.
+            </p>
+          </div>
+          <span className="badge badge-ghost">{pendingAttachmentRequests.length} en attente</span>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {pendingAttachmentRequests.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-base-300 bg-base-100 px-4 py-5 text-sm text-base-content/70">
+              Aucune demande en attente pour le moment.
+            </div>
+          ) : (
+            pendingAttachmentRequests.map((request) => (
+              <div key={request.id} className="rounded-xl border border-base-300 bg-base-100 p-4">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <div className="font-medium">{request.actorName}</div>
+                    <div className="text-sm text-base-content/70">
+                      {request.actorType === 'TRANSPORTER' ? 'Transporteur' : 'Point relais'} · envoyée le{' '}
+                      {new Date(request.createdAt).toLocaleDateString()}
+                    </div>
+                    <div className="text-sm text-base-content/70">Code soumis : {request.submittedCode}</div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      disabled={rejectAttachmentRequestMutation.isPending}
+                      onClick={() =>
+                        rejectAttachmentRequest(
+                          {
+                            url: `${LOGISTICS_SERVICE_URL}/agencies/me/invitations/requests/${request.id}/reject`,
+                            method: 'post',
+                            values: {},
+                          },
+                          {
+                            onSuccess: async () => {
+                              await attachmentRequestsQuery.refetch();
+                            },
+                            onError: () => {
+                              alert('Erreur lors du rejet de la demande');
+                            },
+                          },
+                        )
+                      }
+                    >
+                      Rejeter
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={approveAttachmentRequestMutation.isPending}
+                      onClick={() =>
+                        approveAttachmentRequest(
+                          {
+                            url: `${LOGISTICS_SERVICE_URL}/agencies/me/invitations/requests/${request.id}/approve`,
+                            method: 'post',
+                            values: {},
+                          },
+                          {
+                            onSuccess: async () => {
+                              await attachmentRequestsQuery.refetch();
+                            },
+                            onError: () => {
+                              alert("Erreur lors de l'approbation de la demande");
+                            },
+                          },
+                        )
+                      }
+                    >
+                      Approuver
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <fieldset className="rounded-2xl border border-base-300 p-5">

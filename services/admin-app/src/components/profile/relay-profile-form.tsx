@@ -8,7 +8,7 @@ import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import type { AddressSelectionData } from '@lebonplan/shared-address-selector';
-import type { RelayPoint } from '@/models';
+import type { AgencyAttachmentRequest, RelayPoint } from '@/models';
 import { useSessionContextStore } from '@/stores/session-context.store';
 import { MapPin, Save } from 'lucide-react';
 import { getRelayKycPath } from './profile-routes';
@@ -65,6 +65,19 @@ export function RelayProfileForm() {
   }, [relayPoint?.id]);
 
   const { mutate: updateRelayPoint, mutation } = useCustomMutation();
+  const {
+    result: attachmentRequestsResult,
+    query: attachmentRequestsQuery,
+  } = useCustom<AgencyAttachmentRequest[]>({
+    url: relayPoint
+      ? `${LOGISTICS_SERVICE_URL}/agencies/invitations/requests/mine?actorType=RELAY_POINT&actorId=${relayPoint.id}`
+      : '',
+    method: 'get',
+    queryOptions: { enabled: !!relayPoint },
+  });
+  const { mutate: createAttachmentRequest, mutation: createAttachmentRequestMutation } = useCustomMutation();
+  const { mutate: cancelAttachmentRequest, mutation: cancelAttachmentRequestMutation } = useCustomMutation();
+  const [invitationCode, setInvitationCode] = useState('');
 
   if (query.isLoading) {
     return (
@@ -81,6 +94,9 @@ export function RelayProfileForm() {
       </div>
     );
   }
+
+  const attachmentRequests = Array.isArray(attachmentRequestsResult?.data) ? attachmentRequestsResult.data : [];
+  const pendingAttachmentRequest = attachmentRequests.find((request) => request.status === 'pending');
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -155,6 +171,130 @@ export function RelayProfileForm() {
           <Link href={getRelayKycPath(String(locale))} className="btn btn-outline btn-sm">
             Ouvrir le dossier KYC
           </Link>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-base-300 bg-base-200/60 p-4">
+        <div className="flex flex-col gap-4">
+          <div>
+            <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Rattachement agence</div>
+            <p className="mt-2 text-sm text-base-content/70">
+              Vous pouvez demander le rattachement de ce point relais a une agence operationnelle. Une fois accepte,
+              il passera en statut <span className="font-medium">exempt</span>.
+            </p>
+          </div>
+
+          {pendingAttachmentRequest ? (
+            <div className="rounded-xl border border-warning/30 bg-warning/10 p-4">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <div className="font-medium">Demande en attente · {pendingAttachmentRequest.agencyName}</div>
+                  <div className="text-sm text-base-content/70">
+                    Envoyée le {new Date(pendingAttachmentRequest.createdAt).toLocaleDateString()}.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={cancelAttachmentRequestMutation.isPending}
+                  onClick={() =>
+                    cancelAttachmentRequest(
+                      {
+                        url: `${LOGISTICS_SERVICE_URL}/agencies/invitations/requests/${pendingAttachmentRequest.id}/cancel`,
+                        method: 'post',
+                        values: {},
+                      },
+                      {
+                        onSuccess: async () => {
+                          alert('Demande annulée avec succès');
+                          await attachmentRequestsQuery.refetch();
+                        },
+                        onError: () => {
+                          alert("Erreur lors de l'annulation de la demande");
+                        },
+                      },
+                    )
+                  }
+                >
+                  {cancelAttachmentRequestMutation.isPending ? 'Annulation...' : 'Annuler la demande'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 md:flex-row md:items-end">
+              <div className="form-control flex-1">
+                <label className="label"><span className="label-text">Code d&apos;invitation</span></label>
+                <input
+                  type="text"
+                  className="input input-bordered w-full uppercase"
+                  value={invitationCode}
+                  onChange={(event) => setInvitationCode(event.target.value.toUpperCase())}
+                  placeholder="Ex: A1B2C3D4"
+                  maxLength={32}
+                />
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={!invitationCode.trim() || createAttachmentRequestMutation.isPending || attachmentRequestsQuery.isLoading}
+                onClick={() =>
+                  createAttachmentRequest(
+                    {
+                      url: `${LOGISTICS_SERVICE_URL}/agencies/invitations/requests`,
+                      method: 'post',
+                      values: {
+                        actorType: 'RELAY_POINT',
+                        actorId: relayPoint.id,
+                        code: invitationCode.trim(),
+                      },
+                    },
+                    {
+                      onSuccess: async () => {
+                        alert('Demande envoyée avec succès');
+                        setInvitationCode('');
+                        await attachmentRequestsQuery.refetch();
+                      },
+                      onError: () => {
+                        alert("Erreur lors de l'envoi de la demande");
+                      },
+                    },
+                  )
+                }
+              >
+                {createAttachmentRequestMutation.isPending ? 'Envoi...' : 'Demander le rattachement'}
+              </button>
+            </div>
+          )}
+
+          {attachmentRequests.length > 0 ? (
+            <div className="space-y-2">
+              <div className="text-sm font-medium">Historique récent</div>
+              {attachmentRequests.slice(0, 3).map((request) => (
+                <div key={request.id} className="flex items-center justify-between rounded-xl border border-base-300 bg-base-100 px-4 py-3">
+                  <div>
+                    <div className="font-medium">{request.agencyName}</div>
+                    <div className="text-sm text-base-content/70">
+                      {request.status} · code {request.submittedCode} · {new Date(request.createdAt).toLocaleDateString()}
+                    </div>
+                    {request.rejectionReason ? (
+                      <div className="text-sm text-error">{request.rejectionReason}</div>
+                    ) : null}
+                  </div>
+                  <span className={`badge ${
+                    request.status === 'approved'
+                      ? 'badge-success'
+                      : request.status === 'rejected'
+                        ? 'badge-error'
+                        : request.status === 'cancelled'
+                          ? 'badge-ghost'
+                          : 'badge-warning'
+                  }`}>
+                    {request.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
 
