@@ -14,6 +14,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { Eye, ExternalLink, FileEdit } from 'lucide-react';
 import { PaymentResponse, PaymentStatus } from '@/models';
 import { PAYMENTS_SERVICE_URL } from '@/config/services';
+import { getCurrencyDisplayLabel } from '@/utils/currency-display';
 
 const PaymentsPage = () => {
     const { locale = 'fr' } = useParams();
@@ -77,7 +78,7 @@ const PaymentsPage = () => {
         {
             key: 'amount',
             title: t.payments.amount,
-            render: (record) => `${(record.amount / 100).toLocaleString()} ${record.currency || 'FCFA'}`,
+            render: (record) => `${(record.amount / 100).toLocaleString()} ${getCurrencyDisplayLabel(record.currency)}`,
         },
         {
             key: 'paymentMethod',
@@ -253,7 +254,7 @@ const PaymentsPage = () => {
                                     </div>
                                     <div>
                                         <p className="text-xs text-gray-500 uppercase tracking-wide">{t.payments.amount}</p>
-                                        <p className="font-semibold text-lg">{(selectedPayment.amount / 100).toLocaleString()} {selectedPayment.currency || 'FCFA'}</p>
+                                        <p className="font-semibold text-lg">{(selectedPayment.amount / 100).toLocaleString()} {getCurrencyDisplayLabel(selectedPayment.currency)}</p>
                                     </div>
                                     <div>
                                         <p className="text-xs text-gray-500 uppercase tracking-wide">Méthode</p>

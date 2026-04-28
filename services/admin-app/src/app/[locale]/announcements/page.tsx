@@ -22,6 +22,7 @@ import { AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { axiosInstance } from '@/utils/axios-instance';
+import { getCurrencyDisplayLabel } from '@/utils/currency-display';
 
 // Composant pour le formulaire de création/édition d'annonce
 interface CreateAnnouncementFormProps {
@@ -1487,7 +1488,7 @@ const AnnouncementsPage = () => {
                                                 </div>
                                                 <div className="absolute bottom-2 right-2">
                                                     <span className="badge badge-primary badge-lg">
-                                                        {displayPrice.toLocaleString()} {announcement.currency || 'FCFA'}
+                                                        {displayPrice.toLocaleString()} {getCurrencyDisplayLabel(announcement.currency)}
                                                     </span>
                                                 </div>
                                             </figure>
@@ -1630,7 +1631,7 @@ const AnnouncementsPage = () => {
                                         <div>
                                             <p className="text-sm font-semibold">Prix affiché</p>
                                             <p className="text-2xl font-bold text-primary">
-                                                {((selectedAnnouncement as any).priceDisplay?.displayPrice || selectedAnnouncement.price || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                                {((selectedAnnouncement as any).priceDisplay?.displayPrice || selectedAnnouncement.price || 0).toLocaleString()} {getCurrencyDisplayLabel(selectedAnnouncement.currency)}
                                             </p>
                                             <p className="mt-1 text-xs text-base-content/60">
                                                 Mode : {(selectedAnnouncement as any).priceDisplay?.priceDisplayMode === 'with_commission'
@@ -1649,25 +1650,25 @@ const AnnouncementsPage = () => {
                                         <div className="rounded-lg border border-base-200 bg-base-100 p-3">
                                             <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Prix saisi</div>
                                             <div className="font-medium">
-                                                {(((selectedAnnouncement as any).priceDisplay?.originalPrice ?? selectedAnnouncement.price) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                                {(((selectedAnnouncement as any).priceDisplay?.originalPrice ?? selectedAnnouncement.price) || 0).toLocaleString()} {getCurrencyDisplayLabel(selectedAnnouncement.currency)}
                                             </div>
                                         </div>
                                         <div className="rounded-lg border border-base-200 bg-base-100 p-3">
                                             <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Après remise</div>
                                             <div className="font-medium">
-                                                {(((selectedAnnouncement as any).priceDisplay?.discountedInputPrice ?? selectedAnnouncement.price) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                                {(((selectedAnnouncement as any).priceDisplay?.discountedInputPrice ?? selectedAnnouncement.price) || 0).toLocaleString()} {getCurrencyDisplayLabel(selectedAnnouncement.currency)}
                                             </div>
                                         </div>
                                         <div className="rounded-lg border border-base-200 bg-base-100 p-3">
                                             <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Commission plateforme</div>
                                             <div className="font-medium">
-                                                {(((selectedAnnouncement as any).priceDisplay?.commission ?? 0) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                                {(((selectedAnnouncement as any).priceDisplay?.commission ?? 0) || 0).toLocaleString()} {getCurrencyDisplayLabel(selectedAnnouncement.currency)}
                                             </div>
                                         </div>
                                         <div className="rounded-lg border border-base-200 bg-base-100 p-3">
                                             <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Net vendeur</div>
                                             <div className="font-medium">
-                                                {(((selectedAnnouncement as any).priceDisplay?.sellerReceives ?? selectedAnnouncement.price) || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}
+                                                {(((selectedAnnouncement as any).priceDisplay?.sellerReceives ?? selectedAnnouncement.price) || 0).toLocaleString()} {getCurrencyDisplayLabel(selectedAnnouncement.currency)}
                                             </div>
                                         </div>
                                     </div>
@@ -1691,7 +1692,7 @@ const AnnouncementsPage = () => {
                                             </div>
                                             <div>
                                                 <p className="text-base-content/60">Remise</p>
-                                                <p>{(selectedAnnouncement.discount || 0).toLocaleString()} {selectedAnnouncement.currency || 'FCFA'}</p>
+                                                <p>{(selectedAnnouncement.discount || 0).toLocaleString()} {getCurrencyDisplayLabel(selectedAnnouncement.currency)}</p>
                                             </div>
                                             <div>
                                                 <p className="text-base-content/60">Créée le</p>
