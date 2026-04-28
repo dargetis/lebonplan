@@ -1,6 +1,17 @@
 import { Controller, Logger } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
-import { KAFKA_EVENTS, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
+import {
+  KAFKA_EVENTS,
+  unwrapKafkaPayload,
+  type AgencyAttachmentRequestApprovedEventPayload,
+  type AgencyAttachmentRequestCreatedEventPayload,
+  type AgencyAttachmentRequestRejectedEventPayload,
+  type LogisticsActorType,
+  type LogisticsKycActorRejectedEventPayload,
+  type LogisticsKycDocumentApprovedEventPayload,
+  type LogisticsKycDocumentRejectedEventPayload,
+  type LogisticsKycDocumentType,
+} from '@lebonplan/shared-kafka';
 import { EmailNotificationService } from '../email-notification.service';
 import { UsersKafkaService, UserContact } from '../services/users.kafka.service';
 
@@ -12,6 +23,40 @@ export class LogisticsNotificationEventHandler {
     private readonly emailService: EmailNotificationService,
     private readonly usersKafkaService: UsersKafkaService,
   ) {}
+
+  private actorTypeLabel(actorType: LogisticsActorType | 'TRANSPORTER' | 'RELAY_POINT'): string {
+    switch (actorType) {
+      case 'TRANSPORTER':
+        return 'transporteur';
+      case 'RELAY_POINT':
+        return 'point relais';
+      case 'AGENCY':
+        return 'agence';
+      default:
+        return actorType.toLowerCase();
+    }
+  }
+
+  private documentTypeLabel(documentType: LogisticsKycDocumentType): string {
+    switch (documentType) {
+      case 'IDENTITY':
+        return "pièce d'identité";
+      case 'SELFIE':
+        return 'selfie';
+      case 'DRIVING_LICENSE':
+        return 'permis de conduire';
+      case 'VEHICLE_PHOTO':
+        return 'photo du véhicule';
+      case 'SHOP_FRONT_PHOTO':
+        return 'photo de façade';
+      case 'SHOP_INTERIOR_PHOTO':
+        return "photo de l'intérieur";
+      case 'SIGNED_CONTRACT':
+        return 'contrat signé';
+      default:
+        return documentType;
+    }
+  }
 
   // ─── Étape 1 : Paiement validé → colis créé ───────────────────────────────
   @EventPattern(KAFKA_EVENTS['logistics-service'].PACKAGE_GENERATED)
@@ -138,6 +183,152 @@ export class LogisticsNotificationEventHandler {
         },
       );
     }
+  }
+
+  @EventPattern(KAFKA_EVENTS['logistics-service'].KYC_DOCUMENT_APPROVED)
+  async handleKycDocumentApproved(@Payload() message: any) {
+    const payload = unwrapKafkaPayload<LogisticsKycDocumentApprovedEventPayload>(message);
+    const recipient = await this.usersKafkaService.getUserContact(payload.recipientUserId);
+    if (!recipient) {
+      this.logger.warn(
+        `[KYC_DOCUMENT_APPROVED] contact introuvable userId=${payload.recipientUserId} actorId=${payload.actorId}`,
+      );
+      return;
+    }
+
+    await this.sendEmail(
+      recipient,
+      'Votre document KYC a été validé',
+      'kyc-document-approved',
+      {
+        username: recipient.username,
+        actorName: payload.actorName,
+        actorTypeLabel: this.actorTypeLabel(payload.actorType),
+        documentTypeLabel: this.documentTypeLabel(payload.documentType),
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['logistics-service'].KYC_DOCUMENT_REJECTED)
+  async handleKycDocumentRejected(@Payload() message: any) {
+    const payload = unwrapKafkaPayload<LogisticsKycDocumentRejectedEventPayload>(message);
+    const recipient = await this.usersKafkaService.getUserContact(payload.recipientUserId);
+    if (!recipient) {
+      this.logger.warn(
+        `[KYC_DOCUMENT_REJECTED] contact introuvable userId=${payload.recipientUserId} actorId=${payload.actorId}`,
+      );
+      return;
+    }
+
+    await this.sendEmail(
+      recipient,
+      'Votre document KYC a été rejeté',
+      'kyc-document-rejected',
+      {
+        username: recipient.username,
+        actorName: payload.actorName,
+        actorTypeLabel: this.actorTypeLabel(payload.actorType),
+        documentTypeLabel: this.documentTypeLabel(payload.documentType),
+        rejectionReason: payload.rejectionReason,
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['logistics-service'].KYC_ACTOR_REJECTED)
+  async handleKycActorRejected(@Payload() message: any) {
+    const payload = unwrapKafkaPayload<LogisticsKycActorRejectedEventPayload>(message);
+    const recipient = await this.usersKafkaService.getUserContact(payload.recipientUserId);
+    if (!recipient) {
+      this.logger.warn(
+        `[KYC_ACTOR_REJECTED] contact introuvable userId=${payload.recipientUserId} actorId=${payload.actorId}`,
+      );
+      return;
+    }
+
+    await this.sendEmail(
+      recipient,
+      'Votre dossier KYC a été rejeté',
+      'kyc-actor-rejected',
+      {
+        username: recipient.username,
+        actorName: payload.actorName,
+        actorTypeLabel: this.actorTypeLabel(payload.actorType),
+        rejectionReason: payload.reason,
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['logistics-service'].AGENCY_ATTACHMENT_REQUEST_CREATED)
+  async handleAgencyAttachmentRequestCreated(@Payload() message: any) {
+    const payload = unwrapKafkaPayload<AgencyAttachmentRequestCreatedEventPayload>(message);
+    const recipient = await this.usersKafkaService.getUserContact(payload.agencyOwnerUserId);
+    if (!recipient) {
+      this.logger.warn(
+        `[AGENCY_ATTACHMENT_REQUEST_CREATED] contact introuvable userId=${payload.agencyOwnerUserId} requestId=${payload.requestId}`,
+      );
+      return;
+    }
+
+    await this.sendEmail(
+      recipient,
+      'Nouvelle demande de rattachement à votre agence',
+      'agency-attachment-request-created',
+      {
+        username: recipient.username,
+        agencyName: payload.agencyName,
+        actorName: payload.actorName,
+        actorTypeLabel: this.actorTypeLabel(payload.actorType),
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['logistics-service'].AGENCY_ATTACHMENT_REQUEST_APPROVED)
+  async handleAgencyAttachmentRequestApproved(@Payload() message: any) {
+    const payload = unwrapKafkaPayload<AgencyAttachmentRequestApprovedEventPayload>(message);
+    const recipient = await this.usersKafkaService.getUserContact(payload.requesterUserId);
+    if (!recipient) {
+      this.logger.warn(
+        `[AGENCY_ATTACHMENT_REQUEST_APPROVED] contact introuvable userId=${payload.requesterUserId} requestId=${payload.requestId}`,
+      );
+      return;
+    }
+
+    await this.sendEmail(
+      recipient,
+      'Votre demande de rattachement a été acceptée',
+      'agency-attachment-request-approved',
+      {
+        username: recipient.username,
+        agencyName: payload.agencyName,
+        actorName: payload.actorName,
+        actorTypeLabel: this.actorTypeLabel(payload.actorType),
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['logistics-service'].AGENCY_ATTACHMENT_REQUEST_REJECTED)
+  async handleAgencyAttachmentRequestRejected(@Payload() message: any) {
+    const payload = unwrapKafkaPayload<AgencyAttachmentRequestRejectedEventPayload>(message);
+    const recipient = await this.usersKafkaService.getUserContact(payload.requesterUserId);
+    if (!recipient) {
+      this.logger.warn(
+        `[AGENCY_ATTACHMENT_REQUEST_REJECTED] contact introuvable userId=${payload.requesterUserId} requestId=${payload.requestId}`,
+      );
+      return;
+    }
+
+    await this.sendEmail(
+      recipient,
+      'Votre demande de rattachement a été rejetée',
+      'agency-attachment-request-rejected',
+      {
+        username: recipient.username,
+        agencyName: payload.agencyName,
+        actorName: payload.actorName,
+        actorTypeLabel: this.actorTypeLabel(payload.actorType),
+        rejectionReason: payload.rejectionReason,
+      },
+    );
   }
 
   // ─── Helper ───────────────────────────────────────────────────────────────

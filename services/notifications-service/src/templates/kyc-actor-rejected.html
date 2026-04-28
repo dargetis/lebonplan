@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dossier KYC rejeté</title>
+</head>
+<body style="margin:0;padding:24px;background:#f4f4f4;font-family:'Segoe UI',Arial,sans-serif;color:#222;">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;padding:32px;">
+    <h2 style="margin-top:0;color:#b91c1c;">Votre dossier KYC a été rejeté</h2>
+    <p>Bonjour <strong>{{username}}</strong>,</p>
+    <p>Le dossier KYC de votre {{actorTypeLabel}} <strong>{{actorName}}</strong> a été rejeté.</p>
+    {{#if rejectionReason}}
+    <p><strong>Motif :</strong> {{rejectionReason}}</p>
+    {{/if}}
+    <p>Merci de revoir l’ensemble du dossier avant une nouvelle soumission.</p>
+    <p style="margin-bottom:0;">LEBONPLAN</p>
+  </div>
+</body>
+</html>
