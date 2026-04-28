@@ -64,7 +64,7 @@ export interface Agency {
     isActive: boolean;
     kycStatus: KycStatus;
     licenseNumber: string;
-    invitationCode: string;
+    invitationCode: string | null;
     metadata?: Record<string, any>;
     createdAt: string;
     updatedAt: string;

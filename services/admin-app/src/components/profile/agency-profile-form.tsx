@@ -11,7 +11,7 @@ import type { Agency, AgencyAttachmentRequest } from '@/models';
 type AgencyInvitationCode = {
   agencyId: string;
   agencyName: string;
-  invitationCode: string;
+  invitationCode: string | null;
 };
 
 export function AgencyProfileForm() {
@@ -128,7 +128,8 @@ export function AgencyProfileForm() {
 
   const currentAgency = agency;
   const pendingAttachmentRequests = Array.isArray(attachmentRequestsResult?.data) ? attachmentRequestsResult.data : [];
-  const invitationCode = invitationCodeResult?.data?.invitationCode || currentAgency.invitationCode;
+  const invitationCode = invitationCodeResult?.data?.invitationCode ?? currentAgency.invitationCode ?? null;
+  const hasInvitationCode = Boolean(invitationCode);
   const agencyReady = currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt';
   const agencyKycBadgeClass =
     currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt'
@@ -186,13 +187,26 @@ export function AgencyProfileForm() {
               )
             }
           >
-            {regenerateInvitationCodeMutation.isPending ? 'Régénération...' : 'Régénérer le code'}
+            {regenerateInvitationCodeMutation.isPending
+              ? 'Génération...'
+              : hasInvitationCode
+                ? 'Régénérer le code'
+                : 'Générer le code'}
           </button>
         </div>
 
         <div className="mt-4 rounded-xl border border-base-300 bg-base-100 px-4 py-4">
           <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Code actif</div>
-          <div className="mt-2 text-2xl font-semibold tracking-[0.3em]">{invitationCode}</div>
+          {hasInvitationCode ? (
+            <div className="mt-2 text-2xl font-semibold tracking-[0.3em]">{invitationCode}</div>
+          ) : (
+            <div className="mt-2 space-y-2">
+              <div className="text-lg font-semibold text-base-content/80">Aucun code généré pour le moment</div>
+              <p className="text-sm text-base-content/70">
+                Générez un code pour permettre aux transporteurs et points relais de demander un rattachement à votre agence.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
