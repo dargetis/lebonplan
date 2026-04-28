@@ -5,6 +5,7 @@ export * from './packages.schema';
 export * from './deliveries.schema';
 export * from './delivery-steps.schema';
 export * from './agencies.schema';
+export * from './agency-attachment-requests.schema';
 export * from './agency-transporter.schema';
 export * from './agency-relay-point.schema';
 export * from './settings.schema';

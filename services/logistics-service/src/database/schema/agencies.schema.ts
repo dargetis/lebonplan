@@ -34,6 +34,7 @@ export const agencies = pgTable('agencies', {
   isActive: boolean('is_active').notNull().default(true),
   kycStatus: actorKycStatusEnum('kyc_status').notNull().default('pending'),
   licenseNumber: varchar('license_number', { length: 100 }), // Numéro de licence transport
+  invitationCode: varchar('invitation_code', { length: 32 }),
 
   // Métadonnées additionnelles (JSONB pour flexibilité)
   metadata: jsonb('metadata'),
