@@ -36,6 +36,7 @@ const ESCROW_STATUS_LABELS: Record<string, string> = {
     PENDING: 'En attente',
     FUNDS_LOCKED: 'Fonds sécurisés',
     SHIPPED: 'Expédié',
+    PARTIALLY_DELIVERED: 'Livraison partielle',
     DELIVERED: 'Livré',
     UNDER_REVIEW: 'En revue',
     READY_FOR_SETTLEMENT: 'Prêt pour versement',
@@ -49,6 +50,7 @@ const ESCROW_STATUS_BADGES: Record<string, string> = {
     PENDING: 'badge-warning',
     FUNDS_LOCKED: 'badge-primary',
     SHIPPED: 'badge-info',
+    PARTIALLY_DELIVERED: 'badge-warning',
     DELIVERED: 'badge-info',
     UNDER_REVIEW: 'badge-warning',
     READY_FOR_SETTLEMENT: 'badge-info',
@@ -263,8 +265,16 @@ export default function CommandeDetailPage() {
                                                 <p className="font-semibold">{sellerBlock.itemCount}</p>
                                             </div>
                                             <div>
-                                                <p className="text-xs uppercase tracking-wide text-gray-500">Shipping lié</p>
-                                                <p className="font-mono text-xs">{sellerBlock.escrow.shippingId || '—'}</p>
+                                                <p className="text-xs uppercase tracking-wide text-gray-500">Livraisons liées</p>
+                                                {sellerBlock.escrow.deliveryIds?.length > 0 ? (
+                                                    <div className="space-y-0.5">
+                                                        {sellerBlock.escrow.deliveryIds.map((id) => (
+                                                            <p key={id} className="font-mono text-xs">{id}</p>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <p className="font-mono text-xs text-gray-400">—</p>
+                                                )}
                                             </div>
                                         </div>
 

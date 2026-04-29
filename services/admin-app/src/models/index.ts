@@ -349,7 +349,7 @@ export interface AdminOrderEscrowResponse {
         status: string;
         amount: number;
         amountInFCFA: number;
-        shippingId?: string | null;
+        deliveryIds: string[];
         fundsLockedAt?: Date | string | null;
         underReviewAt?: Date | string | null;
         readyForSettlementAt?: Date | string | null;
