@@ -50,6 +50,7 @@ export interface DeliveryStep {
 export interface DeliveryRoute {
   routeId: string;
   sellerId: string; // Obligatoire - toujours présent dans les routes stockées
+  depositCity: string; // ex: "cm:douala" — ville de dépôt normalisée avec country prefix
   steps: DeliveryStep[];
   weightGrams: number;
   buyerPriceFCFA: number;
@@ -59,6 +60,7 @@ export interface DeliveryRoute {
 
 export interface SelectedRoute {
   sellerId: string;
+  depositCity: string; // identifie le groupe vendeur+ville pour les commandes multi-dépôts
   routeId: string;
 }
 
@@ -191,7 +193,7 @@ export class DeliveryPricingService {
     );
 
     // 5. Grouper les annonces par vendeur + dépôt physique
-    const announcesBySellerDeposit = new Map<string, { sellerId: string; announces: typeof announces }>();
+    const announcesBySellerDeposit = new Map<string, { sellerId: string; depositCity: string; announces: typeof announces }>();
     for (const announce of announces) {
       if (!announce.depositAddressId) {
         throw new HttpException(
@@ -209,11 +211,13 @@ export class DeliveryPricingService {
       }
 
       const normalizedCity = depositAddress.city.toLowerCase().trim();
+      const depositCity = `${DEFAULT_COUNTRY_CODE}:${normalizedCity}`; // ex: "cm:douala"
       const groupKey = `${announce.sellerId}::${announce.depositAddressId}::${normalizedCity}`;
 
       if (!announcesBySellerDeposit.has(groupKey)) {
         announcesBySellerDeposit.set(groupKey, {
           sellerId: announce.sellerId,
+          depositCity,
           announces: [],
         });
       }
@@ -232,7 +236,8 @@ export class DeliveryPricingService {
           buyerAddress,
           buyerRelayPoint
         });
-        allRoutes.push(...sellerRoutes);
+        // Injecter depositCity sur chaque route du groupe
+        allRoutes.push(...sellerRoutes.map(route => ({ ...route, depositCity: group.depositCity })));
       } catch (error) {
         this.logger.warn(
           'Failed to calculate routes for seller',

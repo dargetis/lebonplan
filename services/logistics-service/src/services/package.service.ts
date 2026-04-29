@@ -20,6 +20,7 @@ interface CreatePackageFromPaymentDto {
   orderId: string;
   sellerId: string;
   buyerId: string;
+  depositCity: string; // ex: "cm:douala" — ville de dépôt du groupe
   finalRelayPointId?: string;
   weightGrams: number;
   heightCm: number;
@@ -103,6 +104,7 @@ export class PackageService {
   async createPackageFromPayment(dto: CreatePackageFromPaymentDto): Promise<Package> {
     this.logger.info('Creating package from payment.confirmed event', {
       orderId: dto.orderId,
+      depositCity: dto.depositCity,
       finalRelayPointId: dto.finalRelayPointId,
       hasSellerRoute: !!dto.sellerRoute,
     });
@@ -120,6 +122,7 @@ export class PackageService {
       orderId: dto.orderId,
       sellerId: dto.sellerId,
       buyerId: dto.buyerId,
+      depositCity: dto.depositCity,
       finalRelayPointId: dto.finalRelayPointId,
       code,
       weightGrams: dto.weightGrams,
@@ -172,6 +175,7 @@ export class PackageService {
         widthCm: updatedPackage!.widthCm,
         qrCodePath: updatedPackage!.qrCodePath,
         deliveryId: delivery.id,
+        depositCity: dto.depositCity,
         timestamp: new Date()
       });
 
@@ -501,6 +505,32 @@ export class PackageService {
 
   async getPackagesByOrderId(orderId: string): Promise<Package[]> {
     return await this.packageRepo.findByOrderId(orderId);
+  }
+
+  /**
+   * Calcule les flags de complétion pour l'event package.delivered.
+   * Appelé après que le package courant est marqué DELIVERED en DB.
+   */
+  async getDeliveryCompletionFlags(orderId: string, sellerId: string): Promise<{
+    sellerDeliverySummary: Array<{ deliveryId: string; status: string }>;
+    allSellerDeliveriesDelivered: boolean;
+    allOrderDeliveriesDelivered: boolean;
+  }> {
+    const [sellerPackages, orderPackages] = await Promise.all([
+      this.packageRepo.findByOrderAndSeller(orderId, sellerId),
+      this.packageRepo.findByOrderId(orderId),
+    ]);
+
+    const sellerDeliverySummary = sellerPackages.map(p => ({
+      deliveryId: p.id, // le deliveryId sera résolu via la delivery liée; on passe packageId ici
+      status: p.status as 'DELIVERED' | 'IN_PROGRESS' | 'PENDING',
+    }));
+
+    return {
+      sellerDeliverySummary,
+      allSellerDeliveriesDelivered: sellerPackages.every(p => p.status === 'DELIVERED'),
+      allOrderDeliveriesDelivered: orderPackages.every(p => p.status === 'DELIVERED'),
+    };
   }
 
   async initiateDelivery(packageId: string, dto: any, sellerId: string): Promise<any> {

@@ -2,12 +2,19 @@ import { Injectable, NotFoundException, BadRequestException, ConflictException, 
 import { randomBytes } from 'crypto';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import {
+  KAFKA_EVENTS,
+  KafkaProducerService,
+  type AgencyAttachmentRequestApprovedEventPayload,
+  type AgencyAttachmentRequestCreatedEventPayload,
+  type AgencyAttachmentRequestRejectedEventPayload,
+} from '@lebonplan/shared-kafka';
 import { AgencyRepository } from '../repositories/agency.repository';
 import { AgencyAttachmentRequestRepository } from '../repositories/agency-attachment-request.repository';
 import { TransporterRepository } from '../repositories/transporter.repository';
 import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { LoggerService } from '@lebonplan/shared-logging';
-import { Agency, Transporter, RelayPoint, NewTransporter, NewRelayPoint } from '../database/schema';
+import { Agency, Transporter, RelayPoint, NewAgency, NewTransporter, NewRelayPoint } from '../database/schema';
 import { CreateAgencyDto, UpdateAgencyDto, RegisterAgencyDto } from '../dto/agency.dto';
 import {
   AgencyAttachmentActorTypeDto,
@@ -42,6 +49,7 @@ export class AgencyService {
     private readonly deliveryService: DeliveryService,
     private readonly stepManagementService: StepManagementService,
     private readonly userRoleSyncService: UserRoleSyncService,
+    private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) {}
 
@@ -114,12 +122,12 @@ export class AgencyService {
       id: request.id,
       agencyId: request.agencyId,
       agencyName: agency.name,
-      actorType: request.actorType,
+      actorType: request.actorType as AgencyAttachmentActorTypeDto,
       actorId: request.actorId,
       actorName: actorName ?? request.actorId,
       requesterUserId: request.requesterUserId,
       submittedCode: request.submittedCode,
-      status: request.status,
+      status: request.status as AgencyAttachmentRequestStatusDto,
       rejectionReason: request.rejectionReason,
       reviewedByUserId: request.reviewedByUserId,
       reviewedAt: request.reviewedAt,
@@ -323,7 +331,23 @@ export class AgencyService {
       status: AgencyAttachmentRequestStatusDto.PENDING,
     });
 
-    return this.buildAttachmentRequestResponse(created);
+    const response = await this.buildAttachmentRequestResponse(created);
+
+    await this.kafkaProducer.emit(
+      KAFKA_EVENTS['logistics-service'].AGENCY_ATTACHMENT_REQUEST_CREATED,
+      {
+        requestId: response.id,
+        agencyId: response.agencyId,
+        agencyName: response.agencyName,
+        agencyOwnerUserId: agency.ownerId,
+        actorType: response.actorType as 'TRANSPORTER' | 'RELAY_POINT',
+        actorId: response.actorId,
+        actorName: response.actorName,
+        requesterUserId: response.requesterUserId,
+      } satisfies AgencyAttachmentRequestCreatedEventPayload,
+    );
+
+    return response;
   }
 
   async listOwnAttachmentRequests(
@@ -398,7 +422,7 @@ export class AgencyService {
       throw new ConflictException("Cette demande n'est plus en attente");
     }
 
-    await this.ensureActorNotAlreadyAttached(request.actorType, request.actorId);
+    await this.ensureActorNotAlreadyAttached(request.actorType as AgencyAttachmentActorTypeDto, request.actorId);
 
     if (request.actorType === AgencyAttachmentActorTypeDto.TRANSPORTER) {
       await this.addTransporter(agency.id, request.actorId);
@@ -427,7 +451,23 @@ export class AgencyService {
       throw new NotFoundException(`Demande ${requestId} introuvable`);
     }
 
-    return this.buildAttachmentRequestResponse(approved);
+    const response = await this.buildAttachmentRequestResponse(approved);
+
+    await this.kafkaProducer.emit(
+      KAFKA_EVENTS['logistics-service'].AGENCY_ATTACHMENT_REQUEST_APPROVED,
+      {
+        requestId: response.id,
+        agencyId: response.agencyId,
+        agencyName: response.agencyName,
+        actorType: response.actorType as 'TRANSPORTER' | 'RELAY_POINT',
+        actorId: response.actorId,
+        actorName: response.actorName,
+        requesterUserId: response.requesterUserId,
+        reviewedAt: (response.reviewedAt ?? new Date()).toISOString(),
+      } satisfies AgencyAttachmentRequestApprovedEventPayload,
+    );
+
+    return response;
   }
 
   async rejectAgencyAttachmentRequest(
@@ -464,7 +504,24 @@ export class AgencyService {
       throw new NotFoundException(`Demande ${requestId} introuvable`);
     }
 
-    return this.buildAttachmentRequestResponse(rejected);
+    const response = await this.buildAttachmentRequestResponse(rejected);
+
+    await this.kafkaProducer.emit(
+      KAFKA_EVENTS['logistics-service'].AGENCY_ATTACHMENT_REQUEST_REJECTED,
+      {
+        requestId: response.id,
+        agencyId: response.agencyId,
+        agencyName: response.agencyName,
+        actorType: response.actorType as 'TRANSPORTER' | 'RELAY_POINT',
+        actorId: response.actorId,
+        actorName: response.actorName,
+        requesterUserId: response.requesterUserId,
+        reviewedAt: (response.reviewedAt ?? new Date()).toISOString(),
+        rejectionReason: response.rejectionReason,
+      } satisfies AgencyAttachmentRequestRejectedEventPayload,
+    );
+
+    return response;
   }
 
   /**

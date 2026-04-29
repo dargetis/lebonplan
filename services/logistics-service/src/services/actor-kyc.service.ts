@@ -6,6 +6,13 @@ import {
   STORAGE,
   type StorageRegistry,
 } from '@lebonplan/shared-storage';
+import {
+  KAFKA_EVENTS,
+  KafkaProducerService,
+  type LogisticsKycActorRejectedEventPayload,
+  type LogisticsKycDocumentApprovedEventPayload,
+  type LogisticsKycDocumentRejectedEventPayload,
+} from '@lebonplan/shared-kafka';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { AgencyRepository } from '../repositories/agency.repository';
 import { KycDocumentRepository } from '../repositories/kyc-document.repository';
@@ -36,9 +43,53 @@ export class ActorKycService {
     private readonly agencyRepo: AgencyRepository,
     private readonly kycDocumentRepo: KycDocumentRepository,
     private readonly logger: LoggerService,
+    private readonly kafkaProducer: KafkaProducerService,
     @Inject(STORAGE)
     private readonly storage: StorageRegistry,
   ) {}
+
+  private async getActorNotificationContext(actorType: ActorType, actorId: string): Promise<{
+    actorName: string;
+    recipientUserId: string;
+    currentStatus: ActorKycStatus;
+  }> {
+    if (actorType === 'TRANSPORTER') {
+      const actor = await this.transporterRepo.findById(actorId);
+      if (!actor) {
+        throw new NotFoundException(`TRANSPORTER ${actorId} introuvable`);
+      }
+
+      return {
+        actorName: actor.name,
+        recipientUserId: actor.representantId,
+        currentStatus: actor.kycStatus,
+      };
+    }
+
+    if (actorType === 'RELAY_POINT') {
+      const actor = await this.relayPointRepo.findById(actorId);
+      if (!actor) {
+        throw new NotFoundException(`RELAY_POINT ${actorId} introuvable`);
+      }
+
+      return {
+        actorName: actor.name,
+        recipientUserId: actor.representantId,
+        currentStatus: actor.kycStatus,
+      };
+    }
+
+    const actor = await this.agencyRepo.findById(actorId);
+    if (!actor) {
+      throw new NotFoundException(`AGENCY ${actorId} introuvable`);
+    }
+
+    return {
+      actorName: actor.name,
+      recipientUserId: actor.ownerId,
+      currentStatus: actor.kycStatus,
+    };
+  }
 
   private requiredDocumentTypes(actorType: ActorType): KycDocumentType[] {
     if (actorType === 'TRANSPORTER') {
@@ -161,6 +212,8 @@ export class ActorKycService {
       throw new NotFoundException(`Document KYC ${documentId} introuvable`);
     }
 
+    const context = await this.getActorNotificationContext(existing.actorType, existing.actorId);
+
     const updated = await this.kycDocumentRepo.update(documentId, {
       status: review.status,
       rejectionReason: review.status === 'rejected' ? review.rejectionReason ?? null : null,
@@ -173,6 +226,34 @@ export class ActorKycService {
     }
 
     await this.syncActorKycStatus(updated.actorType, updated.actorId);
+
+    if (existing.status !== updated.status) {
+      const basePayload = {
+        actorType: updated.actorType,
+        actorId: updated.actorId,
+        actorName: context.actorName,
+        recipientUserId: context.recipientUserId,
+        documentId: updated.id,
+        documentType: updated.documentType,
+        reviewedAt: (updated.reviewedAt ?? new Date()).toISOString(),
+      };
+
+      if (updated.status === 'approved') {
+        await this.kafkaProducer.emit(
+          KAFKA_EVENTS['logistics-service'].KYC_DOCUMENT_APPROVED,
+          basePayload satisfies LogisticsKycDocumentApprovedEventPayload,
+        );
+      } else if (updated.status === 'rejected') {
+        await this.kafkaProducer.emit(
+          KAFKA_EVENTS['logistics-service'].KYC_DOCUMENT_REJECTED,
+          {
+            ...basePayload,
+            rejectionReason: updated.rejectionReason,
+          } satisfies LogisticsKycDocumentRejectedEventPayload,
+        );
+      }
+    }
+
     return updated;
   }
 
@@ -192,7 +273,7 @@ export class ActorKycService {
   }
 
   async setActorRejected(actorType: ActorType, actorId: string, reason?: string): Promise<void> {
-    await this.ensureActorExists(actorType, actorId);
+    const context = await this.getActorNotificationContext(actorType, actorId);
     await this.applyActorKycStatus(actorType, actorId, 'rejected');
 
     const documents = await this.kycDocumentRepo.findByActor(actorType, actorId);
@@ -201,6 +282,20 @@ export class ActorKycService {
       rejectionReason: reason ?? document.rejectionReason ?? null,
       reviewedAt: new Date(),
     })));
+
+    if (context.currentStatus !== 'rejected') {
+      await this.kafkaProducer.emit(
+        KAFKA_EVENTS['logistics-service'].KYC_ACTOR_REJECTED,
+        {
+          actorType,
+          actorId,
+          actorName: context.actorName,
+          recipientUserId: context.recipientUserId,
+          reason: reason ?? null,
+          reviewedAt: new Date().toISOString(),
+        } satisfies LogisticsKycActorRejectedEventPayload,
+      );
+    }
   }
 
   async syncActorKycStatus(actorType: ActorType, actorId: string): Promise<ActorKycStatus> {
