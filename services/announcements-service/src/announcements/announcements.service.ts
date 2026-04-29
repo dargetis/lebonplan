@@ -336,8 +336,12 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
 
-    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, ...restDto } = dto;
+    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, categoryId, ...restDto } = dto;
     const data: Prisma.AnnouncementUpdateInput = { ...restDto } as Prisma.AnnouncementUpdateInput;
+
+    if (categoryId !== undefined) {
+      data.category = { connect: { id: categoryId } };
+    }
 
     const nextPrice = dto.price ?? announcement.price;
     const nextDiscount = dto.discount ?? announcement.discount;
