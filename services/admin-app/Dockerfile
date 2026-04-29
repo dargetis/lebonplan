@@ -34,6 +34,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/out/full/ ./
 
 # Next standalone output for a lean runtime image
 ENV NEXT_STANDALONE=1
+RUN mkdir -p /app/services/admin-app/.next
 RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo,uid=1001,gid=1001 \
   --mount=type=cache,target=/app/services/admin-app/.next/cache,id=next-admin-app,uid=1001,gid=1001 \
   set -eu; \

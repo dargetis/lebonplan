@@ -81,7 +81,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         title: announcement?.title || '',
         description: announcement?.description || '',
         fullDescription: announcement?.fullDescription || '',
-        price: announcement?.price?.toString() || '',
+        price: (announcement?.priceDisplay?.originalPrice ?? announcement?.price)?.toString() || '',
         discount: announcement?.discount?.toString() || '',
         condition: announcement?.condition || 'Neuf',
         city: announcement?.city || '',
@@ -639,48 +639,14 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 text-sm">
-                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
-                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Prix saisi</div>
-                                <div className="font-medium">{(pricingPreview?.originalPrice ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                            <div className="rounded-lg bg-white/80 p-4 dark:bg-slate-950/70 border border-base-200 dark:border-slate-800">
+                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Prix affiché à l'acheteur</div>
+                                <div className="font-semibold text-lg">{(pricingPreview?.displayPrice ?? Math.max(Number(formData.price || 0) - Number(formData.discount || 0), 0)).toLocaleString()} FCFA</div>
                             </div>
-                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
-                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Après remise</div>
-                                <div className="font-medium">{(pricingPreview?.discountedInputPrice ?? Math.max(Number(formData.price || 0) - Number(formData.discount || 0), 0)).toLocaleString()} FCFA</div>
-                            </div>
-                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
-                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Commission plateforme</div>
-                                <div className="font-medium">{(pricingPreview?.commission ?? 0).toLocaleString()} FCFA</div>
-                            </div>
-                            <div className="rounded-lg border border-base-200 bg-base-100 p-3 dark:border-slate-800 dark:bg-slate-950/70">
-                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Taux appliqué</div>
-                                <div className="font-medium">{(pricingPreview?.commissionPercentage ?? 0).toLocaleString()}%</div>
-                            </div>
-                        </div>
-
-                        <div className={`mt-4 rounded-xl border p-4 ${formData.priceDisplayMode === 'without_commission' ? 'border-green-200 bg-green-50/80 dark:border-green-900 dark:bg-green-950/20' : 'border-blue-200 bg-blue-50/80 dark:border-blue-900 dark:bg-blue-950/20'}`}>
-                            <div className="mb-3">
-                                <div className="font-medium text-sm">
-                                    {formData.priceDisplayMode === 'without_commission'
-                                        ? 'Mode prix vendeur'
-                                        : 'Mode prix final acheteur'}
-                                </div>
-                                <div className="opacity-70 text-xs">
-                                    {formData.priceDisplayMode === 'without_commission'
-                                        ? 'Le prix affiché reprend le prix vendeur. La commission est calculée à part.'
-                                        : 'Le prix affiché inclut déjà la commission. Le net vendeur est calculé automatiquement.'}
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                                <div className="rounded-lg bg-white/80 p-4 dark:bg-slate-950/70">
-                                    <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Prix affiché</div>
-                                    <div className="font-semibold text-lg">{(pricingPreview?.displayPrice ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
-                                </div>
-                                <div className="rounded-lg bg-white/80 p-4 dark:bg-slate-950/70">
-                                    <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Net vendeur</div>
-                                    <div className="font-semibold text-lg">{(pricingPreview?.sellerReceives ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
-                                </div>
+                            <div className="rounded-lg bg-white/80 p-4 dark:bg-slate-950/70 border border-base-200 dark:border-slate-800">
+                                <div className="mb-1 text-[11px] uppercase tracking-wide opacity-60">Vendeur reçoit</div>
+                                <div className="font-semibold text-lg">{(pricingPreview?.sellerReceives ?? Number(formData.price || 0)).toLocaleString()} FCFA</div>
                             </div>
                         </div>
                     </div>

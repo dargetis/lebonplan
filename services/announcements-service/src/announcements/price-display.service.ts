@@ -97,29 +97,6 @@ export class PriceDisplayService {
     };
   }
 
-  async calculatePricingStateFromFinalPrice(
-    finalPrice: number,
-    discount = 0,
-    priceDisplayMode: AnnouncementPriceDisplayMode = 'without_commission',
-    categoryId?: string,
-    pricingRefs?: unknown,
-  ): Promise<PriceDisplayComputation> {
-    const resolvedPricing = await this.resolvePricingRules(pricingRefs);
-    const normalizedFinalPrice = this.toCurrency(Math.max(0, finalPrice));
-    const priceDisplay = this.buildDisplayFromStoredFinalPrice(
-      normalizedFinalPrice,
-      discount,
-      priceDisplayMode,
-      resolvedPricing.announcement.rules,
-      categoryId,
-    );
-
-    return {
-      priceDisplay,
-      pricingRefs: resolvedPricing.pricingRefs,
-    };
-  }
-
   async calculateDisplayPricesForAnnouncements<T extends AnnouncementPricingInput>(
     announcements: T[],
   ): Promise<(T & { priceDisplay: PriceDisplayResult })[]> {
@@ -206,17 +183,38 @@ export class PriceDisplayService {
     const sellerReceives = this.toCurrency(finalPrice / (1 + tier.percentage / 100));
     const commission = this.toCurrency(finalPrice - sellerReceives);
 
-    return {
-      displayPrice: finalPrice,
-      finalPrice,
-      sellerReceives,
-      commission,
-      commissionPercentage: tier.percentage,
-      originalPrice: finalPrice,
-      discountedInputPrice: finalPrice,
-      discount,
-      priceDisplayMode: normalizedMode,
-    };
+    if (normalizedMode === 'with_commission') {
+      // finalPrice = prix public après réduction (ce que paie l'acheteur)
+      // originalPrice = prix public avant réduction = finalPrice + discount
+      return {
+        displayPrice: finalPrice,
+        finalPrice,
+        sellerReceives,
+        commission,
+        commissionPercentage: tier.percentage,
+        originalPrice: this.toCurrency(finalPrice + discount),
+        discountedInputPrice: finalPrice,
+        discount,
+        priceDisplayMode: normalizedMode,
+      };
+    } else {
+      // without_commission : finalPrice = net vendeur * (1 + rate)
+      // sellerReceives = net vendeur après réduction
+      // originalPrice = prix public avant réduction = (sellerReceives + discount) * (1 + rate)
+      const discountedInputPrice = sellerReceives;
+      const originalPrice = this.toCurrency((sellerReceives + discount) * (1 + tier.percentage / 100));
+      return {
+        displayPrice: finalPrice,
+        finalPrice,
+        sellerReceives,
+        commission,
+        commissionPercentage: tier.percentage,
+        originalPrice,
+        discountedInputPrice,
+        discount,
+        priceDisplayMode: normalizedMode,
+      };
+    }
   }
 
   private buildPreviewFromSellerTarget(

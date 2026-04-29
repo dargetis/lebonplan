@@ -363,14 +363,13 @@ export class AnnouncementsService {
       dto.categoryId !== undefined;
 
     if (shouldRecalculatePricing) {
-      const pricingState =
-        await this.priceDisplayService.calculatePricingStateFromFinalPrice(
-          nextPrice,
-          nextDiscount,
-          nextPriceDisplayMode,
-          nextCategoryId,
-          announcement.pricingRefs,
-        );
+      const pricingState = await this.priceDisplayService.calculatePricingState(
+        nextPrice,
+        nextDiscount,
+        nextPriceDisplayMode,
+        nextCategoryId,
+        announcement.pricingRefs,
+      );
 
       data.price = pricingState.priceDisplay.finalPrice;
       data.pricingRefs = pricingState.pricingRefs as Prisma.InputJsonValue;
