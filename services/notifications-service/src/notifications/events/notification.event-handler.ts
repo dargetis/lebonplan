@@ -45,6 +45,10 @@ export class NotificationEventHandler {
         event.data.templateName,
         event.data.variables,
       );
+      await this.notificationsService.createNotification(
+        event.data.userId,
+        event.data.subject || event.data.message || 'Nouvelle notification',
+      );
       await this.emailService.sendEmail(emailNotif.id);
     } else if (event.type === 'SMS') {
       // event should contain: { userId, phoneNumber, message }

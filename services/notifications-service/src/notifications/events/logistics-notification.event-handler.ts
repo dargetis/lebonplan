@@ -13,6 +13,7 @@ import {
   type LogisticsKycDocumentType,
 } from '@lebonplan/shared-kafka';
 import { EmailNotificationService } from '../email-notification.service';
+import { NotificationsService } from '../notifications.service';
 import { UsersKafkaService, UserContact } from '../services/users.kafka.service';
 
 @Controller()
@@ -21,6 +22,7 @@ export class LogisticsNotificationEventHandler {
 
   constructor(
     private readonly emailService: EmailNotificationService,
+    private readonly notificationsService: NotificationsService,
     private readonly usersKafkaService: UsersKafkaService,
   ) {}
 
@@ -348,6 +350,7 @@ export class LogisticsNotificationEventHandler {
         templateName,
         variables,
       );
+      await this.notificationsService.createNotification(user.id, subject);
       await this.emailService.sendEmail(notif.id);
     } catch (err) {
       this.logger.error(
