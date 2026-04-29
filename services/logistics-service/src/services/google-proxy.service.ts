@@ -21,6 +21,8 @@ type ForwardGoogleRequestOptions = {
 
 @Injectable()
 export class GoogleProxyService {
+  private readonly autocompleteCacheTtlMs = 60_000;
+  private readonly autocompleteCache = new Map<string, { expiresAt: number; value: unknown }>();
   private readonly placesClient: SharedHttpClient;
   private readonly mapsClient: SharedHttpClient;
 
@@ -64,6 +66,19 @@ export class GoogleProxyService {
     const client = service === 'places' ? this.placesClient : this.mapsClient;
     const requestHeaders = this.buildForwardHeaders(service, normalizedPath, headers, apiKey);
     const requestQuery = this.buildForwardQuery(service, query, apiKey);
+    const cacheKey = this.shouldCacheAutocomplete(service, normalizedPath, method)
+      ? this.buildCacheKey(method, normalizedPath, requestQuery, body)
+      : null;
+
+    if (cacheKey) {
+      const cached = this.autocompleteCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.value;
+      }
+      if (cached) {
+        this.autocompleteCache.delete(cacheKey);
+      }
+    }
 
     this.logger.debug('Forwarding Google proxy request', {
       service,
@@ -72,13 +87,22 @@ export class GoogleProxyService {
     });
 
     try {
-      return await client.request<unknown>({
+      const response = await client.request<unknown>({
         path: normalizedPath,
         method,
         query: requestQuery,
         body,
         headers: requestHeaders,
       });
+
+      if (cacheKey) {
+        this.autocompleteCache.set(cacheKey, {
+          expiresAt: Date.now() + this.autocompleteCacheTtlMs,
+          value: response,
+        });
+      }
+
+      return response;
     } catch (error) {
       if (error instanceof SharedHttpError) {
         throw new HttpException(
@@ -148,6 +172,34 @@ export class GoogleProxyService {
 
   private shouldUseDefaultPlaceDetailsFieldMask(path: string): boolean {
     return path.startsWith('/v1/places/') && !path.includes(':');
+  }
+
+  private shouldCacheAutocomplete(service: GoogleServiceName, path: string, method: HttpMethod): boolean {
+    return service === 'places' && method === 'POST' && path === '/v1/places:autocomplete';
+  }
+
+  private buildCacheKey(
+    method: HttpMethod,
+    path: string,
+    query: Record<string, unknown> | undefined,
+    body: unknown,
+  ): string {
+    return `${method} ${path} ${this.stableStringify(query ?? {})} ${this.stableStringify(body ?? {})}`;
+  }
+
+  private stableStringify(value: unknown): string {
+    if (Array.isArray(value)) {
+      return `[${value.map((item) => this.stableStringify(item)).join(',')}]`;
+    }
+
+    if (value && typeof value === 'object') {
+      return `{${Object.entries(value as Record<string, unknown>)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, entry]) => `${JSON.stringify(key)}:${this.stableStringify(entry)}`)
+        .join(',')}}`;
+    }
+
+    return JSON.stringify(value);
   }
 
   private normalizeQuery(

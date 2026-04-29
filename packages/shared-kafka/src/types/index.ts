@@ -226,7 +226,8 @@ export interface PackageDeliveredEventPayload {
 export type LogisticsActorType = 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY';
 
 export type LogisticsKycDocumentType =
-    | 'IDENTITY'
+    | 'IDENTITY_FRONT'
+    | 'IDENTITY_BACK'
     | 'SELFIE'
     | 'DRIVING_LICENSE'
     | 'VEHICLE_PHOTO'

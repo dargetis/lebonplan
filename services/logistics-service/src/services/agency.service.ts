@@ -599,6 +599,11 @@ export class AgencyService {
     // Vérifier si le transporteur appartient déjà à une agence
     const existingAgencyId = await this.agencyRepo.findAgencyByTransporterId(transporterId);
     if (existingAgencyId) {
+      const transporter = await this.transporterRepo.findById(transporterId);
+      if (transporter && transporter.kycStatus !== 'exempt') {
+        await this.transporterRepo.update(transporterId, { kycStatus: 'exempt' });
+      }
+
       if (existingAgencyId === agencyId) {
         throw new ConflictException(`Le transporteur ${transporterId} appartient déjà à cette agence`);
       }
@@ -671,6 +676,11 @@ export class AgencyService {
     // Vérifier si le point relais appartient déjà à une agence
     const existingAgencyId = await this.agencyRepo.findAgencyByRelayPointId(relayPointId);
     if (existingAgencyId) {
+      const relayPoint = await this.relayPointRepo.findById(relayPointId);
+      if (relayPoint && relayPoint.kycStatus !== 'exempt') {
+        await this.relayPointRepo.update(relayPointId, { kycStatus: 'exempt' });
+      }
+
       if (existingAgencyId === agencyId) {
         throw new ConflictException(`Le point relais ${relayPointId} appartient déjà à cette agence`);
       }

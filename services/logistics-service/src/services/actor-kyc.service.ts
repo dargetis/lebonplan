@@ -24,7 +24,8 @@ import type { UploadedFilePayload } from '../types/uploaded-file.type';
 type ActorType = 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY';
 type ActorKycStatus = 'pending' | 'approved' | 'rejected' | 'exempt';
 type KycDocumentType =
-  | 'IDENTITY'
+  | 'IDENTITY_FRONT'
+  | 'IDENTITY_BACK'
   | 'SELFIE'
   | 'DRIVING_LICENSE'
   | 'VEHICLE_PHOTO'
@@ -93,11 +94,11 @@ export class ActorKycService {
 
   private requiredDocumentTypes(actorType: ActorType): KycDocumentType[] {
     if (actorType === 'TRANSPORTER') {
-      return ['IDENTITY', 'SELFIE', 'VEHICLE_PHOTO', 'SIGNED_CONTRACT'];
+      return ['IDENTITY_FRONT', 'IDENTITY_BACK', 'SELFIE', 'VEHICLE_PHOTO', 'SIGNED_CONTRACT'];
     }
 
     if (actorType === 'RELAY_POINT') {
-      return ['IDENTITY', 'SHOP_FRONT_PHOTO', 'SHOP_INTERIOR_PHOTO', 'SIGNED_CONTRACT'];
+      return ['IDENTITY_FRONT', 'IDENTITY_BACK', 'SHOP_FRONT_PHOTO', 'SHOP_INTERIOR_PHOTO', 'SIGNED_CONTRACT'];
     }
 
     return ['SIGNED_CONTRACT'];

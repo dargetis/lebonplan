@@ -44,7 +44,7 @@ export class KycDocumentRepository {
     actorType: 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY',
     actorId: string,
     documentTypes: Array<
-      'IDENTITY' | 'SELFIE' | 'DRIVING_LICENSE' | 'VEHICLE_PHOTO' | 'SHOP_FRONT_PHOTO' | 'SHOP_INTERIOR_PHOTO' | 'SIGNED_CONTRACT'
+      'IDENTITY_FRONT' | 'IDENTITY_BACK' | 'SELFIE' | 'DRIVING_LICENSE' | 'VEHICLE_PHOTO' | 'SHOP_FRONT_PHOTO' | 'SHOP_INTERIOR_PHOTO' | 'SIGNED_CONTRACT'
     >,
   ): Promise<KycDocument[]> {
     return await this.db

@@ -13,7 +13,8 @@ export const kycDocumentStatusEnum = pgEnum('kyc_document_status', [
 ]);
 
 export const kycDocumentTypeEnum = pgEnum('kyc_document_type', [
-  'IDENTITY',
+  'IDENTITY_FRONT',
+  'IDENTITY_BACK',
   'SELFIE',
   'DRIVING_LICENSE',
   'VEHICLE_PHOTO',

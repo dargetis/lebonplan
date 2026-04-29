@@ -550,15 +550,29 @@ export class PackageController {
 
     logger.info('Getting packages at relay point', { relayPointId, userId, statusFilter });
 
+    const relayPoint = await this.relayPointService.getRelayPointById(relayPointId);
+
     // Verify user manages this relay point (except for admin)
     const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin');
     if (!isAdmin) {
-      const relayPoint = await this.relayPointService.getOperationalRelayPointById(relayPointId);
-      if (!relayPoint) {
-        throw new NotFoundException(`Relay point ${relayPointId} not found`);
-      }
       if (relayPoint.representantId !== userId) {
         throw new ForbiddenException('Vous ne pouvez consulter que vos propres points relais');
+      }
+    }
+
+    if (!['approved', 'exempt'].includes(relayPoint.kycStatus) || relayPoint.status !== 'active') {
+      throw new ForbiddenException(
+        'Ce point relais existe mais il n’est pas opérationnel ou son KYC n’est pas validé',
+      );
+    }
+
+    if (relayPoint.kycStatus === 'exempt') {
+      try {
+        await this.relayPointService.getOperationalRelayPointById(relayPointId);
+      } catch {
+        throw new ForbiddenException(
+          'Ce point relais existe mais son agence n’est pas opérationnelle',
+        );
       }
     }
 
