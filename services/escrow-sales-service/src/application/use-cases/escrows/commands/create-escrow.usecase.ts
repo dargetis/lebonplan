@@ -21,8 +21,7 @@ export interface CreateEscrowResponse {
     amount: number;
     amountInFCFA: number;
     status: string;
-    shippingId?: string;
-    shippingStatus?: string;
+    deliveryIds?: string[];
     message: string;
 }
 
@@ -121,8 +120,8 @@ export class CreateEscrowUseCase {
                 return Result.failure('Failed to create escrow');
             }
 
-            // 6. L'escrow est créé sans shippingId initialement
-            // Le shippingId sera assigné via événement PACKAGE_GENERATED du service logistics
+            // 6. L'escrow est créé sans deliveryIds initialement
+            // Les deliveryIds seront ajoutés via événement PACKAGE_GENERATED du service logistics
 
             logger.info('Escrow created successfully, waiting for package generated event', {
                 escrowId: savedEscrow.id,
@@ -146,7 +145,7 @@ export class CreateEscrowUseCase {
                 amountInFCFA: savedEscrow.amountInFCFA,
                 platformFeeAmount:
                     orderPricingBreakdown.platformAnnouncementFees.get(savedEscrow.sellerId) ?? 0,
-                shippingId: savedEscrow.shippingId ?? null,
+                shippingId: savedEscrow.deliveryIds[0] ?? null,
                 relayPointId: order.relayPointId ?? null,
                 lockedAt: new Date().toISOString(),
                 sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_FUNDS_LOCKED

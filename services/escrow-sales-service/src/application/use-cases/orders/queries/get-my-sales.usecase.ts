@@ -41,7 +41,7 @@ export interface SalesSummaryResponse {
         readyForSettlementAt?: Date;
         settlementStartedAt?: Date;
         settledAt?: Date;
-        shippingId?: string;
+        deliveryIds: string[];
         createdAt: Date;
         updatedAt: Date;
     };
@@ -163,7 +163,7 @@ export class GetMySalesUseCase {
                         readyForSettlementAt: escrow.readyForSettlementAt,
                         settlementStartedAt: escrow.settlementStartedAt,
                         settledAt: escrow.settledAt,
-                        shippingId: escrow.shippingId,
+                        deliveryIds: escrow.deliveryIds,
                         createdAt: escrow.createdAt,
                         updatedAt: escrow.updatedAt
                     },

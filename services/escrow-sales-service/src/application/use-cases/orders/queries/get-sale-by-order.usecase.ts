@@ -58,7 +58,7 @@ export class GetSaleByOrderUseCase {
                     readyForSettlementAt: escrow.readyForSettlementAt,
                     settlementStartedAt: escrow.settlementStartedAt,
                     settledAt: escrow.settledAt,
-                    shippingId: escrow.shippingId,
+                    deliveryIds: escrow.deliveryIds,
                     createdAt: escrow.createdAt,
                     updatedAt: escrow.updatedAt
                 },
