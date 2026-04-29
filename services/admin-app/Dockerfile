@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7-labs
 # --- PHASE 1: BASE -----------------------------------------------------------
 FROM node:24-alpine AS base
 RUN apk add --no-cache libc6-compat \
@@ -19,16 +20,20 @@ WORKDIR /app
 
 COPY --from=builder /app/out/json/ ./
 COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.pnpm-store,id=pnpm-store \
+  pnpm config set store-dir /root/.pnpm-store \
+  && pnpm install --frozen-lockfile
 
 COPY --from=builder /app/out/full/ ./
 
 # Next standalone output for a lean runtime image
 ENV NEXT_STANDALONE=1
-RUN set -eu; \
+RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo \
+  --mount=type=cache,target=/app/services/admin-app/.next/cache,id=next-admin-app \
+  set -eu; \
   keys="$(grep -E '^NEXT_PUBLIC_[A-Z0-9_]+=' /app/services/admin-app/.env.example | cut -d= -f1 || true)"; \
   for key in $keys; do export "$key=${key}_VALUE"; done; \
-  pnpm turbo run build --filter=admin-app
+  pnpm turbo run build --filter=admin-app --cache-dir=/app/.turbo
 
 # Keep only runtime assets needed by Next standalone
 RUN mkdir -p /app/standalone/services/admin-app/.next \

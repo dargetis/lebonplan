@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7-labs
 # --- PHASE 1 : BASE (common setup) ---
 FROM node:24-alpine AS base
 RUN apk add --no-cache openssl libc6-compat \
@@ -24,14 +25,17 @@ WORKDIR /app
 # 4) Installer les dépendances racines (cache-friendly)
 COPY --from=builder /app/out/json/ ./
 COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.pnpm-store,id=pnpm-store \
+  pnpm config set store-dir /root/.pnpm-store \
+  && pnpm install --frozen-lockfile
 
 # 5) Copier tout le code pruné (shared + service)
 COPY --from=builder /app/out/full/ ./
 
 # 6) Builder le service ciblé
-RUN cd services/notifications-service && npx prisma generate \
-  && cd ../../ && pnpm turbo run build --filter=notifications-service
+RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo \
+  cd services/notifications-service && npx prisma generate \
+  && cd ../../ && pnpm turbo run build --filter=notifications-service --cache-dir=/app/.turbo
 
 # 7) Créer un user non-root
 RUN addgroup --system --gid 1001 nodejs \

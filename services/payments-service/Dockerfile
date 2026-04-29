@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7-labs
 # --- PHASE 1 : BASE (common setup) ---
 FROM node:24-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -28,13 +29,16 @@ WORKDIR /app
 # 4) Installer les dépendances racines (cache-friendly)
 COPY --from=builder /app/out/json/ ./
 COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.pnpm-store,id=pnpm-store \
+  pnpm config set store-dir /root/.pnpm-store \
+  && pnpm install --frozen-lockfile
 
 # 5) Copier tout le code pruné (shared + service)
 COPY --from=builder /app/out/full/ ./
 
 # 6) Builder le service ciblé
-RUN pnpm turbo run build --filter=payments-service
+RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo \
+  pnpm turbo run build --filter=payments-service --cache-dir=/app/.turbo
 
 # 7) Copier le script d'initialisation de base de données
 COPY docker/drizzle-db-init.sh /app/docker/drizzle-db-init.sh
