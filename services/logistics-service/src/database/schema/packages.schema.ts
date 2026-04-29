@@ -18,6 +18,7 @@ export const packages = pgTable('packages', {
   weightGrams: integer('weight_grams').notNull(), // poids en grammes
   heightCm: integer('height_cm').notNull(), // hauteur en cm
   widthCm: integer('width_cm').notNull(), // largeur en cm
+  depositCity: varchar('deposit_city', { length: 100 }).notNull().default(''), // ex: "cm:douala"
   description: text('description'),
   qrCodePath: varchar('qr_code_path', { length: 500 }), // generated QR image path
   status: packageStatusEnum('status').notNull().default('CREATED'),

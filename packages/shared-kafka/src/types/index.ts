@@ -67,7 +67,13 @@ export const KAFKA_EVENTS = {
         DELIVERY_STEP_UPDATED: 'logistics.delivery.step.updated',
         DELIVERY_STEP_REMOVED: 'logistics.delivery.step.removed',
         PACKAGE_STEP_COMPLETED: 'logistics.package.step.completed',
-        PACKAGE_STEP_STARTED: 'logistics.package.step.started'
+        PACKAGE_STEP_STARTED: 'logistics.package.step.started',
+        KYC_DOCUMENT_APPROVED: 'logistics.kyc.document.approved',
+        KYC_DOCUMENT_REJECTED: 'logistics.kyc.document.rejected',
+        KYC_ACTOR_REJECTED: 'logistics.kyc.actor.rejected',
+        AGENCY_ATTACHMENT_REQUEST_CREATED: 'logistics.agency.attachment-request.created',
+        AGENCY_ATTACHMENT_REQUEST_APPROVED: 'logistics.agency.attachment-request.approved',
+        AGENCY_ATTACHMENT_REQUEST_REJECTED: 'logistics.agency.attachment-request.rejected'
     },
 
     // ===== ESCROW-SALES-SERVICE =====
@@ -171,3 +177,111 @@ export const KAFKA_RPC_PATTERNS = {
 export type KafkaEventType = {
     [K in keyof typeof KAFKA_EVENTS]: typeof KAFKA_EVENTS[K][keyof typeof KAFKA_EVENTS[K]]
 }[keyof typeof KAFKA_EVENTS];
+
+// ===== Payload types pour les events logistics =====
+
+export interface PackageGeneratedEventPayload {
+    packageId: string;
+    trackingCode: string;
+    orderId: string;
+    sellerId: string;
+    buyerId: string;
+    weightGrams: number;
+    heightCm: number;
+    widthCm: number;
+    qrCodePath: string;
+    deliveryId: string;
+    depositCity: string; // ex: "cm:douala"
+    timestamp: Date;
+}
+
+export interface DeliveryStatusSummary {
+    deliveryId: string;
+    status: 'DELIVERED' | 'IN_PROGRESS' | 'PENDING';
+}
+
+export interface SellerOrderDeliverySummary {
+    sellerId: string;
+    allDelivered: boolean;
+}
+
+export interface PackageDeliveredEventPayload {
+    packageId: string;
+    deliveryId: string;
+    orderId: string;
+    buyerId: string;
+    sellerId: string;
+    depositCity: string; // ex: "cm:douala"
+    deliveredAt?: string;
+    completedAt?: string;
+    finalScannerId: string;
+    trackingCode: string;
+    relayPointId?: string | null;
+    // Enrichissement pour la logique de complétion escrow/order
+    sellerDeliverySummary: DeliveryStatusSummary[];
+    allSellerDeliveriesDelivered: boolean; // true → escrow peut passer DELIVERED
+    allOrderDeliveriesDelivered: boolean;  // true → order peut passer FULLY_DELIVERED
+}
+
+export type LogisticsActorType = 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY';
+
+export type LogisticsKycDocumentType =
+    | 'IDENTITY'
+    | 'SELFIE'
+    | 'DRIVING_LICENSE'
+    | 'VEHICLE_PHOTO'
+    | 'SHOP_FRONT_PHOTO'
+    | 'SHOP_INTERIOR_PHOTO'
+    | 'SIGNED_CONTRACT';
+
+export interface LogisticsKycDocumentApprovedEventPayload {
+    actorType: LogisticsActorType;
+    actorId: string;
+    actorName: string;
+    recipientUserId: string;
+    documentId: string;
+    documentType: LogisticsKycDocumentType;
+    reviewedAt: string;
+}
+
+export interface LogisticsKycDocumentRejectedEventPayload
+    extends LogisticsKycDocumentApprovedEventPayload {
+    rejectionReason?: string | null;
+}
+
+export interface LogisticsKycActorRejectedEventPayload {
+    actorType: LogisticsActorType;
+    actorId: string;
+    actorName: string;
+    recipientUserId: string;
+    reason?: string | null;
+    reviewedAt: string;
+}
+
+export type AgencyAttachmentActorType = 'TRANSPORTER' | 'RELAY_POINT';
+
+export interface AgencyAttachmentRequestNotificationPayload {
+    requestId: string;
+    agencyId: string;
+    agencyName: string;
+    actorType: AgencyAttachmentActorType;
+    actorId: string;
+    actorName: string;
+    requesterUserId: string;
+}
+
+export interface AgencyAttachmentRequestCreatedEventPayload
+    extends AgencyAttachmentRequestNotificationPayload {
+    agencyOwnerUserId: string;
+}
+
+export interface AgencyAttachmentRequestApprovedEventPayload
+    extends AgencyAttachmentRequestNotificationPayload {
+    reviewedAt: string;
+}
+
+export interface AgencyAttachmentRequestRejectedEventPayload
+    extends AgencyAttachmentRequestNotificationPayload {
+    reviewedAt: string;
+    rejectionReason?: string | null;
+}

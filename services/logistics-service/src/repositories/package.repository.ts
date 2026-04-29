@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DrizzleAsyncProvider } from '../database/drizzle.provider';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from '../database/schema';
 import { packages, NewPackage, Package, packageStatusEnum } from '../database/schema';
@@ -43,6 +43,14 @@ export class PackageRepository {
       .select()
       .from(packages)
       .where(eq(packages.orderId, orderId))
+      .orderBy(desc(packages.createdAt));
+  }
+
+  async findByOrderAndSeller(orderId: string, sellerId: string): Promise<Package[]> {
+    return await this.db
+      .select()
+      .from(packages)
+      .where(and(eq(packages.orderId, orderId), eq(packages.sellerId, sellerId)))
       .orderBy(desc(packages.createdAt));
   }
 

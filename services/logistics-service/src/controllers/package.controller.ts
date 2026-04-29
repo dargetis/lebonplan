@@ -753,17 +753,25 @@ export class PackageController {
         } else {
           // Package livré seulement si l'acheteur final scanne (dernière étape)
           if (currentStep.recipientType === 'BUYER') {
+            const completionFlags = await this.packageService.getDeliveryCompletionFlags(
+              packageData.orderId,
+              packageData.sellerId
+            );
             await this.kafkaProducer.emit(KAFKA_EVENTS['logistics-service'].PACKAGE_DELIVERED, {
               packageId,
               deliveryId: delivery.id,
               orderId: packageData.orderId,
               sellerId: packageData.sellerId,
               buyerId: packageData.buyerId,
+              depositCity: packageData.depositCity,
               completedAt: new Date(),
               deliveredAt: new Date().toISOString(),
               finalScannerId: userId,
               trackingCode: packageData.code,
-              relayPointId: packageData.finalRelayPointId || null
+              relayPointId: packageData.finalRelayPointId || null,
+              sellerDeliverySummary: completionFlags.sellerDeliverySummary,
+              allSellerDeliveriesDelivered: completionFlags.allSellerDeliveriesDelivered,
+              allOrderDeliveriesDelivered: completionFlags.allOrderDeliveriesDelivered,
             });
             logger.info('Package marked as delivered - buyer final scan completed', { packageId, trackingCode: packageData.code });
           } else {

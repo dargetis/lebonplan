@@ -8,7 +8,7 @@ export class Escrow {
         public readonly sellerId: string,
         public readonly amount: number,
         public readonly status: string = 'PENDING',
-        public readonly shippingId?: string,
+        public readonly deliveryIds: string[] = [],
         public readonly fundsLockedAt?: Date,
         public readonly underReviewAt?: Date,
         public readonly readyForSettlementAt?: Date,
@@ -62,6 +62,10 @@ export class Escrow {
         return this.status === 'SHIPPED';
     }
 
+    get isPartiallyDelivered(): boolean {
+        return this.status === 'PARTIALLY_DELIVERED';
+    }
+
     get isDelivered(): boolean {
         return this.status === 'DELIVERED';
     }
@@ -101,13 +105,16 @@ export class Escrow {
         });
     }
 
-    assignShipping(shippingId: string): Escrow {
-        if (!this.isFundsLocked) {
-            throw new DomainError('Can only assign shipping when funds are locked');
+    /**
+     * Ajoute un deliveryId à la liste (idempotent — pas de doublon).
+     * Remplace l'ancien assignShipping(shippingId) 1:1.
+     */
+    addDeliveryId(deliveryId: string): Escrow {
+        if (this.deliveryIds.includes(deliveryId)) {
+            return this;
         }
-
         return this.copy({
-            shippingId,
+            deliveryIds: [...this.deliveryIds, deliveryId],
         });
     }
 
@@ -121,9 +128,19 @@ export class Escrow {
         });
     }
 
+    markAsPartiallyDelivered(): Escrow {
+        if (!this.isShipped && !this.isPartiallyDelivered) {
+            throw new DomainError('Can only mark as partially delivered when shipped or already partially delivered');
+        }
+
+        return this.copy({
+            status: 'PARTIALLY_DELIVERED',
+        });
+    }
+
     markAsDelivered(): Escrow {
-        if (!this.isShipped) {
-            throw new DomainError('Can only mark as delivered when shipped');
+        if (!this.isShipped && !this.isPartiallyDelivered) {
+            throw new DomainError('Can only mark as delivered when shipped or partially delivered');
         }
 
         return this.copy({
@@ -200,7 +217,7 @@ export class Escrow {
     }
 
     canBeDelivered(): boolean {
-        return this.isShipped;
+        return this.isShipped || this.isPartiallyDelivered;
     }
 
     canStartReview(): boolean {
@@ -223,12 +240,8 @@ export class Escrow {
         return !this.isSettled && !this.isRefunded;
     }
 
-    hasShipping(): boolean {
-        return !!this.shippingId;
-    }
-
-    canAssignShipping(): boolean {
-        return this.isFundsLocked && !this.hasShipping();
+    hasDeliveries(): boolean {
+        return this.deliveryIds.length > 0;
     }
 
     static create(
@@ -250,7 +263,7 @@ export class Escrow {
 
     private copy(overrides: {
         status?: string;
-        shippingId?: string;
+        deliveryIds?: string[];
         fundsLockedAt?: Date;
         underReviewAt?: Date;
         readyForSettlementAt?: Date;
@@ -264,7 +277,7 @@ export class Escrow {
             this.sellerId,
             this.amount,
             overrides.status ?? this.status,
-            overrides.shippingId ?? this.shippingId,
+            overrides.deliveryIds ?? this.deliveryIds,
             overrides.fundsLockedAt ?? this.fundsLockedAt,
             overrides.underReviewAt ?? this.underReviewAt,
             overrides.readyForSettlementAt ?? this.readyForSettlementAt,
