@@ -193,23 +193,25 @@ export class PrismaEscrowRepository implements EscrowRepository {
                 status: escrow.status
             });
 
+            const createData = {
+                id: escrow.id,
+                orderId: escrow.orderId,
+                buyerId: escrow.buyerId,
+                sellerId: escrow.sellerId,
+                amount: escrow.amount,
+                status: escrow.status as EscrowStatus,
+                deliveryIds: escrow.deliveryIds,
+                fundsLockedAt: escrow.fundsLockedAt,
+                underReviewAt: escrow.underReviewAt,
+                readyForSettlementAt: escrow.readyForSettlementAt,
+                settlementStartedAt: escrow.settlementStartedAt,
+                settledAt: escrow.settledAt,
+                createdAt: escrow.createdAt,
+                updatedAt: escrow.updatedAt
+            };
+
             const savedEscrow = await this.prisma.escrow.create({
-                data: {
-                    id: escrow.id,
-                    orderId: escrow.orderId,
-                    buyerId: escrow.buyerId,
-                    sellerId: escrow.sellerId,
-                    amount: escrow.amount,
-                    status: escrow.status as EscrowStatus,
-                    deliveryIds: escrow.deliveryIds,
-                    fundsLockedAt: escrow.fundsLockedAt,
-                    underReviewAt: escrow.underReviewAt,
-                    readyForSettlementAt: escrow.readyForSettlementAt,
-                    settlementStartedAt: escrow.settlementStartedAt,
-                    settledAt: escrow.settledAt,
-                    createdAt: escrow.createdAt,
-                    updatedAt: escrow.updatedAt
-                }
+                data: createData as never
             });
 
             const result = this.mapToDomain(savedEscrow);
@@ -240,18 +242,20 @@ export class PrismaEscrowRepository implements EscrowRepository {
                 status: escrow.status
             });
 
+            const updateData = {
+                status: escrow.status as EscrowStatus,
+                deliveryIds: escrow.deliveryIds,
+                fundsLockedAt: escrow.fundsLockedAt,
+                underReviewAt: escrow.underReviewAt,
+                readyForSettlementAt: escrow.readyForSettlementAt,
+                settlementStartedAt: escrow.settlementStartedAt,
+                settledAt: escrow.settledAt,
+                updatedAt: escrow.updatedAt
+            };
+
             const updatedEscrow = await this.prisma.escrow.update({
                 where: { id: escrow.id },
-                data: {
-                    status: escrow.status as EscrowStatus,
-                    deliveryIds: escrow.deliveryIds,
-                    fundsLockedAt: escrow.fundsLockedAt,
-                    underReviewAt: escrow.underReviewAt,
-                    readyForSettlementAt: escrow.readyForSettlementAt,
-                    settlementStartedAt: escrow.settlementStartedAt,
-                    settledAt: escrow.settledAt,
-                    updatedAt: escrow.updatedAt
-                }
+                data: updateData as never
             });
 
             const result = this.mapToDomain(updatedEscrow);

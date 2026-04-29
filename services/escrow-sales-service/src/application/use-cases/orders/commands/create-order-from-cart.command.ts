@@ -6,6 +6,6 @@ export class CreateOrderFromCartCommand {
         public readonly relayPointId: string,
         public readonly buyerAddressId: string,
         public readonly calculatedRoutesId: string,
-        public readonly selectedRoutes: Array<{ sellerId: string; routeId: string }>
+        public readonly selectedRoutes: Array<{ sellerId: string; depositCity: string; routeId: string }>
     ) { }
 }

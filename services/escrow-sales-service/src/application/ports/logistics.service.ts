@@ -2,6 +2,7 @@ export interface CalculatedRoutesResponse {
     routes: Array<{
         routeId: string;
         sellerId: string;
+        depositCity: string;
         steps: any[];
         weightGrams: number;
         buyerPriceFCFA: number;
@@ -24,7 +25,7 @@ export interface LogisticsService {
      */
     calculateLogisticsCost(
         calculatedRoutesId: string,
-        selectedRoutes: Array<{ sellerId: string; routeId: string }>
+        selectedRoutes: Array<{ sellerId: string; depositCity: string; routeId: string }>
     ): Promise<number>;
 }
 

@@ -42,7 +42,7 @@ export class LogisticsKafkaService implements LogisticsService, OnModuleInit {
 
   async calculateLogisticsCost(
     calculatedRoutesId: string,
-    selectedRoutes: Array<{ sellerId: string; routeId: string }>,
+    selectedRoutes: Array<{ sellerId: string; depositCity: string; routeId: string }>,
   ): Promise<number> {
     const response = await firstValueFrom(
       this.client

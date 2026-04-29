@@ -19,6 +19,14 @@ export class SelectedRouteRequestDto {
     sellerId: string;
 
     @ApiProperty({
+        description: 'Normalized deposit city key for the physical package group',
+        example: 'cm:douala'
+    })
+    @IsString()
+    @IsNotEmpty()
+    depositCity: string;
+
+    @ApiProperty({
         description: 'Selected route identifier for this seller',
         example: 'route-uuid-456'
     })
@@ -67,11 +75,11 @@ export class CreateOrderFromCartRequest {
     calculatedRoutesId: string;
 
     @ApiProperty({
-        description: 'Selected routes, one explicit tuple per seller',
+        description: 'Selected routes, one explicit tuple per seller and deposit city',
         type: [SelectedRouteRequestDto],
         example: [
-            { sellerId: 'seller-123', routeId: 'route-uuid-456' },
-            { sellerId: 'seller-789', routeId: 'route-uuid-012' }
+            { sellerId: 'seller-123', depositCity: 'cm:douala', routeId: 'route-uuid-456' },
+            { sellerId: 'seller-789', depositCity: 'cm:yaounde', routeId: 'route-uuid-012' }
         ]
     })
     @IsArray()
