@@ -96,9 +96,7 @@ function buildPrivateS3Disk(options: {
                 {
                     name: process.env.LOGISTICS_CONTRACT_TEMPLATES_DISK_NAME || 'contracts',
                     driver: 'local',
-                    root:
-                        process.env.LOGISTICS_CONTRACT_TEMPLATES_ROOT ||
-                        path.join(process.cwd(), 'services', 'logistics-service', 'assets', 'contracts'),
+                    root: process.env.LOGISTICS_CONTRACT_TEMPLATES_ROOT || path.join(process.cwd(), 'assets', 'contracts'),
                     visibility: 'private',
                 },
             ],
