@@ -222,7 +222,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
             const SizedBox(height: 32),
             // Instructions
             Card(
-              color: AppTheme.infoColor.withOpacity(0.1),
+              color: AppTheme.infoColor.withValues(alpha: 0.1),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -347,7 +347,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
             ] else ...[
               // Logged in - show user ID for agency owner to add
               Card(
-                color: AppTheme.successColor.withOpacity(0.1),
+                color: AppTheme.successColor.withValues(alpha: 0.1),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -424,7 +424,7 @@ class _TypeCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryColor.withOpacity(0.1) : Colors.transparent,
+          color: isSelected ? AppTheme.primaryColor.withValues(alpha: 0.1) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? AppTheme.primaryColor : const Color(0xFFE2E8F0),

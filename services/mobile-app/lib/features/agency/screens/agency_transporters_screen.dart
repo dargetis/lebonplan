@@ -126,7 +126,7 @@ class AgencyTransportersScreen extends ConsumerWidget {
             if (transporter == null) {
               await repository.createTransporter(agency.id, data);
             } else {
-              await repository.updateTransporter(agency.id, transporter.id, data.toJson());
+              await repository.updateAgencyTransporter(agency.id, transporter.id, data.toJson());
             }
 
             ref.invalidate(agencyTransportersProvider);
@@ -183,7 +183,7 @@ class AgencyTransportersScreen extends ConsumerWidget {
                 final agency = await ref.read(myAgencyProvider.future);
                 if (agency == null) return;
 
-                await repository.deleteTransporter(agency.id, transporter.id);
+                await repository.deleteAgencyTransporter(agency.id, transporter.id);
                 ref.invalidate(agencyTransportersProvider);
                 if (context.mounted) Navigator.pop(context);
               } catch (e) {
@@ -243,9 +243,9 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
     super.initState();
     final t = widget.transporter;
     _nameController = TextEditingController(text: t?.name ?? '');
-    _capacityWeightController = TextEditingController(text: t?.capacityWeight.toString() ?? '');
-    _capacityHeightController = TextEditingController(text: t?.capacityHeight ?? '');
-    _capacityWidthController = TextEditingController(text: t?.capacityWidth ?? '');
+    _capacityWeightController = TextEditingController(text: t?.capacityWeightGrams.toString() ?? '');
+    _capacityHeightController = TextEditingController(text: t?.capacityHeightCm?.toString() ?? '');
+    _capacityWidthController = TextEditingController(text: t?.capacityWidthCm?.toString() ?? '');
     _zonesController = TextEditingController(text: t?.zones ?? '');
     _phoneController = TextEditingController(text: t?.phoneNumber ?? '');
     _emailController = TextEditingController(text: t?.email ?? '');
@@ -289,9 +289,9 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
       representantId: representantId,
       name: _nameController.text.trim(),
       type: _selectedType,
-      capacityWeight: int.tryParse(_capacityWeightController.text) ?? 0,
-      capacityHeight: _capacityHeightController.text.trim(),
-      capacityWidth: _capacityWidthController.text.trim(),
+      capacityWeightGrams: int.tryParse(_capacityWeightController.text) ?? 0,
+      capacityHeightCm: int.tryParse(_capacityHeightController.text) ?? 0,
+      capacityWidthCm: int.tryParse(_capacityWidthController.text) ?? 0,
       zones: _zonesController.text.trim(),
       phoneNumber: _phoneController.text.trim().isNotEmpty ? _phoneController.text.trim() : null,
       email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
@@ -651,10 +651,10 @@ class _TransporterCard extends StatelessWidget {
               spacing: 12,
               runSpacing: 8,
               children: [
-                _DetailChip(icon: Icons.scale, label: '${transporter.capacityWeight}g'),
+                _DetailChip(icon: Icons.scale, label: '${transporter.capacityWeightGrams}g'),
                 _DetailChip(
                   icon: Icons.straighten,
-                  label: '${transporter.capacityHeight ?? '-'}x${transporter.capacityWidth ?? '-'}cm',
+                  label: '${transporter.capacityHeightCm ?? '-'}x${transporter.capacityWidthCm ?? '-'}cm',
                 ),
                 if (transporter.zones != null && transporter.zones!.isNotEmpty)
                   _DetailChip(icon: Icons.location_on, label: transporter.zones!),

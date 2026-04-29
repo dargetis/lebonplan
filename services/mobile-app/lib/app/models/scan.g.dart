@@ -11,16 +11,16 @@ Map<String, dynamic> _$ScanQRCodeRequestToJson(ScanQRCodeRequest instance) =>
 
 ScanQRCodeResponse _$ScanQRCodeResponseFromJson(Map<String, dynamic> json) =>
     ScanQRCodeResponse(
-      success: json['success'] as bool,
-      packageId: json['packageId'] as String,
-      trackingCode: json['trackingCode'] as String,
-      currentStep: json['currentStep'] == null
-          ? null
-          : ScanStep.fromJson(json['currentStep'] as Map<String, dynamic>),
-      nextStep: json['nextStep'] == null
-          ? null
-          : ScanStep.fromJson(json['nextStep'] as Map<String, dynamic>),
-      message: json['message'] as String?,
+      success: json['success'] == true,
+      packageId: json['packageId']?.toString() ?? '',
+      trackingCode: json['trackingCode']?.toString() ?? '',
+      currentStep: json['currentStep'] is Map<String, dynamic>
+          ? ScanStep.fromJson(json['currentStep'] as Map<String, dynamic>)
+          : null,
+      nextStep: json['nextStep'] is Map<String, dynamic>
+          ? ScanStep.fromJson(json['nextStep'] as Map<String, dynamic>)
+          : null,
+      message: json['message']?.toString(),
     );
 
 Map<String, dynamic> _$ScanQRCodeResponseToJson(ScanQRCodeResponse instance) =>
@@ -34,7 +34,7 @@ Map<String, dynamic> _$ScanQRCodeResponseToJson(ScanQRCodeResponse instance) =>
     };
 
 ScanStep _$ScanStepFromJson(Map<String, dynamic> json) => ScanStep(
-  id: json['id'] as String,
+  id: json['id']?.toString() ?? '',
   description: json['description'] as String?,
   status: json['status'] as String?,
   handlerType: json['handlerType'] as String?,

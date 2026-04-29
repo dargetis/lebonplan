@@ -7,7 +7,7 @@ part of 'relay_point.dart';
 // **************************************************************************
 
 RelayPoint _$RelayPointFromJson(Map<String, dynamic> json) => RelayPoint(
-  id: json['id'] as String,
+  id: RelayPoint._stringFromDynamic(json['id']),
   representantId: RelayPoint._stringFromDynamic(json['representantId']),
   name: json['name'] as String,
   address: json['address'] as String,
@@ -59,7 +59,7 @@ CreateRelayPointRequest _$CreateRelayPointRequestFromJson(
   representantId: json['representantId'] as String,
   name: json['name'] as String,
   address: json['address'] as String,
-  city: json['city'] as String?,
+  city: json['city'] as String,
   latitude: (json['latitude'] as num?)?.toDouble(),
   longitude: (json['longitude'] as num?)?.toDouble(),
   capacityWeightGrams: (json['capacityWeightGrams'] as num).toInt(),
@@ -68,7 +68,6 @@ CreateRelayPointRequest _$CreateRelayPointRequestFromJson(
   contactPerson: json['contactPerson'] as String?,
   contactPhone: json['contactPhone'] as String?,
   contactEmail: json['contactEmail'] as String?,
-  status: json['status'] as String,
   openingHours: json['openingHours'] as String?,
   specialInstructions: json['specialInstructions'] as String?,
 );
@@ -88,7 +87,6 @@ Map<String, dynamic> _$CreateRelayPointRequestToJson(
   'contactPerson': instance.contactPerson,
   'contactPhone': instance.contactPhone,
   'contactEmail': instance.contactEmail,
-  'status': instance.status,
   'openingHours': instance.openingHours,
   'specialInstructions': instance.specialInstructions,
 };

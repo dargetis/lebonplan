@@ -7,7 +7,7 @@ part of 'agency.dart';
 // **************************************************************************
 
 Agency _$AgencyFromJson(Map<String, dynamic> json) => Agency(
-  id: json['id'] as String,
+  id: Agency._stringFromDynamic(json['id']),
   ownerId: Agency._stringFromDynamic(json['ownerId']),
   name: json['name'] as String,
   description: json['description'] as String?,

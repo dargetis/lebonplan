@@ -7,8 +7,8 @@ part of 'delivery.dart';
 // **************************************************************************
 
 DeliveryStep _$DeliveryStepFromJson(Map<String, dynamic> json) => DeliveryStep(
-  stepId: json['stepId'] as String,
-  stepStatus: json['stepStatus'] as String,
+  stepId: json['stepId']?.toString() ?? '',
+  stepStatus: json['stepStatus']?.toString() ?? '',
   stepDescription: json['stepDescription'] as String?,
   stepStartedAt: json['stepStartedAt'] == null
       ? null
@@ -18,20 +18,20 @@ DeliveryStep _$DeliveryStepFromJson(Map<String, dynamic> json) => DeliveryStep(
       : DateTime.parse(json['stepCompletedAt'] as String),
   stepHandlerType: json['stepHandlerType'] as String?,
   stepRecipientType: json['stepRecipientType'] as String?,
-  packageId: json['packageId'] as String,
-  packageCode: json['packageCode'] as String,
-  packageStatus: json['packageStatus'] as String,
+  packageId: json['packageId']?.toString() ?? '',
+  packageCode: json['packageCode']?.toString() ?? '',
+  packageStatus: json['packageStatus']?.toString() ?? '',
   packageWeightGrams: (json['packageWeightGrams'] as num?)?.toInt(),
   packageHeightCm: (json['packageHeightCm'] as num?)?.toInt(),
   packageWidthCm: (json['packageWidthCm'] as num?)?.toInt(),
-  deliveryId: json['deliveryId'] as String?,
-  deliveryStatus: json['deliveryStatus'] as String?,
+  deliveryId: json['deliveryId']?.toString(),
+  deliveryStatus: json['deliveryStatus']?.toString(),
   deliveryEstimatedEnd: json['deliveryEstimatedEnd'] == null
       ? null
       : DateTime.parse(json['deliveryEstimatedEnd'] as String),
-  relayPointId: json['relayPointId'] as String?,
-  relayPointName: json['relayPointName'] as String?,
-  relayPointCity: json['relayPointCity'] as String?,
+  relayPointId: json['relayPointId']?.toString(),
+  relayPointName: json['relayPointName']?.toString(),
+  relayPointCity: json['relayPointCity']?.toString(),
 );
 
 Map<String, dynamic> _$DeliveryStepToJson(DeliveryStep instance) =>
@@ -59,15 +59,15 @@ Map<String, dynamic> _$DeliveryStepToJson(DeliveryStep instance) =>
 
 PackageAtRelayPoint _$PackageAtRelayPointFromJson(Map<String, dynamic> json) =>
     PackageAtRelayPoint(
-      packageId: json['packageId'] as String,
-      packageCode: json['packageCode'] as String,
-      packageStatus: json['packageStatus'] as String,
+      packageId: json['packageId']?.toString() ?? '',
+      packageCode: json['packageCode']?.toString() ?? '',
+      packageStatus: json['packageStatus']?.toString() ?? '',
       packageDescription: json['packageDescription'] as String?,
       packageWeightGrams: (json['packageWeightGrams'] as num?)?.toInt(),
       packageHeightCm: (json['packageHeightCm'] as num?)?.toInt(),
       packageWidthCm: (json['packageWidthCm'] as num?)?.toInt(),
-      stepId: json['stepId'] as String,
-      stepStatus: json['stepStatus'] as String,
+      stepId: json['stepId']?.toString() ?? '',
+      stepStatus: json['stepStatus']?.toString() ?? '',
       stepDescription: json['stepDescription'] as String?,
       stepStartedAt: json['stepStartedAt'] == null
           ? null

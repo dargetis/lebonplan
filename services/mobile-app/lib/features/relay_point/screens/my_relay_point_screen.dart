@@ -8,6 +8,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/router/router.dart';
 import '../../../app/widgets/app_drawer.dart';
 import '../../../app/widgets/app_scaffold.dart';
+import 'edit_relay_point_screen.dart';
 
 /// Provider for user's relay points
 final myRelayPointsProvider = FutureProvider<List<RelayPoint>>((ref) async {
@@ -74,6 +75,22 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
             }
           },
         ),
+        actions: [
+          if (relayPointsAsync.hasValue && relayPointsAsync.value!.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Modifier le point relais',
+              onPressed: () {
+                final selected = relayPointsAsync.value!.firstWhere(
+                  (rp) => rp.id == (selectedId ?? relayPointsAsync.value!.first.id),
+                  orElse: () => relayPointsAsync.value!.first,
+                );
+                context.push(AppRoutes.editRelayPoint, extra: selected).then((result) {
+                  if (result == true) ref.invalidate(myRelayPointsProvider);
+                });
+              },
+            ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppTheme.accentColor,
@@ -118,6 +135,7 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
                 padding: const EdgeInsets.all(16),
                 child: DropdownButtonFormField<String>(
                   value: effectiveSelectedId,
+                  isExpanded: true,
                   style: const TextStyle(color: AppTheme.textLight),
                   dropdownColor: AppTheme.surfaceDark,
                   decoration: const InputDecoration(
@@ -130,6 +148,7 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
                       child: Text(
                         '${rp.name} - ${rp.city ?? rp.address}',
                         style: const TextStyle(color: AppTheme.textLight),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     );
                   }).toList(),

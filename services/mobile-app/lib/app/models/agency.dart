@@ -21,6 +21,7 @@ class Agency {
     this.updatedAt,
   });
 
+  @JsonKey(fromJson: _stringFromDynamic)
   final String id;
   @JsonKey(fromJson: _stringFromDynamic)
   final String ownerId;

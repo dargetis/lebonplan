@@ -123,7 +123,7 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
             if (relayPoint == null) {
               await repository.createRelayPoint(agency.id, data);
             } else {
-              await repository.updateRelayPoint(agency.id, relayPoint.id, data.toJson());
+              await repository.updateAgencyRelayPoint(agency.id, relayPoint.id, data.toJson());
             }
 
             ref.invalidate(agencyRelayPointsProvider);
@@ -180,7 +180,7 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
                 final agency = await ref.read(myAgencyProvider.future);
                 if (agency == null) return;
 
-                await repository.deleteRelayPoint(agency.id, relayPoint.id);
+                await repository.deleteAgencyRelayPoint(agency.id, relayPoint.id);
                 ref.invalidate(agencyRelayPointsProvider);
                 if (context.mounted) Navigator.pop(context);
               } catch (e) {
@@ -298,7 +298,7 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
       representantId: representantId,
       name: _nameController.text.trim(),
       address: _addressController.text.trim(),
-      city: _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : null,
+      city: _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : '',
       latitude: double.tryParse(_latitudeController.text),
       longitude: double.tryParse(_longitudeController.text),
       capacityWeightGrams: int.tryParse(_capacityWeightController.text) ?? 0,
@@ -307,7 +307,6 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
       contactPerson: _contactPersonController.text.trim().isNotEmpty ? _contactPersonController.text.trim() : null,
       contactPhone: _contactPhoneController.text.trim().isNotEmpty ? _contactPhoneController.text.trim() : null,
       contactEmail: _contactEmailController.text.trim().isNotEmpty ? _contactEmailController.text.trim() : null,
-      status: _selectedStatus,
       openingHours: _openingHoursController.text.trim().isNotEmpty ? _openingHoursController.text.trim() : null,
       specialInstructions: _specialInstructionsController.text.trim().isNotEmpty ? _specialInstructionsController.text.trim() : null,
     );

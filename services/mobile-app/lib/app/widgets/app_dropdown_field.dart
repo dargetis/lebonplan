@@ -166,12 +166,15 @@ class AppDropdownField<T> extends StatelessWidget {
           ),
           const SizedBox(width: 12),
         ],
-        Text(
-          item.label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: textColor,
+        Flexible(
+          child: Text(
+            item.label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: textColor,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],

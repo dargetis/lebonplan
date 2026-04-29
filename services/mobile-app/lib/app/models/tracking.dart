@@ -39,7 +39,7 @@ class TrackingEvent {
     this.estimatedNext,
   });
 
-  final int step;
+  final String step;
   final String status;
   final DateTime timestamp;
   final String? location;

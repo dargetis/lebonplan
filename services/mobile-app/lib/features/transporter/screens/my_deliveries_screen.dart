@@ -135,86 +135,99 @@ class _DeliveryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    step.packageCode,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textLight,
-                        ),
-                  ),
-                ),
-                _StatusBadge(status: step.stepStatus),
-              ],
-            ),
-            if (step.stepDescription != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                step.stepDescription!,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.textLightSecondary,
-                    ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                _InfoChip(
-                  icon: Icons.scale,
-                  label: '${step.packageWeightGrams ?? 0}g',
-                ),
-                const SizedBox(width: 8),
-                _InfoChip(
-                  icon: Icons.straighten,
-                  label: '${step.packageHeightCm ?? 0}x${step.packageWidthCm ?? 0}cm',
-                ),
-              ],
-            ),
-            if (step.relayPointName != null) ...[
-              const SizedBox(height: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: step.deliveryId != null && step.deliveryId!.isNotEmpty
+            ? () => context.push('${AppRoutes.deliveryRoute}?id=${step.deliveryId}')
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Row(
                 children: [
-                  const Icon(Icons.store, size: 16, color: AppTheme.textLightSecondary),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${step.relayPointName} - ${step.relayPointCity ?? ''}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textLightSecondary,
-                        ),
+                  Expanded(
+                    child: Text(
+                      step.packageCode,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textLight,
+                          ),
+                    ),
                   ),
+                  _StatusBadge(status: step.stepStatus),
                 ],
               ),
-            ],
-            if (step.deliveryEstimatedEnd != null) ...[
-              const SizedBox(height: 8),
+              if (step.stepDescription != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  step.stepDescription!,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.textLightSecondary,
+                      ),
+                ),
+              ],
+              const SizedBox(height: 12),
               Row(
                 children: [
+                  _InfoChip(icon: Icons.scale, label: '${step.packageWeightGrams ?? 0}g'),
+                  const SizedBox(width: 8),
+                  _InfoChip(icon: Icons.straighten, label: '${step.packageHeightCm ?? 0}x${step.packageWidthCm ?? 0}cm'),
+                ],
+              ),
+              if (step.relayPointName != null) ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  const Icon(Icons.store, size: 16, color: AppTheme.textLightSecondary),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      '${step.relayPointName} - ${step.relayPointCity ?? ''}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.textLightSecondary),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ]),
+              ],
+              if (step.deliveryEstimatedEnd != null) ...[
+                const SizedBox(height: 8),
+                Row(children: [
                   const Icon(Icons.schedule, size: 16, color: AppTheme.textLightSecondary),
                   const SizedBox(width: 4),
                   Text(
                     'Livraison estimée: ${_formatDate(step.deliveryEstimatedEnd!)}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textLightSecondary,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.textLightSecondary),
                   ),
-                ],
-              ),
+                ]),
+              ],
+              if (step.deliveryId != null && step.deliveryId!.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  TextButton.icon(
+                    onPressed: () => context.push('${AppRoutes.deliveryRoute}?id=${step.deliveryId}'),
+                    icon: const Icon(Icons.route, size: 16),
+                    label: const Text('Voir la route', style: TextStyle(fontSize: 13)),
+                    style: TextButton.styleFrom(foregroundColor: AppTheme.primaryLight, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton.icon(
+                    onPressed: () => context.push('${AppRoutes.tracking}?code=${step.packageCode}'),
+                    icon: const Icon(Icons.search, size: 16),
+                    label: const Text('Suivi', style: TextStyle(fontSize: 13)),
+                    style: TextButton.styleFrom(foregroundColor: AppTheme.warningColor, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  ),
+                ]),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 
   String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 }
 

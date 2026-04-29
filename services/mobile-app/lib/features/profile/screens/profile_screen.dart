@@ -63,7 +63,7 @@ class ProfileScreen extends ConsumerWidget {
                       children: [
                         CircleAvatar(
                           radius: 48,
-                          backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                          backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                           child: profile?.profilePicture != null
                               ? ClipOval(
                                   child: Image.network(
@@ -71,7 +71,7 @@ class ProfileScreen extends ConsumerWidget {
                                     width: 96,
                                     height: 96,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
+                                    errorBuilder: (context, error, stackTrace) => const Icon(
                                       Icons.person,
                                       size: 48,
                                       color: AppTheme.primaryColor,
@@ -109,7 +109,7 @@ class ProfileScreen extends ConsumerWidget {
                                 _formatRole(role.roleName),
                                 style: const TextStyle(fontSize: 12),
                               ),
-                              backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                              backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                               labelStyle: const TextStyle(color: AppTheme.primaryColor),
                               padding: EdgeInsets.zero,
                               visualDensity: VisualDensity.compact,

@@ -12,11 +12,12 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
-    final userRoles = authState.user?.roles ?? [];
+    final activeRole = authState.activeRole;
 
-    final isAgencyOwner = userRoles.contains('agency_owner');
-    final isTransporter = userRoles.contains('transporter');
-    final isRelayPointRep = userRoles.contains('relay_point_representative');
+    final isAgencyOwner = activeRole == 'agency_owner';
+    final isTransporter = activeRole == 'transporter';
+    final isRelayPointRep = activeRole == 'relay_point_representative';
+    final hasMultipleRoles = authState.hasMultipleMobileRoles;
 
     return Scaffold(
       appBar: AppBar(
@@ -42,111 +43,25 @@ class HomeScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Welcome card
-              Card(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppTheme.primaryColor,
-                        AppTheme.primaryDark,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bienvenue !',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        authState.user?.email ?? '',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Colors.white70,
-                            ),
-                      ),
-                      if (userRoles.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          children: userRoles.map((role) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppTheme.accentColor,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                _formatRole(role),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.secondaryColor,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+              _WelcomeCard(
+                email: authState.user?.email ?? '',
+                activeRole: activeRole,
+                hasMultipleRoles: hasMultipleRoles,
+                onChangeRole: () => ref.read(authProvider.notifier).requestRoleSelection(),
               ),
               const SizedBox(height: 24),
 
-              // Main action: Scan
+              // Core actions
+              const _SectionTitle('Actions'),
+              const SizedBox(height: 8),
               _ActionCard(
                 icon: Icons.qr_code_scanner,
                 title: 'Scanner un colis',
-                subtitle: 'Scannez le QR code pour prendre en charge',
+                subtitle: 'QR code ou saisie manuelle',
                 color: AppTheme.accentColor,
                 onTap: () => context.push(AppRoutes.scan),
               ),
-              const SizedBox(height: 16),
-
-              // Role-specific actions
-              if (isTransporter) ...[
-                _ActionCard(
-                  icon: Icons.local_shipping,
-                  title: 'Mes livraisons',
-                  subtitle: 'Voir mes colis à transporter',
-                  color: AppTheme.primaryLight,
-                  onTap: () => context.push(AppRoutes.myDeliveries),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              if (isRelayPointRep) ...[
-                _ActionCard(
-                  icon: Icons.store,
-                  title: 'Mon point relais',
-                  subtitle: 'Gérer les colis de mon point relais',
-                  color: AppTheme.successColor,
-                  onTap: () => context.push(AppRoutes.myRelayPoint),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              if (isAgencyOwner) ...[
-                _ActionCard(
-                  icon: Icons.business,
-                  title: 'Mon agence',
-                  subtitle: 'Gérer mon agence de transport',
-                  color: AppTheme.primaryColor,
-                  onTap: () => context.push(AppRoutes.myAgency),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // Tracking (available for all)
+              const SizedBox(height: 10),
               _ActionCard(
                 icon: Icons.search,
                 title: 'Suivi de colis',
@@ -154,8 +69,158 @@ class HomeScreen extends ConsumerWidget {
                 color: AppTheme.warningColor,
                 onTap: () => context.push(AppRoutes.tracking),
               ),
+              const SizedBox(height: 10),
+              _ActionCard(
+                icon: Icons.store_mall_directory,
+                title: 'Trouver un point relais',
+                subtitle: 'Rechercher par ville ou adresse',
+                color: AppTheme.successColor,
+                onTap: () => context.push(AppRoutes.searchRelayPoints),
+              ),
+
+              // Transporter section
+              if (isTransporter) ...[
+                const SizedBox(height: 24),
+                const _SectionTitle('Transporteur'),
+                const SizedBox(height: 8),
+                _ActionCard(
+                  icon: Icons.local_shipping,
+                  title: 'Mes livraisons',
+                  subtitle: 'Voir mes étapes et colis à transporter',
+                  color: AppTheme.primaryLight,
+                  onTap: () => context.push(AppRoutes.myDeliveries),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.two_wheeler,
+                  title: 'Ajouter un véhicule',
+                  subtitle: 'Enregistrer un nouveau profil transporteur',
+                  color: AppTheme.accentColor,
+                  onTap: () => context.push(AppRoutes.becomeTransporter),
+                ),
+              ],
+
+              // Relay point section
+              if (isRelayPointRep) ...[
+                const SizedBox(height: 24),
+                const _SectionTitle('Point relais'),
+                const SizedBox(height: 8),
+                _ActionCard(
+                  icon: Icons.store,
+                  title: 'Mon point relais',
+                  subtitle: 'Gérer les colis et voir le statut',
+                  color: AppTheme.successColor,
+                  onTap: () => context.push(AppRoutes.myRelayPoint),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.add_business,
+                  title: 'Créer un point relais',
+                  subtitle: 'Ajouter un nouveau point relais',
+                  color: AppTheme.successColor,
+                  onTap: () => context.push(AppRoutes.becomeRelayPoint),
+                ),
+              ],
+
+              // Agency section
+              if (isAgencyOwner) ...[
+                const SizedBox(height: 24),
+                const _SectionTitle('Agence'),
+                const SizedBox(height: 8),
+                _ActionCard(
+                  icon: Icons.business,
+                  title: 'Mon agence',
+                  subtitle: 'Gérer mon agence de transport',
+                  color: AppTheme.primaryColor,
+                  onTap: () => context.push(AppRoutes.myAgency),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.local_shipping,
+                  title: 'Transporteurs',
+                  subtitle: 'Gérer les transporteurs de l\'agence',
+                  color: AppTheme.primaryLight,
+                  onTap: () => context.push(AppRoutes.agencyTransporters),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.store,
+                  title: 'Points relais',
+                  subtitle: 'Gérer les points relais de l\'agence',
+                  color: AppTheme.successColor,
+                  onTap: () => context.push(AppRoutes.agencyRelayPoints),
+                ),
+              ],
+
+              const SizedBox(height: 32),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WelcomeCard extends StatelessWidget {
+  const _WelcomeCard({
+    required this.email,
+    required this.activeRole,
+    required this.hasMultipleRoles,
+    required this.onChangeRole,
+  });
+
+  final String email;
+  final String? activeRole;
+  final bool hasMultipleRoles;
+  final VoidCallback onChangeRole;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppTheme.primaryColor, AppTheme.primaryDark],
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Bienvenue !',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(email, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70)),
+            if (activeRole != null) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: AppTheme.accentColor, borderRadius: BorderRadius.circular(6)),
+                  child: Text(_formatRole(activeRole!),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.secondaryColor)),
+                ),
+                if (hasMultipleRoles) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: onChangeRole,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.swap_horiz, size: 14, color: Colors.white),
+                        SizedBox(width: 4),
+                        Text('Changer', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Colors.white)),
+                      ]),
+                    ),
+                  ),
+                ],
+              ]),
+            ],
+          ],
         ),
       ),
     );
@@ -163,17 +228,25 @@ class HomeScreen extends ConsumerWidget {
 
   String _formatRole(String role) {
     switch (role) {
-      case 'agency_owner':
-        return 'Gestionnaire';
-      case 'transporter':
-        return 'Transporteur';
-      case 'relay_point_representative':
-        return 'Point relais';
-      case 'admin':
-        return 'Admin';
-      default:
-        return role;
+      case 'agency_owner': return 'Gestionnaire';
+      case 'transporter': return 'Transporteur';
+      case 'relay_point_representative': return 'Point relais';
+      case 'admin': return 'Admin';
+      default: return role;
     }
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title.toUpperCase(),
+      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textLightSecondary, letterSpacing: 1.5),
+    );
   }
 }
 
@@ -201,41 +274,22 @@ class _ActionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 28),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.textLightSecondary,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: AppTheme.textLightSecondary),
-            ],
-          ),
+          child: Row(children: [
+            Container(
+              width: 48, height: 48,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: color, size: 24),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.textLightSecondary)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right, color: AppTheme.textLightSecondary),
+          ]),
         ),
       ),
     );
