@@ -526,6 +526,32 @@ export interface ActorDeliverySummary {
     steps: ActorDeliveryStepSummary[];
 }
 
+export interface TransportTaskSummary {
+    deliveryId: string;
+    deliveryStatus: DeliveryStatus;
+    packageId: string;
+    packageCode: string;
+    packageDescription?: string | null;
+    packageWeightGrams: number;
+    packageHeightCm: number;
+    packageWidthCm: number;
+    packageStatus: PackageStatus;
+    stepId: string;
+    stepStatus: StepStatus;
+    stepDescription?: string | null;
+    fromRelayPointId: string;
+    fromRelayPointName: string;
+    fromRelayPointCity: string;
+    toRelayPointId: string;
+    toRelayPointName: string;
+    toRelayPointCity: string;
+    authority:
+        | { mode: 'agency'; agencyId: string; agencyName?: string | null }
+        | { mode: 'claim' };
+    priceFcfa: number;
+    paidBy: 'BUYER' | 'SELLER' | 'FREE';
+}
+
 // ============================================
 // HELPER TYPES
 // ============================================

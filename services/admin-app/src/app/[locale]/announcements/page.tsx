@@ -1404,6 +1404,9 @@ const AnnouncementsPage = () => {
                                     const category = announcement.category;
                                     const seller = announcement.seller;
 
+                                    const originalPrice = announcement.priceDisplay?.originalPrice;
+                                    const hasDiscount = (announcement.discount ?? 0) > 0 && originalPrice != null && originalPrice > displayPrice;
+
                                     return (
                                         <div key={announcement.id} className="shadow-xl card bg-base-100">
                                             <figure className="relative h-48">
@@ -1452,7 +1455,12 @@ const AnnouncementsPage = () => {
                                                         </li>
                                                     </ul>
                                                 </div>
-                                                <div className="absolute bottom-2 right-2">
+                                                <div className="absolute bottom-2 right-2 flex flex-col items-end gap-1">
+                                                    {hasDiscount && (
+                                                        <span className="text-xs text-white/80 line-through bg-black/40 px-1.5 py-0.5 rounded">
+                                                            {originalPrice!.toLocaleString()} {getCurrencyDisplayLabel(announcement.currency)}
+                                                        </span>
+                                                    )}
                                                     <span className="badge badge-primary badge-lg">
                                                         {displayPrice.toLocaleString()} {getCurrencyDisplayLabel(announcement.currency)}
                                                     </span>

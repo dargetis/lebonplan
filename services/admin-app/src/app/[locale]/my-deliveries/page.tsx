@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useCustom, useGetIdentity } from "@refinedev/core";
-import { ActorDeliverySummary, Transporter } from "@/models";
+import { useCustom, useCustomMutation, useGetIdentity } from "@refinedev/core";
+import { ActorDeliverySummary, Transporter, TransportTaskSummary } from "@/models";
 import { SERVICES } from "@/config/services";
 import { MainLayout } from "@/components/layout/main-layout";
 import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
 import { ActorDeliveryList } from "@/components/logistics/actor-delivery-list";
+import { TransportTaskList } from "@/components/logistics/transport-task-list";
 import { ActorEmptyState, KycRequiredState } from "@/components/kyc/kyc-required-state";
 
 export default function MyDeliveriesPage() {
@@ -18,6 +19,7 @@ export default function MyDeliveriesPage() {
   const { data: identity } = useGetIdentity<{ id: string }>();
   const currentTransporterId = useSessionContextStore((state) => state.activeTransporterId);
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
+  const [claimingStepId, setClaimingStepId] = useState<string | null>(null);
 
   const { result: transportersResult, query: transportersQuery } = useCustom<Transporter[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : "",
@@ -42,9 +44,51 @@ export default function MyDeliveriesPage() {
     },
   });
 
+  const transportTasksUrl =
+    identity?.id && effectiveTransporterId
+      ? `${SERVICES.LOGISTICS}/deliveries/transport-tasks?transporterId=${effectiveTransporterId}`
+      : "";
+
+  const { result: transportTasksResult, query: transportTasksQuery } = useCustom<TransportTaskSummary[]>({
+    url: transportTasksUrl,
+    method: "get",
+    queryOptions: {
+      enabled: !!identity?.id && !!effectiveTransporterId,
+    },
+  });
+
+  const { mutate: customMutation } = useCustomMutation();
+
   const deliveries = Array.isArray(deliveriesResult.data)
     ? (deliveriesResult.data as ActorDeliverySummary[])
     : [];
+
+  const transportTasks = Array.isArray(transportTasksResult.data)
+    ? (transportTasksResult.data as TransportTaskSummary[])
+    : [];
+
+  const handleClaimTransport = (task: TransportTaskSummary) => {
+    if (!effectiveTransporterId) return;
+    setClaimingStepId(task.stepId);
+
+    customMutation(
+      {
+        url: `${SERVICES.LOGISTICS}/deliveries/${task.deliveryId}/steps/${task.stepId}/claim-transport`,
+        method: "post",
+        values: { transporterId: effectiveTransporterId },
+      },
+      {
+        onSuccess: () => {
+          setClaimingStepId(null);
+          transportTasksQuery.refetch();
+          deliveriesQuery.refetch();
+        },
+        onError: () => {
+          setClaimingStepId(null);
+        },
+      },
+    );
+  };
 
   useEffect(() => {
     if (!identity?.id || !transportersQuery.isFetched || transporters.length === 0) return;
@@ -134,6 +178,18 @@ export default function MyDeliveriesPage() {
             ))}
           </nav>
         </div>
+
+        <TransportTaskList
+          tasks={transportTasks}
+          mode="claim"
+          loading={transportTasksQuery.isLoading}
+          title="Transports à prendre"
+          subtitle="Les colis affichés ici doivent quitter un point relais vers un autre et correspondent aux zones du transporteur actif."
+          emptyTitle="Aucun transport disponible"
+          emptyDescription="Aucun trajet non assigné ne correspond actuellement aux zones de ce transporteur."
+          onClaim={handleClaimTransport}
+          busyStepId={claimingStepId}
+        />
 
         <ActorDeliveryList
           deliveries={deliveries}
