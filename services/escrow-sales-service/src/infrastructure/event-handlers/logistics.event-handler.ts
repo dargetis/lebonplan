@@ -20,6 +20,7 @@ interface PackageGeneratedEvent {
     widthCm: number;
     qrCodePath: string;
     deliveryId: string;
+    depositCity: string;
     timestamp: Date;
 }
 
@@ -55,17 +56,26 @@ interface PackageStepCompletedEvent {
     timestamp: Date;
 }
 
+interface DeliveryStatusSummary {
+    deliveryId: string;
+    status: 'DELIVERED' | 'IN_PROGRESS' | 'PENDING';
+}
+
 interface PackageDeliveredEvent {
     packageId: string;
     deliveryId: string;
     orderId: string;
     buyerId: string;
     sellerId: string;
+    depositCity: string;
     deliveredAt?: string;
     completedAt?: string;
     finalScannerId: string;
     trackingCode: string;
     relayPointId?: string | null;
+    sellerDeliverySummary: DeliveryStatusSummary[];
+    allSellerDeliveriesDelivered: boolean;
+    allOrderDeliveriesDelivered: boolean;
 }
 
 type EscrowUnderReviewEventPayload = {
@@ -80,7 +90,7 @@ type EscrowUnderReviewEventPayload = {
     platformOwnerId: 'lebonplan';
     amount: number;
     amountInFCFA: number;
-    shippingId?: string | null;
+    deliveryIds: string[];
     packageId: string;
     deliveryId: string;
     underReviewAt?: string;
@@ -105,7 +115,8 @@ export class LogisticsEventHandler {
             packageId: payload.packageId,
             orderId: payload.orderId,
             sellerId: payload.sellerId,
-            deliveryId: payload.deliveryId
+            deliveryId: payload.deliveryId,
+            depositCity: payload.depositCity
         });
 
         try {
@@ -120,8 +131,8 @@ export class LogisticsEventHandler {
                 return;
             }
 
-            if (escrow.shippingId === payload.deliveryId) {
-                this.logger.info('Escrow already linked to delivery ID', {
+            if (escrow.deliveryIds.includes(payload.deliveryId)) {
+                this.logger.info('Escrow already linked to delivery ID — skipping', {
                     escrowId: escrow.id,
                     packageId: payload.packageId,
                     deliveryId: payload.deliveryId
@@ -129,15 +140,16 @@ export class LogisticsEventHandler {
                 return;
             }
 
-            const escrowWithShipping = escrow.assignShipping(payload.deliveryId);
-            await this.escrowRepository.update(escrowWithShipping);
+            const updatedEscrow = escrow.addDeliveryId(payload.deliveryId);
+            await this.escrowRepository.update(updatedEscrow);
 
-            this.logger.info('Escrow updated with shipping ID from package generation', {
+            this.logger.info('Escrow updated with delivery ID from package generation', {
                 escrowId: escrow.id,
                 packageId: payload.packageId,
                 deliveryId: payload.deliveryId,
                 orderId: payload.orderId,
-                sellerId: payload.sellerId
+                sellerId: payload.sellerId,
+                deliveryIds: updatedEscrow.deliveryIds
             });
         } catch (error) {
             this.logger.error('Failed to process package generated event', error as Error, {
@@ -180,7 +192,11 @@ export class LogisticsEventHandler {
             if (escrow) {
                 const shippedEscrow = this.projectEscrowAsShipped(escrow, payload.deliveryId);
 
-                if (shippedEscrow.status !== escrow.status || shippedEscrow.shippingId !== escrow.shippingId) {
+                const deliveryIdsChanged =
+                    shippedEscrow.deliveryIds.length !== escrow.deliveryIds.length ||
+                    shippedEscrow.deliveryIds.some((id, i) => id !== escrow.deliveryIds[i]);
+
+                if (shippedEscrow.status !== escrow.status || deliveryIdsChanged) {
                     await this.escrowRepository.update(shippedEscrow);
                 }
             }
@@ -237,7 +253,10 @@ export class LogisticsEventHandler {
             orderId: payload.orderId,
             buyerId: payload.buyerId,
             sellerId: payload.sellerId,
-            trackingCode: payload.trackingCode
+            trackingCode: payload.trackingCode,
+            depositCity: payload.depositCity,
+            allSellerDeliveriesDelivered: payload.allSellerDeliveriesDelivered,
+            allOrderDeliveriesDelivered: payload.allOrderDeliveriesDelivered
         });
 
         try {
@@ -253,7 +272,27 @@ export class LogisticsEventHandler {
             }
 
             const wasUnderReview = escrow.isUnderReview;
-            const reviewedEscrow = await this.startEscrowReviewFromDeliveryEvent(escrow, payload);
+            let reviewedEscrow: Escrow;
+
+            if (payload.allSellerDeliveriesDelivered) {
+                // Toutes les livraisons du vendeur sont terminées → DELIVERED → UNDER_REVIEW
+                reviewedEscrow = await this.startEscrowReviewFromDeliveryEvent(escrow, payload);
+            } else {
+                // Livraison partielle → PARTIALLY_DELIVERED
+                let partialEscrow = escrow.addDeliveryId(payload.deliveryId);
+                partialEscrow = partialEscrow.markAsPartiallyDelivered();
+                reviewedEscrow = await this.escrowRepository.update(partialEscrow);
+
+                this.logger.info('Escrow marked as partially delivered', {
+                    escrowId: escrow.id,
+                    orderId: payload.orderId,
+                    sellerId: payload.sellerId,
+                    deliveryId: payload.deliveryId,
+                    depositCity: payload.depositCity,
+                    deliveryIds: reviewedEscrow.deliveryIds
+                });
+            }
+
             const order = await this.orderRepository.findById(payload.orderId);
 
             if (!order) {
@@ -280,7 +319,7 @@ export class LogisticsEventHandler {
                     platformOwnerId: 'lebonplan',
                     amount: reviewedEscrow.amount,
                     amountInFCFA: reviewedEscrow.amountInFCFA,
-                    shippingId: reviewedEscrow.shippingId,
+                    deliveryIds: reviewedEscrow.deliveryIds,
                     packageId: payload.packageId,
                     deliveryId: payload.deliveryId,
                     underReviewAt: reviewedEscrow.underReviewAt?.toISOString(),
@@ -304,8 +343,8 @@ export class LogisticsEventHandler {
     private projectEscrowAsShipped(escrow: Escrow, deliveryId: string): Escrow {
         let projectedEscrow = escrow;
 
-        if (!projectedEscrow.shippingId && projectedEscrow.isFundsLocked) {
-            projectedEscrow = projectedEscrow.assignShipping(deliveryId);
+        if (!projectedEscrow.deliveryIds.includes(deliveryId) && projectedEscrow.isFundsLocked) {
+            projectedEscrow = projectedEscrow.addDeliveryId(deliveryId);
         }
 
         if (projectedEscrow.isFundsLocked) {
@@ -321,7 +360,7 @@ export class LogisticsEventHandler {
     ): Promise<Escrow> {
         let projectedEscrow = this.projectEscrowAsShipped(escrow, event.deliveryId);
 
-        if (projectedEscrow.isShipped) {
+        if (projectedEscrow.isShipped || projectedEscrow.isPartiallyDelivered) {
             projectedEscrow = projectedEscrow.markAsDelivered();
         }
 
@@ -329,9 +368,13 @@ export class LogisticsEventHandler {
             projectedEscrow = projectedEscrow.startReview();
         }
 
+        const deliveryIdsChanged =
+            projectedEscrow.deliveryIds.length !== escrow.deliveryIds.length ||
+            projectedEscrow.deliveryIds.some((id, i) => id !== escrow.deliveryIds[i]);
+
         if (
             projectedEscrow.status !== escrow.status ||
-            projectedEscrow.shippingId !== escrow.shippingId ||
+            deliveryIdsChanged ||
             projectedEscrow.underReviewAt?.getTime() !== escrow.underReviewAt?.getTime()
         ) {
             projectedEscrow = await this.escrowRepository.update(projectedEscrow);
@@ -342,7 +385,7 @@ export class LogisticsEventHandler {
             orderId: projectedEscrow.orderId,
             sellerId: projectedEscrow.sellerId,
             status: projectedEscrow.status,
-            shippingId: projectedEscrow.shippingId
+            deliveryIds: projectedEscrow.deliveryIds
         });
 
         return projectedEscrow;
@@ -353,9 +396,11 @@ export class LogisticsEventHandler {
             return;
         }
 
+        // PARTIALLY_DELIVERED compte comme "expédié" (mouvement en cours) mais pas "livré"
         const shippedCount = escrows.filter(escrow =>
             [
                 'SHIPPED',
+                'PARTIALLY_DELIVERED',
                 'DELIVERED',
                 'UNDER_REVIEW',
                 'READY_FOR_SETTLEMENT',

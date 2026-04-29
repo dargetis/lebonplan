@@ -81,9 +81,11 @@ export class EscrowSettlementEventHandler {
             return;
         }
 
+        // PARTIALLY_DELIVERED compte comme "expédié" mais pas "livré"
         const shippedCount = escrows.filter((escrow) =>
             [
                 'SHIPPED',
+                'PARTIALLY_DELIVERED',
                 'DELIVERED',
                 'UNDER_REVIEW',
                 'READY_FOR_SETTLEMENT',

@@ -226,7 +226,7 @@ export class OrderAdminController {
                         status: escrow.status,
                         amount: escrow.amount,
                         amountInFCFA: escrow.amountInFCFA,
-                        shippingId: escrow.shippingId ?? null,
+                        deliveryIds: escrow.deliveryIds,
                         fundsLockedAt: escrow.fundsLockedAt ?? null,
                         underReviewAt: escrow.underReviewAt ?? null,
                         readyForSettlementAt: escrow.readyForSettlementAt ?? null,

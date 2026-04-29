@@ -42,7 +42,7 @@ export class EscrowSettlementScheduler {
                     platformOwnerId: 'lebonplan',
                     amount: readyEscrow.amount,
                     amountInFCFA: readyEscrow.amountInFCFA,
-                    shippingId: readyEscrow.shippingId ?? null,
+                    shippingId: readyEscrow.deliveryIds[0] ?? null,
                     readyForSettlementAt: readyEscrow.readyForSettlementAt?.toISOString(),
                     sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_READY_FOR_SETTLEMENT,
                 });
