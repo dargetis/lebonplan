@@ -12,6 +12,7 @@ import type { AgencyAttachmentRequest, RelayPoint } from '@/models';
 import { useSessionContextStore } from '@/stores/session-context.store';
 import { MapPin, Save } from 'lucide-react';
 import { getRelayKycPath } from './profile-routes';
+import { KYC_STATUS_LABELS, kycStatusBadgeClass } from '@/utils/kyc-labels';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: 'g',
@@ -153,15 +154,9 @@ export function RelayProfileForm() {
             <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Contrôle KYC</div>
             <div className="mt-2 flex items-center gap-2">
               <span
-                className={`badge ${
-                  relayPoint.kycStatus === 'approved' || relayPoint.kycStatus === 'exempt'
-                    ? 'badge-success'
-                    : relayPoint.kycStatus === 'rejected'
-                      ? 'badge-error'
-                      : 'badge-warning'
-                }`}
+                className={`badge ${kycStatusBadgeClass(relayPoint.kycStatus)}`}
               >
-                {relayPoint.kycStatus}
+                {KYC_STATUS_LABELS[relayPoint.kycStatus]}
               </span>
               <span className="text-sm text-base-content/70">
                 Déposez et suivez vos pièces KYC dans l’onglet dédié.
@@ -180,7 +175,7 @@ export function RelayProfileForm() {
             <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Rattachement agence</div>
             <p className="mt-2 text-sm text-base-content/70">
               Vous pouvez demander le rattachement de ce point relais a une agence operationnelle. Une fois accepte,
-              il passera en statut <span className="font-medium">exempt</span>.
+              il passera en statut <span className="font-medium">Activé via agence</span>.
             </p>
           </div>
 
@@ -254,8 +249,8 @@ export function RelayProfileForm() {
                         setInvitationCode('');
                         await attachmentRequestsQuery.refetch();
                       },
-                      onError: () => {
-                        alert("Erreur lors de l'envoi de la demande");
+                      onError: (error: any) => {
+                        alert(error?.response?.data?.message || error?.message || "Erreur lors de l'envoi de la demande");
                       },
                     },
                   )
@@ -274,7 +269,13 @@ export function RelayProfileForm() {
                   <div>
                     <div className="font-medium">{request.agencyName}</div>
                     <div className="text-sm text-base-content/70">
-                      {request.status} · code {request.submittedCode} · {new Date(request.createdAt).toLocaleDateString()}
+                      {request.status === 'approved'
+                        ? 'Validée'
+                        : request.status === 'rejected'
+                          ? 'Rejetée'
+                          : request.status === 'cancelled'
+                            ? 'Annulée'
+                            : 'En attente'} · code {request.submittedCode} · {new Date(request.createdAt).toLocaleDateString()}
                     </div>
                     {request.rejectionReason ? (
                       <div className="text-sm text-error">{request.rejectionReason}</div>
@@ -289,7 +290,13 @@ export function RelayProfileForm() {
                           ? 'badge-ghost'
                           : 'badge-warning'
                   }`}>
-                    {request.status}
+                    {request.status === 'approved'
+                      ? 'Validée'
+                      : request.status === 'rejected'
+                        ? 'Rejetée'
+                        : request.status === 'cancelled'
+                          ? 'Annulée'
+                          : 'En attente'}
                   </span>
                 </div>
               ))}

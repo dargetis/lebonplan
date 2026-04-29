@@ -11,6 +11,7 @@ import { useSessionContextStore } from '@/stores/session-context.store';
 import { Truck, Save } from 'lucide-react';
 import { getTransporterKycPath } from './profile-routes';
 import { TransporterZonesSelector } from '@/components/logistics/transporter-zones-selector';
+import { KYC_STATUS_LABELS, kycStatusBadgeClass } from '@/utils/kyc-labels';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
   returnUnit: 'g',
@@ -149,19 +150,9 @@ export function TransporterProfileForm() {
             <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Vérification d’identité</div>
             <div className="mt-2 flex items-center gap-2">
               <span
-                className={`badge ${
-                  transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
-                    ? 'badge-success'
-                    : transporter.kycStatus === 'rejected'
-                      ? 'badge-error'
-                      : 'badge-warning'
-                }`}
+                className={`badge ${kycStatusBadgeClass(transporter.kycStatus)}`}
               >
-                {transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
-                  ? 'Vérifié'
-                  : transporter.kycStatus === 'rejected'
-                    ? 'Refusé'
-                    : 'En attente'}
+                {KYC_STATUS_LABELS[transporter.kycStatus]}
               </span>
               <span className="text-sm text-base-content/70">
                 {transporter.kycStatus === 'approved' || transporter.kycStatus === 'exempt'
@@ -183,7 +174,7 @@ export function TransporterProfileForm() {
           <div>
             <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Rattachement agence</div>
             <p className="mt-2 text-sm text-base-content/70">
-              Si vous rejoignez une agence, votre transporteur passera en statut <span className="font-medium">exempt</span>,
+              Si vous rejoignez une agence, votre transporteur passera en statut <span className="font-medium">Activé via agence</span>,
               mais restera non opérationnel tant que l’agence elle-même n’est pas exploitable.
             </p>
           </div>
@@ -258,8 +249,8 @@ export function TransporterProfileForm() {
                         setInvitationCode('');
                         await attachmentRequestsQuery.refetch();
                       },
-                      onError: () => {
-                        alert("Erreur lors de l'envoi de la demande");
+                      onError: (error: any) => {
+                        alert(error?.response?.data?.message || error?.message || "Erreur lors de l'envoi de la demande");
                       },
                     },
                   )
@@ -278,7 +269,13 @@ export function TransporterProfileForm() {
                   <div>
                     <div className="font-medium">{request.agencyName}</div>
                     <div className="text-sm text-base-content/70">
-                      {request.status} · code {request.submittedCode} · {new Date(request.createdAt).toLocaleDateString()}
+                      {request.status === 'approved'
+                        ? 'Validée'
+                        : request.status === 'rejected'
+                          ? 'Rejetée'
+                          : request.status === 'cancelled'
+                            ? 'Annulée'
+                            : 'En attente'} · code {request.submittedCode} · {new Date(request.createdAt).toLocaleDateString()}
                     </div>
                     {request.rejectionReason ? (
                       <div className="text-sm text-error">{request.rejectionReason}</div>
@@ -293,7 +290,13 @@ export function TransporterProfileForm() {
                           ? 'badge-ghost'
                           : 'badge-warning'
                   }`}>
-                    {request.status}
+                    {request.status === 'approved'
+                      ? 'Validée'
+                      : request.status === 'rejected'
+                        ? 'Rejetée'
+                        : request.status === 'cancelled'
+                          ? 'Annulée'
+                          : 'En attente'}
                   </span>
                 </div>
               ))}

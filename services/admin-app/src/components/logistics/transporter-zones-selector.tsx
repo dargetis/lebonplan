@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Loader2, X } from 'lucide-react';
 import { buildRouteKeySegment } from '@lebonplan/shared-pricing';
 import { GOOGLE_PROXY_BASE_URL } from '@/config/services';
@@ -137,7 +137,10 @@ export const TransporterZonesSelector: React.FC<TransporterZonesSelectorProps> =
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const normalizedRegionCodes = regionCodes.map((c) => c.trim().toLowerCase()).filter(Boolean);
+  const normalizedRegionCodes = useMemo(
+    () => regionCodes.map((c) => c.trim().toLowerCase()).filter(Boolean),
+    [regionCodes],
+  );
   const { suggestions, isLoading } = useGoogleCitySuggestions(query, disabled, normalizedRegionCodes);
 
   const handleSelect = async (suggestion: PlaceSuggestion) => {

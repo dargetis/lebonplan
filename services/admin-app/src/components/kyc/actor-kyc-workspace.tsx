@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useCustom } from "@refinedev/core";
 import { Download, FileText, Eye, Upload, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react";
 import { LOGISTICS_SERVICE_URL } from "@/config/services";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { axiosInstance } from "@/utils/axios-instance";
 import type {
   KycDocument,
@@ -26,19 +27,20 @@ type ActorKycWorkspaceProps = {
 };
 
 const AVAILABLE_DOCUMENTS: Record<ActorType, KycDocumentType[]> = {
-  transporter: ["IDENTITY", "SELFIE", "DRIVING_LICENSE", "VEHICLE_PHOTO", "SIGNED_CONTRACT"],
-  "relay-point": ["IDENTITY", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "SIGNED_CONTRACT"],
+  transporter: ["IDENTITY_FRONT", "IDENTITY_BACK", "SELFIE", "DRIVING_LICENSE", "VEHICLE_PHOTO", "SIGNED_CONTRACT"],
+  "relay-point": ["IDENTITY_FRONT", "IDENTITY_BACK", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "SIGNED_CONTRACT"],
   agency: ["SIGNED_CONTRACT"],
 };
 
 const REQUIRED_DOCUMENTS: Record<ActorType, KycDocumentType[]> = {
-  transporter: ["IDENTITY", "SELFIE", "VEHICLE_PHOTO", "SIGNED_CONTRACT"],
-  "relay-point": ["IDENTITY", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "SIGNED_CONTRACT"],
+  transporter: ["IDENTITY_FRONT", "IDENTITY_BACK", "SELFIE", "VEHICLE_PHOTO", "SIGNED_CONTRACT"],
+  "relay-point": ["IDENTITY_FRONT", "IDENTITY_BACK", "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "SIGNED_CONTRACT"],
   agency: ["SIGNED_CONTRACT"],
 };
 
 const DOCUMENT_LABELS: Record<KycDocumentType, string> = {
-  IDENTITY: "Pièce d’identité",
+  IDENTITY_FRONT: "Pièce d’identité recto",
+  IDENTITY_BACK: "Pièce d’identité verso",
   SELFIE: "Photo du transporteur",
   DRIVING_LICENSE: "Permis de conduire",
   VEHICLE_PHOTO: "Photo du véhicule",
@@ -62,15 +64,23 @@ const STATUS_STYLES: Record<KycStatus | KycDocumentReviewStatus, string> = {
 
 const STATUS_LABELS: Record<KycStatus | KycDocumentReviewStatus, string> = {
   pending: "En attente",
-  approved: "Approuvé",
+  approved: "Validé",
   rejected: "Rejeté",
-  exempt: "Exempté",
+  exempt: "Activé via agence",
 };
 
 function statusIcon(status: KycStatus | KycDocumentReviewStatus) {
   if (status === "approved" || status === "exempt") return <ShieldCheck size={18} className="text-success" />;
   if (status === "rejected") return <ShieldX size={18} className="text-error" />;
   return <ShieldAlert size={18} className="text-warning" />;
+}
+
+function actorStatusLabel(status: KycStatus, actorType: ActorType) {
+  if (status === "exempt" && actorType === "agency") {
+    return "Activée B2B";
+  }
+
+  return STATUS_LABELS[status];
 }
 
 function actorPaths(actorType: ActorType, actorId: string, mode: WorkspaceMode) {
@@ -119,6 +129,7 @@ export function ActorKycWorkspace({
   const [rejectReason, setRejectReason] = useState("");
   const [actorActionPending, setActorActionPending] = useState<"approve" | "reject" | null>(null);
   const [actorRejectReason, setActorRejectReason] = useState("");
+  const [showApproveConfirm, setShowApproveConfirm] = useState(false);
 
   const { result, query } = useCustom<KycDocument[]>({
     url: paths.listUrl,
@@ -218,6 +229,7 @@ export function ActorKycWorkspace({
     setActorActionPending("approve");
     try {
       await axiosInstance.post(paths.approveActorUrl, {});
+      setShowApproveConfirm(false);
       await refreshAll();
     } finally {
       setActorActionPending(null);
@@ -254,11 +266,13 @@ export function ActorKycWorkspace({
             </div>
           </div>
           <div className="flex min-w-[240px] flex-col gap-3 rounded-2xl border border-base-300 bg-base-200/60 p-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-3">
               {statusIcon(kycStatus)}
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="text-xs uppercase tracking-[0.2em] text-base-content/50">Statut KYC</div>
-                <div className={`badge ${STATUS_STYLES[kycStatus]} mt-1`}>{STATUS_LABELS[kycStatus]}</div>
+              </div>
+              <div className={`badge ${STATUS_STYLES[kycStatus]} shrink-0`}>
+                {actorStatusLabel(kycStatus, actorType)}
               </div>
             </div>
             <div className="text-xs leading-5 text-base-content/60">
@@ -271,7 +285,7 @@ export function ActorKycWorkspace({
             ) : null}
             {actorType === "agency" ? (
               <div className="text-xs leading-5 text-base-content/60">
-                L’agence reste invisible dans les flows métier tant qu’un admin ne l’a pas passée à l’état exempt.
+                L’agence reste invisible dans les flows métier tant qu’un admin ne l’a pas activée.
               </div>
             ) : null}
           </div>
@@ -402,7 +416,7 @@ export function ActorKycWorkspace({
                     <span className="label-text">Type de document</span>
                   </label>
                   <select
-                    className="select select-bordered"
+                    className="select select-bordered w-full"
                     value={documentType}
                     onChange={(e) => setDocumentType(e.target.value as KycDocumentType)}
                   >
@@ -452,9 +466,9 @@ export function ActorKycWorkspace({
                   type="button"
                   className="btn btn-success w-full"
                   disabled={actorActionPending !== null}
-                  onClick={handleActorApprove}
+                  onClick={() => setShowApproveConfirm(true)}
                 >
-                  {actorType === "agency" ? "Passer l’agence à exempt" : "Valider le dossier KYC"}
+                  {actorType === "agency" ? "Activer l’agence" : "Valider le dossier KYC"}
                 </button>
                 <textarea
                   className="textarea textarea-bordered w-full"
@@ -493,7 +507,13 @@ export function ActorKycWorkspace({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`badge ${STATUS_STYLES[document.status]}`}>{STATUS_LABELS[document.status]}</span>
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => handlePreview(document)}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => handlePreview(document)}
+                        title="Ouvrir le document"
+                        aria-label={`Ouvrir ${DOCUMENT_LABELS[document.documentType]}`}
+                      >
                         <Eye size={15} />
                       </button>
                     </div>
@@ -504,6 +524,20 @@ export function ActorKycWorkspace({
           </section>
         </div>
       </section>
+      <ConfirmDialog
+        open={showApproveConfirm}
+        title={actorType === "agency" ? "Activer l’agence" : "Valider le dossier KYC"}
+        message={
+          actorType === "agency"
+            ? "L’agence sera activée par décision admin, même sans contrat déposé."
+            : "Le dossier KYC sera validé globalement."
+        }
+        confirmLabel={actorType === "agency" ? "Activer l’agence" : "Valider le dossier"}
+        confirmClassName="btn btn-success"
+        busy={actorActionPending === "approve"}
+        onCancel={() => setShowApproveConfirm(false)}
+        onConfirm={handleActorApprove}
+      />
     </div>
   );
 }

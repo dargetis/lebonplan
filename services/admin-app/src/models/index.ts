@@ -98,7 +98,8 @@ export type TransporterType = 'TAXI' | 'MOTO' | 'VELO' | 'CARGO' | 'BUS' | 'CAMI
 export type TransporterStatus = 'ENCOURSE' | 'LIBRE';
 export type KycStatus = 'pending' | 'approved' | 'rejected' | 'exempt';
 export type KycDocumentType =
-    | 'IDENTITY'
+    | 'IDENTITY_FRONT'
+    | 'IDENTITY_BACK'
     | 'SELFIE'
     | 'DRIVING_LICENSE'
     | 'VEHICLE_PHOTO'

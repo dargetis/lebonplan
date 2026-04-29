@@ -7,6 +7,7 @@ import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { type AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import type { Agency, AgencyAttachmentRequest } from '@/models';
+import { KYC_STATUS_LABELS, kycStatusBadgeClass } from '@/utils/kyc-labels';
 
 type AgencyInvitationCode = {
   agencyId: string;
@@ -131,12 +132,7 @@ export function AgencyProfileForm() {
   const invitationCode = invitationCodeResult?.data?.invitationCode ?? currentAgency.invitationCode ?? null;
   const hasInvitationCode = Boolean(invitationCode);
   const agencyReady = currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt';
-  const agencyKycBadgeClass =
-    currentAgency.kycStatus === 'approved' || currentAgency.kycStatus === 'exempt'
-      ? 'badge-success'
-      : currentAgency.kycStatus === 'rejected'
-        ? 'badge-error'
-        : 'badge-warning';
+  const agencyKycBadgeClass = kycStatusBadgeClass(currentAgency.kycStatus);
 
   return (
     <div className="flex flex-col gap-6">
@@ -277,8 +273,8 @@ export function AgencyProfileForm() {
                             onSuccess: async () => {
                               await attachmentRequestsQuery.refetch();
                             },
-                            onError: () => {
-                              alert("Erreur lors de l'approbation de la demande");
+                            onError: (error: any) => {
+                              alert(error?.response?.data?.message || error?.message || "Erreur lors de l'approbation de la demande");
                             },
                           },
                         )
@@ -354,7 +350,9 @@ export function AgencyProfileForm() {
             <div>
               <p className="text-sm text-base-content/60">Statut KYC</p>
               <div className="mt-2">
-                <span className={`badge ${agencyKycBadgeClass}`}>{currentAgency.kycStatus}</span>
+                <span className={`badge ${agencyKycBadgeClass}`}>
+                  {currentAgency.kycStatus === 'exempt' ? 'Activée B2B' : KYC_STATUS_LABELS[currentAgency.kycStatus]}
+                </span>
               </div>
             </div>
             <div>
