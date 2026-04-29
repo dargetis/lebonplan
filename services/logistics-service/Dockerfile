@@ -30,6 +30,7 @@ RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nestjs \
   && chown nestjs:nodejs /app
 
+ENV HOME=/app
 USER nestjs
 
 # 4) Installer les dépendances racines (cache-friendly)

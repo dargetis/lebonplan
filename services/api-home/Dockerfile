@@ -22,6 +22,7 @@ RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nestjs \
   && chown nestjs:nodejs /app
 
+ENV HOME=/app
 USER nestjs
 
 COPY --from=builder --chown=nestjs:nodejs /app/out/json/ ./

@@ -22,6 +22,7 @@ RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs \
   && chown nextjs:nodejs /app
 
+ENV HOME=/app
 USER nextjs
 
 COPY --from=builder --chown=nextjs:nodejs /app/out/json/ ./
