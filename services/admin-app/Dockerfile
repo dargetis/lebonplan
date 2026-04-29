@@ -18,18 +18,23 @@ RUN turbo prune admin-app --docker
 FROM base AS installer
 WORKDIR /app
 
-COPY --from=builder /app/out/json/ ./
-COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN --mount=type=cache,target=/root/.pnpm-store,id=pnpm-store \
-  pnpm config set store-dir /root/.pnpm-store \
-  && pnpm install --frozen-lockfile
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nextjs \
+  && chown nextjs:nodejs /app
 
-COPY --from=builder /app/out/full/ ./
+USER nextjs
+
+COPY --from=builder --chown=nextjs:nodejs /app/out/json/ ./
+COPY --from=builder --chown=nextjs:nodejs /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN --mount=type=cache,target=/app/.pnpm-store,id=pnpm-store,uid=1001,gid=1001 \
+  pnpm install --store-dir /app/.pnpm-store --frozen-lockfile
+
+COPY --from=builder --chown=nextjs:nodejs /app/out/full/ ./
 
 # Next standalone output for a lean runtime image
 ENV NEXT_STANDALONE=1
-RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo \
-  --mount=type=cache,target=/app/services/admin-app/.next/cache,id=next-admin-app \
+RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo,uid=1001,gid=1001 \
+  --mount=type=cache,target=/app/services/admin-app/.next/cache,id=next-admin-app,uid=1001,gid=1001 \
   set -eu; \
   keys="$(grep -E '^NEXT_PUBLIC_[A-Z0-9_]+=' /app/services/admin-app/.env.example | cut -d= -f1 || true)"; \
   for key in $keys; do export "$key=${key}_VALUE"; done; \

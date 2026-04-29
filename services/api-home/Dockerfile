@@ -18,14 +18,19 @@ RUN turbo prune api-home --docker
 FROM base AS installer
 WORKDIR /app
 
-COPY --from=builder /app/out/json/ ./
-COPY --from=builder /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
-RUN --mount=type=cache,target=/root/.pnpm-store,id=pnpm-store \
-  pnpm config set store-dir /root/.pnpm-store \
-  && pnpm install --frozen-lockfile
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 nestjs \
+  && chown nestjs:nodejs /app
 
-COPY --from=builder /app/out/full/ ./
-RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo \
+USER nestjs
+
+COPY --from=builder --chown=nestjs:nodejs /app/out/json/ ./
+COPY --from=builder --chown=nestjs:nodejs /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN --mount=type=cache,target=/app/.pnpm-store,id=pnpm-store,uid=1001,gid=1001 \
+  pnpm install --store-dir /app/.pnpm-store --frozen-lockfile
+
+COPY --from=builder --chown=nestjs:nodejs /app/out/full/ ./
+RUN --mount=type=cache,target=/app/.turbo,id=turbo-monorepo,uid=1001,gid=1001 \
   pnpm turbo run build --filter=api-home --cache-dir=/app/.turbo
 
 # --- PHASE 4: RUNTIME --------------------------------------------------------

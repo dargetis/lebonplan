@@ -4,13 +4,13 @@ cd services/frontend && kamal deploy && cd ../..
 
 ./kamal-turbo admin deploy
 
+./kamal-turbo anno deploy
+
 ./kamal-turbo api-h deploy
 
 ./kamal-turbo notif deploy
 
 ./kamal-turbo user deploy
-
-./kamal-turbo anno deploy
 
 ./kamal-turbo escrow deploy
 
