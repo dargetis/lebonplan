@@ -230,7 +230,7 @@ model Escrow {
   amount   Int // Montant pour CE vendeur uniquement
   status   EscrowStatus @default(PENDING)
 
-  shippingId String? @map("shipping_id")
+  deliveryIds String[] @default([]) @map("delivery_ids") // 1 deliveryId par package/ville
 
   fundsLockedAt        DateTime? @map("funds_locked_at")
   underReviewAt        DateTime? @map("under_review_at")
@@ -296,8 +296,9 @@ enum OrderStatus {
 enum EscrowStatus {
   PENDING // Créé
   FUNDS_LOCKED // Argent bloqué
-  SHIPPED // Vendeur a expédié
-  DELIVERED // Acheteur confirme réception
+  SHIPPED // Au moins un package expédié
+  PARTIALLY_DELIVERED // Certains packages livrés, pas tous
+  DELIVERED // Tous les packages livrés — déclenche UNDER_REVIEW
   UNDER_REVIEW // Fenêtre de vérification après livraison
   READY_FOR_SETTLEMENT // Prêt à lancer le paiement vendeur
   SETTLEMENT_IN_PROGRESS // Paiement vendeur en cours de traitement
