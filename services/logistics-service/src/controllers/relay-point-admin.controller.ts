@@ -74,6 +74,49 @@ export class RelayPointAdminController {
     return relayPoints.map(rp => this.mapToResponseDto(rp));
   }
 
+  @Get(':id')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Obtenir un point relais par ID (admin uniquement)',
+    description: 'Récupère les détails d’un point relais spécifique pour l’administration',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'ID unique du point relais',
+    example: 'uuid-v4-string',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Point relais récupéré avec succès',
+    type: RelayPointResponseDto,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Point relais non trouvé',
+  })
+  async getRelayPointById(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any
+  ): Promise<RelayPointResponseDto> {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting relay point by ID (admin)', {
+      relayPointId: id,
+      userId,
+    });
+
+    const relayPoint = await this.relayPointService.getRelayPointById(id);
+
+    logger.info('Relay point retrieved (admin)', {
+      relayPointId: id,
+      userId,
+    });
+
+    return this.mapToResponseDto(relayPoint);
+  }
+
   @Post()
   @Roles('admin')
   @ApiOperation({

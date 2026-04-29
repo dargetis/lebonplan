@@ -151,8 +151,7 @@ export function AgencyProfileForm() {
       {!agencyReady ? (
         <div className="alert alert-warning">
           <span>
-            Votre agence n’est pas encore exploitable dans les flows métier. Déposez le contrat signé dans l’onglet KYC puis attendez
-            que l’admin la passe à l’état exempt.
+            Votre agence n’est pas encore active. Déposez le contrat signé dans l’onglet KYC, puis attendez la validation de votre dossier.
           </span>
         </div>
       ) : null}
@@ -215,7 +214,7 @@ export function AgencyProfileForm() {
           <div>
             <h3 className="text-lg font-semibold">Demandes de rattachement</h3>
             <p className="text-sm text-base-content/70">
-              Version YAGNI: l’agence traite ici les demandes envoyées par des transporteurs et points relais existants.
+              Consultez et validez les demandes des transporteurs et points relais qui souhaitent rejoindre votre agence.
             </p>
           </div>
           <span className="badge badge-ghost">{pendingAttachmentRequests.length} en attente</span>
