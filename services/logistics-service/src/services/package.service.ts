@@ -2,7 +2,6 @@ import { Injectable, NotFoundException, BadRequestException, ForbiddenException 
 import { PackageRepository } from '../repositories/package.repository';
 import { DeliveryRepository } from '../repositories/delivery.repository';
 import { AgencyRepository } from '../repositories/agency.repository';
-import { TransporterRepository } from '../repositories/transporter.repository';
 import { QRCodeService } from './qrcode.service';
 import { StepManagementService } from './step-management.service';
 import { DeliveryService } from './delivery.service';
@@ -10,7 +9,7 @@ import { RelayPointService } from './relay-point.service';
 import { DeliveryRoute, DeliveryStep as RouteStep, PaidBy, StepType } from './delivery-pricing.service';
 import { DeliveryStatus } from './delivery-status.resolver';
 import { DistanceService } from './distance.service';
-import { NewPackage, Package, NewDelivery, DeliveryStep, Transporter } from '../database/schema';
+import { NewPackage, Package, NewDelivery, DeliveryStep } from '../database/schema';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { CreatePackageDto, ChangeInitialRelayPointDto } from '../dto/package.dto';
@@ -78,7 +77,6 @@ export class PackageService {
     private readonly packageRepo: PackageRepository,
     private readonly deliveryRepo: DeliveryRepository,
     private readonly agencyRepository: AgencyRepository,
-    private readonly transporterRepo: TransporterRepository,
     private readonly qrCodeService: QRCodeService,
     private readonly stepManagementService: StepManagementService,
     private readonly deliveryService: DeliveryService,
@@ -207,9 +205,8 @@ export class PackageService {
    * Après ce point, plus aucune opération logistique n'accède aux calculatedRoutes.
    *
    * Chaque step de transfert (INTRA_CITY_TRANSFER / INTER_CITY_TRANSPORT) est splitté en
-   * 2 steps DB : RELAY_POINT→TRANSPORTER (pickup) + TRANSPORTER→RELAY_POINT (depot).
-   * Le transporteur est auto-assigné selon la zone.
-   * Si aucun transporteur disponible, fallback 1 step RELAY_POINT→RELAY_POINT (réassignable via reassignAgencyDeliveryTransporter).
+   * 1 step DB : RELAY_POINT→RELAY_POINT.
+   * Le transporteur est résolu plus tard par assignation agence ou claim transporteur.
    *
    * Pour les steps INTRA_CITY_TRANSFER, pricePerKm est stocké dans pricingRefs ({ _pricePerKm })
    * afin que changeInitialRelayPoint puisse le retrouver sans accéder aux calculatedRoutes.
@@ -245,21 +242,20 @@ export class PackageService {
     routeStep: RouteStep,
     pkg: Package,
   ): Promise<DeliveryStep[]> {
-    const DEFAULT_COUNTRY_CODE = (process.env.LOGISTICS_ROUTE_COUNTRY_CODE || 'CM').toLowerCase();
-    const toCityKey = (city: string) => `${DEFAULT_COUNTRY_CODE}:${city.toLowerCase().trim()}`;
-
     if (routeStep.type === 'SELLER_DEPOSIT' || routeStep.type === 'BUYER_PICKUP') {
       const stepData = this.mapRouteStepToCreateStepData(routeStep, pkg);
       const step = await this.stepManagementService.createStep(deliveryId, stepData);
       return [step];
     }
 
-    // INTRA_CITY_TRANSFER ou INTER_CITY_TRANSPORT : tenter l'auto-assignation d'un transporteur
+    // INTRA_CITY_TRANSFER ou INTER_CITY_TRANSPORT :
+    // toujours matérialiser le besoin opérationnel comme RELAY_POINT→RELAY_POINT.
+    // Le choix commercial de route est déjà figé ici; le transporteur précis sera résolu
+    // plus tard par assignation agence ou claim transporteur.
     const fromRelayPointId = routeStep.from?.id;
     const toRelayPointId = routeStep.to?.id;
 
     if (!fromRelayPointId || !toRelayPointId) {
-      // Fallback sans données de relay points
       const stepData = this.mapRouteStepToCreateStepData(routeStep, pkg);
       if (routeStep.type === 'INTRA_CITY_TRANSFER' && typeof routeStep.pricePerKm === 'number') {
         stepData.pricingRefs = [...(stepData.pricingRefs ?? []), { _pricePerKm: routeStep.pricePerKm }];
@@ -268,109 +264,48 @@ export class PackageService {
       return [step];
     }
 
-    let transporter: Transporter | null = null;
-
-    if (routeStep.type === 'INTRA_CITY_TRANSFER') {
-      const cityKey = toCityKey(routeStep.from?.city ?? '');
-      if (cityKey !== `${DEFAULT_COUNTRY_CODE}:`) {
-        const candidates = await this.transporterRepo.findAvailableByZone(cityKey);
-        if (candidates.length > 0) {
-          const completedMap = await this.transporterRepo.countCompletedStepsByIds(candidates.map(t => t.id));
-          transporter = TransporterRepository.selectWeighted(candidates, completedMap);
-        }
-      }
-    } else {
-      // INTER_CITY_TRANSPORT : utiliser l'agence des pricingRefs + filtre zones sur les 2 villes
-      const agencyRef = (routeStep.pricingRefs ?? []).find(r => r.scopeType === 'AGENCY');
-      const agencyId = agencyRef?.scopeId ?? null;
-      if (agencyId) {
-        const agencyTransporterIds = await this.agencyRepository.findTransportersByAgencyId(agencyId);
-        const cityKey1 = toCityKey(routeStep.from?.city ?? '');
-        const cityKey2 = toCityKey(routeStep.to?.city ?? '');
-        const candidates = await this.transporterRepo.findAvailableByIdsAndZones(
-          agencyTransporterIds,
-          cityKey1,
-          cityKey2,
-        );
-        if (candidates.length > 0) {
-          const completedMap = await this.transporterRepo.countCompletedStepsByIds(candidates.map(t => t.id));
-          transporter = TransporterRepository.selectWeighted(candidates, completedMap);
-        }
-      }
-    }
-
-    if (!transporter) {
-      // Fallback : step RELAY_POINT→RELAY_POINT (réassignable via reassignAgencyDeliveryTransporter)
-      this.logger.warn('No available transporter found for route step, using fallback RELAY_POINT→RELAY_POINT', {
-        deliveryId,
-        stepType: routeStep.type,
-        fromRelayPointId,
-        toRelayPointId,
-      });
-      const fallbackPricingRefs: Array<Record<string, unknown>> = [
-        ...(routeStep.pricingRefs as Array<Record<string, unknown>> ?? []),
-      ];
-      if (routeStep.type === 'INTRA_CITY_TRANSFER' && typeof routeStep.pricePerKm === 'number') {
-        fallbackPricingRefs.push({ _pricePerKm: routeStep.pricePerKm });
-      }
-      const step = await this.stepManagementService.createStep(deliveryId, {
-        handlerType: 'RELAY_POINT',
-        handlerId: fromRelayPointId,
-        recipientType: 'RELAY_POINT',
-        recipientId: toRelayPointId,
-        relayPointId: fromRelayPointId,
-        isMandatory: true,
-        description: routeStep.description,
-        priceFcfa: routeStep.priceFcfa,
-        paidBy: routeStep.paidBy,
-        pricingRefs: fallbackPricingRefs,
-      });
-      return [step];
-    }
-
-    // 2 steps : pickup (relay→transporter) + depot (transporter→relay)
-    const pickupPricingRefs: Array<Record<string, unknown>> = [
-      ...(routeStep.pricingRefs as Array<Record<string, unknown>> ?? []),
+    const pricingRefs: Array<Record<string, unknown>> = [
+      ...((routeStep.pricingRefs as Array<Record<string, unknown>>) ?? []),
     ];
     if (routeStep.type === 'INTRA_CITY_TRANSFER' && typeof routeStep.pricePerKm === 'number') {
-      pickupPricingRefs.push({ _pricePerKm: routeStep.pricePerKm });
+      pricingRefs.push({ _pricePerKm: routeStep.pricePerKm });
     }
 
-    const pickupStep = await this.stepManagementService.createStep(deliveryId, {
+    const agencyRef = pricingRefs.find((ref) => ref.scopeType === 'AGENCY' && typeof ref.scopeId === 'string');
+    if (agencyRef?.scopeId) {
+      const agency = await this.agencyRepository.findById(String(agencyRef.scopeId));
+      pricingRefs.push({
+        _transportResolution: 'AGENCY_ASSIGNMENT',
+        _agencyId: String(agencyRef.scopeId),
+        _agencyName: agency?.name ?? null,
+      });
+    } else {
+      pricingRefs.push({ _transportResolution: 'TRANSPORTER_CLAIM' });
+    }
+
+    const step = await this.stepManagementService.createStep(deliveryId, {
       handlerType: 'RELAY_POINT',
       handlerId: fromRelayPointId,
-      recipientType: 'TRANSPORTER',
-      recipientId: transporter.id,
-      relayPointId: fromRelayPointId,
-      isMandatory: true,
-      description: `Remise au transporteur ${transporter.name}${routeStep.description ? ` — ${routeStep.description}` : ''}`,
-      priceFcfa: routeStep.priceFcfa,
-      paidBy: routeStep.paidBy,
-      pricingRefs: pickupPricingRefs,
-    });
-
-    const depositStep = await this.stepManagementService.createStep(deliveryId, {
-      handlerType: 'TRANSPORTER',
-      handlerId: transporter.id,
       recipientType: 'RELAY_POINT',
       recipientId: toRelayPointId,
-      relayPointId: toRelayPointId,
+      relayPointId: fromRelayPointId,
       isMandatory: true,
-      description: `Dépôt au point relais — ${transporter.name}`,
-      priceFcfa: 0,
-      paidBy: 'FREE',
-      pricingRefs: [],
+      description: routeStep.description,
+      priceFcfa: routeStep.priceFcfa,
+      paidBy: routeStep.paidBy,
+      pricingRefs,
     });
 
-    this.logger.info('Created 2 DB steps for route transfer step', {
+    this.logger.info('Created unresolved relay-to-relay transport step', {
       deliveryId,
       stepType: routeStep.type,
-      transporterId: transporter.id,
-      pickupStepId: pickupStep.id,
-      depositStepId: depositStep.id,
+      stepId: step.id,
+      fromRelayPointId,
+      toRelayPointId,
+      agencyId: agencyRef?.scopeId ?? null,
     });
 
-    return [pickupStep, depositStep];
+    return [step];
   }
 
   /**

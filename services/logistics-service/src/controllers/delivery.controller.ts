@@ -30,6 +30,7 @@ import { TrackingService } from '../services/tracking.service';
 import { PackageService } from '../services/package.service';
 import { RelayPointService } from '../services/relay-point.service';
 import { TransporterRepository } from '../repositories/transporter.repository';
+import { TransportAssignmentService } from '../services/transport-assignment.service';
 import {
   AddStepDto,
   UpdateStepDto,
@@ -56,7 +57,8 @@ export class DeliveryController {
     private readonly trackingService: TrackingService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService,
-    private readonly transporterRepo: TransporterRepository
+    private readonly transporterRepo: TransporterRepository,
+    private readonly transportAssignmentService: TransportAssignmentService,
   ) { }
 
   @Post(':id/steps')
@@ -627,6 +629,60 @@ export class DeliveryController {
     });
 
     return summaries;
+  }
+
+  @Get('transport-tasks')
+  @ApiOperation({
+    summary: 'Lister les transports relay-to-relay prenable par un transporteur',
+    description:
+      'Retourne les steps RELAY_POINT -> RELAY_POINT non agence que le transporteur courant peut prendre selon zones, capacite et disponibilite.',
+  })
+  async getTransportTasks(
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+    @Query('transporterId') transporterId?: string,
+  ) {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Getting claimable transport tasks', { userId, transporterId });
+
+    return this.transportAssignmentService.getClaimableTransportTasks(userId, transporterId);
+  }
+
+  @Post(':id/steps/:stepId/claim-transport')
+  @ApiOperation({
+    summary: 'Prendre en charge un transport relay-to-relay',
+    description:
+      'Permet a un transporteur eligible de claim un step RELAY_POINT -> RELAY_POINT hors autorite agence.',
+  })
+  async claimTransportTask(
+    @Param('id') deliveryId: string,
+    @Param('stepId') stepId: string,
+    @Body() body: { transporterId: string },
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+  ) {
+    const logger = req.logger || this.logger;
+    const userId = String(user.id);
+
+    logger.info('Claiming transport task', {
+      deliveryId,
+      stepId,
+      transporterId: body.transporterId,
+      userId,
+    });
+
+    if (!body.transporterId) {
+      throw new BadRequestException('transporterId est requis');
+    }
+
+    return this.transportAssignmentService.claimTransportTask({
+      userId,
+      deliveryId,
+      stepId,
+      transporterId: body.transporterId,
+    });
   }
 
   @Get('by-order/:orderId')

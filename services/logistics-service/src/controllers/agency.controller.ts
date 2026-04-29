@@ -335,6 +335,59 @@ export class AgencyController {
     return result;
   }
 
+  @Get(':id/transport-tasks')
+  @Roles('agency_owner')
+  @ApiOperation({
+    summary: 'Lister les transports relay-to-relay a assigner par mon agence',
+    description:
+      'Retourne les steps RELAY_POINT -> RELAY_POINT dont la route depend de cette agence.',
+  })
+  async getAgencyTransportTasks(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+  ) {
+    const logger = req.logger || this.logger;
+    const ownerId = String(user.id);
+    logger.info('Getting agency transport tasks', { agencyId: id, ownerId });
+    return this.agencyService.getAgencyTransportTasks(id, ownerId);
+  }
+
+  @Put(':id/deliveries/:deliveryId/steps/:stepId/assign-transporter')
+  @Roles('agency_owner')
+  @ApiOperation({
+    summary: 'Assigner un transporteur agence a un transport relay-to-relay',
+    description:
+      'Convertit un step RELAY_POINT -> RELAY_POINT agence en passage via un transporteur de cette agence.',
+  })
+  @ApiBody({ type: ReassignAgencyTransporterDto })
+  async assignAgencyTransporter(
+    @Param('id') id: string,
+    @Param('deliveryId') deliveryId: string,
+    @Param('stepId') stepId: string,
+    @Body() body: ReassignAgencyTransporterDto,
+    @CurrentUser() user: AuthPayload,
+    @Req() req: any,
+  ) {
+    const logger = req.logger || this.logger;
+    const ownerId = String(user.id);
+    logger.info('Assigning agency transporter', {
+      agencyId: id,
+      deliveryId,
+      stepId,
+      newTransporterId: body.newTransporterId,
+      ownerId,
+    });
+
+    return this.agencyService.reassignAgencyDeliveryTransporter(
+      id,
+      deliveryId,
+      stepId,
+      body.newTransporterId,
+      ownerId,
+    );
+  }
+
   /**
    * Créer un point relais et l'ajouter à une agence (agency_owner uniquement)
    */

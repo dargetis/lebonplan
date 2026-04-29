@@ -1008,6 +1008,7 @@ export class DeliveryPricingService {
     if (!agencyRoute) {
       throw new HttpException('Agency pricing definition lacks route tiers', HttpStatus.SERVICE_UNAVAILABLE);
     }
+    const agency = await this.agencyRepository.findById(agencyId);
 
     const agencyPercent = this.selectTierValue(
       agencyRoute.tiers,
@@ -1033,7 +1034,18 @@ export class DeliveryPricingService {
       },
       priceFcfa: agencyPrice,
       paidBy: 'BUYER',
-      pricingRefs: [agencyPricing.ref],
+      pricingRefs: [
+        agencyPricing.ref,
+        {
+          family: 'AGENCY_ROUTE_PRICING',
+          revisionId: agencyPricing.ref.revisionId,
+          scopeType: 'AGENCY',
+          scopeId: agencyId,
+          _transportResolution: 'AGENCY_ASSIGNMENT',
+          _agencyId: agencyId,
+          _agencyName: agency?.name ?? null,
+        } as any,
+      ],
     });
 
     currentStepNumber++;

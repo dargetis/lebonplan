@@ -30,6 +30,7 @@ import { DeliveryService } from './delivery.service';
 import { StepManagementService } from './step-management.service';
 import { UserRoleSyncService } from './user-role-sync.service';
 import { KycStatusDto } from '../dto/kyc.dto';
+import { TransportAssignmentService } from './transport-assignment.service';
 
 /**
  * Service de gestion des agences de transport
@@ -49,6 +50,7 @@ export class AgencyService {
     private readonly deliveryService: DeliveryService,
     private readonly stepManagementService: StepManagementService,
     private readonly userRoleSyncService: UserRoleSyncService,
+    private readonly transportAssignmentService: TransportAssignmentService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
   ) {}
@@ -759,6 +761,11 @@ export class AgencyService {
     );
   }
 
+  async getAgencyTransportTasks(agencyId: string, ownerId: string): Promise<any[]> {
+    await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
+    return this.transportAssignmentService.getAgencyAssignableTransportTasks(agencyId);
+  }
+
   async reassignAgencyDeliveryTransporter(
     agencyId: string,
     deliveryId: string,
@@ -768,14 +775,23 @@ export class AgencyService {
   ): Promise<any> {
     await this.ensureAgencyOperationalForOwner(agencyId, ownerId);
 
-    const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
-    if (!transporterIds.includes(newTransporterId)) {
-      throw new BadRequestException('Le nouveau transporteur doit appartenir à votre agence');
-    }
-
     const step = await this.stepManagementService.findStepById(stepId);
     if (!step || step.deliveryId !== deliveryId) {
       throw new NotFoundException(`L'étape ${stepId} est introuvable pour la livraison ${deliveryId}`);
+    }
+
+    if (step.handlerType === 'RELAY_POINT' && step.recipientType === 'RELAY_POINT') {
+      return this.transportAssignmentService.assignAgencyTransportTask({
+        agencyId,
+        deliveryId,
+        stepId,
+        transporterId: newTransporterId,
+      });
+    }
+
+    const transporterIds = await this.agencyRepo.findTransportersByAgencyId(agencyId);
+    if (!transporterIds.includes(newTransporterId)) {
+      throw new BadRequestException('Le nouveau transporteur doit appartenir à votre agence');
     }
 
     if (step.status !== 'pending') {

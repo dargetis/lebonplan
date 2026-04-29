@@ -24,6 +24,7 @@ import { GoogleProxyService } from './google-proxy.service';
 import { ActorKycService } from './actor-kyc.service';
 import { KycContractTemplateService } from './kyc-contract-template.service';
 import { UserRoleSyncService } from './user-role-sync.service';
+import { TransportAssignmentService } from './transport-assignment.service';
 
 @Module({
   imports: [RepositoriesModule, SharedModule],
@@ -50,6 +51,7 @@ import { UserRoleSyncService } from './user-role-sync.service';
     ActorKycService,
     KycContractTemplateService,
     UserRoleSyncService,
+    TransportAssignmentService,
     CalculatedRoutesCleanupScheduler,
   ],
   exports: [
@@ -75,6 +77,7 @@ import { UserRoleSyncService } from './user-role-sync.service';
     ActorKycService,
     KycContractTemplateService,
     UserRoleSyncService,
+    TransportAssignmentService,
   ],
 })
 export class ServicesModule {}

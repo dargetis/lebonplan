@@ -495,6 +495,60 @@ export class DeliveryRepository {
       .orderBy(desc(deliveries.createdAt), asc(deliverySteps.createdAt));
   }
 
+  async findUnresolvedRelayTransportSteps(
+    statusFilter?: 'current' | 'history' | 'all',
+  ): Promise<any[]> {
+    return this.db
+      .select({
+        deliveryId: deliveries.id,
+        deliveryStatus: deliveries.status,
+        deliveryCreatedAt: deliveries.createdAt,
+        deliveryStartedAt: deliveries.startedAt,
+        deliveryEstimatedEnd: deliveries.estimatedEnd,
+        deliveryCompletedAt: deliveries.completedAt,
+        packageId: packages.id,
+        packageCode: packages.code,
+        packageDescription: packages.description,
+        packageWeightGrams: packages.weightGrams,
+        packageHeightCm: packages.heightCm,
+        packageWidthCm: packages.widthCm,
+        packageStatus: packages.status,
+        packageSellerId: packages.sellerId,
+        packageBuyerId: packages.buyerId,
+        packageInitialRelayPointId: packages.initialRelayPointId,
+        packageFinalRelayPointId: packages.finalRelayPointId,
+        stepId: deliverySteps.id,
+        previousStepId: deliverySteps.previousStepId,
+        nextStepId: deliverySteps.nextStepId,
+        stepStatus: deliverySteps.status,
+        stepDescription: deliverySteps.description,
+        stepStartedAt: deliverySteps.startedAt,
+        stepCompletedAt: deliverySteps.completedAt,
+        stepCreatedAt: deliverySteps.createdAt,
+        stepHandlerType: deliverySteps.handlerType,
+        stepHandlerId: deliverySteps.handlerId,
+        stepRecipientType: deliverySteps.recipientType,
+        stepRecipientId: deliverySteps.recipientId,
+        stepRelayPointId: deliverySteps.relayPointId,
+        stepCustomLocation: deliverySteps.customLocation,
+        stepIsMandatory: deliverySteps.isMandatory,
+        stepPriceFcfa: deliverySteps.priceFcfa,
+        stepPaidBy: deliverySteps.paidBy,
+        stepPricingRefs: deliverySteps.pricingRefs,
+      })
+      .from(deliverySteps)
+      .innerJoin(deliveries, eq(deliverySteps.deliveryId, deliveries.id))
+      .innerJoin(packages, eq(deliveries.packageId, packages.id))
+      .where(
+        and(
+          eq(deliverySteps.handlerType, 'RELAY_POINT'),
+          eq(deliverySteps.recipientType, 'RELAY_POINT'),
+          this.buildStepStatusCondition(statusFilter),
+        ),
+      )
+      .orderBy(desc(deliveries.createdAt), asc(deliverySteps.createdAt));
+  }
+
   private buildStepStatusCondition(statusFilter?: 'current' | 'history' | 'all') {
     if (statusFilter === 'current') {
       return or(eq(deliverySteps.status, 'pending'), eq(deliverySteps.status, 'active'));

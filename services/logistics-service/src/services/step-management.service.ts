@@ -590,6 +590,109 @@ export class StepManagementService {
     });
   }
 
+  async resolveRelayPointTransportStep(
+    input: {
+      deliveryId: string;
+      stepId: string;
+      transporterId: string;
+      transporterName: string;
+    },
+  ): Promise<{ pickupStep: DeliveryStep; depositStep: DeliveryStep }> {
+    this.logger.info('Resolving relay-to-relay transport step', input);
+
+    return await this.db.transaction(async (tx) => {
+      const [step] = await tx
+        .select()
+        .from(deliverySteps)
+        .where(
+          and(
+            eq(deliverySteps.id, input.stepId),
+            eq(deliverySteps.deliveryId, input.deliveryId),
+            eq(deliverySteps.handlerType, 'RELAY_POINT'),
+            eq(deliverySteps.recipientType, 'RELAY_POINT'),
+          ),
+        )
+        .limit(1);
+
+      if (!step) {
+        throw new BadRequestException('Transport relay-to-relay introuvable ou déjà assigné');
+      }
+
+      if (!['pending', 'active'].includes(step.status)) {
+        throw new BadRequestException('Seuls les transports en attente ou actifs peuvent être assignés');
+      }
+
+      const nextStepId = step.nextStepId;
+
+      const [pickupStep] = await tx
+        .update(deliverySteps)
+        .set({
+          recipientType: 'TRANSPORTER',
+          recipientId: input.transporterId,
+          description: `Remise au transporteur ${input.transporterName}${step.description ? ` - ${step.description}` : ''}`,
+        })
+        .where(
+          and(
+            eq(deliverySteps.id, input.stepId),
+            eq(deliverySteps.deliveryId, input.deliveryId),
+            eq(deliverySteps.handlerType, 'RELAY_POINT'),
+            eq(deliverySteps.recipientType, 'RELAY_POINT'),
+          ),
+        )
+        .returning();
+
+      if (!pickupStep) {
+        throw new BadRequestException('Ce transport vient deja d etre pris en charge');
+      }
+
+      const depositStepResult = await tx
+        .insert(deliverySteps)
+        .values({
+          deliveryId: input.deliveryId,
+          previousStepId: pickupStep.id,
+          nextStepId,
+          handlerType: 'TRANSPORTER',
+          handlerId: input.transporterId,
+          recipientType: 'RELAY_POINT',
+          recipientId: step.recipientId,
+          relayPointId: step.recipientId,
+          isMandatory: true,
+          description: `Depot au point relais - ${input.transporterName}`,
+          priceFcfa: 0,
+          paidBy: 'FREE',
+          pricingRefs: [],
+          status: 'pending',
+        })
+        .returning();
+      const depositStep = Array.isArray(depositStepResult)
+        ? depositStepResult[0]
+        : depositStepResult.rows?.[0];
+
+      if (!depositStep) {
+        throw new BadRequestException('Impossible de creer l etape de depot transporteur');
+      }
+
+      await tx
+        .update(deliverySteps)
+        .set({ nextStepId: depositStep.id })
+        .where(eq(deliverySteps.id, pickupStep.id));
+
+      if (nextStepId) {
+        await tx
+          .update(deliverySteps)
+          .set({ previousStepId: depositStep.id })
+          .where(eq(deliverySteps.id, nextStepId));
+      }
+
+      await this.syncDeliveryProjection(tx, input.deliveryId);
+
+      return {
+        pickupStep: pickupStep as DeliveryStep,
+        depositStep: depositStep as DeliveryStep,
+      };
+    });
+  }
+
   /**
    * Valider l'intégrité de la chaîne LinkedList
    */
