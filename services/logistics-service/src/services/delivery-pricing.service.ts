@@ -468,7 +468,7 @@ export class DeliveryPricingService {
     return routes.map(route => ({
       ...route,
       sellerId
-    } as DeliveryRoute & { sellerId: string }));
+    }));
   }
 
   /**
@@ -913,6 +913,7 @@ export class DeliveryPricingService {
     return {
       routeId: `intra-${params.sellerRelayPoint.id}-${uuidv4()}`,
       sellerId,
+      depositCity: `${DEFAULT_COUNTRY_CODE}:${sellerRelayPoint.city.toLowerCase().trim()}`,
       steps,
       weightGrams,
       buyerPriceFCFA: transferPrice,
@@ -1090,6 +1091,7 @@ export class DeliveryPricingService {
     return {
       routeId: `${agencyId}-${agencyFromRelayPoint.id}-${agencyToRelayPoint.id}-${uuidv4()}`,
       sellerId,
+      depositCity: `${DEFAULT_COUNTRY_CODE}:${sellerRelayPoint.city.toLowerCase().trim()}`,
       steps,
       weightGrams,
       buyerPriceFCFA: agencyPrice,

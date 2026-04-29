@@ -8,6 +8,11 @@ export class SelectedRouteDto {
     @IsNotEmpty()
     sellerId: string;
 
+    @ApiProperty({ example: 'cm:douala' })
+    @IsString()
+    @IsNotEmpty()
+    depositCity: string;
+
     @ApiProperty({ example: 'route-uuid-456' })
     @IsString()
     @IsNotEmpty()
@@ -27,8 +32,8 @@ export class CalculateCostDto {
         description: 'Selected routes, one explicit tuple per seller',
         type: [SelectedRouteDto],
         example: [
-            { sellerId: 'seller-123', routeId: 'route-uuid-456' },
-            { sellerId: 'seller-789', routeId: 'route-uuid-012' }
+            { sellerId: 'seller-123', depositCity: 'cm:douala', routeId: 'route-uuid-456' },
+            { sellerId: 'seller-789', depositCity: 'cm:yaounde', routeId: 'route-uuid-012' }
         ]
     })
     @IsArray()

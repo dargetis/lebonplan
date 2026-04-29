@@ -32,9 +32,9 @@ export class LogisticsNotificationEventHandler {
         return 'point relais';
       case 'AGENCY':
         return 'agence';
-      default:
-        return actorType.toLowerCase();
     }
+
+    throw new Error(`Unsupported actor type: ${String(actorType)}`);
   }
 
   private documentTypeLabel(documentType: LogisticsKycDocumentType): string {

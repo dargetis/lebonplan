@@ -86,7 +86,7 @@ export class CalculatedRoutesRepository {
     async attachOrderSelection(
         calculatedRoutesId: string,
         orderId: string,
-        selectedRoutes: Array<{ sellerId: string; routeId: string }>
+        selectedRoutes: Array<{ sellerId: string; depositCity: string; routeId: string }>
     ): Promise<boolean> {
         const [updated] = await this.db
             .update(calculatedRoutes)

@@ -53,7 +53,7 @@ export class LogisticsRpcController {
     @Payload()
     payload: {
       calculatedRoutesId: string;
-      selectedRoutes: Array<{ sellerId: string; routeId: string }>;
+      selectedRoutes: Array<{ sellerId: string; depositCity: string; routeId: string }>;
     },
   ) {
     const totalLogisticsCost = await this.deliveryPricingService.calculateLogisticsCost(

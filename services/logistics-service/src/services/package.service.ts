@@ -34,6 +34,7 @@ interface InternalCreatePackageDto {
   orderId: string;
   sellerId: string;
   buyerId: string;
+  depositCity: string;
   finalRelayPointId?: string;
   weightGrams: number;
   heightCm: number;
@@ -451,6 +452,7 @@ export class PackageService {
       orderId: dto.orderId,
       sellerId: dto.sellerId,
       buyerId: dto.buyerId,
+      depositCity: '',
       finalRelayPointId: dto.finalRelayPointId,
       weightGrams: dto.weightGrams,
       heightCm: dto.heightCm,
@@ -472,6 +474,7 @@ export class PackageService {
       orderId: dto.orderId,
       sellerId: dto.sellerId,
       buyerId: dto.buyerId,
+      depositCity: dto.depositCity,
       finalRelayPointId: dto.finalRelayPointId,
       code,
       weightGrams: dto.weightGrams,

@@ -9,15 +9,17 @@ export const calculatedRoutes = pgTable('calculated_routes', {
     routes: jsonb('routes').notNull().$type<Array<{
         routeId: string;
         sellerId: string;
+        depositCity: string;
         steps: any[];
         weightGrams: number;
         buyerPriceFCFA: number;
         sellerPriceFCFA: number;
         estimatedDays: number;
         metadata?: any;
-    }>>(), // Array of calculated routes with routeId, prices, and metadata per seller
+    }>>(), // Array of calculated routes with routeId, sellerId, depositCity, prices, and metadata per seller deposit group
     selectedRoutes: jsonb('selected_routes').$type<Array<{
         sellerId: string;
+        depositCity: string;
         routeId: string;
     }>>(),
     orderId: varchar('order_id', { length: 255 }), // NULLABLE - rempli quand paiement confirmé (protège la route de l'expiration)
