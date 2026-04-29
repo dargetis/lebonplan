@@ -9,6 +9,7 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
 import { ActorDeliveryList } from "@/components/logistics/actor-delivery-list";
+import { ActorEmptyState, KycRequiredState } from "@/components/kyc/kyc-required-state";
 
 export default function MyDeliveriesPage() {
   const { locale = "fr" } = useParams();
@@ -18,7 +19,7 @@ export default function MyDeliveriesPage() {
   const currentTransporterId = useSessionContextStore((state) => state.activeTransporterId);
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
 
-  const { result: transportersResult } = useCustom<Transporter[]>({
+  const { result: transportersResult, query: transportersQuery } = useCustom<Transporter[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : "",
     method: "get",
     queryOptions: { enabled: !!identity?.id },
@@ -46,11 +47,11 @@ export default function MyDeliveriesPage() {
     : [];
 
   useEffect(() => {
-    if (!identity?.id || transporters.length === 0) return;
+    if (!identity?.id || !transportersQuery.isFetched || transporters.length === 0) return;
     if (hasMultipleTransporters && !currentTransporterId) {
       router.replace(`/${locale}/session`);
     }
-  }, [identity?.id, transporters.length, hasMultipleTransporters, currentTransporterId, locale, router]);
+  }, [identity?.id, transportersQuery.isFetched, transporters.length, hasMultipleTransporters, currentTransporterId, locale, router]);
 
   if (!identity) {
     return (
@@ -72,20 +73,42 @@ export default function MyDeliveriesPage() {
     );
   }
 
-  if (transporters.length === 0) {
+  if (transportersQuery.isLoading) {
     return (
       <MainLayout translations={t}>
-        <div className="max-w-xl mx-auto py-8 px-4">
-          <h1 className="text-2xl font-bold mb-2">Mes Livraisons</h1>
-          <p className="text-base-content/70">
-            Vous n&apos;avez aucun véhicule associé. Contactez votre agence ou l&apos;administrateur.
-          </p>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-gray-500">Chargement...</p>
         </div>
       </MainLayout>
     );
   }
 
+  if (transportersQuery.isFetched && transporters.length === 0) {
+    return (
+      <MainLayout translations={t}>
+        <ActorEmptyState
+          title="Aucun transporteur"
+          description="Vous n’avez aucun transporteur associé à votre compte. Créez votre profil transporteur pour accéder aux livraisons."
+          ctaHref={`/${locale}/become-transporter`}
+          ctaLabel="Devenir transporteur"
+        />
+      </MainLayout>
+    );
+  }
+
   const currentTransporter = transporters.find((item) => item.id === effectiveTransporterId);
+  if (currentTransporter && !["approved", "exempt"].includes(currentTransporter.kycStatus)) {
+    return (
+      <MainLayout translations={t}>
+        <KycRequiredState
+          title="KYC transporteur requis"
+          description="Les livraisons seront disponibles après validation de votre dossier KYC ou activation via agence."
+          kycStatus={currentTransporter.kycStatus}
+          kycHref={`/${locale}/profile/transporter/kyc`}
+        />
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout translations={t}>

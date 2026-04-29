@@ -9,6 +9,7 @@ import { PAYMENTS_SERVICE_URL, SERVICES } from "@/config/services";
 import { Transporter } from "@/models";
 import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
+import { ActorEmptyState, KycRequiredState } from "@/components/kyc/kyc-required-state";
 
 export default function MyDeliveriesWalletPage() {
   const { locale = "fr" } = useParams();
@@ -17,7 +18,7 @@ export default function MyDeliveriesWalletPage() {
   const { data: identity } = useGetIdentity<{ id: string }>();
   const currentTransporterId = useSessionContextStore((state) => state.activeTransporterId);
 
-  const { result: transportersResult } = useCustom<Transporter[]>({
+  const { result: transportersResult, query: transportersQuery } = useCustom<Transporter[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : "",
     method: "get",
     queryOptions: { enabled: !!identity?.id },
@@ -30,7 +31,7 @@ export default function MyDeliveriesWalletPage() {
   const effectiveTransporterId = currentTransporterId ?? (transporters.length === 1 ? transporters[0].id : null);
 
   useEffect(() => {
-    if (!identity?.id || transporters.length === 0) {
+    if (!identity?.id || !transportersQuery.isFetched || transporters.length === 0) {
       return;
     }
     if (hasMultipleTransporters && !currentTransporterId) {
@@ -39,6 +40,7 @@ export default function MyDeliveriesWalletPage() {
   }, [
     hasMultipleTransporters,
     identity?.id,
+    transportersQuery.isFetched,
     currentTransporterId,
     locale,
     router,
@@ -55,15 +57,25 @@ export default function MyDeliveriesWalletPage() {
     );
   }
 
-  if (transporters.length === 0) {
+  if (transportersQuery.isLoading) {
     return (
       <MainLayout translations={t}>
-        <div className="card bg-base-100 shadow-xl">
-          <div className="card-body">
-            <h1 className="card-title">Portefeuille transporteur</h1>
-            <p>Vous n&apos;avez aucun transporteur associé.</p>
-          </div>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-gray-500">Chargement...</p>
         </div>
+      </MainLayout>
+    );
+  }
+
+  if (transportersQuery.isFetched && transporters.length === 0) {
+    return (
+      <MainLayout translations={t}>
+        <ActorEmptyState
+          title="Aucun transporteur"
+          description="Vous n’avez aucun transporteur associé à votre compte. Créez votre profil transporteur pour accéder au portefeuille."
+          ctaHref={`/${locale}/become-transporter`}
+          ctaLabel="Devenir transporteur"
+        />
       </MainLayout>
     );
   }
@@ -74,6 +86,20 @@ export default function MyDeliveriesWalletPage() {
         <div className="flex items-center justify-center h-96">
           <p className="text-gray-500">Redirection vers le choix du contexte...</p>
         </div>
+      </MainLayout>
+    );
+  }
+
+  const currentTransporter = transporters.find((item) => item.id === effectiveTransporterId);
+  if (currentTransporter && !["approved", "exempt"].includes(currentTransporter.kycStatus)) {
+    return (
+      <MainLayout translations={t}>
+        <KycRequiredState
+          title="KYC transporteur requis"
+          description="Le portefeuille sera disponible après validation de votre dossier KYC ou activation via agence."
+          kycStatus={currentTransporter.kycStatus}
+          kycHref={`/${locale}/profile/transporter/kyc`}
+        />
       </MainLayout>
     );
   }

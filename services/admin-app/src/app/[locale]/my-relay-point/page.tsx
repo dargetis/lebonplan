@@ -9,6 +9,7 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
 import { ActorDeliveryList } from "@/components/logistics/actor-delivery-list";
+import { ActorEmptyState, KycRequiredState } from "@/components/kyc/kyc-required-state";
 
 export default function MyRelayPointPage() {
   const { locale = "fr" } = useParams();
@@ -18,7 +19,7 @@ export default function MyRelayPointPage() {
   const currentRelayPointId = useSessionContextStore((state) => state.activeRelayPointId);
   const [statusFilter, setStatusFilter] = useState<"current" | "history" | "all">("current");
 
-  const { result: relayPointsResult } = useCustom<RelayPoint[]>({
+  const { result: relayPointsResult, query: relayPointsQuery } = useCustom<RelayPoint[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : "",
     method: "get",
     queryOptions: { enabled: !!identity?.id },
@@ -47,11 +48,11 @@ export default function MyRelayPointPage() {
     : [];
 
   useEffect(() => {
-    if (!identity?.id || relayPoints.length === 0) return;
+    if (!identity?.id || !relayPointsQuery.isFetched || relayPoints.length === 0) return;
     if (hasMultipleRelayPoints && !currentRelayPointId) {
       router.replace(`/${locale}/session`);
     }
-  }, [identity?.id, relayPoints.length, hasMultipleRelayPoints, currentRelayPointId, locale, router]);
+  }, [identity?.id, relayPointsQuery.isFetched, relayPoints.length, hasMultipleRelayPoints, currentRelayPointId, locale, router]);
 
   if (!identity) {
     return (
@@ -73,20 +74,42 @@ export default function MyRelayPointPage() {
     );
   }
 
-  if (relayPoints.length === 0) {
+  if (relayPointsQuery.isLoading) {
     return (
       <MainLayout translations={t}>
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <h1 className="text-xl font-semibold text-slate-900">Aucun point relais</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Vous n&apos;êtes responsable d&apos;aucun point relais.
-          </p>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-gray-500">Chargement...</p>
         </div>
       </MainLayout>
     );
   }
 
+  if (relayPointsQuery.isFetched && relayPoints.length === 0) {
+    return (
+      <MainLayout translations={t}>
+        <ActorEmptyState
+          title="Aucun point relais"
+          description="Vous n’êtes responsable d’aucun point relais. Créez votre point relais pour accéder aux colis."
+          ctaHref={`/${locale}/become-relay-point`}
+          ctaLabel="Devenir point relais"
+        />
+      </MainLayout>
+    );
+  }
+
   const currentRelayPoint = relayPoints.find((item) => item.id === effectiveRelayPointId);
+  if (currentRelayPoint && !["approved", "exempt"].includes(currentRelayPoint.kycStatus)) {
+    return (
+      <MainLayout translations={t}>
+        <KycRequiredState
+          title="KYC point relais requis"
+          description="Les colis seront disponibles après validation de votre dossier KYC ou activation via agence."
+          kycStatus={currentRelayPoint.kycStatus}
+          kycHref={`/${locale}/profile/relay/kyc`}
+        />
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout translations={t}>

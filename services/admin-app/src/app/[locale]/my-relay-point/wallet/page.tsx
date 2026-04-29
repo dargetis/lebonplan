@@ -9,6 +9,7 @@ import { PAYMENTS_SERVICE_URL, SERVICES } from "@/config/services";
 import { RelayPoint } from "@/models";
 import { useSessionContextStore } from "@/stores/session-context.store";
 import { translations } from "@/utils/i18n";
+import { ActorEmptyState, KycRequiredState } from "@/components/kyc/kyc-required-state";
 
 export default function MyRelayPointWalletPage() {
   const { locale = "fr" } = useParams();
@@ -17,7 +18,7 @@ export default function MyRelayPointWalletPage() {
   const { data: identity } = useGetIdentity<{ id: string }>();
   const currentRelayPointId = useSessionContextStore((state) => state.activeRelayPointId);
 
-  const { result: relayPointsResult } = useCustom<RelayPoint[]>({
+  const { result: relayPointsResult, query: relayPointsQuery } = useCustom<RelayPoint[]>({
     url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : "",
     method: "get",
     queryOptions: { enabled: !!identity?.id },
@@ -30,7 +31,7 @@ export default function MyRelayPointWalletPage() {
   const effectiveRelayPointId = currentRelayPointId ?? (relayPoints.length === 1 ? relayPoints[0].id : null);
 
   useEffect(() => {
-    if (!identity?.id || relayPoints.length === 0) {
+    if (!identity?.id || !relayPointsQuery.isFetched || relayPoints.length === 0) {
       return;
     }
     if (hasMultipleRelayPoints && !currentRelayPointId) {
@@ -39,6 +40,7 @@ export default function MyRelayPointWalletPage() {
   }, [
     hasMultipleRelayPoints,
     identity?.id,
+    relayPointsQuery.isFetched,
     currentRelayPointId,
     locale,
     relayPoints.length,
@@ -55,15 +57,25 @@ export default function MyRelayPointWalletPage() {
     );
   }
 
-  if (relayPoints.length === 0) {
+  if (relayPointsQuery.isLoading) {
     return (
       <MainLayout translations={t}>
-        <div className="card bg-base-100 shadow-xl">
-          <div className="card-body">
-            <h1 className="card-title">Portefeuille point relais</h1>
-            <p>Vous n&apos;êtes responsable d&apos;aucun point relais.</p>
-          </div>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-gray-500">Chargement...</p>
         </div>
+      </MainLayout>
+    );
+  }
+
+  if (relayPointsQuery.isFetched && relayPoints.length === 0) {
+    return (
+      <MainLayout translations={t}>
+        <ActorEmptyState
+          title="Aucun point relais"
+          description="Vous n’êtes responsable d’aucun point relais. Créez votre point relais pour accéder au portefeuille."
+          ctaHref={`/${locale}/become-relay-point`}
+          ctaLabel="Devenir point relais"
+        />
       </MainLayout>
     );
   }
@@ -74,6 +86,20 @@ export default function MyRelayPointWalletPage() {
         <div className="flex items-center justify-center h-96">
           <p className="text-gray-500">Redirection vers le choix du contexte...</p>
         </div>
+      </MainLayout>
+    );
+  }
+
+  const currentRelayPoint = relayPoints.find((item) => item.id === effectiveRelayPointId);
+  if (currentRelayPoint && !["approved", "exempt"].includes(currentRelayPoint.kycStatus)) {
+    return (
+      <MainLayout translations={t}>
+        <KycRequiredState
+          title="KYC point relais requis"
+          description="Le portefeuille sera disponible après validation de votre dossier KYC ou activation via agence."
+          kycStatus={currentRelayPoint.kycStatus}
+          kycHref={`/${locale}/profile/relay/kyc`}
+        />
       </MainLayout>
     );
   }

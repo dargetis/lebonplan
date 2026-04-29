@@ -18,6 +18,7 @@ import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
 import { GOOGLE_PROXY_BASE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
 import { axiosInstance } from '@/utils/axios-instance';
+import { KYC_STATUS_LABELS, kycStatusBadgeClass } from '@/utils/kyc-labels';
 
 const KYC_STATUSES: KycStatus[] = ['pending', 'approved', 'rejected', 'exempt'];
 
@@ -32,6 +33,8 @@ const AgenciesPage = () => {
     const [ownerId, setOwnerId] = useState<string>('');
     const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
     const [agencyToDelete, setAgencyToDelete] = useState<Agency | null>(null);
+    const [agencyToActivate, setAgencyToActivate] = useState<Agency | null>(null);
+    const [activationPending, setActivationPending] = useState(false);
 
     // Hooks Refine
     const { result: agenciesResult, query: agenciesQuery } = useList<Agency>({
@@ -97,13 +100,8 @@ const AgenciesPage = () => {
                         type={record.isActive ? 'success' : 'error'}
                         label={record.isActive ? t.agencies.active : t.agencies.inactive}
                     />
-                    <span className={`badge badge-sm ${record.kycStatus === 'approved' || record.kycStatus === 'exempt'
-                        ? 'badge-success'
-                        : record.kycStatus === 'rejected'
-                            ? 'badge-error'
-                            : 'badge-warning'
-                        }`}>
-                        {record.kycStatus}
+                    <span className={`badge badge-sm ${kycStatusBadgeClass(record.kycStatus)}`}>
+                        {record.kycStatus === 'exempt' ? 'Activée B2B' : KYC_STATUS_LABELS[record.kycStatus]}
                     </span>
                 </div>
             ),
@@ -121,23 +119,34 @@ const AgenciesPage = () => {
                     <button
                         className="btn btn-square btn-sm btn-ghost"
                         onClick={() => handleEdit(record)}
+                        title="Modifier"
+                        aria-label={`Modifier ${record.name}`}
                     >
                         <Edit size={18} />
                     </button>
-                    <Link className="btn btn-square btn-sm btn-ghost" href={`/${locale}/agencies/kyc?id=${record.id}`}>
-                        <ShieldCheck size={18} />
+                    <Link
+                        className="btn btn-xs btn-outline gap-1.5"
+                        href={`/${locale}/agencies/kyc?id=${record.id}`}
+                        title="Ouvrir le dossier KYC"
+                        aria-label={`Ouvrir le dossier KYC de ${record.name}`}
+                    >
+                        <ShieldCheck size={14} />
+                        KYC
                     </Link>
                     {record.kycStatus !== 'exempt' && (
                         <button
-                            className="btn btn-square btn-sm btn-ghost text-success"
-                            onClick={() => handleExempt(record)}
+                            className="btn btn-sm btn-success"
+                            onClick={() => setAgencyToActivate(record)}
+                            title="Activer l’agence"
                         >
-                            <ShieldCheck size={18} />
+                            Activer
                         </button>
                     )}
                     <button
                         className="btn btn-square btn-sm btn-ghost text-error"
                         onClick={() => handleDelete(record)}
+                        title="Supprimer"
+                        aria-label={`Supprimer ${record.name}`}
                     >
                         <Trash2 size={18} />
                     </button>
@@ -204,13 +213,21 @@ const AgenciesPage = () => {
         );
     };
 
-    const handleExempt = async (agency: Agency) => {
+    const confirmActivateAgency = async () => {
+        if (!agencyToActivate) {
+            return;
+        }
+
+        setActivationPending(true);
         try {
-            await axiosInstance.post(`${LOGISTICS_SERVICE_URL}/admin/agencies/${agency.id}/exempt`, {});
+            await axiosInstance.post(`${LOGISTICS_SERVICE_URL}/admin/agencies/${agencyToActivate.id}/exempt`, {});
+            setAgencyToActivate(null);
             refetch();
         } catch (error) {
-            console.error('Erreur lors du passage à exempt:', error);
+            console.error("Erreur lors de l'activation de l'agence:", error);
             alert("Erreur lors de l'activation B2B de l'agence");
+        } finally {
+            setActivationPending(false);
         }
     };
 
@@ -289,7 +306,7 @@ const AgenciesPage = () => {
                             <option value="">Tous les statuts KYC</option>
                             {KYC_STATUSES.map((status) => (
                                 <option key={status} value={status}>
-                                    {status}
+                                    {status === 'exempt' ? 'Activée B2B' : KYC_STATUS_LABELS[status]}
                                 </option>
                             ))}
                         </select>
@@ -339,6 +356,20 @@ const AgenciesPage = () => {
                 confirmLabel="Supprimer l’agence"
                 onCancel={() => setAgencyToDelete(null)}
                 onConfirm={confirmDeleteAgency}
+            />
+            <ConfirmDialog
+                open={!!agencyToActivate}
+                title="Activer l’agence"
+                message={
+                    <>
+                        L’agence <span className="font-semibold">{agencyToActivate?.name}</span> sera activée par décision admin, même sans contrat déposé.
+                    </>
+                }
+                confirmLabel="Activer l’agence"
+                confirmClassName="btn btn-success"
+                busy={activationPending}
+                onCancel={() => setAgencyToActivate(null)}
+                onConfirm={confirmActivateAgency}
             />
 
             {/* Modal CRUD Agence */}

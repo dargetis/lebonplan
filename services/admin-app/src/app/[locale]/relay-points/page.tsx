@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useList, useCreate, useUpdate, useDelete, useCustomMutation } from '@refinedev/core';
+import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -12,12 +12,12 @@ import { Pagination } from '@/components/ui/pagination';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
-import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
+import { Plus, Edit, Trash2, MapPin, ShieldCheck } from 'lucide-react';
 import { GOOGLE_PROXY_BASE_URL } from '@/config/services';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 import { KycStatus, RelayPoint, User } from '@/models';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
-import { LOGISTICS_SERVICE_URL } from '@/config/services';
+import { KYC_STATUS_LABELS, kycStatusBadgeClass } from '@/utils/kyc-labels';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
     returnUnit: 'g',
@@ -104,7 +104,6 @@ const DepotsPage = () => {
     const { mutate: createRelayPoint } = useCreate();
     const { mutate: updateRelayPoint } = useUpdate();
     const { mutate: deleteRelayPoint } = useDelete();
-    const { mutate: customMutation } = useCustomMutation();
 
     // Définition des colonnes du tableau
     const columns: TableColumn<RelayPoint>[] = [
@@ -165,13 +164,8 @@ const DepotsPage = () => {
                         {record.status}
                     </span>
                     <div>
-                        <span className={`badge badge-sm ${record.kycStatus === 'approved' || record.kycStatus === 'exempt'
-                            ? 'badge-success'
-                            : record.kycStatus === 'rejected'
-                                ? 'badge-error'
-                                : 'badge-warning'
-                            }`}>
-                            {record.kycStatus}
+                        <span className={`badge badge-sm ${kycStatusBadgeClass(record.kycStatus)}`}>
+                            {KYC_STATUS_LABELS[record.kycStatus]}
                         </span>
                     </div>
                 </div>
@@ -185,21 +179,25 @@ const DepotsPage = () => {
                     <button
                         className="btn btn-square btn-sm btn-ghost"
                         onClick={() => handleEdit(record)}
+                        title="Modifier"
+                        aria-label={`Modifier ${record.name}`}
                     >
                         <Edit size={18} />
                     </button>
-                    <Link href={`/${locale}/relay-points/kyc?id=${record.id}`} className="btn btn-xs btn-outline">
+                    <Link
+                        href={`/${locale}/relay-points/kyc?id=${record.id}`}
+                        className="btn btn-xs btn-outline gap-1.5"
+                        title="Ouvrir le dossier KYC"
+                        aria-label={`Ouvrir le dossier KYC de ${record.name}`}
+                    >
+                        <ShieldCheck size={14} />
                         KYC
                     </Link>
-                    <button className="btn btn-xs btn-success" onClick={() => handleApprove(record.id)}>
-                        OK
-                    </button>
-                    <button className="btn btn-xs btn-warning" onClick={() => handleReject(record.id)}>
-                        KO
-                    </button>
                     <button
                         className="btn btn-square btn-sm btn-ghost text-error"
                         onClick={() => handleDelete(record)}
+                        title="Supprimer"
+                        aria-label={`Supprimer ${record.name}`}
                     >
                         <Trash2 size={18} />
                     </button>
@@ -264,31 +262,6 @@ const DepotsPage = () => {
                     alert('Erreur lors de la suppression du point relais');
                 },
             }
-        );
-    };
-
-    const handleApprove = (id: string) => {
-        customMutation(
-            {
-                url: `${LOGISTICS_SERVICE_URL}/admin/relay-points/${id}/approve`,
-                method: 'post',
-                values: {},
-            },
-            { onSuccess: () => refetch() },
-        );
-    };
-
-    const handleReject = (id: string) => {
-        const reason = window.prompt('Motif du rejet KYC');
-        if (!reason) return;
-
-        customMutation(
-            {
-                url: `${LOGISTICS_SERVICE_URL}/admin/relay-points/${id}/reject`,
-                method: 'post',
-                values: { reason },
-            },
-            { onSuccess: () => refetch() },
         );
     };
 
@@ -389,7 +362,7 @@ const DepotsPage = () => {
                         >
                             <option value="">Tous les KYC</option>
                             {KYC_STATUSES.map((status) => (
-                                <option key={status} value={status}>{status}</option>
+                                <option key={status} value={status}>{KYC_STATUS_LABELS[status]}</option>
                             ))}
                         </select>
                     </div>

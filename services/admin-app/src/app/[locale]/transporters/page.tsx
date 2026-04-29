@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useList, useCreate, useUpdate, useDelete, useCustomMutation } from '@refinedev/core';
+import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -13,10 +13,10 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { TransporterZonesSelector } from '@/components/logistics/transporter-zones-selector';
-import { Plus, Edit, Trash2, Truck } from 'lucide-react';
+import { Plus, Edit, Trash2, Truck, ShieldCheck } from 'lucide-react';
 import { KycStatus, Transporter, TransporterType, User } from '@/models';
 import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
-import { LOGISTICS_SERVICE_URL } from '@/config/services';
+import { KYC_STATUS_LABELS, kycStatusBadgeType } from '@/utils/kyc-labels';
 
 const MASS_G_CONFIG: QuantityWithUnitConfig = {
     returnUnit: 'g',
@@ -86,7 +86,6 @@ const TransportersPage = () => {
     const { mutate: createTransporter } = useCreate();
     const { mutate: updateTransporter } = useUpdate();
     const { mutate: deleteTransporter } = useDelete();
-    const { mutate: customMutation } = useCustomMutation();
 
     // Définition des colonnes du tableau
     const columns: TableColumn<Transporter>[] = [
@@ -149,14 +148,8 @@ const TransportersPage = () => {
             title: 'KYC',
             render: (record) => (
                 <StatusBadge
-                    type={
-                        record.kycStatus === 'approved' || record.kycStatus === 'exempt'
-                            ? 'success'
-                            : record.kycStatus === 'rejected'
-                                ? 'error'
-                                : 'warning'
-                    }
-                    label={record.kycStatus}
+                    type={kycStatusBadgeType(record.kycStatus)}
+                    label={KYC_STATUS_LABELS[record.kycStatus]}
                 />
             ),
         },
@@ -173,27 +166,25 @@ const TransportersPage = () => {
                     <button
                         className="btn btn-square btn-sm btn-ghost"
                         onClick={() => handleEdit(record)}
+                        title="Modifier"
+                        aria-label={`Modifier ${record.name}`}
                     >
                         <Edit size={18} />
                     </button>
-                    <Link href={`/${locale}/transporters/kyc?id=${record.id}`} className="btn btn-xs btn-outline">
+                    <Link
+                        href={`/${locale}/transporters/kyc?id=${record.id}`}
+                        className="btn btn-xs btn-outline gap-1.5"
+                        title="Ouvrir le dossier KYC"
+                        aria-label={`Ouvrir le dossier KYC de ${record.name}`}
+                    >
+                        <ShieldCheck size={14} />
                         KYC
                     </Link>
                     <button
-                        className="btn btn-xs btn-success"
-                        onClick={() => handleApprove(record.id)}
-                    >
-                        OK
-                    </button>
-                    <button
-                        className="btn btn-xs btn-warning"
-                        onClick={() => handleReject(record.id)}
-                    >
-                        KO
-                    </button>
-                    <button
                         className="btn btn-square btn-sm btn-ghost text-error"
                         onClick={() => handleDelete(record)}
+                        title="Supprimer"
+                        aria-label={`Supprimer ${record.name}`}
                     >
                         <Trash2 size={18} />
                     </button>
@@ -245,35 +236,6 @@ const TransportersPage = () => {
                     alert('Erreur lors de la suppression du transporteur');
                 },
             }
-        );
-    };
-
-    const handleApprove = (id: string) => {
-        customMutation(
-            {
-                url: `${LOGISTICS_SERVICE_URL}/admin/transporters/${id}/approve`,
-                method: 'post',
-                values: {},
-            },
-            {
-                onSuccess: () => refetch(),
-            },
-        );
-    };
-
-    const handleReject = (id: string) => {
-        const reason = window.prompt('Motif du rejet KYC');
-        if (!reason) return;
-
-        customMutation(
-            {
-                url: `${LOGISTICS_SERVICE_URL}/admin/transporters/${id}/reject`,
-                method: 'post',
-                values: { reason },
-            },
-            {
-                onSuccess: () => refetch(),
-            },
         );
     };
 
@@ -370,7 +332,7 @@ const TransportersPage = () => {
                         >
                             <option value="">Tous les KYC</option>
                             {KYC_STATUSES.map((status) => (
-                                <option key={status} value={status}>{status}</option>
+                                <option key={status} value={status}>{KYC_STATUS_LABELS[status]}</option>
                             ))}
                         </select>
                     </div>

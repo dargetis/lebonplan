@@ -29,7 +29,7 @@ export default function AdminAgencyKycPage() {
           <div>
             <h1 className="text-2xl font-bold">Revue agence</h1>
             <p className="text-sm text-base-content/70">
-              Téléchargez le contrat, vérifiez la version signée et basculez ensuite l’agence à l’état exempt.
+              Téléchargez le contrat, vérifiez la version signée et activez ensuite l’agence.
             </p>
           </div>
           <Link href={`/${locale}/agencies`} className="btn btn-ghost">
