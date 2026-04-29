@@ -39,8 +39,10 @@ export class LogisticsNotificationEventHandler {
 
   private documentTypeLabel(documentType: LogisticsKycDocumentType): string {
     switch (documentType) {
-      case 'IDENTITY':
-        return "pièce d'identité";
+      case 'IDENTITY_FRONT':
+        return "pièce d'identité recto";
+      case 'IDENTITY_BACK':
+        return "pièce d'identité verso";
       case 'SELFIE':
         return 'selfie';
       case 'DRIVING_LICENSE':
