@@ -41,7 +41,8 @@ export class AnnouncementsService {
   ) { }
 
   private async uploadImage(file: Express.Multer.File): Promise<string> {
-    const fileName = `${new Types.ObjectId().toHexString()}-${file.originalname}`;
+    const ext = file.originalname.includes('.') ? '.' + file.originalname.split('.').pop()!.toLowerCase() : '';
+    const fileName = `${new Types.ObjectId().toHexString()}${ext}`;
 
     try {
       const disk = this.storage.disk(this.mediaDiskName);
@@ -336,11 +337,15 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
 
-    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, categoryId, ...restDto } = dto;
+    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, categoryId, preferredRelayPointIds, ...restDto } = dto;
     const data: Prisma.AnnouncementUpdateInput = { ...restDto } as Prisma.AnnouncementUpdateInput;
 
     if (categoryId !== undefined) {
       data.category = { connect: { id: categoryId } };
+    }
+
+    if (preferredRelayPointIds !== undefined && preferredRelayPointIds !== null) {
+      data.preferredRelayPointIds = { set: preferredRelayPointIds };
     }
 
     const nextPrice = dto.price ?? announcement.price;
