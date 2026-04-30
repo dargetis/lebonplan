@@ -237,15 +237,40 @@ model Escrow {
   readyForSettlementAt DateTime? @map("ready_for_settlement_at")
   settlementStartedAt  DateTime? @map("settlement_started_at")
   settledAt            DateTime? @map("settled_at")
+  disputeRefundAmount  Int?      @map("dispute_refund_amount")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dispute Dispute?
 
   @@unique([orderId, sellerId]) // Un escrow par (order, seller)
   @@map("escrows")
+}
+
+model Dispute {
+  id                   String             @id @default(cuid())
+  escrowId             String             @unique @map("escrow_id")
+  orderId              String             @map("order_id")
+  buyerId              String             @map("buyer_id")
+  sellerId             String             @map("seller_id")
+  status               DisputeStatus      @default(OPEN)
+  description          String
+  evidences            String             @default("[]") // JSON: [{url, uploadedBy, uploadedAt, label}]
+  updates              String             @default("[]") // JSON: [{actorId, role, richText, createdAt}]
+  moderatorRequestedAt DateTime?          @map("moderator_requested_at")
+  resolvedAt           DateTime?          @map("resolved_at")
+  resolvedBy           String?            @map("resolved_by")
+  resolution           DisputeResolution?
+  resolutionNote       String?            @map("resolution_note")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+
+  escrow Escrow @relation(fields: [escrowId], references: [id])
+
+  @@map("disputes")
 }
 
 // ================================
@@ -303,8 +328,25 @@ enum EscrowStatus {
   READY_FOR_SETTLEMENT // Prêt à lancer le paiement vendeur
   SETTLEMENT_IN_PROGRESS // Paiement vendeur en cours de traitement
   SETTLED // Paiement vendeur acté
-  DISPUTE // Problème avec ce vendeur
-  REFUNDED // Remboursé à l'acheteur
+  DISPUTE // Litige ouvert — fonds gelés
+  REFUNDED // Remboursé intégralement à l'acheteur
 
   @@map("escrow_status")
+}
+
+enum DisputeStatus {
+  OPEN // Litige ouvert — buyer+seller discutent en privé
+  MODERATOR_REQUESTED // Un modérateur a été demandé
+  RESOLVED_REFUND // Fermé avec remboursement (total ou partiel)
+  RESOLVED_NORMAL // Fermé — paiement vendeur libéré
+
+  @@map("dispute_status")
+}
+
+enum DisputeResolution {
+  REFUND // Remboursement total → escrow REFUNDED
+  PARTIAL_REFUND // Remboursement partiel → escrow SETTLED (dual payout)
+  NORMAL // Paiement vendeur intégral → escrow READY_FOR_SETTLEMENT
+
+  @@map("dispute_resolution")
 }

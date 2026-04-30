@@ -182,7 +182,23 @@ export class PrismaConversationRepository implements ConversationRepository {
                 }))
             });
 
-            const conversations: Conversation[] = conversationsData.map(data => {
+            const unreadCounts = await Promise.all(
+                conversationsData.map((data) => {
+                    const lastReadAt = data.buyerId === userId
+                        ? data.lastReadAtBuyer
+                        : data.lastReadAtSeller;
+
+                    return this.prisma.message.count({
+                        where: {
+                            conversationId: data.id,
+                            senderId: { not: userId },
+                            ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {})
+                        }
+                    });
+                })
+            );
+
+            const conversations: Conversation[] = conversationsData.map((data, index) => {
                 // Count active coupons from negotiations
                 const activeCouponsCount = data.negotiations.reduce((count, negotiation) => {
                     return count + (negotiation.coupon ? 1 : 0);
@@ -205,7 +221,7 @@ export class PrismaConversationRepository implements ConversationRepository {
                         data.messages[0].type,
                         data.messages[0].createdAt
                     ) : undefined,
-                    data._count?.messages || 0,
+                    unreadCounts[index] || 0,
                     data._count?.negotiations || 0,
                     activeCouponsCount
                 );
@@ -221,6 +237,39 @@ export class PrismaConversationRepository implements ConversationRepository {
 
         } catch (error) {
             this.logger.error('Error finding conversations for user', error as Error, { userId });
+            throw error;
+        }
+    }
+
+    async markAsRead(conversationId: string, userId: string, readAt: Date): Promise<Conversation> {
+        try {
+            this.logger.debug('Marking conversation as read', { conversationId, userId });
+
+            const conversation = await this.prisma.conversation.findUnique({
+                where: { id: conversationId }
+            });
+
+            if (!conversation) {
+                throw new Error('Conversation not found');
+            }
+
+            if (conversation.buyerId !== userId && conversation.sellerId !== userId) {
+                throw new Error('User is not a participant in this conversation');
+            }
+
+            const updatedConversation = await this.prisma.conversation.update({
+                where: { id: conversationId },
+                data: conversation.buyerId === userId
+                    ? { lastReadAtBuyer: readAt }
+                    : { lastReadAtSeller: readAt }
+            });
+
+            return this.mapToDomain(updatedConversation);
+        } catch (error) {
+            this.logger.error('Error marking conversation as read', error as Error, {
+                conversationId,
+                userId
+            });
             throw error;
         }
     }

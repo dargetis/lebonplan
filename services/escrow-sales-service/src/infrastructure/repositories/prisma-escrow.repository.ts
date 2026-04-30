@@ -250,6 +250,7 @@ export class PrismaEscrowRepository implements EscrowRepository {
                 readyForSettlementAt: escrow.readyForSettlementAt,
                 settlementStartedAt: escrow.settlementStartedAt,
                 settledAt: escrow.settledAt,
+                disputeRefundAmount: escrow.disputeRefundAmount ?? null,
                 updatedAt: escrow.updatedAt
             };
 
