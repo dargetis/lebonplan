@@ -25,4 +25,13 @@ export class UsersRpcController {
   async ensureUserRole(@Payload() payload: { userId: number; roleName: string }) {
     return this.usersService.ensureRole(payload.roleName, payload.userId);
   }
+
+  @MessagePattern(KAFKA_RPC_PATTERNS['users-service'].GET_ADMIN_CONTACTS)
+  async getAdminContacts() {
+    try {
+      return await this.usersService.getAdminContacts();
+    } catch {
+      return [];
+    }
+  }
 }

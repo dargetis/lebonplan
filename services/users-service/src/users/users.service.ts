@@ -425,6 +425,22 @@ export class UsersService {
   }
 
   /**
+   * Retourner les contacts (id, email, username) de tous les utilisateurs avec le rôle admin
+   */
+  async getAdminContacts(): Promise<{ id: number; email: string; username: string }[]> {
+    const users = await this.prisma.user.findMany({
+      where: {
+        roles: {
+          some: { roleName: 'admin' }
+        }
+      },
+      select: { id: true, email: true, username: true }
+    });
+
+    return users;
+  }
+
+  /**
    * Lister les rôles d’un utilisateur
    */
   async listRoles(userId: number): Promise<any[]> {
