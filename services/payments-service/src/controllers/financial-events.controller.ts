@@ -96,6 +96,19 @@ type PackageDeliveredEvent = {
   relayPointId?: string | null;
 };
 
+type EscrowDisputeResolvedEvent = {
+  disputeId: string;
+  escrowId: string;
+  orderId: string;
+  resolution: 'REFUND' | 'PARTIAL_REFUND' | 'NORMAL';
+  buyerId: string;
+  refundAmount: number;
+  sellerId: string;
+  sellerAmount: number;
+  escrowTotalAmount: number;
+  resolvedBy?: string;
+};
+
 @Controller()
 export class FinancialEventsController {
   constructor(
@@ -455,6 +468,219 @@ export class FinancialEventsController {
       amount: payload.amount,
       shippingId: payload.shippingId ?? null,
       sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLED,
+    });
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].ESCROW_DISPUTE_RESOLVED)
+  async handleEscrowDisputeResolved(@Payload() event: EscrowDisputeResolvedEvent): Promise<void> {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.escrowId || !payload?.resolution) {
+      this.logger.warn('Skipping invalid escrow.dispute.resolved event', { event });
+      return;
+    }
+
+    const occurredAt = new Date();
+    const { escrowId, orderId, buyerId, sellerId, resolution, refundAmount, sellerAmount, escrowTotalAmount } = payload;
+
+    this.logger.info('Processing dispute resolution financial event', {
+      escrowId,
+      orderId,
+      resolution,
+      refundAmount,
+      sellerAmount
+    });
+
+    if (resolution === 'NORMAL') {
+      // Same as ESCROW_READY_FOR_SETTLEMENT: release seller's pending credit
+      await this.kafkaProducer.sendEscrowSettlementInProgress({
+        escrowId,
+        orderId,
+        buyerId,
+        sellerId,
+        amount: escrowTotalAmount,
+        shippingId: null,
+        sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLEMENT_IN_PROGRESS,
+      });
+
+      const sellerWallet = await this.walletEventRepository.getByOwner('USER', sellerId, WALLET_CURRENCY);
+      sellerWallet.releasePendingCredit({
+        reference: escrowId,
+        amountInCents: escrowTotalAmount,
+        type: 'seller_sale_lock',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        targetStatus: 'completed',
+        occurredAt,
+      });
+      await this.walletEventRepository.save(sellerWallet);
+
+      await this.kafkaProducer.sendEscrowSettled({
+        escrowId,
+        orderId,
+        buyerId,
+        sellerId,
+        amount: escrowTotalAmount,
+        shippingId: null,
+        sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLED,
+      });
+      return;
+    }
+
+    if (resolution === 'REFUND') {
+      // Total refund to buyer — cancel seller's pending, credit buyer from system
+      const sellerWallet = await this.walletEventRepository.getByOwner('USER', sellerId, WALLET_CURRENCY);
+      const systemWallet = await this.walletEventRepository.getByOwner(SYSTEM_OWNER_TYPE, SYSTEM_OWNER_ID, WALLET_CURRENCY);
+      const buyerWallet = await this.walletEventRepository.getByOwner('USER', buyerId, WALLET_CURRENCY);
+
+      // Cancel seller's pending credit
+      sellerWallet.updateTransactionStatus({
+        reference: escrowId,
+        type: 'seller_sale_lock',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        status: 'cancelled',
+        occurredAt,
+      });
+
+      // Restore system wallet (reverse the lock-out)
+      systemWallet.credit({
+        reference: `${escrowId}:dispute_refund_reversal`,
+        amountInCents: escrowTotalAmount,
+        type: 'dispute_refund_reversal',
+        label: 'Annulation réservation vente — litige',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        metadata: { orderId, sellerId, buyerId, disputeId: payload.disputeId ?? null },
+        occurredAt,
+      });
+
+      // Debit system toward buyer
+      systemWallet.debit({
+        reference: `${escrowId}:dispute_refund_to_buyer`,
+        amountInCents: escrowTotalAmount,
+        type: 'dispute_refund_to_buyer',
+        label: 'Remboursement litige — acheteur',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        metadata: { orderId, sellerId, buyerId },
+        toWalletOwnerType: 'USER',
+        toWalletOwnerId: buyerId,
+        occurredAt,
+      });
+
+      // Credit buyer
+      buyerWallet.credit({
+        reference: `${escrowId}:dispute_refund`,
+        amountInCents: escrowTotalAmount,
+        type: 'dispute_refund',
+        label: 'Remboursement litige',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        metadata: { orderId, sellerId },
+        fromWalletOwnerType: SYSTEM_OWNER_TYPE,
+        fromWalletOwnerId: SYSTEM_OWNER_ID,
+        occurredAt,
+      });
+
+      await this.walletEventRepository.save(sellerWallet);
+      await this.walletEventRepository.save(systemWallet);
+      await this.walletEventRepository.save(buyerWallet);
+      return;
+    }
+
+    if (resolution === 'PARTIAL_REFUND' && sellerAmount > 0 && refundAmount > 0) {
+      // Release seller's share from pending to available
+      const sellerWallet = await this.walletEventRepository.getByOwner('USER', sellerId, WALLET_CURRENCY);
+      const systemWallet = await this.walletEventRepository.getByOwner(SYSTEM_OWNER_TYPE, SYSTEM_OWNER_ID, WALLET_CURRENCY);
+      const buyerWallet = await this.walletEventRepository.getByOwner('USER', buyerId, WALLET_CURRENCY);
+
+      // Release seller's portion to available
+      sellerWallet.releasePendingCredit({
+        reference: `${escrowId}:partial_settlement`,
+        amountInCents: sellerAmount,
+        type: 'seller_sale_lock',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        targetStatus: 'completed',
+        occurredAt,
+      });
+
+      // Cancel the buyer's portion from seller's pending
+      sellerWallet.updateTransactionStatus({
+        reference: `${escrowId}:partial_refund_cancel`,
+        type: 'seller_sale_lock_partial_refund',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        status: 'cancelled',
+        occurredAt,
+      });
+
+      // Restore partial amount to system
+      systemWallet.credit({
+        reference: `${escrowId}:dispute_partial_refund_reversal`,
+        amountInCents: refundAmount,
+        type: 'dispute_partial_refund_reversal',
+        label: 'Annulation partielle réservation vente — litige',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        metadata: { orderId, sellerId, buyerId, sellerAmount, refundAmount },
+        occurredAt,
+      });
+
+      // Debit system toward buyer (partial refund)
+      systemWallet.debit({
+        reference: `${escrowId}:dispute_partial_refund_to_buyer`,
+        amountInCents: refundAmount,
+        type: 'dispute_partial_refund_to_buyer',
+        label: 'Remboursement partiel litige — acheteur',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        metadata: { orderId, sellerId, buyerId },
+        toWalletOwnerType: 'USER',
+        toWalletOwnerId: buyerId,
+        occurredAt,
+      });
+
+      // Credit buyer (partial refund)
+      buyerWallet.credit({
+        reference: `${escrowId}:dispute_partial_refund`,
+        amountInCents: refundAmount,
+        type: 'dispute_partial_refund',
+        label: 'Remboursement partiel litige',
+        referenceType: 'escrow',
+        referenceId: escrowId,
+        metadata: { orderId, sellerId },
+        fromWalletOwnerType: SYSTEM_OWNER_TYPE,
+        fromWalletOwnerId: SYSTEM_OWNER_ID,
+        occurredAt,
+      });
+
+      await this.walletEventRepository.save(sellerWallet);
+      await this.walletEventRepository.save(systemWallet);
+      await this.walletEventRepository.save(buyerWallet);
+
+      // Emit settlement events for the seller's portion
+      await this.kafkaProducer.sendEscrowSettled({
+        escrowId,
+        orderId,
+        buyerId,
+        sellerId,
+        amount: sellerAmount,
+        shippingId: null,
+        sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_SETTLED,
+      });
+    }
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].ESCROW_DISPUTE_CLOSED_BY_AGREEMENT)
+  async handleDisputeClosedByAgreement(@Payload() event: EscrowDisputeResolvedEvent): Promise<void> {
+    const payload = unwrapKafkaPayload(event);
+    if (!payload?.escrowId || payload.resolution !== 'NORMAL') return;
+
+    // Forward to the same NORMAL handler logic
+    await this.handleEscrowDisputeResolved({
+      ...payload,
+      resolution: 'NORMAL'
     });
   }
 
