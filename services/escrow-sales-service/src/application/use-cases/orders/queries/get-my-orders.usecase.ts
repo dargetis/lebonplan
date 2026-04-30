@@ -4,8 +4,15 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { Result } from '../../../common/result';
 import { GetMyOrdersQuery } from './get-my-orders.query';
 import { OrderRepository } from '../../../ports/order.repository';
+import { EscrowRepository } from '../../../ports/escrow.repository';
 
-import { ORDER_REPOSITORY } from '../../../common/injection-tokens';
+import { ORDER_REPOSITORY, ESCROW_REPOSITORY } from '../../../common/injection-tokens';
+
+export interface OrderEscrowStatus {
+    escrowId: string;
+    sellerId: string;
+    status: string;
+}
 
 export interface OrderSummaryResponse {
     orderId: string;
@@ -15,6 +22,7 @@ export interface OrderSummaryResponse {
     totalItems: number;
     uniqueSellers: string[];
     sellerItemsCount: Record<string, number>;
+    escrowStatuses: OrderEscrowStatus[];
     createdAt: Date;
     updatedAt: Date;
 }
@@ -33,6 +41,7 @@ export interface GetMyOrdersResponse {
 export class GetMyOrdersUseCase {
     constructor(
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
+        @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         private readonly logger: LoggerService
     ) { }
 
@@ -46,8 +55,19 @@ export class GetMyOrdersUseCase {
         });
 
         try {
-            // 1. Récupérer toutes les commandes de l'utilisateur
-            const allOrders = await this.orderRepository.findByBuyerId(query.buyerId);
+            // 1. Récupérer toutes les commandes de l'utilisateur + leurs escrows en parallèle
+            const [allOrders, allEscrows] = await Promise.all([
+                this.orderRepository.findByBuyerId(query.buyerId),
+                this.escrowRepository.findByBuyerId(query.buyerId),
+            ]);
+
+            // Indexer les escrows par orderId
+            const escrowsByOrderId = new Map<string, Array<{ escrowId: string; sellerId: string; status: string }>>();
+            for (const escrow of allEscrows) {
+                const list = escrowsByOrderId.get(escrow.orderId) ?? [];
+                list.push({ escrowId: escrow.id, sellerId: escrow.sellerId, status: escrow.status });
+                escrowsByOrderId.set(escrow.orderId, list);
+            }
 
             // 2. Appliquer la pagination
             const total = allOrders.length;
@@ -69,6 +89,7 @@ export class GetMyOrdersUseCase {
                     totalItems: order.totalItems,
                     uniqueSellers: order.uniqueSellers,
                     sellerItemsCount,
+                    escrowStatuses: escrowsByOrderId.get(order.id) ?? [],
                     createdAt: order.createdAt,
                     updatedAt: order.updatedAt
                 };
