@@ -8,7 +8,8 @@ export interface RealtimeNotificationPayload {
     | 'message.sent'
     | 'coupon.created'
     | 'coupon.updated'
-    | 'order.updated';
+    | 'order.updated'
+    | 'dispute.moderator.requested';
   userId: string;
   conversationId?: string;
   negotiationId?: string;
@@ -17,6 +18,8 @@ export interface RealtimeNotificationPayload {
   orderId?: string;
   paymentId?: string;
   orderStatus?: string;
+  disputeId?: string;
+  escrowId?: string;
   emittedAt: string;
 }
 
