@@ -19,6 +19,26 @@ export class NotificationsService {
     });
   }
 
+  async markAsReadForUser(userId: number, notificationId: number) {
+    return this.prisma.notification.updateMany({
+      where: {
+        id: notificationId,
+        userId,
+      },
+      data: { read: true },
+    });
+  }
+
+  async markAllAsReadForUser(userId: number) {
+    return this.prisma.notification.updateMany({
+      where: {
+        userId,
+        read: false,
+      },
+      data: { read: true },
+    });
+  }
+
   async getNotificationsForUser(userId: number) {
     return this.prisma.notification.findMany({
       where: { userId },

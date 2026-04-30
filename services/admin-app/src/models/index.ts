@@ -48,6 +48,16 @@ export interface User {
     status: string;
 }
 
+export interface Notification {
+    id: number;
+    userId?: number;
+    message: string;
+    read: boolean;
+    status?: string;
+    createdAt: string;
+    updatedAt?: string;
+}
+
 // ============================================
 // AGENCIES (logistics-service/agencies.schema.ts)
 // ============================================

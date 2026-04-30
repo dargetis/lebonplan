@@ -68,6 +68,27 @@ export class NotificationsController {
     );
   }
 
+  @Post('me/read-all')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Mark every notification as read for the authenticated user' })
+  @ApiResponse({ status: 200, description: 'Notifications marked as read' })
+  async markAllMyNotificationsAsRead(@CurrentUser() user: AuthPayload) {
+    const userId = Number(user.id);
+    return await this.notificationsService.markAllAsReadForUser(userId);
+  }
+
+  @Post('me/:notificationId/read')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Mark one notification as read for the authenticated user' })
+  @ApiResponse({ status: 200, description: 'Notification marked as read' })
+  async markMyNotificationAsRead(
+    @CurrentUser() user: AuthPayload,
+    @Param('notificationId', ParseIntPipe) notificationId: number,
+  ) {
+    const userId = Number(user.id);
+    return await this.notificationsService.markAsReadForUser(userId, notificationId);
+  }
+
   @Get(':userId')
   @Public()
   @ApiOperation({ summary: 'Get notifications for a specific user (legacy endpoint)' })
