@@ -9,7 +9,8 @@ import {
     HttpStatus,
     HttpException,
     Req,
-    Res
+    Res,
+    Inject
 } from '@nestjs/common';
 import {
     ApiTags,
@@ -23,6 +24,8 @@ import {
 import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
 import { CommandValidationError, QueryValidationError } from '../../domain/errors/domain.error';
+import { EscrowRepository } from '../../application/ports/escrow.repository';
+import { ESCROW_REPOSITORY } from '../../application/common/injection-tokens';
 
 import { CreateOrderFromCartUseCase } from '../../application/use-cases/orders/commands/create-order-from-cart.usecase';
 import { CreateOrderFromCartCommand } from '../../application/use-cases/orders/commands/create-order-from-cart.command';
@@ -60,7 +63,8 @@ export class OrderController {
         private readonly getMyOrdersUseCase: GetMyOrdersUseCase,
         private readonly getMySalesUseCase: GetMySalesUseCase,
         private readonly getSaleByOrderUseCase: GetSaleByOrderUseCase,
-        private readonly logger: LoggerService
+        private readonly logger: LoggerService,
+        @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository
     ) { }
 
     @Post('from-cart')
@@ -434,6 +438,32 @@ export class OrderController {
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
+    }
+
+    @Get(':orderId/escrows')
+    @ApiOperation({
+        summary: 'Get escrow statuses for an order (buyer side)',
+        description: 'Returns lightweight escrow info per seller for a buyer\'s order — used to display dispute/review states'
+    })
+    @ApiParam({ name: 'orderId', description: 'Order ID', type: String })
+    @ApiResponse({ status: 200, description: 'Escrow statuses retrieved' })
+    async getOrderEscrows(
+        @Param('orderId') orderId: string,
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any
+    ) {
+        const buyerId = String(user.id);
+        const escrows = await this.escrowRepository.findByOrderId(orderId);
+        if (escrows.length > 0 && escrows[0].buyerId !== buyerId) {
+            throw new HttpException('Access denied', HttpStatus.FORBIDDEN);
+        }
+        return escrows.map(e => ({
+            escrowId: e.id,
+            sellerId: e.sellerId,
+            status: e.status,
+            amountInFCFA: e.amountInFCFA,
+            disputeRefundAmount: e.disputeRefundAmount ?? null,
+        }));
     }
 
     @Get(':orderId')

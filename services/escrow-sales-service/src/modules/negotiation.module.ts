@@ -12,6 +12,7 @@ import { GetNegotiationStatusUseCase } from '../application/use-cases/negotiatio
 // Application Layer - Conversation Use Cases  
 import { StartConversationUseCase } from '../application/use-cases/conversations/commands/start-conversation.usecase';
 import { ArchiveConversationUseCase } from '../application/use-cases/conversations/commands/archive-conversation.usecase';
+import { MarkConversationReadUseCase } from '../application/use-cases/conversations/commands/mark-conversation-read.usecase';
 import { GetConversationUseCase } from '../application/use-cases/conversations/queries/get-conversation.usecase';
 import { GetUserConversationsUseCase } from '../application/use-cases/conversations/queries/get-user-conversations.usecase';
 
@@ -52,6 +53,7 @@ import { NegotiationCouponController } from '../infrastructure/controllers/negot
         // Use Cases - Conversations
         StartConversationUseCase,
         ArchiveConversationUseCase,
+        MarkConversationReadUseCase,
         GetConversationUseCase,
         GetUserConversationsUseCase,
 
@@ -73,6 +75,7 @@ import { NegotiationCouponController } from '../infrastructure/controllers/negot
         GetNegotiationStatusUseCase,
         StartConversationUseCase,
         ArchiveConversationUseCase,
+        MarkConversationReadUseCase,
         GetConversationUseCase,
         GetUserConversationsUseCase,
         SendConversationMessageUseCase,

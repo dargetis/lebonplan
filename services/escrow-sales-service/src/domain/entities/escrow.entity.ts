@@ -15,7 +15,8 @@ export class Escrow {
         public readonly settlementStartedAt?: Date,
         public readonly settledAt?: Date,
         public readonly createdAt: Date = new Date(),
-        public readonly updatedAt: Date = new Date()
+        public readonly updatedAt: Date = new Date(),
+        public readonly disputeRefundAmount?: number
     ) {
         this.validateEscrow();
     }
@@ -160,8 +161,8 @@ export class Escrow {
     }
 
     markReadyForSettlement(): Escrow {
-        if (!this.isUnderReview) {
-            throw new DomainError('Can only mark escrow ready for settlement after review');
+        if (!this.isUnderReview && !this.isDispute) {
+            throw new DomainError('Can only mark escrow ready for settlement after review or dispute resolution');
         }
 
         return this.copy({
@@ -182,8 +183,8 @@ export class Escrow {
     }
 
     settle(): Escrow {
-        if (!this.isSettlementInProgress && !this.isReadyForSettlement) {
-            throw new DomainError('Can only settle escrows already ready or in settlement progress');
+        if (!this.isSettlementInProgress && !this.isReadyForSettlement && !this.isDispute) {
+            throw new DomainError('Can only settle escrows already ready, in settlement progress, or in dispute (partial refund)');
         }
 
         return this.copy({
@@ -193,8 +194,8 @@ export class Escrow {
     }
 
     createDispute(): Escrow {
-        if (this.isSettled || this.isRefunded) {
-            throw new DomainError('Cannot create dispute for completed escrows');
+        if (!this.isUnderReview) {
+            throw new DomainError('Can only open a dispute during the review window (UNDER_REVIEW) — all deliveries must be received first');
         }
 
         return this.copy({
@@ -261,6 +262,10 @@ export class Escrow {
         );
     }
 
+    setDisputeRefundAmount(refundAmount: number): Escrow {
+        return this.copy({ disputeRefundAmount: refundAmount });
+    }
+
     private copy(overrides: {
         status?: string;
         deliveryIds?: string[];
@@ -269,6 +274,7 @@ export class Escrow {
         readyForSettlementAt?: Date;
         settlementStartedAt?: Date;
         settledAt?: Date;
+        disputeRefundAmount?: number;
     }): Escrow {
         return new Escrow(
             this.id,
@@ -284,7 +290,8 @@ export class Escrow {
             overrides.settlementStartedAt ?? this.settlementStartedAt,
             overrides.settledAt ?? this.settledAt,
             this.createdAt,
-            new Date()
+            new Date(),
+            overrides.disputeRefundAmount ?? this.disputeRefundAmount
         );
     }
 }

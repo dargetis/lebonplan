@@ -27,11 +27,13 @@ import { StartConversationUseCase } from '../../application/use-cases/conversati
 import { GetConversationUseCase } from '../../application/use-cases/conversations/queries/get-conversation.usecase';
 import { GetUserConversationsUseCase } from '../../application/use-cases/conversations/queries/get-user-conversations.usecase';
 import { ArchiveConversationUseCase } from '../../application/use-cases/conversations/commands/archive-conversation.usecase';
+import { MarkConversationReadUseCase } from '../../application/use-cases/conversations/commands/mark-conversation-read.usecase';
 
 import { StartConversationCommand } from '../../application/use-cases/conversations/commands/start-conversation.command';
 import { GetConversationQuery } from '../../application/use-cases/conversations/queries/get-conversation.query';
 import { GetUserConversationsQuery } from '../../application/use-cases/conversations/queries/get-user-conversations.query';
 import { ArchiveConversationCommand } from '../../application/use-cases/conversations/commands/archive-conversation.command';
+import { MarkConversationReadCommand } from '../../application/use-cases/conversations/commands/mark-conversation-read.command';
 
 import { StartConversationRequest } from '../dto/requests/start-conversation.request';
 import { ArchiveConversationRequest } from '../dto/requests/archive-conversation.request';
@@ -58,6 +60,7 @@ export class ConversationController {
         private readonly getConversationUseCase: GetConversationUseCase,
         private readonly getUserConversationsUseCase: GetUserConversationsUseCase,
         private readonly archiveConversationUseCase: ArchiveConversationUseCase,
+        private readonly markConversationReadUseCase: MarkConversationReadUseCase,
         private readonly logger: LoggerService
     ) { }
 
@@ -420,6 +423,84 @@ export class ConversationController {
 
             throw new HttpException(
                 'An unexpected error occurred while retrieving user conversations',
+                HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
+    }
+
+    @Put(':conversationId/read')
+    @ApiOperation({
+        summary: 'Mark conversation as read',
+        description: 'Update the authenticated participant read cursor for a conversation'
+    })
+    @ApiParam({
+        name: 'conversationId',
+        description: 'ID of the conversation to mark as read',
+        example: 'conv_123'
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Conversation marked as read'
+    })
+    @ApiStandardErrors()
+    @ApiError(403, 'Not authorized to mark this conversation as read')
+    @ApiError(404, 'Conversation not found')
+    async markConversationAsRead(
+        @Param('conversationId') conversationId: string,
+        @Body() body: { readAt?: string } | undefined,
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any
+    ): Promise<{ conversationId: string; readAt: Date; unreadCount: number; message: string }> {
+        try {
+            const logger = req.logger || this.logger;
+            const userId = String(user.id);
+
+            if (!conversationId || conversationId.trim().length === 0) {
+                throw new HttpException('Conversation ID is required', HttpStatus.BAD_REQUEST);
+            }
+
+            const readAt = body?.readAt ? new Date(body.readAt) : new Date();
+            if (Number.isNaN(readAt.getTime())) {
+                throw new HttpException('readAt must be a valid ISO date', HttpStatus.BAD_REQUEST);
+            }
+
+            const command = new MarkConversationReadCommand(conversationId, userId, readAt);
+            const result = await this.markConversationReadUseCase.execute(command);
+
+            if (result.isFailure) {
+                logger.warn('Mark conversation as read failed', {
+                    error: typeof result.error === 'string' ? new Error(result.error) : result.error,
+                    conversationId,
+                    userId
+                });
+
+                if (result.error.includes('not found')) {
+                    throw new HttpException(result.error, HttpStatus.NOT_FOUND);
+                }
+                if (result.error.includes('Not authorized')) {
+                    throw new HttpException(result.error, HttpStatus.FORBIDDEN);
+                }
+                throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
+            }
+
+            return result.value;
+        } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            if (error instanceof CommandValidationError || error instanceof QueryValidationError) {
+                throw new HttpException(error.message, HttpStatus.BAD_REQUEST);
+            }
+
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in mark conversation as read endpoint', error as Error, {
+                conversationId,
+                userId: String(user.id)
+            });
+
+            throw new HttpException(
+                'An unexpected error occurred while marking conversation as read',
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }

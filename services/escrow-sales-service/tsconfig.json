@@ -19,6 +19,9 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
+      "@lebonplan/shared-storage": [
+        "../../packages/shared-storage/dist/index.d.ts"
+      ],
       "@generated/prisma": [
         "prisma/client/client"
       ]

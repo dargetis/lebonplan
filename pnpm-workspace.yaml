@@ -2,6 +2,8 @@ packages:
   - services/*
   - '!services/frontend'
   - packages/*
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
 
 onlyBuiltDependencies:
   - '@nestjs/core'

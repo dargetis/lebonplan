@@ -14,6 +14,7 @@ import { CartModule } from './modules/cart.module';
 import { NegotiationModule } from './modules/negotiation.module';
 import { OrderModule } from './modules/order.module';
 import { EscrowModule } from './modules/escrow.module';
+import { DisputeModule } from './modules/dispute.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { EscrowModule } from './modules/escrow.module';
     CartModule,       // Domaine Cart (Add, Remove, Get cart)
     NegotiationModule, // Domaine Negotiations + Messages + Coupons
     EscrowModule,
+    DisputeModule,    // Domaine Disputes (Litiges sur les escrows)
     OrderModule       // Domaine Orders (Create from cart, Payment, etc.)
   ],
   controllers: [AppController]

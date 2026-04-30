@@ -7,6 +7,7 @@ import { PrismaService } from '../infrastructure/prisma/prisma.service';
 // Modules partagés
 import { LoggingModule } from '@lebonplan/shared-logging';
 import { KafkaModule } from '@lebonplan/shared-kafka';
+import { StorageModule } from '@lebonplan/shared-storage';
 import { DataVerifier } from 'dverify';
 
 // Guards d'authentification
@@ -86,6 +87,23 @@ import {
                 { name: 'PAYMENTS_RPC_CLIENT', suffix: 'payments-rpc' },
                 { name: 'LOGISTICS_RPC_CLIENT', suffix: 'logistics-rpc' },
                 { name: 'ANNOUNCEMENTS_RPC_CLIENT', suffix: 'announcements-rpc' }
+            ]
+        }),
+
+        StorageModule.forDisks({
+            disks: [
+                {
+                    name: 'disputes-evidence',
+                    driver: 's3',
+                    bucket: process.env.MINIO_BUCKET_DISPUTES || 'disputes-evidence',
+                    visibility: 'private',
+                    endpoint: process.env.MINIO_ENDPOINT || '127.0.0.1',
+                    port: Number(process.env.MINIO_PORT) || 9000,
+                    useSSL: (process.env.MINIO_USE_SSL || 'false') === 'true',
+                    accessKey: process.env.MINIO_ACCESS_KEY || 'minioadmin',
+                    secretKey: process.env.MINIO_SECRET_KEY || 'minioadmin123',
+                    autoCreateBucket: true
+                }
             ]
         })
     ],
