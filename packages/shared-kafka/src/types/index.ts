@@ -90,6 +90,8 @@ export const KAFKA_EVENTS = {
         ESCROW_FUNDS_REFUNDED: 'escrow.funds.refunded',
         ESCROW_DISPUTE_OPENED: 'escrow.dispute.opened',
         ESCROW_DISPUTE_RESOLVED: 'escrow.dispute.resolved',
+        ESCROW_DISPUTE_MODERATOR_REQUESTED: 'escrow.dispute.moderator.requested',
+        ESCROW_DISPUTE_CLOSED_BY_AGREEMENT: 'escrow.dispute.closed.by.agreement',
 
         // Cart events (managed by escrow-sales-service)
         CART_ITEM_ADDED: 'escrow.cart.item.added',
@@ -170,6 +172,7 @@ export const KAFKA_RPC_PATTERNS = {
     'users-service': {
         GET_USER_CONTACT: 'users.rpc.user.get-contact',
         ENSURE_USER_ROLE: 'users.rpc.user.ensure-role',
+        GET_ADMIN_CONTACTS: 'users.rpc.user.get-admin-contacts',
     }
 } as const;
 

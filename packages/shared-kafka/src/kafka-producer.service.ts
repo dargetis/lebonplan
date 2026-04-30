@@ -181,4 +181,20 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
     async sendAnnouncementSold(payload: any, correlationId?: string): Promise<void> {
         await this.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_SOLD, payload, correlationId);
     }
+
+    async sendEscrowDisputeOpened(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_DISPUTE_OPENED, payload, correlationId);
+    }
+
+    async sendEscrowDisputeResolved(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_DISPUTE_RESOLVED, payload, correlationId);
+    }
+
+    async sendEscrowDisputeModeratorRequested(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_DISPUTE_MODERATOR_REQUESTED, payload, correlationId);
+    }
+
+    async sendEscrowDisputeClosedByAgreement(payload: any, correlationId?: string): Promise<void> {
+        await this.emit(KAFKA_EVENTS['escrow-sales-service'].ESCROW_DISPUTE_CLOSED_BY_AGREEMENT, payload, correlationId);
+    }
 }
