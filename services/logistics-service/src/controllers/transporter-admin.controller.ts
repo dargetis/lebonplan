@@ -72,7 +72,7 @@ export class TransporterAdminController {
   ) {
     const logger = req.logger || this.logger;
     logger.info('Creating transporter (admin)', { adminId: user.id, createDto });
-    const transporter = await this.transporterService.create({ ...createDto, kycStatus: 'approved' });
+    const transporter = await this.transporterService.create(createDto);
     await this.userRoleSyncService.ensureRole(transporter.representantId, 'transporter');
     return transporter;
   }
@@ -91,7 +91,7 @@ export class TransporterAdminController {
   ) {
     const logger = req.logger || this.logger;
     logger.info('Updating transporter (admin)', { transporterId: id, adminId: user.id });
-    const transporter = await this.transporterService.update(id, { ...updateDto, kycStatus: 'approved' });
+    const transporter = await this.transporterService.update(id, updateDto);
     await this.userRoleSyncService.ensureRole(transporter.representantId, 'transporter');
     return transporter;
   }

@@ -18,7 +18,7 @@ import { AgencyRepository } from '../repositories/agency.repository';
 import { KycDocumentRepository } from '../repositories/kyc-document.repository';
 import { RelayPointRepository } from '../repositories/relay-point.repository';
 import { TransporterRepository } from '../repositories/transporter.repository';
-import type { KycDocument } from '../database/schema';
+import type { Agency, KycDocument } from '../database/schema';
 import type { UploadedFilePayload } from '../types/uploaded-file.type';
 
 type ActorType = 'TRANSPORTER' | 'RELAY_POINT' | 'AGENCY';
@@ -116,15 +116,40 @@ export class ActorKycService {
     }
   }
 
-  private async isAgencyManaged(actorType: ActorType, actorId: string): Promise<boolean> {
+  private async findManagedAgency(actorType: ActorType, actorId: string): Promise<Agency | null> {
     if (actorType === 'AGENCY') {
-      return false;
+      return null;
     }
 
     const agencyId = actorType === 'TRANSPORTER'
       ? await this.agencyRepo.findAgencyByTransporterId(actorId)
       : await this.agencyRepo.findAgencyByRelayPointId(actorId);
-    return !!agencyId;
+    return agencyId ? this.agencyRepo.findById(agencyId) : null;
+  }
+
+  private async applyAgencyKycInheritanceToActors(agencyId: string): Promise<void> {
+    const agency = await this.agencyRepo.findById(agencyId);
+    if (agency?.kycStatus !== 'exempt') {
+      return;
+    }
+
+    /*
+     * Exempting an agency is the only agency-level shortcut that propagates to
+     * actors. It must cover both actor families: transporters and relay points.
+     */
+    const [transporterIds, relayPointIds] = await Promise.all([
+      this.agencyRepo.findTransportersByAgencyId(agencyId),
+      this.agencyRepo.findRelayPointsByAgencyId(agencyId),
+    ]);
+
+    await Promise.all([
+      ...transporterIds.map((transporterId) =>
+        this.transporterRepo.update(transporterId, { kycStatus: 'exempt' }),
+      ),
+      ...relayPointIds.map((relayPointId) =>
+        this.relayPointRepo.update(relayPointId, { kycStatus: 'exempt' }),
+      ),
+    ]);
   }
 
   async uploadDocument(
@@ -262,10 +287,12 @@ export class ActorKycService {
     await this.ensureActorExists(actorType, actorId);
     if (actorType === 'AGENCY') {
       await this.applyActorKycStatus(actorType, actorId, 'exempt');
+      await this.applyAgencyKycInheritanceToActors(actorId);
       return;
     }
 
-    if (await this.isAgencyManaged(actorType, actorId)) {
+    const managedAgency = await this.findManagedAgency(actorType, actorId);
+    if (managedAgency?.kycStatus === 'exempt') {
       await this.applyActorKycStatus(actorType, actorId, 'exempt');
       return;
     }
@@ -302,7 +329,8 @@ export class ActorKycService {
   async syncActorKycStatus(actorType: ActorType, actorId: string): Promise<ActorKycStatus> {
     await this.ensureActorExists(actorType, actorId);
 
-    if (await this.isAgencyManaged(actorType, actorId)) {
+    const managedAgency = await this.findManagedAgency(actorType, actorId);
+    if (managedAgency?.kycStatus === 'exempt') {
       await this.applyActorKycStatus(actorType, actorId, 'exempt');
       return 'exempt';
     }

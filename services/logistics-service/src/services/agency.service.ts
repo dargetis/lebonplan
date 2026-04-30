@@ -72,6 +72,53 @@ export class AgencyService {
     return agency.isActive && (agency.kycStatus === 'approved' || agency.kycStatus === 'exempt');
   }
 
+  private async applyAgencyKycInheritance(
+    agencyId: string,
+    actorType: 'TRANSPORTER' | 'RELAY_POINT',
+    actorId: string,
+  ): Promise<void> {
+    const agency = await this.findById(agencyId);
+
+    /*
+     * KYC inheritance is intentionally narrow:
+     * - direct agency attachment, invitation-code approval, and create-in-agency all call
+     *   addTransporter/addRelayPoint, so this central rule covers every attachment path;
+     * - only an exempt agency exempts its transporters and relay points;
+     * - an approved or pending agency does not auto-approve attached actors;
+     * - removing an actor from an agency does not downgrade its KYC status.
+     */
+    if (agency.kycStatus !== 'exempt') {
+      return;
+    }
+
+    if (actorType === 'TRANSPORTER') {
+      await this.transporterRepo.update(actorId, { kycStatus: 'exempt' });
+    } else {
+      await this.relayPointRepo.update(actorId, { kycStatus: 'exempt' });
+    }
+  }
+
+  private async applyAgencyKycInheritanceToAllActors(agencyId: string): Promise<void> {
+    const agency = await this.findById(agencyId);
+    if (agency.kycStatus !== 'exempt') {
+      return;
+    }
+
+    const [transporterIds, relayPointIds] = await Promise.all([
+      this.agencyRepo.findTransportersByAgencyId(agencyId),
+      this.agencyRepo.findRelayPointsByAgencyId(agencyId),
+    ]);
+
+    await Promise.all([
+      ...transporterIds.map((transporterId) =>
+        this.transporterRepo.update(transporterId, { kycStatus: 'exempt' }),
+      ),
+      ...relayPointIds.map((relayPointId) =>
+        this.relayPointRepo.update(relayPointId, { kycStatus: 'exempt' }),
+      ),
+    ]);
+  }
+
   private normalizeInvitationCode(code: string): string {
     const normalized = code.trim().toUpperCase();
     if (!normalized) {
@@ -550,6 +597,9 @@ export class AgencyService {
       if (!updated) {
         throw new NotFoundException(`Impossible de mettre à jour l'agence ${id}`);
       }
+      if (existingAgency.kycStatus !== 'exempt' && updated.kycStatus === 'exempt') {
+        await this.applyAgencyKycInheritanceToAllActors(id);
+      }
       this.logger.info('Agency updated successfully', { agencyId: id });
       return updated;
     } catch (error) {
@@ -601,11 +651,6 @@ export class AgencyService {
     // Vérifier si le transporteur appartient déjà à une agence
     const existingAgencyId = await this.agencyRepo.findAgencyByTransporterId(transporterId);
     if (existingAgencyId) {
-      const transporter = await this.transporterRepo.findById(transporterId);
-      if (transporter && transporter.kycStatus !== 'exempt') {
-        await this.transporterRepo.update(transporterId, { kycStatus: 'exempt' });
-      }
-
       if (existingAgencyId === agencyId) {
         throw new ConflictException(`Le transporteur ${transporterId} appartient déjà à cette agence`);
       }
@@ -617,7 +662,7 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.addTransporter(agencyId, transporterId);
-      await this.transporterRepo.update(transporterId, { kycStatus: 'exempt' });
+      await this.applyAgencyKycInheritance(agencyId, 'TRANSPORTER', transporterId);
       const transporter = await this.transporterRepo.findById(transporterId);
       if (transporter) {
         await this.userRoleSyncService.ensureRole(transporter.representantId, 'transporter');
@@ -640,7 +685,6 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.removeTransporter(agencyId, transporterId);
-      await this.transporterRepo.update(transporterId, { kycStatus: 'pending' });
       this.logger.info('Transporter removed from agency', { agencyId, transporterId });
     } catch (error) {
       this.logger.error('Failed to remove transporter from agency',
@@ -678,11 +722,6 @@ export class AgencyService {
     // Vérifier si le point relais appartient déjà à une agence
     const existingAgencyId = await this.agencyRepo.findAgencyByRelayPointId(relayPointId);
     if (existingAgencyId) {
-      const relayPoint = await this.relayPointRepo.findById(relayPointId);
-      if (relayPoint && relayPoint.kycStatus !== 'exempt') {
-        await this.relayPointRepo.update(relayPointId, { kycStatus: 'exempt' });
-      }
-
       if (existingAgencyId === agencyId) {
         throw new ConflictException(`Le point relais ${relayPointId} appartient déjà à cette agence`);
       }
@@ -694,7 +733,7 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.addRelayPoint(agencyId, relayPointId);
-      await this.relayPointRepo.update(relayPointId, { kycStatus: 'exempt' });
+      await this.applyAgencyKycInheritance(agencyId, 'RELAY_POINT', relayPointId);
       const relayPoint = await this.relayPointRepo.findById(relayPointId);
       if (relayPoint) {
         await this.userRoleSyncService.ensureRole(relayPoint.representantId, 'relay_point_representative');
@@ -717,7 +756,6 @@ export class AgencyService {
 
     try {
       await this.agencyRepo.removeRelayPoint(agencyId, relayPointId);
-      await this.relayPointRepo.update(relayPointId, { kycStatus: 'pending' });
       this.logger.info('Relay point removed from agency', { agencyId, relayPointId });
     } catch (error) {
       this.logger.error('Failed to remove relay point from agency',

@@ -149,8 +149,6 @@ export class RelayPointAdminController {
     try {
       const createdRelayPoint = await this.relayPointService.createRelayPoint(createRelayPointDto);
       await this.userRoleSyncService.ensureRole(createdRelayPoint.representantId, 'relay_point_representative');
-      await this.actorKycService.setActorApproved('RELAY_POINT', createdRelayPoint.id);
-      const approvedRelayPoint = await this.relayPointService.getRelayPointById(createdRelayPoint.id);
 
       logger.info('Relay point created successfully (admin)', {
         relayPointId: createdRelayPoint.id,
@@ -158,7 +156,7 @@ export class RelayPointAdminController {
         userId
       });
 
-      return this.mapToResponseDto(approvedRelayPoint);
+      return this.mapToResponseDto(createdRelayPoint);
     } catch (error) {
       logger.error('FAILED to create relay point (admin)', {
         error: error.message,
@@ -213,15 +211,13 @@ export class RelayPointAdminController {
     try {
       const updatedRelayPoint = await this.relayPointService.updateRelayPoint(id, updateRelayPointDto);
       await this.userRoleSyncService.ensureRole(updatedRelayPoint.representantId, 'relay_point_representative');
-      await this.actorKycService.setActorApproved('RELAY_POINT', id);
-      const approvedRelayPoint = await this.relayPointService.getRelayPointById(id);
 
       logger.info('Relay point updated successfully (admin)', {
         relayPointId: id,
         userId
       });
 
-      return this.mapToResponseDto(approvedRelayPoint);
+      return this.mapToResponseDto(updatedRelayPoint);
     } catch (error) {
       logger.error('FAILED to update relay point (admin)', {
         error: error.message,
