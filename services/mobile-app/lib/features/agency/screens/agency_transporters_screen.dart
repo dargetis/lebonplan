@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../app/api/api_error_handler.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
 import '../../../app/theme/app_theme.dart';
@@ -10,6 +11,7 @@ import '../../../app/widgets/app_dropdown_field.dart';
 import '../../../app/widgets/form_bottom_sheet.dart';
 import '../../../app/widgets/app_scaffold.dart';
 import '../../../app/widgets/app_drawer.dart';
+import '../../../app/widgets/kyc_status_badge.dart';
 import 'my_agency_screen.dart';
 
 /// Provider for agency transporters with proper error handling
@@ -126,7 +128,23 @@ class AgencyTransportersScreen extends ConsumerWidget {
             if (transporter == null) {
               await repository.createTransporter(agency.id, data);
             } else {
-              await repository.updateAgencyTransporter(agency.id, transporter.id, data.toJson());
+              await repository.updateAgencyTransporter(
+                agency.id,
+                transporter.id,
+                UpdateTransporterRequest(
+                  representantId: data.representantId,
+                  name: data.name,
+                  type: data.type,
+                  capacityWeightGrams: data.capacityWeightGrams,
+                  capacityHeightCm: data.capacityHeightCm,
+                  capacityWidthCm: data.capacityWidthCm,
+                  zones: data.zones,
+                  phoneNumber: data.phoneNumber,
+                  email: data.email,
+                  licenseNumber: data.licenseNumber,
+                  vehicleInfo: data.vehicleInfo,
+                ),
+              );
             }
 
             ref.invalidate(agencyTransportersProvider);
@@ -135,7 +153,10 @@ class AgencyTransportersScreen extends ConsumerWidget {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Erreur: ${e.toString()}'),
+                  content: Text(ApiErrorHandler.extract(
+                    e,
+                    fallback: 'Erreur lors de l\'enregistrement du transporteur.',
+                  )),
                   backgroundColor: AppTheme.errorColor,
                 ),
               );
@@ -189,8 +210,11 @@ class AgencyTransportersScreen extends ConsumerWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Erreur lors de la suppression'),
+                    SnackBar(
+                      content: Text(ApiErrorHandler.extract(
+                        e,
+                        fallback: 'Erreur lors de la suppression du transporteur.',
+                      )),
                       backgroundColor: AppTheme.errorColor,
                     ),
                   );
@@ -246,7 +270,7 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
     _capacityWeightController = TextEditingController(text: t?.capacityWeightGrams.toString() ?? '');
     _capacityHeightController = TextEditingController(text: t?.capacityHeightCm?.toString() ?? '');
     _capacityWidthController = TextEditingController(text: t?.capacityWidthCm?.toString() ?? '');
-    _zonesController = TextEditingController(text: t?.zones ?? '');
+    _zonesController = TextEditingController(text: formatTransporterZones(t?.zones));
     _phoneController = TextEditingController(text: t?.phoneNumber ?? '');
     _emailController = TextEditingController(text: t?.email ?? '');
     _licenseController = TextEditingController(text: t?.licenseNumber ?? '');
@@ -292,8 +316,8 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
       capacityWeightGrams: int.tryParse(_capacityWeightController.text) ?? 0,
       capacityHeightCm: int.tryParse(_capacityHeightController.text) ?? 0,
       capacityWidthCm: int.tryParse(_capacityWidthController.text) ?? 0,
-      zones: _zonesController.text.trim(),
-      phoneNumber: _phoneController.text.trim().isNotEmpty ? _phoneController.text.trim() : null,
+      zones: parseTransporterZonesInput(_zonesController.text.trim()),
+      phoneNumber: _phoneController.text.trim(),
       email: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
       licenseNumber: _licenseController.text.trim().isNotEmpty ? _licenseController.text.trim() : null,
       vehicleInfo: _vehicleInfoController.text.trim().isNotEmpty ? _vehicleInfoController.text.trim() : null,
@@ -450,7 +474,7 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
                       FormTextField(
                         controller: _zonesController,
                         labelText: 'Zones desservies',
-                        hintText: 'Ex: Douala, Yaoundé, Bafoussam',
+                        hintText: 'Ex: cm:douala, cm:yaounde',
                         prefixIcon: Icons.location_on_outlined,
                         maxLines: 2,
                         isRequired: true,
@@ -472,6 +496,7 @@ class _TransporterFormSheetState extends State<_TransporterFormSheet> {
                               hintText: '+237 6XX XXX XXX',
                               prefixIcon: Icons.phone_outlined,
                               keyboardType: TextInputType.phone,
+                              isRequired: true,
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -594,20 +619,28 @@ class _TransporterCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppTheme.infoColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          transporter.type,
-                          style: const TextStyle(
-                            color: AppTheme.infoColor,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.infoColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              transporter.type,
+                              style: const TextStyle(
+                                color: AppTheme.infoColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
-                        ),
+                          if (transporter.kycStatus != null)
+                            KycStatusBadge(status: transporter.kycStatus, compact: true),
+                        ],
                       ),
                     ],
                   ),
@@ -657,7 +690,10 @@ class _TransporterCard extends StatelessWidget {
                   label: '${transporter.capacityHeightCm ?? '-'}x${transporter.capacityWidthCm ?? '-'}cm',
                 ),
                 if (transporter.zones != null && transporter.zones!.isNotEmpty)
-                  _DetailChip(icon: Icons.location_on, label: transporter.zones!),
+                  _DetailChip(
+                    icon: Icons.location_on,
+                    label: formatTransporterZones(transporter.zones),
+                  ),
               ],
             ),
             if (transporter.phoneNumber != null || transporter.email != null) ...[

@@ -8,7 +8,8 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/router/router.dart';
 import '../../../app/widgets/app_drawer.dart';
 import '../../../app/widgets/app_scaffold.dart';
-import 'edit_relay_point_screen.dart';
+import '../../../app/widgets/delivery_status_badge.dart';
+import '../../../app/widgets/kyc_status_badge.dart';
 
 /// Provider for user's relay points
 final myRelayPointsProvider = FutureProvider<List<RelayPoint>>((ref) async {
@@ -128,13 +129,18 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
             });
           }
 
+          final selectedRp = relayPoints.firstWhere(
+            (rp) => rp.id == effectiveSelectedId,
+            orElse: () => relayPoints.first,
+          );
+
           return Column(
             children: [
               // Relay point selector
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: DropdownButtonFormField<String>(
-                  value: effectiveSelectedId,
+                  initialValue: effectiveSelectedId,
                   isExpanded: true,
                   style: const TextStyle(color: AppTheme.textLight),
                   dropdownColor: AppTheme.surfaceDark,
@@ -157,6 +163,21 @@ class _MyRelayPointScreenState extends ConsumerState<MyRelayPointScreen>
                   },
                 ),
               ),
+              // Status & KYC chips for the selected relay point
+              if (selectedRp.kycStatus != null ||
+                  selectedRp.status != RelayPointStatus.active)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      _RelayStatusChip(status: selectedRp.status),
+                      if (selectedRp.kycStatus != null)
+                        KycStatusBadge(status: selectedRp.kycStatus, compact: true),
+                    ],
+                  ),
+                ),
               // Packages list
               Expanded(
                 child: TabBarView(
@@ -255,7 +276,7 @@ class _PackageCard extends StatelessWidget {
                         ),
                   ),
                 ),
-                _StatusBadge(status: package.stepStatus),
+                DeliveryStepStatusBadge(status: package.stepStatus),
               ],
             ),
             if (package.packageDescription != null) ...[
@@ -301,52 +322,6 @@ class _PackageCard extends StatelessWidget {
   }
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    Color color;
-    String label;
-
-    switch (status) {
-      case 'pending':
-        color = AppTheme.textLightSecondary;
-        label = 'En attente';
-        break;
-      case 'active':
-        color = AppTheme.infoColor;
-        label = 'En cours';
-        break;
-      case 'completed':
-        color = AppTheme.successColor;
-        label = 'Terminé';
-        break;
-      case 'failed':
-        color = AppTheme.errorColor;
-        label = 'Échoué';
-        break;
-      default:
-        color = AppTheme.textLightSecondary;
-        label = status;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w500),
-      ),
-    );
-  }
-}
-
 class _InfoChip extends StatelessWidget {
   const _InfoChip({required this.icon, required this.label});
 
@@ -367,6 +342,58 @@ class _InfoChip extends StatelessWidget {
           Icon(icon, size: 14, color: AppTheme.textLightSecondary),
           const SizedBox(width: 4),
           Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textLightSecondary)),
+        ],
+      ),
+    );
+  }
+}
+
+class _RelayStatusChip extends StatelessWidget {
+  const _RelayStatusChip({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, label, icon) = switch (status) {
+      RelayPointStatus.active => (
+          AppTheme.successColor,
+          'Actif',
+          Icons.check_circle,
+        ),
+      RelayPointStatus.inactive => (
+          AppTheme.textLightSecondary,
+          'Inactif',
+          Icons.do_not_disturb_on,
+        ),
+      RelayPointStatus.maintenance => (
+          AppTheme.warningColor,
+          'En maintenance',
+          Icons.build,
+        ),
+      RelayPointStatus.full => (
+          AppTheme.errorColor,
+          'Capacité pleine',
+          Icons.inventory,
+        ),
+      _ => (AppTheme.textLightSecondary, status, Icons.help_outline),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 12),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+                color: color, fontSize: 11, fontWeight: FontWeight.w500),
+          ),
         ],
       ),
     );

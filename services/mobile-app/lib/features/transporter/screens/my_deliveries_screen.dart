@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../app/providers/my_profile_provider.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/delivery.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/router/router.dart';
 import '../../../app/widgets/app_drawer.dart';
 import '../../../app/widgets/app_scaffold.dart';
+import '../../../app/widgets/delivery_status_badge.dart';
 
-/// Provider for delivery steps
-final deliveryStepsProvider = FutureProvider.family<List<DeliveryStep>, String>((ref, status) async {
+/// Provider for delivery steps. Passes `transporterId` whenever the current
+/// user has a transporter profile, so the backend filters server-side
+/// (per OpenAPI contract `GET /deliveries/my-steps`).
+final deliveryStepsProvider =
+    FutureProvider.family<List<DeliveryStep>, String>((ref, status) async {
   final repository = ref.watch(logisticsRepositoryProvider);
-  return repository.getMyDeliverySteps(status: status);
+  final transporterId = await ref.watch(myTransporterIdProvider.future);
+  return repository.getMyDeliverySteps(
+    status: status,
+    transporterId: transporterId,
+  );
 });
 
 class MyDeliveriesScreen extends ConsumerStatefulWidget {
@@ -156,7 +165,7 @@ class _DeliveryCard extends StatelessWidget {
                           ),
                     ),
                   ),
-                  _StatusBadge(status: step.stepStatus),
+                  DeliveryStepStatusBadge(status: step.stepStatus),
                 ],
               ),
               if (step.stepDescription != null) ...[
@@ -228,56 +237,6 @@ class _DeliveryCard extends StatelessWidget {
 
   String _formatDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    Color color;
-    String label;
-
-    switch (status) {
-      case 'pending':
-        color = AppTheme.textLightSecondary;
-        label = 'En attente';
-        break;
-      case 'active':
-        color = AppTheme.infoColor;
-        label = 'En cours';
-        break;
-      case 'completed':
-        color = AppTheme.successColor;
-        label = 'Terminé';
-        break;
-      case 'failed':
-        color = AppTheme.errorColor;
-        label = 'Échoué';
-        break;
-      default:
-        color = AppTheme.textLightSecondary;
-        label = status;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
   }
 }
 

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../env.dart';
 import '../storage/secure_storage.dart';
@@ -51,12 +52,64 @@ Dio createDioClient({
       baseUrl: baseUrl.toString(),
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
+      // Do NOT set Content-Type here. Dio automatically picks the correct
+      // value per request:
+      //   • Map / JSON body → "application/json"
+      //   • FormData body  → "multipart/form-data; boundary=<generated>"
+      // Forcing "application/json" globally prevents FormData uploads from
+      // working because the server would receive the wrong Content-Type.
       headers: {
-        'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
     ),
   );
+
+  // Debug logging interceptor — only active in debug builds.
+  if (kDebugMode) {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          debugPrint('┌── [DIO REQUEST] ──────────────────────────────────');
+          debugPrint('│ ${options.method} ${options.baseUrl}${options.path}');
+          debugPrint('│ Headers: ${options.headers}');
+          final data = options.data;
+          if (data is FormData) {
+            debugPrint('│ Body: FormData');
+            for (final field in data.fields) {
+              debugPrint('│   field [${field.key}] = ${field.value}');
+            }
+            for (final file in data.files) {
+              final mf = file.value;
+              debugPrint(
+                  '│   file  [${file.key}] = ${mf.filename} (${mf.contentType}, ${mf.length} bytes)');
+            }
+          } else {
+            debugPrint('│ Body: $data');
+          }
+          debugPrint('└───────────────────────────────────────────────────');
+          return handler.next(options);
+        },
+        onResponse: (response, handler) {
+          debugPrint('┌── [DIO RESPONSE] ─────────────────────────────────');
+          debugPrint('│ ${response.statusCode} ${response.requestOptions.method} ${response.requestOptions.path}');
+          final body = response.data.toString();
+          debugPrint('│ Data: ${body.length > 500 ? '${body.substring(0, 500)}…' : body}');
+          debugPrint('└───────────────────────────────────────────────────');
+          return handler.next(response);
+        },
+        onError: (error, handler) {
+          debugPrint('┌── [DIO ERROR] ────────────────────────────────────');
+          debugPrint('│ ${error.response?.statusCode} ${error.requestOptions.method} ${error.requestOptions.path}');
+          debugPrint('│ Type: ${error.type}');
+          debugPrint('│ Message: ${error.message}');
+          debugPrint('│ Response body: ${error.response?.data}');
+          debugPrint('│ Request headers: ${error.requestOptions.headers}');
+          debugPrint('└───────────────────────────────────────────────────');
+          return handler.next(error);
+        },
+      ),
+    );
+  }
 
   // Auth interceptor - adds token to requests
   dio.interceptors.add(

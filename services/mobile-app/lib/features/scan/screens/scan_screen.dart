@@ -1,9 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import '../../../app/api/dio_client.dart';
+import '../../../app/api/api_error_handler.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/scan.dart';
 import '../../../app/theme/app_theme.dart';
@@ -299,24 +298,14 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   }
 
   String _extractErrorMessage(Object error) {
-    if (error is DioException) {
-      if (error.error is ApiException) {
-        final msg = (error.error as ApiException).message.trim();
-        if (msg.isNotEmpty) return msg;
-      }
-      final data = error.response?.data;
-      if (data is Map<String, dynamic>) {
-        final message = data['message'];
-        if (message is String && message.trim().isNotEmpty) return message;
-        if (message is List && message.isNotEmpty) {
-          return message.map((e) => e.toString()).join(', ');
-        }
-      }
-      final code = error.response?.statusCode;
-      if (code == 404) return 'Colis non trouvé pour ce code.';
-      if (code == 403) return 'Vous n\'êtes pas autorisé à scanner ce colis.';
-    }
-    return 'Erreur inattendue. Vérifiez le code et réessayez.';
+    return ApiErrorHandler.extract(
+      error,
+      overrides: const {
+        404: 'Colis non trouvé pour ce code.',
+        403: 'Vous n\'êtes pas autorisé à scanner ce colis.',
+      },
+      fallback: 'Erreur inattendue. Vérifiez le code et réessayez.',
+    );
   }
 
   // ── Build ──

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../app/api/api_error_handler.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/agency.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/router/router.dart';
 import '../../../app/widgets/app_scaffold.dart';
 import '../../../app/widgets/app_drawer.dart';
+import '../../../app/widgets/kyc_status_badge.dart';
 
 /// Provider for user's agency
 final myAgencyProvider = FutureProvider<Agency?>((ref) async {
@@ -34,6 +36,21 @@ class MyAgencyScreen extends ConsumerWidget {
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
+        actions: [
+          if (agencyAsync.hasValue && agencyAsync.value != null)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Modifier l\'agence',
+              onPressed: () async {
+                final agency = agencyAsync.value!;
+                final result = await context.push<bool>(
+                  AppRoutes.editAgency,
+                  extra: agency,
+                );
+                if (result == true) ref.invalidate(myAgencyProvider);
+              },
+            ),
+        ],
       ),
       drawer: const AppDrawer(),
       body: agencyAsync.when(
@@ -104,6 +121,11 @@ class _NoAgencyView extends ConsumerWidget {
   void _showCreateAgencyDialog(BuildContext context, WidgetRef ref) {
     final nameController = TextEditingController();
     final descriptionController = TextEditingController();
+    final phoneController = TextEditingController();
+    final emailController = TextEditingController();
+    final addressController = TextEditingController();
+    final cityController = TextEditingController();
+    final licenseController = TextEditingController();
 
     showDialog(
       context: context,
@@ -126,6 +148,39 @@ class _NoAgencyView extends ConsumerWidget {
                 decoration: const InputDecoration(labelText: 'Description'),
                 maxLines: 3,
               ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: phoneController,
+                style: const TextStyle(color: AppTheme.textLight),
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Téléphone *'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: emailController,
+                style: const TextStyle(color: AppTheme.textLight),
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Email *'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: addressController,
+                style: const TextStyle(color: AppTheme.textLight),
+                decoration: const InputDecoration(labelText: 'Adresse *'),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: cityController,
+                style: const TextStyle(color: AppTheme.textLight),
+                decoration: const InputDecoration(labelText: 'Ville *'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: licenseController,
+                style: const TextStyle(color: AppTheme.textLight),
+                decoration: const InputDecoration(labelText: 'Numéro de licence *'),
+              ),
             ],
           ),
         ),
@@ -136,9 +191,16 @@ class _NoAgencyView extends ConsumerWidget {
           ),
           ElevatedButton(
             onPressed: () async {
-              if (nameController.text.trim().isEmpty) {
+              if (nameController.text.trim().isEmpty ||
+                  phoneController.text.trim().isEmpty ||
+                  emailController.text.trim().isEmpty ||
+                  addressController.text.trim().isEmpty ||
+                  cityController.text.trim().isEmpty ||
+                  licenseController.text.trim().isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Le nom est requis')),
+                  const SnackBar(
+                    content: Text('Tous les champs marqués * sont requis'),
+                  ),
                 );
                 return;
               }
@@ -147,6 +209,11 @@ class _NoAgencyView extends ConsumerWidget {
                 final repository = ref.read(logisticsRepositoryProvider);
                 await repository.registerAgency(RegisterAgencyRequest(
                   name: nameController.text.trim(),
+                  phoneNumber: phoneController.text.trim(),
+                  email: emailController.text.trim(),
+                  address: addressController.text.trim(),
+                  city: cityController.text.trim(),
+                  licenseNumber: licenseController.text.trim(),
                   description: descriptionController.text.trim().isNotEmpty
                       ? descriptionController.text.trim()
                       : null,
@@ -156,8 +223,11 @@ class _NoAgencyView extends ConsumerWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Erreur lors de la création'),
+                    SnackBar(
+                      content: Text(ApiErrorHandler.extract(
+                        e,
+                        fallback: 'Erreur lors de la création de l\'agence.',
+                      )),
                       backgroundColor: AppTheme.errorColor,
                     ),
                   );
@@ -227,14 +297,53 @@ class _AgencyView extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (agency.kycStatus != null || !agency.isActive) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        if (!agency.isActive)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.errorColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.block,
+                                    color: AppTheme.errorColor, size: 14),
+                                SizedBox(width: 4),
+                                Text('Désactivée',
+                                    style: TextStyle(
+                                        color: AppTheme.errorColor,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500)),
+                              ],
+                            ),
+                          ),
+                        if (agency.kycStatus != null)
+                          KycStatusBadge(status: agency.kycStatus),
+                      ],
+                    ),
+                  ],
                   if (agency.address != null || agency.email != null || agency.phoneNumber != null) ...[
                     const Divider(height: 32, color: AppTheme.dividerDark),
                     if (agency.address != null)
                       _InfoRow(icon: Icons.location_on, value: agency.address!),
+                    if (agency.city != null)
+                      _InfoRow(icon: Icons.location_city, value: agency.city!),
                     if (agency.email != null)
                       _InfoRow(icon: Icons.email, value: agency.email!),
                     if (agency.phoneNumber != null)
                       _InfoRow(icon: Icons.phone, value: agency.phoneNumber!),
+                    if (agency.licenseNumber != null)
+                      _InfoRow(
+                          icon: Icons.credit_card,
+                          value: 'Licence : ${agency.licenseNumber}'),
                   ],
                 ],
               ),

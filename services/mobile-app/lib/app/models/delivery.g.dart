@@ -6,34 +6,6 @@ part of 'delivery.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-DeliveryStep _$DeliveryStepFromJson(Map<String, dynamic> json) => DeliveryStep(
-  stepId: json['stepId']?.toString() ?? '',
-  stepStatus: json['stepStatus']?.toString() ?? '',
-  stepDescription: json['stepDescription'] as String?,
-  stepStartedAt: json['stepStartedAt'] == null
-      ? null
-      : DateTime.parse(json['stepStartedAt'] as String),
-  stepCompletedAt: json['stepCompletedAt'] == null
-      ? null
-      : DateTime.parse(json['stepCompletedAt'] as String),
-  stepHandlerType: json['stepHandlerType'] as String?,
-  stepRecipientType: json['stepRecipientType'] as String?,
-  packageId: json['packageId']?.toString() ?? '',
-  packageCode: json['packageCode']?.toString() ?? '',
-  packageStatus: json['packageStatus']?.toString() ?? '',
-  packageWeightGrams: (json['packageWeightGrams'] as num?)?.toInt(),
-  packageHeightCm: (json['packageHeightCm'] as num?)?.toInt(),
-  packageWidthCm: (json['packageWidthCm'] as num?)?.toInt(),
-  deliveryId: json['deliveryId']?.toString(),
-  deliveryStatus: json['deliveryStatus']?.toString(),
-  deliveryEstimatedEnd: json['deliveryEstimatedEnd'] == null
-      ? null
-      : DateTime.parse(json['deliveryEstimatedEnd'] as String),
-  relayPointId: json['relayPointId']?.toString(),
-  relayPointName: json['relayPointName']?.toString(),
-  relayPointCity: json['relayPointCity']?.toString(),
-);
-
 Map<String, dynamic> _$DeliveryStepToJson(DeliveryStep instance) =>
     <String, dynamic>{
       'stepId': instance.stepId,
@@ -56,33 +28,6 @@ Map<String, dynamic> _$DeliveryStepToJson(DeliveryStep instance) =>
       'relayPointName': instance.relayPointName,
       'relayPointCity': instance.relayPointCity,
     };
-
-PackageAtRelayPoint _$PackageAtRelayPointFromJson(Map<String, dynamic> json) =>
-    PackageAtRelayPoint(
-      packageId: json['packageId']?.toString() ?? '',
-      packageCode: json['packageCode']?.toString() ?? '',
-      packageStatus: json['packageStatus']?.toString() ?? '',
-      packageDescription: json['packageDescription'] as String?,
-      packageWeightGrams: (json['packageWeightGrams'] as num?)?.toInt(),
-      packageHeightCm: (json['packageHeightCm'] as num?)?.toInt(),
-      packageWidthCm: (json['packageWidthCm'] as num?)?.toInt(),
-      stepId: json['stepId']?.toString() ?? '',
-      stepStatus: json['stepStatus']?.toString() ?? '',
-      stepDescription: json['stepDescription'] as String?,
-      stepStartedAt: json['stepStartedAt'] == null
-          ? null
-          : DateTime.parse(json['stepStartedAt'] as String),
-      stepCompletedAt: json['stepCompletedAt'] == null
-          ? null
-          : DateTime.parse(json['stepCompletedAt'] as String),
-      stepHandlerType: json['stepHandlerType'] as String?,
-      stepRecipientType: json['stepRecipientType'] as String?,
-      deliveryId: json['deliveryId'] as String?,
-      deliveryStatus: json['deliveryStatus'] as String?,
-      deliveryEstimatedEnd: json['deliveryEstimatedEnd'] == null
-          ? null
-          : DateTime.parse(json['deliveryEstimatedEnd'] as String),
-    );
 
 Map<String, dynamic> _$PackageAtRelayPointToJson(
   PackageAtRelayPoint instance,

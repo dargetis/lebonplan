@@ -1,8 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/api/dio_client.dart';
+import '../../../app/api/api_error_handler.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
 import '../../../app/theme/app_theme.dart';
@@ -27,13 +26,13 @@ class _EditTransporterScreenState extends ConsumerState<EditTransporterScreen> {
   late final _weightCtl = TextEditingController(text: '${widget.transporter.capacityWeightGrams}');
   late final _heightCtl = TextEditingController(text: '${widget.transporter.capacityHeightCm ?? ''}');
   late final _widthCtl = TextEditingController(text: '${widget.transporter.capacityWidthCm ?? ''}');
-  late final _zonesCtl = TextEditingController(text: widget.transporter.zones ?? '');
+  late final _zonesCtl = TextEditingController(
+    text: formatTransporterZones(widget.transporter.zones),
+  );
   late final _phoneCtl = TextEditingController(text: widget.transporter.phoneNumber ?? '');
   late final _emailCtl = TextEditingController(text: widget.transporter.email ?? '');
   late final _licenseCtl = TextEditingController(text: widget.transporter.licenseNumber ?? '');
   late final _vehicleCtl = TextEditingController(text: widget.transporter.vehicleInfo ?? '');
-
-  static const _types = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
   @override
   void dispose() {
@@ -55,30 +54,43 @@ class _EditTransporterScreenState extends ConsumerState<EditTransporterScreen> {
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final data = <String, dynamic>{};
       final t = widget.transporter;
-
-      if (_nameCtl.text.trim() != t.name) data['name'] = _nameCtl.text.trim();
-      if (_type != t.type) data['type'] = _type;
       final w = int.tryParse(_weightCtl.text.trim());
-      if (w != null && w != t.capacityWeightGrams) data['capacityWeightGrams'] = w;
       final h = int.tryParse(_heightCtl.text.trim());
-      if (h != t.capacityHeightCm) data['capacityHeightCm'] = h;
       final wd = int.tryParse(_widthCtl.text.trim());
-      if (wd != t.capacityWidthCm) data['capacityWidthCm'] = wd;
-      if (_zonesCtl.text.trim() != (t.zones ?? '')) data['zones'] = _zonesCtl.text.trim();
-      if (_phoneCtl.text.trim() != (t.phoneNumber ?? '')) data['phoneNumber'] = _phoneCtl.text.trim();
-      if (_emailCtl.text.trim() != (t.email ?? '')) data['email'] = _emailCtl.text.trim();
-      if (_licenseCtl.text.trim() != (t.licenseNumber ?? '')) data['licenseNumber'] = _licenseCtl.text.trim();
-      if (_vehicleCtl.text.trim() != (t.vehicleInfo ?? '')) data['vehicleInfo'] = _vehicleCtl.text.trim();
+      final newZones = parseTransporterZonesInput(_zonesCtl.text.trim());
+      final currentZones = t.zones ?? const <String>[];
+      final zonesChanged = !_listEquals(newZones, currentZones);
 
-      if (data.isEmpty) {
+      final request = UpdateTransporterRequest(
+        name: _nameCtl.text.trim() != t.name ? _nameCtl.text.trim() : null,
+        type: _type != t.type ? _type : null,
+        capacityWeightGrams:
+            w != null && w != t.capacityWeightGrams ? w : null,
+        capacityHeightCm: h != t.capacityHeightCm ? h : null,
+        capacityWidthCm: wd != t.capacityWidthCm ? wd : null,
+        zones: zonesChanged ? newZones : null,
+        phoneNumber: _phoneCtl.text.trim() != (t.phoneNumber ?? '')
+            ? _phoneCtl.text.trim()
+            : null,
+        email: _emailCtl.text.trim() != (t.email ?? '')
+            ? _emailCtl.text.trim()
+            : null,
+        licenseNumber: _licenseCtl.text.trim() != (t.licenseNumber ?? '')
+            ? _licenseCtl.text.trim()
+            : null,
+        vehicleInfo: _vehicleCtl.text.trim() != (t.vehicleInfo ?? '')
+            ? _vehicleCtl.text.trim()
+            : null,
+      );
+
+      if (request.isEmpty) {
         if (mounted) context.pop(true);
         return;
       }
 
       final repo = ref.read(logisticsRepositoryProvider);
-      await repo.updateTransporter(t.id, data);
+      await repo.updateTransporter(t.id, request);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -87,21 +99,22 @@ class _EditTransporterScreenState extends ConsumerState<EditTransporterScreen> {
         context.pop(true);
       }
     } catch (e) {
-      setState(() { _error = _extractError(e); _isLoading = false; });
+      setState(() {
+        _error = ApiErrorHandler.extract(
+          e,
+          fallback: 'Erreur lors de la mise à jour.',
+        );
+        _isLoading = false;
+      });
     }
   }
 
-  String _extractError(Object e) {
-    if (e is DioException) {
-      if (e.error is ApiException) return (e.error as ApiException).message;
-      final data = e.response?.data;
-      if (data is Map<String, dynamic> && data.containsKey('message')) {
-        final msg = data['message'];
-        if (msg is List) return msg.join(', ');
-        return msg.toString();
-      }
+  static bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
     }
-    return 'Erreur lors de la mise à jour.';
+    return true;
   }
 
   @override
@@ -139,7 +152,7 @@ class _EditTransporterScreenState extends ConsumerState<EditTransporterScreen> {
                 const SizedBox(height: 16),
                 _TypeDropdown(value: _type, onChanged: (v) => setState(() => _type = v ?? _type)),
                 const SizedBox(height: 16),
-                FormTextField(controller: _zonesCtl, labelText: 'Zones de couverture', prefixIcon: Icons.map, isRequired: true, hintText: 'Ex: Douala, Yaoundé'),
+                FormTextField(controller: _zonesCtl, labelText: 'Zones de couverture', prefixIcon: Icons.map, isRequired: true, hintText: 'Ex: cm:douala, cm:yaounde'),
               ]),
 
               FormSection(title: 'Capacités', icon: Icons.inventory_2, children: [
@@ -153,7 +166,7 @@ class _EditTransporterScreenState extends ConsumerState<EditTransporterScreen> {
               ]),
 
               FormSection(title: 'Contact & véhicule', icon: Icons.phone, children: [
-                FormTextField(controller: _phoneCtl, labelText: 'Téléphone', prefixIcon: Icons.phone, keyboardType: TextInputType.phone),
+                FormTextField(controller: _phoneCtl, labelText: 'Téléphone', prefixIcon: Icons.phone, keyboardType: TextInputType.phone, isRequired: true),
                 const SizedBox(height: 16),
                 FormTextField(controller: _emailCtl, labelText: 'Email', prefixIcon: Icons.email, keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 16),
@@ -191,7 +204,7 @@ class _TypeDropdown extends StatelessWidget {
         const Text('Type de véhicule *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppTheme.textLight)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: value,
+          initialValue: value,
           isExpanded: true,
           dropdownColor: AppTheme.surfaceDark,
           style: const TextStyle(color: AppTheme.textLight),

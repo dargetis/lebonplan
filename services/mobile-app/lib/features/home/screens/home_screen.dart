@@ -5,6 +5,8 @@ import '../../../app/providers/auth_provider.dart';
 import '../../../app/router/router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/widgets/app_drawer.dart';
+import '../../kyc/widgets/kyc_banner.dart';
+import '../../kyc/widgets/kyc_gate.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -18,6 +20,11 @@ class HomeScreen extends ConsumerWidget {
     final isTransporter = activeRole == 'transporter';
     final isRelayPointRep = activeRole == 'relay_point_representative';
     final hasMultipleRoles = authState.hasMultipleMobileRoles;
+
+    Future<void> guardedNavigate(String route) async {
+      if (!await KycGate.ensure(context, ref)) return;
+      if (context.mounted) context.push(route);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -49,7 +56,12 @@ class HomeScreen extends ConsumerWidget {
                 hasMultipleRoles: hasMultipleRoles,
                 onChangeRole: () => ref.read(authProvider.notifier).requestRoleSelection(),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+
+              // KYC progress banner — only renders when relevant.
+              const KycBanner(),
+
+              const SizedBox(height: 8),
 
               // Core actions
               const _SectionTitle('Actions'),
@@ -59,7 +71,7 @@ class HomeScreen extends ConsumerWidget {
                 title: 'Scanner un colis',
                 subtitle: 'QR code ou saisie manuelle',
                 color: AppTheme.accentColor,
-                onTap: () => context.push(AppRoutes.scan),
+                onTap: () => guardedNavigate(AppRoutes.scan),
               ),
               const SizedBox(height: 10),
               _ActionCard(
@@ -88,7 +100,7 @@ class HomeScreen extends ConsumerWidget {
                   title: 'Mes livraisons',
                   subtitle: 'Voir mes étapes et colis à transporter',
                   color: AppTheme.primaryLight,
-                  onTap: () => context.push(AppRoutes.myDeliveries),
+                  onTap: () => guardedNavigate(AppRoutes.myDeliveries),
                 ),
                 const SizedBox(height: 10),
                 _ActionCard(
@@ -97,6 +109,14 @@ class HomeScreen extends ConsumerWidget {
                   subtitle: 'Enregistrer un nouveau profil transporteur',
                   color: AppTheme.accentColor,
                   onTap: () => context.push(AppRoutes.becomeTransporter),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.business_center,
+                  title: 'Rejoindre une agence',
+                  subtitle: 'Saisir un code d\'invitation pour vous rattacher',
+                  color: AppTheme.primaryLight,
+                  onTap: () => context.push(AppRoutes.joinAgency),
                 ),
               ],
 
@@ -110,7 +130,7 @@ class HomeScreen extends ConsumerWidget {
                   title: 'Mon point relais',
                   subtitle: 'Gérer les colis et voir le statut',
                   color: AppTheme.successColor,
-                  onTap: () => context.push(AppRoutes.myRelayPoint),
+                  onTap: () => guardedNavigate(AppRoutes.myRelayPoint),
                 ),
                 const SizedBox(height: 10),
                 _ActionCard(
@@ -119,6 +139,30 @@ class HomeScreen extends ConsumerWidget {
                   subtitle: 'Ajouter un nouveau point relais',
                   color: AppTheme.successColor,
                   onTap: () => context.push(AppRoutes.becomeRelayPoint),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.business_center,
+                  title: 'Rejoindre une agence',
+                  subtitle: 'Saisir un code d\'invitation pour vous rattacher',
+                  color: AppTheme.primaryLight,
+                  onTap: () => context.push(AppRoutes.joinAgency),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.inventory_2,
+                  title: 'Mes colis',
+                  subtitle: 'Vue colis de toutes vos livraisons',
+                  color: AppTheme.primaryLight,
+                  onTap: () => context.push(AppRoutes.transporterMyPackages),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.storefront,
+                  title: 'Tâches disponibles',
+                  subtitle: 'Marketplace relay-to-relay à réclamer',
+                  color: AppTheme.accentColor,
+                  onTap: () => guardedNavigate(AppRoutes.transporterMarketplace),
                 ),
               ],
 
@@ -149,6 +193,38 @@ class HomeScreen extends ConsumerWidget {
                   subtitle: 'Gérer les points relais de l\'agence',
                   color: AppTheme.successColor,
                   onTap: () => context.push(AppRoutes.agencyRelayPoints),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.qr_code_2,
+                  title: 'Code d\'invitation',
+                  subtitle: 'Partager le code de rattachement',
+                  color: AppTheme.warningColor,
+                  onTap: () => context.push(AppRoutes.agencyInvitationCode),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.inbox,
+                  title: 'Demandes reçues',
+                  subtitle: 'Approuver ou rejeter les rattachements',
+                  color: AppTheme.primaryLight,
+                  onTap: () => context.push(AppRoutes.agencyAttachmentInbox),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.local_shipping_outlined,
+                  title: 'Livraisons agence',
+                  subtitle: 'Toutes les livraisons liées à votre réseau',
+                  color: AppTheme.warningColor,
+                  onTap: () => context.push(AppRoutes.agencyDeliveries),
+                ),
+                const SizedBox(height: 10),
+                _ActionCard(
+                  icon: Icons.swap_horiz,
+                  title: 'Transport relay-to-relay',
+                  subtitle: 'Affecter vos transporteurs aux tâches',
+                  color: AppTheme.successColor,
+                  onTap: () => context.push(AppRoutes.agencyTransportTasks),
                 ),
               ],
 

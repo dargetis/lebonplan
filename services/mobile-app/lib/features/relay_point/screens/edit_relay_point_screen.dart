@@ -1,8 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/api/dio_client.dart';
+import '../../../app/api/api_error_handler.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
 import '../../../app/theme/app_theme.dart';
@@ -51,36 +50,53 @@ class _EditRelayPointScreenState extends ConsumerState<EditRelayPointScreen> {
     setState(() { _isLoading = true; _error = null; });
 
     try {
-      final data = <String, dynamic>{};
       final rp = widget.relayPoint;
-
-      if (_nameCtl.text.trim() != rp.name) data['name'] = _nameCtl.text.trim();
-      if (_addressCtl.text.trim() != rp.address) data['address'] = _addressCtl.text.trim();
-      if (_cityCtl.text.trim() != (rp.city ?? '')) data['city'] = _cityCtl.text.trim();
       final lat = double.tryParse(_latCtl.text.trim());
-      if (lat != rp.latitude) data['latitude'] = lat?.toString();
       final lng = double.tryParse(_lngCtl.text.trim());
-      if (lng != rp.longitude) data['longitude'] = lng?.toString();
       final w = int.tryParse(_weightCtl.text.trim());
-      if (w != null && w != rp.capacityWeightGrams) data['capacityWeightGrams'] = w;
       final h = int.tryParse(_heightCtl.text.trim());
-      if (h != null && h != rp.capacityHeightCm) data['capacityHeightCm'] = h;
       final wd = int.tryParse(_widthCtl.text.trim());
-      if (wd != null && wd != rp.capacityWidthCm) data['capacityWidthCm'] = wd;
-      if (_personCtl.text.trim() != (rp.contactPerson ?? '')) data['contactPerson'] = _personCtl.text.trim();
-      if (_phoneCtl.text.trim() != (rp.contactPhone ?? '')) data['contactPhone'] = _phoneCtl.text.trim();
-      if (_emailCtl.text.trim() != (rp.contactEmail ?? '')) data['contactEmail'] = _emailCtl.text.trim();
-      if (_hoursCtl.text.trim() != (rp.openingHours ?? '')) data['openingHours'] = _hoursCtl.text.trim();
-      if (_instructionsCtl.text.trim() != (rp.specialInstructions ?? '')) data['specialInstructions'] = _instructionsCtl.text.trim();
-      if (_status != rp.status) data['status'] = _status;
 
-      if (data.isEmpty) {
+      final request = UpdateRelayPointRequest(
+        name: _nameCtl.text.trim() != rp.name ? _nameCtl.text.trim() : null,
+        address: _addressCtl.text.trim() != rp.address
+            ? _addressCtl.text.trim()
+            : null,
+        city: _cityCtl.text.trim() != (rp.city ?? '')
+            ? _cityCtl.text.trim()
+            : null,
+        latitude: lat != null && lat != rp.latitude ? lat : null,
+        longitude: lng != null && lng != rp.longitude ? lng : null,
+        capacityWeightGrams:
+            w != null && w != rp.capacityWeightGrams ? w : null,
+        capacityHeightCm: h != null && h != rp.capacityHeightCm ? h : null,
+        capacityWidthCm: wd != null && wd != rp.capacityWidthCm ? wd : null,
+        contactPerson: _personCtl.text.trim() != (rp.contactPerson ?? '')
+            ? _personCtl.text.trim()
+            : null,
+        contactPhone: _phoneCtl.text.trim() != (rp.contactPhone ?? '')
+            ? _phoneCtl.text.trim()
+            : null,
+        contactEmail: _emailCtl.text.trim() != (rp.contactEmail ?? '')
+            ? _emailCtl.text.trim()
+            : null,
+        openingHours: _hoursCtl.text.trim() != (rp.openingHours ?? '')
+            ? _hoursCtl.text.trim()
+            : null,
+        specialInstructions:
+            _instructionsCtl.text.trim() != (rp.specialInstructions ?? '')
+                ? _instructionsCtl.text.trim()
+                : null,
+        status: _status != rp.status ? _status : null,
+      );
+
+      if (request.isEmpty) {
         if (mounted) context.pop(true);
         return;
       }
 
       final repo = ref.read(logisticsRepositoryProvider);
-      await repo.updateRelayPoint(rp.id, data);
+      await repo.updateRelayPoint(rp.id, request);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -89,21 +105,14 @@ class _EditRelayPointScreenState extends ConsumerState<EditRelayPointScreen> {
         context.pop(true);
       }
     } catch (e) {
-      setState(() { _error = _extractError(e); _isLoading = false; });
+      setState(() {
+        _error = ApiErrorHandler.extract(
+          e,
+          fallback: 'Erreur lors de la mise à jour.',
+        );
+        _isLoading = false;
+      });
     }
-  }
-
-  String _extractError(Object e) {
-    if (e is DioException) {
-      if (e.error is ApiException) return (e.error as ApiException).message;
-      final data = e.response?.data;
-      if (data is Map<String, dynamic> && data.containsKey('message')) {
-        final msg = data['message'];
-        if (msg is List) return msg.join(', ');
-        return msg.toString();
-      }
-    }
-    return 'Erreur lors de la mise à jour.';
   }
 
   @override
@@ -208,7 +217,7 @@ class _StatusDropdown extends StatelessWidget {
         const Text('Statut', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppTheme.textLight)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _labels.containsKey(value) ? value : 'active',
+          initialValue: _labels.containsKey(value) ? value : 'active',
           isExpanded: true,
           dropdownColor: AppTheme.surfaceDark,
           style: const TextStyle(color: AppTheme.textLight),

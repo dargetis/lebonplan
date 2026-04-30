@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../app/api/api_error_handler.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
 import '../../../app/theme/app_theme.dart';
@@ -10,6 +11,7 @@ import '../../../app/widgets/app_dropdown_field.dart';
 import '../../../app/widgets/form_bottom_sheet.dart';
 import '../../../app/widgets/app_scaffold.dart';
 import '../../../app/widgets/app_drawer.dart';
+import '../../../app/widgets/kyc_status_badge.dart';
 import 'my_agency_screen.dart';
 
 /// Provider for agency relay points with proper error handling
@@ -26,9 +28,21 @@ final agencyRelayPointsProvider = FutureProvider<List<RelayPoint>>((ref) async {
 
 /// Statuts disponibles pour les points relais avec couleurs
 final List<AppDropdownItem<String>> _statusItems = [
-  AppDropdownItem(value: 'active', label: 'Actif', color: AppTheme.successColor),
-  AppDropdownItem(value: 'maintenance', label: 'En maintenance', color: AppTheme.warningColor),
-  AppDropdownItem(value: 'full', label: 'Plein', color: AppTheme.errorColor),
+  AppDropdownItem(
+    value: RelayPointStatus.active,
+    label: 'Actif',
+    color: AppTheme.successColor,
+  ),
+  AppDropdownItem(
+    value: RelayPointStatus.maintenance,
+    label: 'En maintenance',
+    color: AppTheme.warningColor,
+  ),
+  AppDropdownItem(
+    value: RelayPointStatus.full,
+    label: 'Plein',
+    color: AppTheme.errorColor,
+  ),
 ];
 
 class AgencyRelayPointsScreen extends ConsumerWidget {
@@ -114,7 +128,7 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       builder: (context) => _RelayPointFormSheet(
         relayPoint: relayPoint,
-        onSave: (data) async {
+        onSave: (data, status) async {
           try {
             final repository = ref.read(logisticsRepositoryProvider);
             final agency = await ref.read(myAgencyProvider.future);
@@ -123,7 +137,27 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
             if (relayPoint == null) {
               await repository.createRelayPoint(agency.id, data);
             } else {
-              await repository.updateAgencyRelayPoint(agency.id, relayPoint.id, data.toJson());
+              await repository.updateAgencyRelayPoint(
+                agency.id,
+                relayPoint.id,
+                UpdateRelayPointRequest(
+                  representantId: data.representantId,
+                  name: data.name,
+                  address: data.address,
+                  city: data.city,
+                  latitude: data.latitude,
+                  longitude: data.longitude,
+                  capacityWeightGrams: data.capacityWeightGrams,
+                  capacityHeightCm: data.capacityHeightCm,
+                  capacityWidthCm: data.capacityWidthCm,
+                  contactPerson: data.contactPerson,
+                  contactPhone: data.contactPhone,
+                  contactEmail: data.contactEmail,
+                  openingHours: data.openingHours,
+                  specialInstructions: data.specialInstructions,
+                  status: status,
+                ),
+              );
             }
 
             ref.invalidate(agencyRelayPointsProvider);
@@ -132,7 +166,10 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Erreur: ${e.toString()}'),
+                  content: Text(ApiErrorHandler.extract(
+                    e,
+                    fallback: 'Erreur lors de l\'enregistrement du point relais.',
+                  )),
                   backgroundColor: AppTheme.errorColor,
                 ),
               );
@@ -186,8 +223,11 @@ class AgencyRelayPointsScreen extends ConsumerWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Erreur lors de la suppression'),
+                    SnackBar(
+                      content: Text(ApiErrorHandler.extract(
+                        e,
+                        fallback: 'Erreur lors de la suppression du point relais.',
+                      )),
                       backgroundColor: AppTheme.errorColor,
                     ),
                   );
@@ -210,7 +250,7 @@ class _RelayPointFormSheet extends StatefulWidget {
   });
 
   final RelayPoint? relayPoint;
-  final Future<void> Function(CreateRelayPointRequest data) onSave;
+  final Future<void> Function(CreateRelayPointRequest data, String status) onSave;
 
   @override
   State<_RelayPointFormSheet> createState() => _RelayPointFormSheetState();
@@ -235,7 +275,7 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
   late final TextEditingController _openingHoursController;
   late final TextEditingController _specialInstructionsController;
 
-  String _selectedStatus = 'active';
+  String _selectedStatus = RelayPointStatus.active;
   User? _selectedRepresentant;
   String? _initialRepresentantId;
 
@@ -256,7 +296,9 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
     _contactEmailController = TextEditingController(text: rp?.contactEmail ?? '');
     _openingHoursController = TextEditingController(text: rp?.openingHours ?? '');
     _specialInstructionsController = TextEditingController(text: rp?.specialInstructions ?? '');
-    _selectedStatus = rp?.status ?? 'active';
+    _selectedStatus = RelayPointStatus.editableValues.contains(rp?.status)
+        ? rp!.status
+        : RelayPointStatus.active;
     _initialRepresentantId = rp?.representantId;
   }
 
@@ -298,20 +340,20 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
       representantId: representantId,
       name: _nameController.text.trim(),
       address: _addressController.text.trim(),
-      city: _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : '',
-      latitude: double.tryParse(_latitudeController.text),
-      longitude: double.tryParse(_longitudeController.text),
+      city: _cityController.text.trim(),
+      latitude: double.parse(_latitudeController.text.trim()),
+      longitude: double.parse(_longitudeController.text.trim()),
       capacityWeightGrams: int.tryParse(_capacityWeightController.text) ?? 0,
       capacityHeightCm: int.tryParse(_capacityHeightController.text) ?? 0,
       capacityWidthCm: int.tryParse(_capacityWidthController.text) ?? 0,
       contactPerson: _contactPersonController.text.trim().isNotEmpty ? _contactPersonController.text.trim() : null,
-      contactPhone: _contactPhoneController.text.trim().isNotEmpty ? _contactPhoneController.text.trim() : null,
+      contactPhone: _contactPhoneController.text.trim(),
       contactEmail: _contactEmailController.text.trim().isNotEmpty ? _contactEmailController.text.trim() : null,
       openingHours: _openingHoursController.text.trim().isNotEmpty ? _openingHoursController.text.trim() : null,
       specialInstructions: _specialInstructionsController.text.trim().isNotEmpty ? _specialInstructionsController.text.trim() : null,
     );
 
-    await widget.onSave(data);
+    await widget.onSave(data, _selectedStatus);
     if (mounted) setState(() => _isLoading = false);
   }
 
@@ -443,6 +485,15 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
                               labelText: 'Latitude',
                               hintText: 'Ex: 4.0511',
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              isRequired: true,
+                              validator: (v) {
+                                if (v?.trim().isEmpty == true) return 'Requis';
+                                final value = double.tryParse(v!.trim());
+                                if (value == null || value < -90 || value > 90) {
+                                  return 'Invalide';
+                                }
+                                return null;
+                              },
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -452,6 +503,15 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
                               labelText: 'Longitude',
                               hintText: 'Ex: 9.7679',
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              isRequired: true,
+                              validator: (v) {
+                                if (v?.trim().isEmpty == true) return 'Requis';
+                                final value = double.tryParse(v!.trim());
+                                if (value == null || value < -180 || value > 180) {
+                                  return 'Invalide';
+                                }
+                                return null;
+                              },
                             ),
                           ),
                         ],
@@ -503,7 +563,8 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
                         hintText: 'Sélectionner un statut',
                         isRequired: true,
                         items: _statusItems,
-                        onChanged: (v) => setState(() => _selectedStatus = v ?? 'active'),
+                        onChanged: (v) =>
+                            setState(() => _selectedStatus = v ?? RelayPointStatus.active),
                       ),
                     ],
                   ),
@@ -530,6 +591,7 @@ class _RelayPointFormSheetState extends State<_RelayPointFormSheet> {
                               hintText: '+237 6XX XXX XXX',
                               prefixIcon: Icons.phone_outlined,
                               keyboardType: TextInputType.phone,
+                              isRequired: true,
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -640,7 +702,17 @@ class _RelayPointCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _StatusBadge(status: relayPoint.status),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _StatusBadge(status: relayPoint.status),
+                    if (relayPoint.kycStatus != null) ...[
+                      const SizedBox(height: 4),
+                      KycStatusBadge(status: relayPoint.kycStatus, compact: true),
+                    ],
+                  ],
+                ),
                 const SizedBox(width: 4),
                 PopupMenuButton(
                   icon: const Icon(Icons.more_vert, color: AppTheme.textLightSecondary),
@@ -741,15 +813,19 @@ class _StatusBadge extends StatelessWidget {
     Color color;
     String label;
     switch (status) {
-      case 'active':
+      case RelayPointStatus.active:
         color = AppTheme.successColor;
         label = 'Actif';
         break;
-      case 'maintenance':
+      case RelayPointStatus.inactive:
+        color = AppTheme.textLightSecondary;
+        label = 'Inactif';
+        break;
+      case RelayPointStatus.maintenance:
         color = AppTheme.warningColor;
         label = 'Maintenance';
         break;
-      case 'full':
+      case RelayPointStatus.full:
         color = AppTheme.errorColor;
         label = 'Plein';
         break;

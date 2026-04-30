@@ -8,9 +8,9 @@ part of 'tracking.dart';
 
 TrackingResponse _$TrackingResponseFromJson(Map<String, dynamic> json) =>
     TrackingResponse(
-      packageId: json['packageId']?.toString() ?? '',
-      trackingCode: json['trackingCode']?.toString() ?? '',
-      currentStatus: json['currentStatus']?.toString() ?? '',
+      packageId: json['packageId'] as String,
+      trackingCode: json['trackingCode'] as String,
+      currentStatus: json['currentStatus'] as String,
       currentLocation: json['currentLocation'] as String?,
       estimatedDelivery: json['estimatedDelivery'] == null
           ? null
@@ -36,7 +36,7 @@ Map<String, dynamic> _$TrackingResponseToJson(TrackingResponse instance) =>
 
 TrackingEvent _$TrackingEventFromJson(Map<String, dynamic> json) =>
     TrackingEvent(
-      step: json['step']?.toString() ?? '',
+      step: json['step'] as String,
       status: json['status'] as String,
       timestamp: DateTime.parse(json['timestamp'] as String),
       location: json['location'] as String?,

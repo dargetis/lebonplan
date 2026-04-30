@@ -1,6 +1,5 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../api/dio_client.dart';
+import '../api/api_error_handler.dart';
 import '../models/auth.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/logistics_repository.dart';
@@ -342,36 +341,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(error: null);
   }
 
-  String _extractErrorMessage(dynamic error) {
-    // Check if it's a DioException with our ApiException
-    if (error is DioException) {
-      if (error.error is ApiException) {
-        return (error.error as ApiException).message;
-      }
-      if (error.message != null && error.message!.isNotEmpty) {
-        return error.message!;
-      }
-    }
-    
-    // Check if it's our ApiException directly
-    if (error is ApiException) {
-      return error.message;
-    }
-    
-    // Fallback: try to extract from string
-    if (error is Exception) {
-      final message = error.toString();
-      if (message.contains('message')) {
-        final regex = RegExp(r'"message"\s*:\s*"([^"]+)"');
-        final match = regex.firstMatch(message);
-        if (match != null) {
-          return match.group(1) ?? 'Une erreur est survenue';
-        }
-      }
-    }
-    
-    return 'Une erreur est survenue';
-  }
+  String _extractErrorMessage(Object error) =>
+      ApiErrorHandler.extract(error, fallback: 'Une erreur est survenue');
 }
 
 /// Provider for auth state

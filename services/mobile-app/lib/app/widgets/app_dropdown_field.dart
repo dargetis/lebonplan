@@ -58,7 +58,7 @@ class AppDropdownField<T> extends StatelessWidget {
             border: Border.all(color: borderColor),
           ),
           child: DropdownButtonFormField<T>(
-            value: value,
+            initialValue: value,
             decoration: InputDecoration(
               hintText: hintText,
               hintStyle: TextStyle(color: secondaryTextColor),

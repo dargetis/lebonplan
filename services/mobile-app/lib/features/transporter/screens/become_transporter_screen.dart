@@ -1,8 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/api/dio_client.dart';
+import '../../../app/api/api_error_handler.dart';
 import '../../../app/providers/auth_provider.dart';
 import '../../../app/repositories/logistics_repository.dart';
 import '../../../app/models/models.dart';
@@ -72,10 +71,8 @@ class _BecomeTransporterScreenState extends ConsumerState<BecomeTransporterScree
         capacityWeightGrams: int.tryParse(_capacityWeightController.text.trim()) ?? 50000,
         capacityHeightCm: int.tryParse(_capacityHeightController.text.trim()) ?? 100,
         capacityWidthCm: int.tryParse(_capacityWidthController.text.trim()) ?? 80,
-        zones: _zonesController.text.trim(),
-        phoneNumber: _phoneController.text.trim().isNotEmpty
-            ? _phoneController.text.trim()
-            : null,
+        zones: parseTransporterZonesInput(_zonesController.text.trim()),
+        phoneNumber: _phoneController.text.trim(),
         email: _emailController.text.trim().isNotEmpty
             ? _emailController.text.trim()
             : null,
@@ -101,36 +98,23 @@ class _BecomeTransporterScreenState extends ConsumerState<BecomeTransporterScree
         context.go(AppRoutes.home);
       }
     } catch (e) {
-      final errorMsg = _extractError(e);
-      if (errorMsg.contains('déjà') && mounted) {
+      // 409 = profil déjà créé : on bascule en onboarding terminé sans afficher d'erreur.
+      if (ApiErrorHandler.isConflict(e) && mounted) {
         ref.read(authProvider.notifier).completeOnboarding();
         context.go(AppRoutes.home);
         return;
       }
       setState(() {
-        _error = errorMsg;
+        _error = ApiErrorHandler.extract(
+          e,
+          overrides: const {
+            403: 'Accès refusé. Vous devez avoir le rôle transporteur.',
+          },
+          fallback: 'Erreur lors de la création. Veuillez réessayer.',
+        );
         _isLoading = false;
       });
     }
-  }
-
-  String _extractError(Object e) {
-    if (e is DioException) {
-      if (e.error is ApiException) {
-        return (e.error as ApiException).message;
-      }
-      final data = e.response?.data;
-      if (data is Map<String, dynamic> && data.containsKey('message')) {
-        final msg = data['message'];
-        if (msg is List) return msg.join(', ');
-        return msg.toString();
-      }
-      final code = e.response?.statusCode;
-      if (code == 400) return 'Données invalides. Vérifiez les champs obligatoires.';
-      if (code == 403) return 'Accès refusé. Vous devez avoir le rôle transporteur.';
-      if (code == 409) return 'Vous avez déjà un profil transporteur.';
-    }
-    return 'Erreur lors de la création. Veuillez réessayer.';
   }
 
   @override
@@ -338,7 +322,7 @@ class _BecomeTransporterScreenState extends ConsumerState<BecomeTransporterScree
                   FormTextField(
                     controller: _zonesController,
                     labelText: 'Zones desservies',
-                    hintText: 'Ex: Douala, Yaoundé, Bafoussam',
+                    hintText: 'Ex: cm:douala, cm:yaounde',
                     prefixIcon: Icons.map,
                     isRequired: true,
                     validator: (v) => v?.trim().isEmpty == true ? 'Les zones sont requises' : null,
@@ -350,6 +334,7 @@ class _BecomeTransporterScreenState extends ConsumerState<BecomeTransporterScree
                     hintText: 'Ex: +237 690 000 000',
                     prefixIcon: Icons.phone,
                     keyboardType: TextInputType.phone,
+                    isRequired: true,
                   ),
                   const SizedBox(height: 16),
                   FormTextField(

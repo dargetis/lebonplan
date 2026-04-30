@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import '../router/router.dart';
 import '../theme/app_theme.dart';
+import '../../features/kyc/widgets/kyc_gate.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -25,22 +26,28 @@ class AppDrawer extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 _DrawerItem(icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Accueil', route: AppRoutes.home),
-                _DrawerItem(icon: Icons.qr_code_scanner_outlined, selectedIcon: Icons.qr_code_scanner, label: 'Scanner QR', route: AppRoutes.scan),
+                _DrawerItem(icon: Icons.qr_code_scanner_outlined, selectedIcon: Icons.qr_code_scanner, label: 'Scanner QR', route: AppRoutes.scan, requiresKyc: true),
                 _DrawerItem(icon: Icons.search_outlined, selectedIcon: Icons.search, label: 'Suivi colis', route: AppRoutes.tracking),
                 _DrawerItem(icon: Icons.store_mall_directory_outlined, selectedIcon: Icons.store_mall_directory, label: 'Trouver un relais', route: AppRoutes.searchRelayPoints, color: AppTheme.successColor),
 
                 if (activeRole == 'transporter') ...[
                   const _DrawerDivider(),
                   const _DrawerSectionTitle(title: 'Transporteur'),
-                  _DrawerItem(icon: Icons.route_outlined, selectedIcon: Icons.route, label: 'Mes livraisons', route: AppRoutes.myDeliveries, color: AppTheme.accentColor),
+                  _DrawerItem(icon: Icons.route_outlined, selectedIcon: Icons.route, label: 'Mes livraisons', route: AppRoutes.myDeliveries, color: AppTheme.accentColor, requiresKyc: true),
                   _DrawerItem(icon: Icons.two_wheeler_outlined, selectedIcon: Icons.two_wheeler, label: 'Ajouter un véhicule', route: AppRoutes.becomeTransporter, color: AppTheme.accentColor),
+                  _DrawerItem(icon: Icons.business_center_outlined, selectedIcon: Icons.business_center, label: 'Rejoindre une agence', route: AppRoutes.joinAgency, color: AppTheme.primaryLight),
+                  _DrawerItem(icon: Icons.history_outlined, selectedIcon: Icons.history, label: 'Mes demandes', route: AppRoutes.myAgencyRequests, color: AppTheme.primaryLight),
+                  _DrawerItem(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2, label: 'Mes colis', route: AppRoutes.transporterMyPackages, color: AppTheme.primaryLight, requiresKyc: true),
+                  _DrawerItem(icon: Icons.storefront_outlined, selectedIcon: Icons.storefront, label: 'Marketplace', route: AppRoutes.transporterMarketplace, color: AppTheme.accentColor, requiresKyc: true),
                 ],
 
                 if (activeRole == 'relay_point_representative') ...[
                   const _DrawerDivider(),
                   const _DrawerSectionTitle(title: 'Point Relais'),
-                  _DrawerItem(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2, label: 'Mon point relais', route: AppRoutes.myRelayPoint, color: AppTheme.successColor),
+                  _DrawerItem(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2, label: 'Mon point relais', route: AppRoutes.myRelayPoint, color: AppTheme.successColor, requiresKyc: true),
                   _DrawerItem(icon: Icons.add_business_outlined, selectedIcon: Icons.add_business, label: 'Créer un point relais', route: AppRoutes.becomeRelayPoint, color: AppTheme.successColor),
+                  _DrawerItem(icon: Icons.business_center_outlined, selectedIcon: Icons.business_center, label: 'Rejoindre une agence', route: AppRoutes.joinAgency, color: AppTheme.primaryLight),
+                  _DrawerItem(icon: Icons.history_outlined, selectedIcon: Icons.history, label: 'Mes demandes', route: AppRoutes.myAgencyRequests, color: AppTheme.primaryLight),
                 ],
 
                 if (activeRole == 'agency_owner') ...[
@@ -49,6 +56,10 @@ class AppDrawer extends ConsumerWidget {
                   _DrawerItem(icon: Icons.business_outlined, selectedIcon: Icons.business, label: 'Mon agence', route: AppRoutes.myAgency, color: AppTheme.primaryLight),
                   _DrawerItem(icon: Icons.local_shipping_outlined, selectedIcon: Icons.local_shipping, label: 'Transporteurs', route: AppRoutes.agencyTransporters, color: AppTheme.primaryLight),
                   _DrawerItem(icon: Icons.store_outlined, selectedIcon: Icons.store, label: 'Points relais', route: AppRoutes.agencyRelayPoints, color: AppTheme.primaryLight),
+                  _DrawerItem(icon: Icons.qr_code_2_outlined, selectedIcon: Icons.qr_code_2, label: 'Code d\'invitation', route: AppRoutes.agencyInvitationCode, color: AppTheme.warningColor),
+                  _DrawerItem(icon: Icons.inbox_outlined, selectedIcon: Icons.inbox, label: 'Demandes reçues', route: AppRoutes.agencyAttachmentInbox, color: AppTheme.primaryLight),
+                  _DrawerItem(icon: Icons.local_shipping_outlined, selectedIcon: Icons.local_shipping, label: 'Livraisons agence', route: AppRoutes.agencyDeliveries, color: AppTheme.warningColor),
+                  _DrawerItem(icon: Icons.swap_horiz_outlined, selectedIcon: Icons.swap_horiz, label: 'Transport relay-to-relay', route: AppRoutes.agencyTransportTasks, color: AppTheme.successColor),
                 ],
 
                 const _DrawerDivider(),
@@ -154,16 +165,24 @@ class _DrawerSectionTitle extends StatelessWidget {
   );
 }
 
-class _DrawerItem extends StatelessWidget {
-  const _DrawerItem({required this.icon, required this.selectedIcon, required this.label, required this.route, this.color});
+class _DrawerItem extends ConsumerWidget {
+  const _DrawerItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.route,
+    this.color,
+    this.requiresKyc = false,
+  });
   final IconData icon;
   final IconData selectedIcon;
   final String label;
   final String route;
   final Color? color;
+  final bool requiresKyc;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final currentRoute = GoRouterState.of(context).uri.path;
     final isSelected = currentRoute == route;
     final itemColor = color ?? AppTheme.textLight;
@@ -178,9 +197,13 @@ class _DrawerItem extends StatelessWidget {
         dense: true,
         leading: Icon(isSelected ? selectedIcon : icon, color: isSelected ? itemColor : AppTheme.textLightSecondary, size: 22),
         title: Text(label, style: TextStyle(fontSize: 14, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500, color: isSelected ? itemColor : AppTheme.textLight)),
-        onTap: () {
+        onTap: () async {
           Navigator.pop(context);
-          if (!isSelected) context.go(route);
+          if (isSelected) return;
+          if (requiresKyc) {
+            if (!await KycGate.ensure(context, ref)) return;
+          }
+          if (context.mounted) context.go(route);
         },
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
