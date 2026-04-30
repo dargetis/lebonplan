@@ -21,7 +21,33 @@ export class UsersKafkaService implements OnModuleInit {
     this.usersRpcClient.subscribeToResponseOf(
       KAFKA_RPC_PATTERNS['users-service'].GET_USER_CONTACT,
     );
+    this.usersRpcClient.subscribeToResponseOf(
+      KAFKA_RPC_PATTERNS['users-service'].GET_ADMIN_CONTACTS,
+    );
     await this.usersRpcClient.connect();
+  }
+
+  async getAdminContacts(): Promise<UserContact[]> {
+    try {
+      const result = await firstValueFrom(
+        this.usersRpcClient
+          .send<UserContact[]>(
+            KAFKA_RPC_PATTERNS['users-service'].GET_ADMIN_CONTACTS,
+            {},
+          )
+          .pipe(
+            timeout(5000),
+            catchError((err) => {
+              this.logger.error('RPC GET_ADMIN_CONTACTS failed', err);
+              return of([]);
+            }),
+          ),
+      );
+      return result ?? [];
+    } catch (err) {
+      this.logger.error('Failed to get admin contacts', err);
+      return [];
+    }
   }
 
   async getUserContact(userId: number | string): Promise<UserContact | null> {
