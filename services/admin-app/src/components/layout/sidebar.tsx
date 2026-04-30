@@ -3,8 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { usePermissions } from "@refinedev/core";
+import { usePermissions, useGetIdentity } from "@refinedev/core";
 import { Translation } from '@/utils/i18n/config.type';
+import { UserRole } from '@/models';
 import {
     LayoutDashboard,
     Users,
@@ -36,6 +37,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
 
     const { data: permissions, isLoading: permissionsLoading, error: permissionsError } =
         usePermissions<Array<{ roleName: string } | string>>({});
+    const { data: identity } = useGetIdentity<{ currentRole?: string }>({});
+    const currentRole = identity?.currentRole;
 
     if (process.env.NODE_ENV === "development") {
         console.debug("[Sidebar] permissions", {
@@ -52,10 +55,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                 : permission?.roleName === role,
         ) ?? false;
 
-    const isAdmin = hasRole("admin");
-    const isAgencyOwner = hasRole("agency_owner");
-    const isTransporter = hasRole("transporter");
-    const isRelayPointRep = hasRole("relay_point_representative");
+    const isAdmin = hasRole(UserRole.ADMIN);
+    const isAgencyOwner = hasRole(UserRole.AGENCY_OWNER);
+    const isTransporter = hasRole(UserRole.TRANSPORTER);
+    const isRelayPointRep = hasRole(UserRole.RELAY_POINT_REPRESENTATIVE);
 
     const canSeeDashboard = isAdmin;
     const canManageUsers = isAdmin;
@@ -64,10 +67,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
     const canListTransporters = isAdmin;
     const canListRelayPoints = isAdmin;
     const canListAgencyPricingsGlobal = isAdmin;
+    const canManagePricingCatalog = isAdmin;
     const canListDeliveriesGlobal = isAdmin;
     const canAccessMyAgency = isAgencyOwner;
-    const canAccessMyDeliveries = isTransporter;
-    const canAccessMyRelayPoint = isRelayPointRep;
+    const canAccessMyAgencyPricingV2 = isAgencyOwner;
+    const canAccessMyDeliveries = isTransporter && currentRole === UserRole.TRANSPORTER;
+    const canAccessMyRelayPoint = isRelayPointRep && currentRole === UserRole.RELAY_POINT_REPRESENTATIVE;
     const canManageAnnouncements = isAdmin;
 
     const renderItem = (
@@ -110,7 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
             </div>
             <hr className='w-full mb-4 flex-shrink-0' />
 
-            <nav className="overflow-y-auto flex-1">
+            <nav className="overflow-y-auto flex-1 scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
                 <ul className="menu bg-base-100 rounded-box w-full p-0">
                     {/* Dashboard - Admin only */}
                     {renderItem(
@@ -145,6 +150,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                             >
                                                 <Settings size={18} />
                                                 Configuration Système
+                                            </Link>
+                                        </li>,
+                                    )}
+                                    {renderItem(
+                                        canManagePricingCatalog,
+                                        <li>
+                                            <Link
+                                                href={`/${locale}/pricing`}
+                                                className={pathname === `/${locale}/pricing` ? 'active' : ''}
+                                            >
+                                                <DollarSign size={18} />
+                                                {translations.sidebar.pricingCatalog}
                                             </Link>
                                         </li>,
                                     )}
@@ -304,6 +321,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                             Mes Tarifs
                                         </Link>
                                     </li>
+                                    {renderItem(
+                                        canAccessMyAgencyPricingV2,
+                                        <li>
+                                            <Link
+                                                href={`/${locale}/my-agency/pricing-v2`}
+                                                className={isActive('/my-agency/pricing-v2') ? 'active' : ''}
+                                            >
+                                                <DollarSign size={18} />
+                                                {translations.sidebar.myAgencyPricingV2}
+                                            </Link>
+                                        </li>,
+                                    )}
                                 </ul>
                             </details>
                         </li>,
@@ -384,14 +413,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                         </li>
                     )}
 
-                    {/* === COMMERCE (Admin) === */}
+                    {/* === COMMERCE (menu principal) : Annonces, Commandes, Paiements. Catégories accessible depuis la page Annonces === */}
                     {renderItem(
                         canManageAnnouncements,
                         <li>
                             <details open>
                                 <summary>
                                     <ShoppingCart size={20} />
-                                    Commerce
+                                    {translations.sidebar.commerce}
                                 </summary>
                                 <ul>
                                     <li>

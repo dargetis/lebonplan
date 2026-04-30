@@ -2,13 +2,11 @@ import {
   IsString,
   IsNotEmpty,
   IsNumber,
-  IsPositive,
   IsOptional,
-  IsEnum,
   IsUUID,
-  MinLength,
   MaxLength,
-  Matches
+  Min,
+  Max
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -159,36 +157,39 @@ export class CreatePackageDto {
   finalRelayPointId?: string;
 
   @ApiProperty({
-    description: 'Poids du package en grammes',
+    description: 'Poids du package en grammes (limite alignée schéma DB: integer)',
     example: 2500,
-    minimum: 100,
-    maximum: 100000
+    minimum: 1,
+    maximum: 100_000_000
   })
-  @IsNumber({}, { message: 'Le poids doit être un nombre entier' })
-  @IsPositive({ message: 'Le poids doit être positif' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100_000_000)
   weightGrams: number;
 
   @ApiProperty({
-    description: 'Hauteur du package en centimètres',
+    description: 'Hauteur du package en centimètres (limite alignée schéma DB: integer)',
     example: 15,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La hauteur doit être un nombre entier' })
-  @IsPositive({ message: 'La hauteur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   heightCm: number;
 
   @ApiProperty({
-    description: 'Largeur du package en centimètres',
+    description: 'Largeur du package en centimètres (limite alignée schéma DB: integer)',
     example: 25,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La largeur doit être un nombre entier' })
-  @IsPositive({ message: 'La largeur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   widthCm: number;
 
   @ApiProperty({
@@ -202,11 +203,11 @@ export class CreatePackageDto {
   description?: string;
 }
 
-// DTO pour le scan de QR code
+// DTO pour le scan de QR code (contenu chiffré uniquement)
 export class ScanQRCodeDto {
   @ApiProperty({
     description: 'Contenu du QR code scanné (chiffré)',
-    example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJwYWNrYWdlSWQiOiI3ODlhOWY5Ny1mMzQ2LTQyYzItYjhjZi1iMjY5MTkyOTAwOGEiLCJleHAiOjE3MzQ0NDE2MDB9.abc123def456'
+    example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'
   })
   @IsString()
   @IsNotEmpty()
@@ -215,6 +216,26 @@ export class ScanQRCodeDto {
   @ApiPropertyOptional({
     description: 'Localisation où le scan a eu lieu',
     example: 'Point Relais République - Yaoundé'
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+}
+
+// DTO pour la prise en charge par saisie manuelle du code de tracking (normalisation LBP côté frontend uniquement)
+export class ManualScanDto {
+  @ApiProperty({
+    description: 'Code de tracking (format attendu: LBP-..., normalisation côté frontend)',
+    example: 'LBP-20250816-PAK001'
+  })
+  @IsString()
+  @IsNotEmpty()
+  trackingCode: string;
+
+  @ApiPropertyOptional({
+    description: 'Localisation où la prise en charge a eu lieu',
+    example: 'Saisie manuelle - Point Relais République'
   })
   @IsOptional()
   @IsString()
@@ -540,36 +561,39 @@ export class InitiateDeliveryDto {
   // TODO: Une fois la communication avec announces-service implémentée,
   // ces champs deviendront optionnels car les dimensions seront récupérées automatiquement
   @ApiProperty({
-    description: 'Poids réel du package en grammes (requis car dimensions manquantes dans announces)',
+    description: 'Poids réel du package en grammes (limite alignée schéma DB: integer)',
     example: 2500,
-    minimum: 50,
-    maximum: 100000
+    minimum: 1,
+    maximum: 100_000_000
   })
-  @IsNumber({}, { message: 'Le poids doit être un nombre entier' })
-  @IsPositive({ message: 'Le poids doit être positif' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(100_000_000)
   weightGrams: number;
 
   @ApiProperty({
-    description: 'Hauteur réelle du package en cm (requis car dimensions manquantes dans announces)',
+    description: 'Hauteur réelle du package en cm (limite alignée schéma DB: integer)',
     example: 15,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La hauteur doit être un nombre entier' })
-  @IsPositive({ message: 'La hauteur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   heightCm: number;
 
   @ApiProperty({
-    description: 'Largeur réelle du package en cm (requis car dimensions manquantes dans announces)',
+    description: 'Largeur réelle du package en cm (limite alignée schéma DB: integer)',
     example: 25,
     minimum: 1,
-    maximum: 200
+    maximum: 50_000
   })
-  @IsNumber({}, { message: 'La largeur doit être un nombre entier' })
-  @IsPositive({ message: 'La largeur doit être positive' })
   @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  @Max(50_000)
   widthCm: number;
 
   @ApiPropertyOptional({

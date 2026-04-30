@@ -17,6 +17,7 @@ const LoginPage = () => {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+    const [serverError, setServerError] = useState<string | null>(null);
 
     const { mutate: login, isPending: isLoading } = useLogin();
 
@@ -40,9 +41,19 @@ const LoginPage = () => {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        setServerError(null);
 
         if (validateForm()) {
-            login({ email, password });
+            login(
+                { email, password },
+                {
+                    onSuccess: (data) => {
+                        if (!data?.success && data?.error?.message) {
+                            setServerError(data.error.message);
+                        }
+                    },
+                }
+            );
         }
     };
 
@@ -82,7 +93,10 @@ const LoginPage = () => {
                                 placeholder="admin@lebonplan.com"
                                 className={`input input-bordered w-full ${errors.email ? 'input-error' : ''}`}
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onChange={(e) => {
+                                    setEmail(e.target.value);
+                                    setServerError(null);
+                                }}
                             />
                             {errors.email && (
                                 <label className="label">
@@ -101,7 +115,10 @@ const LoginPage = () => {
                                     placeholder="••••••••"
                                     className={`input input-bordered w-full pr-10 ${errors.password ? 'input-error' : ''}`}
                                     value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
+                                    onChange={(e) => {
+                                        setPassword(e.target.value);
+                                        setServerError(null);
+                                    }}
                                 />
                                 <button
                                     type="button"
@@ -121,6 +138,12 @@ const LoginPage = () => {
                                 </label>
                             )}
                         </div>
+
+                        {serverError && (
+                            <div role="alert" className="mt-4 alert alert-error">
+                                <span>{serverError}</span>
+                            </div>
+                        )}
 
                         <div className="mt-6 form-control">
                             <button

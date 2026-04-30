@@ -42,6 +42,8 @@ const ProfilePage = () => {
         profilePicture: '',
     });
     const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+    type UsernameCheckStatus = 'idle' | 'checking' | 'available' | 'taken';
+    const [usernameCheckStatus, setUsernameCheckStatus] = useState<UsernameCheckStatus>('idle');
 
     // Récupérer le profil depuis l'API
     const { result: profileResult, query: profileQuery } = useCustom<User>({
@@ -62,35 +64,42 @@ const ProfilePage = () => {
     // État pour suivre si les données ont été initialisées
     const [isProfileDataInitialized, setIsProfileDataInitialized] = useState(false);
 
-    // Initialiser les données du profil (une seule fois)
+    // Au montage (ex. navigation depuis une autre page), refetch pour avoir des données fraîches
     useEffect(() => {
-        if (isProfileDataInitialized) return; // Ne pas réinitialiser si déjà fait
+        setIsProfileDataInitialized(false);
+        profileQuery.refetch();
+    }, []);
+
+    // Initialiser les données du profil une seule fois (sinon on écrase la saisie à chaque re-render)
+    useEffect(() => {
+        if (profileResult?.data && !isProfileDataInitialized) {
+            const user = profileResult.data as User;
+            setCurrentUser(user);
+            setProfileData({
+                username: user.username ?? '',
+                phone: user.phone ?? '',
+                profilePicture: user.profilePicture ?? '',
+            });
+            setIsProfileDataInitialized(true);
+            return;
+        }
+
+        if (isProfileDataInitialized) return;
 
         const userFromCookies = Cookies.get(USER_KEY);
         if (userFromCookies) {
             try {
-                const user = JSON.parse(userFromCookies);
+                const user = JSON.parse(userFromCookies) as User;
                 setCurrentUser(user);
                 setProfileData({
-                    username: user.username || '',
-                    phone: user.phone || '',
-                    profilePicture: user.profilePicture || '',
+                    username: user.username ?? '',
+                    phone: user.phone ?? '',
+                    profilePicture: user.profilePicture ?? '',
                 });
                 setIsProfileDataInitialized(true);
             } catch (e) {
                 console.error('Error parsing user from cookies:', e);
             }
-        }
-
-        if (profileResult?.data && !isProfileDataInitialized) {
-            const user = profileResult.data as User;
-            setCurrentUser(user);
-            setProfileData({
-                username: user.username || '',
-                phone: user.phone || '',
-                profilePicture: user.profilePicture || '',
-            });
-            setIsProfileDataInitialized(true);
         }
     }, [profileResult, isProfileDataInitialized]);
 
@@ -108,24 +117,53 @@ const ProfilePage = () => {
     // Mutations
     const { mutate: deleteAddressMutation } = useCustomMutation();
 
-    // Mettre à jour le profil
+    // Vérifier la disponibilité du nom d'utilisateur (après saisie)
+    const checkUsername = async (username: string) => {
+        const trimmed = username?.trim();
+        if (!trimmed) {
+            setUsernameCheckStatus('idle');
+            return;
+        }
+        if (currentUser && (currentUser as { username?: string }).username?.trim().toLowerCase() === trimmed.toLowerCase()) {
+            setUsernameCheckStatus('available');
+            return;
+        }
+        setUsernameCheckStatus('checking');
+        try {
+            const { data } = await axiosInstance.get<{ available: boolean }>(
+                `${USERS_SERVICE_URL}/users/check-username`,
+                { params: { username: trimmed } }
+            );
+            setUsernameCheckStatus(data.available ? 'available' : 'taken');
+        } catch {
+            setUsernameCheckStatus('idle');
+        }
+    };
+
+    // Mettre à jour le profil (téléphone et nom d'utilisateur éditables)
     const handleUpdateProfile = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (usernameCheckStatus === 'taken') {
+            alert('Ce nom d\'utilisateur est déjà pris. Choisissez-en un autre.');
+            return;
+        }
         setIsUpdatingProfile(true);
 
         try {
-            await axiosInstance.put(`${USERS_SERVICE_URL}/users`, {
-                username: profileData.username,
-                phone: profileData.phone,
+            const { data: updatedUser } = await axiosInstance.put<User>(`${USERS_SERVICE_URL}/users`, {
+                username: profileData.username?.trim() || undefined,
+                phone: profileData.phone?.trim() || undefined,
             });
 
-            // Mettre à jour les cookies
-            if (currentUser) {
-                const updatedUser = { ...currentUser, ...profileData };
-                Cookies.set(USER_KEY, JSON.stringify(updatedUser));
-                setCurrentUser(updatedUser);
-            }
-
+            setCurrentUser(updatedUser);
+            setProfileData({
+                username: updatedUser.username ?? '',
+                phone: updatedUser.phone ?? '',
+                profilePicture: updatedUser.profilePicture ?? '',
+            });
+            Cookies.set(USER_KEY, JSON.stringify(updatedUser));
+            setUsernameCheckStatus('idle');
+            profileQuery.refetch();
             alert('Profil mis à jour avec succès');
         } catch (error: any) {
             console.error('Erreur lors de la mise à jour du profil:', error);
@@ -297,9 +335,24 @@ const ProfilePage = () => {
                                             type="text"
                                             className="input input-bordered w-full"
                                             value={profileData.username}
-                                            onChange={(e) => setProfileData({ ...profileData, username: e.target.value })}
+                                            onChange={(e) => {
+                                                setProfileData({ ...profileData, username: e.target.value });
+                                                setUsernameCheckStatus('idle');
+                                            }}
+                                            onBlur={() => checkUsername(profileData.username)}
                                             required
+                                            readOnly={false}
+                                            aria-describedby="username-check-message"
                                         />
+                                        <p id="username-check-message" className="label-text-alt mt-1 text-base-content/70">
+                                            {usernameCheckStatus === 'checking' && 'Vérification...'}
+                                            {usernameCheckStatus === 'available' && (
+                                                <span className="text-success">Nom d&apos;utilisateur disponible</span>
+                                            )}
+                                            {usernameCheckStatus === 'taken' && (
+                                                <span className="text-error">Ce nom d&apos;utilisateur est déjà pris</span>
+                                            )}
+                                        </p>
                                     </div>
 
                                     <div className="form-control w-full">
@@ -312,15 +365,16 @@ const ProfilePage = () => {
                                             value={profileData.phone}
                                             onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
                                             placeholder="+237 6XX XXX XXX"
+                                            readOnly={false}
                                         />
                                     </div>
                                 </div>
 
-                                <div className="flex justify-end gap-2 pt-4 border-t">
+                                <div className="flex justify-end gap-2 pt-4">
                                     <button
                                         type="submit"
                                         className="btn btn-primary"
-                                        disabled={isUpdatingProfile}
+                                        disabled={isUpdatingProfile || usernameCheckStatus === 'taken'}
                                     >
                                         {isUpdatingProfile ? (
                                             <>
@@ -335,6 +389,7 @@ const ProfilePage = () => {
                                         )}
                                     </button>
                                 </div>
+                                <div className="border-t border-base-300 mt-4" aria-hidden="true" />
                             </form>
                         </fieldset>
 
@@ -406,22 +461,26 @@ const ProfilePage = () => {
 
                 {/* Modal de création d'adresse */}
                 <dialog id="create_address_modal" className={`modal ${isCreateAddressModalOpen ? 'modal-open' : ''}`} style={{ zIndex: 50 }}>
-                    <div className="modal-box max-w-4xl w-full max-h-[95vh] overflow-y-auto">
-                        <form method="dialog">
-                            <button
-                                className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                                onClick={() => {
-                                    setIsCreateAddressModalOpen(false);
-                                    setNewAddress(null);
-                                    setAddressLabel('');
-                                    setAddressIsDefault(false);
-                                }}
-                            >
-                                <X size={18} />
-                            </button>
-                        </form>
-                        <h3 className="font-bold text-lg mb-4">Ajouter une adresse</h3>
-                        <form onSubmit={handleCreateAddress} className="space-y-4">
+                    <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                        <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                            <h3 className="font-bold text-lg">Ajouter une adresse</h3>
+                            <form method="dialog">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-circle btn-ghost"
+                                    onClick={() => {
+                                        setIsCreateAddressModalOpen(false);
+                                        setNewAddress(null);
+                                        setAddressLabel('');
+                                        setAddressIsDefault(false);
+                                    }}
+                                >
+                                    <X size={18} />
+                                </button>
+                            </form>
+                        </div>
+                        <form onSubmit={handleCreateAddress} className="contents">
+                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-4">
                             <AddressSelectorField
                                 value={newAddress}
                                 onChange={setNewAddress}
@@ -462,37 +521,40 @@ const ProfilePage = () => {
                                     </div>
                                 </>
                             )}
+                            </div>
 
-                            <div className="modal-action">
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost"
-                                    onClick={() => {
-                                        setIsCreateAddressModalOpen(false);
-                                        setNewAddress(null);
-                                        setAddressLabel('');
-                                        setAddressIsDefault(false);
-                                    }}
-                                >
-                                    Annuler
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="btn btn-primary"
-                                    disabled={!newAddress || isCreatingAddress}
-                                >
-                                    {isCreatingAddress ? (
-                                        <>
-                                            <span className="loading loading-spinner"></span>
-                                            Création...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Plus size={18} />
-                                            Créer l'adresse
-                                        </>
-                                    )}
-                                </button>
+                            <div className="flex-none border-t border-base-300 px-6 py-4">
+                                <div className="modal-action">
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost"
+                                        onClick={() => {
+                                            setIsCreateAddressModalOpen(false);
+                                            setNewAddress(null);
+                                            setAddressLabel('');
+                                            setAddressIsDefault(false);
+                                        }}
+                                    >
+                                        Annuler
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary"
+                                        disabled={!newAddress || isCreatingAddress}
+                                    >
+                                        {isCreatingAddress ? (
+                                            <>
+                                                <span className="loading loading-spinner"></span>
+                                                Création...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Plus size={18} />
+                                                Créer l'adresse
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -512,24 +574,28 @@ const ProfilePage = () => {
 
                 {/* Modal d'édition d'adresse */}
                 <dialog id="edit_address_modal" className={`modal ${isEditAddressModalOpen ? 'modal-open' : ''}`} style={{ zIndex: 50 }}>
-                    <div className="modal-box max-w-4xl w-full max-h-[95vh] overflow-y-auto">
-                        <form method="dialog">
-                            <button
-                                className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                                onClick={() => {
-                                    setIsEditAddressModalOpen(false);
-                                    setSelectedAddress(null);
-                                    setEditAddress(null);
-                                    setAddressLabel('');
-                                    setAddressIsDefault(false);
-                                }}
-                            >
-                                <X size={18} />
-                            </button>
-                        </form>
-                        <h3 className="font-bold text-lg mb-4">Modifier l'adresse</h3>
+                    <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                        <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                            <h3 className="font-bold text-lg">Modifier l'adresse</h3>
+                            <form method="dialog">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-circle btn-ghost"
+                                    onClick={() => {
+                                        setIsEditAddressModalOpen(false);
+                                        setSelectedAddress(null);
+                                        setEditAddress(null);
+                                        setAddressLabel('');
+                                        setAddressIsDefault(false);
+                                    }}
+                                >
+                                    <X size={18} />
+                                </button>
+                            </form>
+                        </div>
                         {selectedAddress && editAddress && (
-                            <form onSubmit={handleUpdateAddress} className="space-y-4">
+                            <form onSubmit={handleUpdateAddress} className="contents">
+                                <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-4">
                                 <AddressSelectorField
                                     value={editAddress}
                                     onChange={setEditAddress}
@@ -563,38 +629,41 @@ const ProfilePage = () => {
                                         <span className="label-text">Définir comme adresse par défaut</span>
                                     </label>
                                 </div>
+                                </div>
 
-                                <div className="modal-action">
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost"
-                                        onClick={() => {
-                                            setIsEditAddressModalOpen(false);
-                                            setSelectedAddress(null);
-                                            setEditAddress(null);
-                                            setAddressLabel('');
-                                            setAddressIsDefault(false);
-                                        }}
-                                    >
-                                        Annuler
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        className="btn btn-primary"
-                                        disabled={isUpdatingAddress}
-                                    >
-                                        {isUpdatingAddress ? (
-                                            <>
-                                                <span className="loading loading-spinner"></span>
-                                                Mise à jour...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Save size={18} />
-                                                Enregistrer
-                                            </>
-                                        )}
-                                    </button>
+                                <div className="flex-none border-t border-base-300 px-6 py-4">
+                                    <div className="modal-action">
+                                        <button
+                                            type="button"
+                                            className="btn btn-ghost"
+                                            onClick={() => {
+                                                setIsEditAddressModalOpen(false);
+                                                setSelectedAddress(null);
+                                                setEditAddress(null);
+                                                setAddressLabel('');
+                                                setAddressIsDefault(false);
+                                            }}
+                                        >
+                                            Annuler
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="btn btn-primary"
+                                            disabled={isUpdatingAddress}
+                                        >
+                                            {isUpdatingAddress ? (
+                                                <>
+                                                    <span className="loading loading-spinner"></span>
+                                                    Mise à jour...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Save size={18} />
+                                                    Enregistrer
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
                                 </div>
                             </form>
                         )}

@@ -4,8 +4,8 @@ import { z } from 'zod';
  * Schéma pour un palier de prix (PriceTier)
  */
 export const priceTierSchema = z.object({
-  minKg: z.number().min(0),
-  maxKg: z.number().nullable(),
+  minWeightGrams: z.number().min(0),
+  maxWeightGrams: z.number().nullable(),
   pricePerKm: z.number().positive(),
 });
 
@@ -17,20 +17,20 @@ export type PriceTier = z.infer<typeof priceTierSchema>;
 export const priceTiersSchema = z.array(priceTierSchema).min(1).refine(
   (tiers) => {
     // Règle 1: Premier tier doit commencer à 0
-    if (tiers[0].minKg !== 0) return false;
+    if (tiers[0].minWeightGrams !== 0) return false;
 
     // Règle 2: Pas de gaps ni overlaps
     for (let i = 0; i < tiers.length - 1; i++) {
-      if (tiers[i].maxKg !== tiers[i + 1].minKg) return false;
+      if (tiers[i].maxWeightGrams !== tiers[i + 1].minWeightGrams) return false;
     }
 
-    // Règle 3: Seul le dernier tier peut avoir maxKg: null
+    // Règle 3: Seul le dernier tier peut avoir maxWeightGrams: null
     for (let i = 0; i < tiers.length - 1; i++) {
-      if (tiers[i].maxKg === null) return false;
+      if (tiers[i].maxWeightGrams === null) return false;
     }
 
-    // Règle 4: Le dernier tier doit avoir maxKg: null
-    if (tiers[tiers.length - 1].maxKg !== null) return false;
+    // Règle 4: Le dernier tier doit avoir maxWeightGrams: null
+    if (tiers[tiers.length - 1].maxWeightGrams !== null) return false;
 
     return true;
   },

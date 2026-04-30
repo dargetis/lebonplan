@@ -20,7 +20,8 @@ interface ResourceMapping {
 
 const resourceToService: Record<string, ResourceMapping> = {
     roles: { serviceUrl: USERS_SERVICE_URL, endpoint: 'roles' },
-    users: { serviceUrl: USERS_SERVICE_URL, endpoint: 'users/search' }, // Utiliser l'endpoint search qui supporte pagination et filtres
+    'users-search': { serviceUrl: USERS_SERVICE_URL, endpoint: 'users/search' },
+    users: { serviceUrl: USERS_SERVICE_URL, endpoint: 'users' },
     // agencies pour admin utilise l'endpoint "admin/agencies" pour la gestion globale admin
     agencies: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/agencies' },
     // transporters pour admin utilise l'endpoint "admin/transporters" pour la gestion globale admin
@@ -32,6 +33,7 @@ const resourceToService: Record<string, ResourceMapping> = {
     // agency-pricings pour admin utilise l'endpoint "admin/agency-pricings" pour la gestion globale admin
     'agency-pricings': { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/agency-pricings' },
     announcements: { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'announcements' },
+    'announcement-categories': { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'categories' },
     // Commandes utilise l'endpoint "admin/orders" dans escrow-sales-service (pour admin)
     commandes: { serviceUrl: ESCROW_SALES_SERVICE_URL, endpoint: 'admin/orders' },
     // Deliveries utilise l'endpoint "admin/deliveries" dans logistics-service (pour admin)
@@ -69,8 +71,8 @@ const buildQueryParams = (
             if (resource === 'commandes' || resource === 'deliveries' || resource === 'payments' || resource === 'notifications') {
                 const offset = (pagination.currentPage - 1) * (pagination.pageSize || 10);
                 params.append('offset', String(offset));
-            } else if (resource === 'announcements' || resource === 'users') {
-                // Les annonces et utilisateurs utilisent 'page' directement
+            } else if (resource === 'announcements' || resource === 'users-search') {
+                // Les annonces et recherche utilisateurs utilisent 'page' directement
                 params.append('page', String(pagination.currentPage));
             } else {
                 // Les autres ressources peuvent utiliser 'page' ou ne pas avoir de pagination
@@ -86,12 +88,15 @@ const buildQueryParams = (
             if ('field' in filter && 'operator' in filter && 'value' in filter) {
                 // Pour les annonces, gérer les filtres spécifiques
                 // Note: L'API des annonces n'accepte pas le paramètre 'status'
-                // Les filtres supportés sont: keyword, categoryId, minPrice, maxPrice, city, district, sellerId
+                // Les filtres supportés sont: keyword, categoryIds (tableau), minPrice, maxPrice, city, district, sellerId
                 if (resource === 'announcements') {
                     if (filter.field === 'keyword' && filter.operator === 'contains') {
                         params.append('keyword', String(filter.value));
-                    } else if (filter.field === 'categoryId' && filter.operator === 'eq') {
-                        params.append('categoryId', String(filter.value));
+                    } else if (filter.field === 'categoryId' && (filter.operator === 'in' || filter.operator === 'eq') && (Array.isArray(filter.value) ? filter.value.length > 0 : filter.value)) {
+                        const ids = Array.isArray(filter.value) ? (filter.value as string[]).filter(Boolean) : [String(filter.value)];
+                        if (ids.length > 0) {
+                            params.append('categoryIds', ids.join(','));
+                        }
                     } else if (filter.field === 'price' && filter.operator === 'between' && Array.isArray(filter.value)) {
                         if (filter.value[0] !== undefined) {
                             params.append('minPrice', String(filter.value[0]));
@@ -99,10 +104,15 @@ const buildQueryParams = (
                         if (filter.value[1] !== undefined) {
                             params.append('maxPrice', String(filter.value[1]));
                         }
+                    } else if (filter.field === 'condition' && filter.operator === 'in' && Array.isArray(filter.value)) {
+                        // Frontend envoie ['new','used','vintage'] -> backend attend 'Neuf,Occasion,Vintage'
+                        const map: Record<string, string> = { new: 'Neuf', used: 'Occasion', vintage: 'Vintage' };
+                        const backendValues = (filter.value as string[]).map((v) => map[v] ?? v).filter(Boolean);
+                        if (backendValues.length > 0) {
+                            params.append('condition', backendValues.join(','));
+                        }
                     }
-                    // Ignorer les autres filtres non supportés (comme 'status')
-                } else if (resource === 'users') {
-                    // Pour les utilisateurs, gérer les filtres spécifiques
+                } else if (resource === 'users-search') {
                     if (filter.field === 'roles' && filter.operator === 'eq') {
                         params.append('role', String(filter.value));
                     } else if (filter.field === 'keyword' && filter.operator === 'contains') {
@@ -118,14 +128,17 @@ const buildQueryParams = (
         });
     }
 
-    // Sorters (si supporté par l'API)
-    // Note: L'API des annonces ne supporte pas les paramètres order/sort
-    // Le tri est géré côté backend (par défaut par createdAt desc)
-    if (sorters && sorters.length > 0 && resource !== 'announcements') {
+    // Sorters
+    if (sorters && sorters.length > 0) {
         const sorter = sorters[0];
         if (sorter.field) {
-            params.append('order', sorter.field);
-            params.append('sort', sorter.order || 'asc');
+            if (resource === 'announcements') {
+                params.append('orderBy', sorter.field === 'createdAt' ? 'createdAt' : 'price');
+                params.append('sortOrder', sorter.order === 'asc' ? 'asc' : 'desc');
+            } else {
+                params.append('order', sorter.field);
+                params.append('sort', sorter.order || 'asc');
+            }
         }
     }
 
@@ -163,8 +176,8 @@ export const dataProvider: DataProvider = {
                 }
             }
 
-            // Gestion spéciale pour les utilisateurs (structure { data, total, page, limit })
-            if (resource === 'users') {
+            // Gestion spéciale pour users-search (structure { data, total, page, limit })
+            if (resource === 'users-search') {
                 if (response.data.data && Array.isArray(response.data.data) && typeof response.data.total === 'number') {
                     return {
                         data: response.data.data,
@@ -338,6 +351,18 @@ export const dataProvider: DataProvider = {
                 }
             }
 
+            // Gestion spéciale pour announcement-categories : GET /categories retourne un arbre (tableau)
+            if (resource === 'announcement-categories') {
+                const raw = response.data?.data ?? response.data;
+                const tree = Array.isArray(raw) ? raw : [];
+                const count = (arr: any[]): number =>
+                    arr.reduce((n, c) => n + 1 + (c.children ? count(c.children) : 0), 0);
+                return {
+                    data: tree,
+                    total: count(tree),
+                };
+            }
+
             // Format standard pour les autres ressources
             if (response.data.data && typeof response.data.total === 'number') {
                 return {
@@ -378,7 +403,13 @@ export const dataProvider: DataProvider = {
         const url = `${baseURL}/${endpoint}/${id}`;
 
         try {
-            const { data } = await axiosInstance.get(url);
+            const response = await axiosInstance.get(url);
+            // announcement-categories GET /:id retourne { category, parents }
+            if (resource === 'announcement-categories') {
+                const data = response.data?.category ?? response.data?.data?.category ?? response.data;
+                return { data };
+            }
+            const { data } = response;
             return { data };
         } catch (error: any) {
             // Si c'est une erreur 401, la laisser se propager
@@ -403,6 +434,27 @@ export const dataProvider: DataProvider = {
         const url = `${baseURL}/${endpoint}`;
 
         try {
+            // announcement-categories : création avec FormData si image (fichier) fourni
+            if (resource === 'announcement-categories') {
+                type AnnouncementCategoryVariables = {
+                    name?: string;
+                    description?: string;
+                    parentId?: string | number;
+                    image?: File | null;
+                };
+                const catVars = variables as AnnouncementCategoryVariables | undefined;
+                const hasFile = catVars?.image instanceof File;
+                if (hasFile) {
+                    const formData = new FormData();
+                    formData.append('name', String(catVars?.name ?? ''));
+                    if (catVars?.description) formData.append('description', String(catVars.description));
+                    if (catVars?.parentId) formData.append('parentId', String(catVars.parentId));
+                    formData.append('image', catVars.image as File);
+                    const res = await axiosInstance.post(url, formData);
+                    const data = res.data?.data ?? res.data;
+                    return { data };
+                }
+            }
             const { data } = await axiosInstance.post(url, variables);
             return { data };
         } catch (error: any) {
@@ -427,8 +479,29 @@ export const dataProvider: DataProvider = {
         const endpoint = mapping.endpoint;
         const url = `${baseURL}/${endpoint}/${id}`;
 
+        // users-service et announcement-categories utilisent PATCH
+        const usePatch = resource === 'users' || resource === 'announcement-categories';
+        const method = usePatch ? 'patch' as const : 'put';
         try {
-            const { data } = await axiosInstance.put(url, variables);
+            // announcement-categories : mise à jour avec FormData si image fourni
+            if (resource === 'announcement-categories' && (variables as any)?.image instanceof File) {
+                type AnnouncementCategoryVariables = {
+                    name?: string;
+                    parentId?: string | number;
+                    image?: File | null;
+                };
+                const catVars = variables as AnnouncementCategoryVariables | undefined;
+                const formData = new FormData();
+                formData.append('name', String(catVars?.name ?? ''));
+                formData.append('parentId', String(catVars?.parentId ?? ''));
+                formData.append('image', catVars?.image as File);
+                const res = await axiosInstance.patch(url, formData);
+                const data = res.data?.data ?? res.data;
+                return { data };
+            }
+            const { data } = method === 'patch'
+                ? await axiosInstance.patch(url, variables)
+                : await axiosInstance.put(url, variables);
             return { data };
         } catch (error: any) {
             // Si c'est une erreur 401, la laisser se propager

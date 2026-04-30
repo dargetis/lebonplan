@@ -15,7 +15,6 @@ import { ElasticsearchService } from '../common/elasticsearch/elasticsearch.serv
 import { MinioService } from '../common/minio/minio.service';
 import { PromotionsService } from './promotions/promotions.service';
 import { PriceDisplayService } from './price-display.service';
-import { AuthPayload } from '@lebonplan/shared-auth';
 import { ExtendedAuthPayload } from './common/interfaces/extended-auth-payload.interface';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
@@ -33,6 +32,32 @@ export class AnnouncementsService {
     private priceDisplayService: PriceDisplayService,
   ) { }
 
+  private ensureValidAnnouncementId(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException(`Invalid announcement id: ${id}`);
+    }
+  }
+
+  /**
+   * Étend une liste d'IDs de catégories avec tous les descendants (enfants, petits-enfants, etc.).
+   * Permet de retourner les annonces des sous-catégories quand on filtre par une catégorie parente.
+   */
+  private async expandCategoryIdsWithDescendants(ids: string[]): Promise<string[]> {
+    if (!ids.length) return [];
+    const result = new Set<string>(ids);
+    let current = [...ids];
+    while (current.length > 0) {
+      const children = await this.prisma.category.findMany({
+        where: { parentId: { in: current } },
+        select: { id: true },
+      });
+      const newIds = children.map((c) => c.id).filter((id) => !result.has(id));
+      newIds.forEach((id) => result.add(id));
+      current = newIds;
+    }
+    return Array.from(result);
+  }
+
   private async getActivePromotionTypes(id: string) {
     const promotions = await this.prisma.promotion.findMany({
       where: {
@@ -47,6 +72,22 @@ export class AnnouncementsService {
   private async hasActivePromotion(id: string) {
     const types = await this.getActivePromotionTypes(id);
     return types.length > 0;
+  }
+
+  private async getFavoriteSet(userId: number | undefined, announcementIds: string[]) {
+    if (!userId || announcementIds.length === 0) {
+      return new Set<string>();
+    }
+
+    const favDocs = await this.prisma.favorite.findMany({
+      where: {
+        userId,
+        announcementId: { in: announcementIds },
+      },
+      select: { announcementId: true },
+    });
+
+    return new Set(favDocs.map((favorite) => favorite.announcementId));
   }
 
   async create(
@@ -77,18 +118,48 @@ export class AnnouncementsService {
       }
     }
 
+    // Vendeur : si l’admin envoie l’objet seller, on l’utilise ; sinon l’utilisateur connecté
+    type SellerShape = { id: number; username: string; email: string; rate: number; rateCount: number; profilePicture: string | null };
+    let seller: SellerShape;
+    const hasSellerFields = dto.sellerId != null || (dto.sellerUsername != null && dto.sellerUsername !== '') || (dto.sellerEmail != null && dto.sellerEmail !== '');
+    if (!hasSellerFields) {
+      seller = {
+        id: user.id,
+        username: user.username ?? '',
+        email: user.email ?? '',
+        rate: (user as { rate?: number }).rate ?? 0,
+        rateCount: (user as { rateCount?: number }).rateCount ?? 0,
+        profilePicture: (user as { profilePicture?: string | null }).profilePicture ?? null,
+      };
+    } else {
+      const id = dto.sellerId != null ? Number(dto.sellerId) : undefined;
+      const username = dto.sellerUsername != null && dto.sellerUsername !== '' ? String(dto.sellerUsername) : undefined;
+      const email = dto.sellerEmail != null && dto.sellerEmail !== '' ? String(dto.sellerEmail) : undefined;
+      if (id === undefined || username === undefined || email === undefined) {
+        throw new BadRequestException(
+          'Vendeur invalide : lorsque vous envoyez un vendeur, sellerId, sellerUsername et sellerEmail sont requis.',
+        );
+      }
+      seller = {
+        id,
+        username,
+        email,
+        rate: dto.sellerRate ?? 0,
+        rateCount: dto.sellerRateCount ?? 0,
+        profilePicture: dto.sellerProfilePicture ?? null,
+      };
+    }
+
+    // Exclure seller et images du spread (on utilise les variables construites ci-dessus)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructuring pour omit
+    const { sellerId: _si, sellerUsername: _su, sellerEmail: _se, sellerRate: _sr, sellerRateCount: _src, sellerProfilePicture: _sp, images: _omitImages, ...restDto } = dto;
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
-        ...dto,
+        ...restDto,
         priceDisplayMode: dto.priceDisplayMode || 'without_commission',
-        seller: {
-          id: user.id,
-          username: user.username,
-          email: user.email,
-          rate: user.rate,
-          rateCount: user.rateCount,
-          profilePicture: user.profilePicture,
-        },
+        freeDelivery: dto.freeDelivery ?? false,
+        acceptHandDelivery: dto.acceptHandDelivery ?? false,
+        seller: { set: seller },
         images,
       },
     });
@@ -157,7 +228,9 @@ export class AnnouncementsService {
     });
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, userId?: number) {
+    this.ensureValidAnnouncementId(id);
+
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
       include: { category: true },
@@ -168,13 +241,19 @@ export class AnnouncementsService {
     const activePromotionTypes = await this.getActivePromotionTypes(id);
     const hasActivePromotion = activePromotionTypes.length > 0;
     const announcementWithPriceDisplay = this.priceDisplayService.calculateDisplayPriceForAnnouncement(announcement);
+    const favoriteSet = await this.getFavoriteSet(userId, [announcement.id]);
 
     return apiResponse({
-      data: { ...announcementWithPriceDisplay, hasActivePromotion, activePromotionTypes },
+      data: {
+        ...announcementWithPriceDisplay,
+        isFavorite: userId ? favoriteSet.has(announcement.id) : false,
+        hasActivePromotion,
+        activePromotionTypes,
+      },
     });
   }
 
-  async findManyByIds(ids: string[]) {
+  async findManyByIds(ids: string[], userId?: number) {
     const announcements = await this.prisma.announcement.findMany({
       where: {
         id: { in: ids },
@@ -184,6 +263,10 @@ export class AnnouncementsService {
 
     // Calculer les prix d'affichage pour toutes les annonces
     const announcementsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(announcements);
+    const favoriteSet = await this.getFavoriteSet(
+      userId,
+      announcementsWithPriceDisplay.map((announcement) => announcement.id),
+    );
 
     // Ajouter les promotions actives pour chaque annonce
     const announcementsWithPromotions = await Promise.all(
@@ -191,6 +274,7 @@ export class AnnouncementsService {
         const activePromotionTypes = await this.getActivePromotionTypes(announcement.id);
         return {
           ...announcement,
+          isFavorite: userId ? favoriteSet.has(announcement.id) : false,
           hasActivePromotion: activePromotionTypes.length > 0,
           activePromotionTypes,
         };
@@ -203,6 +287,8 @@ export class AnnouncementsService {
   }
 
   async update(id: string, dto: UpdateAnnouncementDto) {
+    this.ensureValidAnnouncementId(id);
+
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
     });
@@ -210,9 +296,33 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
 
+    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, ...restDto } = dto;
+    const data: Prisma.AnnouncementUpdateInput = { ...restDto } as Prisma.AnnouncementUpdateInput;
+
+    if (dto.freeDelivery !== undefined) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DTO validé (Transform toBoolean)
+      data.freeDelivery = dto.freeDelivery;
+    }
+    if (dto.acceptHandDelivery !== undefined) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DTO validé (Transform toBoolean)
+      data.acceptHandDelivery = dto.acceptHandDelivery;
+    }
+    if (sellerId !== undefined || sellerUsername !== undefined || sellerEmail !== undefined || sellerRate !== undefined || sellerRateCount !== undefined || sellerProfilePicture !== undefined) {
+      const current = announcement.seller;
+      const sellerData = {
+        id: sellerId ?? current.id,
+        username: sellerUsername ?? current.username,
+        email: sellerEmail ?? current.email,
+        rate: sellerRate ?? current.rate ?? 0,
+        rateCount: sellerRateCount ?? current.rateCount ?? 0,
+        profilePicture: sellerProfilePicture === undefined ? (current.profilePicture ?? null) : sellerProfilePicture,
+      };
+      data.seller = { set: sellerData };
+    }
+
     const updatedAnnouncement = await this.prisma.announcement.update({
       where: { id },
-      data: dto as Prisma.AnnouncementUpdateInput,
+      data,
     });
     // Publish an event
     await this.kafkaProducer.emit(KAFKA_EVENTS['announcements-service'].ANNOUNCEMENT_UPDATED, {
@@ -234,6 +344,8 @@ export class AnnouncementsService {
   }
 
   async remove(id: string) {
+    this.ensureValidAnnouncementId(id);
+
     const announcement = await this.prisma.announcement.findUnique({
       where: { id },
     });
@@ -268,10 +380,22 @@ export class AnnouncementsService {
       minPrice,
       maxPrice,
       categoryId,
+      categoryIds: categoryIdsParam,
       sellerId,
+      favoriteOnly = false,
+      condition: conditionFilter,
+      orderBy = 'createdAt',
+      sortOrder = 'desc',
       page = 1,
       limit = 10,
     } = searchDto;
+
+    // Un seul tableau d'IDs : categoryIds (liste) ou [categoryId] (un seul)
+    const categoryIds = categoryIdsParam
+      ? categoryIdsParam.split(',').map((s) => s.trim()).filter(Boolean)
+      : categoryId
+        ? [categoryId]
+        : undefined;
 
     const skip = (page - 1) * limit;
     const take = limit;
@@ -305,42 +429,87 @@ export class AnnouncementsService {
       }
     }
 
-    if (categoryId) {
-      whereClause.categoryId = categoryId;
+    if (categoryIds?.length) {
+      const expandedIds = await this.expandCategoryIdsWithDescendants(categoryIds);
+      whereClause.categoryId = { in: expandedIds };
+    }
+
+    if (conditionFilter) {
+      const conditions = conditionFilter.split(',').map((c) => c.trim()).filter(Boolean);
+      if (conditions.length > 0) {
+        const conditionOr: Prisma.AnnouncementWhereInput = {
+          OR: conditions.map((c) => ({
+            condition: {
+              equals: c,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          })),
+        };
+        let existingAnd: Prisma.AnnouncementWhereInput[] = [];
+        if (Array.isArray(whereClause.AND)) {
+          existingAnd = whereClause.AND;
+        } else if (whereClause.AND) {
+          existingAnd = [whereClause.AND];
+        }
+        whereClause.AND = [...existingAnd, conditionOr];
+      }
     }
 
     if (sellerId) {
-      if (whereClause.seller) whereClause.seller.id = sellerId;
+      whereClause.seller = {
+        is: { id: sellerId },
+      };
     }
+
+    if (favoriteOnly) {
+      if (!userId) {
+        return {
+          results: [],
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        };
+      }
+
+      const favoriteDocs = await this.prisma.favorite.findMany({
+        where: { userId },
+        select: { announcementId: true },
+      });
+
+      const favoriteAnnouncementIds = favoriteDocs.map((favorite) => favorite.announcementId);
+
+      if (favoriteAnnouncementIds.length === 0) {
+        return {
+          results: [],
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        };
+      }
+
+      whereClause.id = { in: favoriteAnnouncementIds };
+    }
+
+    const orderByField = orderBy === 'price' ? 'price' : 'createdAt';
+    const orderByClause = { [orderByField]: sortOrder };
 
     const [results, total] = await Promise.all([
       this.prisma.announcement.findMany({
         where: whereClause,
         skip,
         take,
-        orderBy: { createdAt: 'desc' },
+        orderBy: orderByClause,
         include: { category: true },
       }),
       this.prisma.announcement.count({ where: whereClause }),
     ]);
 
-    let favSet = new Set<string>();
-    if (userId) {
-      const favDocs: { announcementId: string }[] =
-        await this.prisma.favorite.findMany({
-          where: {
-            userId: userId,
-            announcementId: {
-              in: results.map((a: { id: string }) => a.id),
-            },
-          },
-          select: {
-            announcementId: true,
-          },
-        });
-
-      favSet = new Set(favDocs.map((f) => f.announcementId));
-    }
+    const favSet = await this.getFavoriteSet(
+      userId,
+      results.map((announcement: { id: string }) => announcement.id),
+    );
 
     // Optimisation : calculer les prix en lot pour toutes les annonces
     const resultsWithPriceDisplay = this.priceDisplayService.calculateDisplayPricesForAnnouncements(results);
@@ -362,11 +531,13 @@ export class AnnouncementsService {
       page,
       limit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
     };
   }
 
   async updatePrice(announcementId: string, newPrice: number) {
+    this.ensureValidAnnouncementId(announcementId);
+
     return this.prisma.announcement.update({
       where: { id: announcementId },
       data: { price: newPrice },
@@ -391,6 +562,8 @@ export class AnnouncementsService {
   }
 
   async incrementViewCount(announcementId: string) {
+    this.ensureValidAnnouncementId(announcementId);
+
     return this.prisma.announcement.update({
       where: { id: announcementId },
       data: { viewCount: { increment: 1 } },
@@ -398,6 +571,8 @@ export class AnnouncementsService {
   }
 
   async incrementInteractionCount(announcementId: string) {
+    this.ensureValidAnnouncementId(announcementId);
+
     return this.prisma.announcement.update({
       where: { id: announcementId },
       data: { interactionCount: { increment: 1 } },

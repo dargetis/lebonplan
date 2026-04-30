@@ -1,0 +1,66 @@
+service: lebonplan-notifications-service
+
+image: lebonplan/notifications-service
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  forward_headers: true
+  host: api.lebonplan.cm
+  path_prefix: /v1/notifications-service
+  strip_path_prefix: true
+  app_port: 3000
+  healthcheck:
+    path: /health
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+secrets_path: services/notifications-service/.kamal/secrets
+hooks_path: services/notifications-service/.kamal/hooks
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  # IMPORTANT (monorepo):
+  # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
+  #    kamal deploy -c services/notifications-service/config/deploy.yml
+  # 2) On ne force PAS "context" ici: sinon Kamal peut envoyer un contexte tres large
+  #    (build lent, upload lourd).
+  # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
+  #    services/notifications-service/Dockerfile
+  dockerfile: services/notifications-service/Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: '3000'
+    SERVICE_BASE_URL: https://api.lebonplan.cm
+    SERVICE_URL_PREFIX: /v1/notifications-service
+    CORS_ORIGIN: https://admin.lebonplan.cm
+    FRONTEND_URL: https://admin.lebonplan.cm
+    KAFKA_BROKER: kafka:9092
+    EMAIL_HOST: mx-dc03.ewodi.net
+    EMAIL_PORT: '587'
+    EMAIL_FROM: LeBonPlan <noreply@lebonplan.cm>
+  secret:
+    - POSTGRES_DATABASE_URL
+    - EMAIL_USER
+    - EMAIL_PASS
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"

@@ -1,0 +1,127 @@
+@import 'tailwindcss';
+@plugin 'daisyui';
+
+@theme {
+  --color-brand-950: #0b1324;
+  --color-brand-900: #111b34;
+  --color-neon-500: #17f6d1;
+  --color-amber-500: #ffb64a;
+}
+
+:root {
+  --lp-text-primary: #0f172a;
+  --lp-text-muted: #334155;
+  --lp-panel-bg: rgba(255, 255, 255, 0.78);
+  --lp-panel-border: rgba(15, 23, 42, 0.14);
+}
+
+[data-theme='dark'] {
+  --lp-text-primary: #f8fafc;
+  --lp-text-muted: #dbeafe;
+  --lp-panel-bg: rgba(255, 255, 255, 0.1);
+  --lp-panel-border: rgba(255, 255, 255, 0.2);
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 800px at 90% -10%, color-mix(in oklab, var(--color-neon-500) 24%, transparent), transparent 60%),
+    radial-gradient(900px 700px at -10% 10%, color-mix(in oklab, var(--color-amber-500) 20%, transparent), transparent 55%),
+    linear-gradient(160deg, var(--color-brand-950), var(--color-brand-900));
+  color: #ecf4ff;
+  font-family:
+    'Space Grotesk',
+    'Manrope',
+    'Segoe UI',
+    sans-serif;
+}
+
+[data-theme='light'] body {
+  background:
+    radial-gradient(1100px 700px at 90% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(900px 700px at -10% 10%, rgba(251, 191, 36, 0.12), transparent 55%),
+    linear-gradient(160deg, #f8fbff, #ecf3ff);
+  color: #0f172a;
+}
+
+.grain-overlay::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.4) 0 0.7px, transparent 1px),
+    radial-gradient(circle at 80% 50%, rgba(255, 255, 255, 0.25) 0 0.8px, transparent 1px);
+  background-size: 3px 3px, 4px 4px;
+}
+
+[data-theme='light'] .grain-overlay::before {
+  opacity: 0.06;
+}
+
+#jsonView .json-container {
+  background: transparent;
+  color: var(--lp-text-primary);
+}
+
+#jsonView ol.json-lines > li:nth-child(odd) {
+  background-color: color-mix(in oklab, var(--lp-panel-bg) 82%, #ffffff 18%);
+}
+
+#jsonView ol.json-lines > li:nth-child(even) {
+  background-color: color-mix(in oklab, var(--lp-panel-bg) 88%, #000000 12%);
+}
+
+#jsonView ol.json-lines > li:hover {
+  background-color: color-mix(in oklab, var(--color-neon-500) 14%, var(--lp-panel-bg));
+}
+
+#jsonView .json-key {
+  color: #f97316;
+}
+
+#jsonView .json-string {
+  color: #65a30d;
+}
+
+#jsonView .json-number {
+  color: #0ea5e9;
+}
+
+#jsonView .json-boolean {
+  color: #14b8a6;
+}
+
+#jsonView .json-null {
+  color: #64748b;
+}
+
+#jsonView .json-mark {
+  color: var(--lp-text-primary);
+}
+
+[data-theme='dark'] #jsonView .json-key {
+  color: #fb923c;
+}
+
+[data-theme='dark'] #jsonView .json-string {
+  color: #bef264;
+}
+
+[data-theme='dark'] #jsonView .json-number {
+  color: #7dd3fc;
+}
+
+[data-theme='dark'] #jsonView .json-boolean {
+  color: #2dd4bf;
+}
+
+[data-theme='dark'] #jsonView .json-null {
+  color: #94a3b8;
+}

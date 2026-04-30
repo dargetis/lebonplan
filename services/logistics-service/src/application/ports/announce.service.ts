@@ -9,7 +9,7 @@ export interface AnnounceInfo {
     depositAddressId: string; // Adresse de dépôt du vendeur (obligatoire)
     preferredRelayPointIds: string[]; // Points relais préférés (obligatoire)
     dimensions?: {
-        weightKg?: number;      // Poids en kilogrammes (comme dans le DTO)
+        weightGrams?: number;   // Poids en grammes
         lengthCm?: number;      // Longueur en centimètres
         thicknessCm?: number;   // Épaisseur en centimètres
     };

@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { useList, useCustom } from '@refinedev/core';
+import { useList, useUpdate } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { Table, TableColumn } from '@/components/ui/table';
@@ -13,6 +13,9 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Pagination } from '@/components/ui/pagination';
 import { Check } from 'lucide-react';
 import { axiosInstance } from '@/utils/axios-instance';
+import { USERS_SERVICE_URL } from '@/config/services';
+
+type UserStatus = 'active' | 'blocked' | 'restricted';
 
 interface User {
     id: number;
@@ -22,10 +25,8 @@ interface User {
     profilePicture?: string;
     createdAt: string;
     roles: Array<{ id: number; roleName: string }>;
-    status: string;
+    status?: string;
 }
-
-const USERS_SERVICE_URL = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || "http://localhost:3001";
 
 const UsersPage = () => {
     const { locale = 'fr' } = useParams();
@@ -35,6 +36,10 @@ const UsersPage = () => {
     const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
     const [pageSize] = useState(10);
+    const [statusConfirm, setStatusConfirm] = useState<{ userId: number; username: string; newStatus: UserStatus } | null>(null);
+
+    const { mutate: updateUserStatus, mutation } = useUpdate();
+    const isUpdatingStatus = mutation.isPending;
     // Récupérer les rôles disponibles via useList (comme dans la page roles)
     const { result: rolesResult } = useList<{ id: number; roleName: string; description?: string }>({
         resource: "roles",
@@ -82,7 +87,19 @@ const UsersPage = () => {
         return options;
     }, [availableRoles, t.users.all]);
 
-    // Requête à l'API pour récupérer les utilisateurs
+    // Filtres : rôle + recherche texte (keyword -> q côté API)
+    const listFilters = useMemo(() => {
+        const f: Array<{ field: string; operator: 'eq' | 'contains'; value: string }> = [];
+        if (activeFilter !== 'all') {
+            f.push({ field: 'roles', operator: 'eq', value: activeFilter });
+        }
+        if (searchText.trim()) {
+            f.push({ field: 'keyword', operator: 'contains', value: searchText.trim() });
+        }
+        return f;
+    }, [activeFilter, searchText]);
+
+    // Requête à l'API pour récupérer les utilisateurs (ressource users-search = GET /users/search)
     const {
         result: data,
 
@@ -91,19 +108,13 @@ const UsersPage = () => {
             refetch
         }
     } = useList<User>({
-        resource: "users",
+        resource: "users-search",
         pagination: {
             currentPage: page,
             pageSize,
             mode: "server",
         },
-        filters: activeFilter !== 'all' ? [
-            {
-                field: 'roles',
-                operator: 'eq',
-                value: activeFilter,
-            }
-        ] : [],
+        filters: listFilters,
     });
 
     // Rafraîchir les données lors du changement de filtre ou de recherche
@@ -217,7 +228,7 @@ const UsersPage = () => {
                                 )}
                             </div>
                         </label>
-                        <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-64 max-h-80 overflow-y-auto">
+                        <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-64 max-h-80 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
                             {availableRoles.length === 0 ? (
                                 <li className="menu-title">
                                     <span>Chargement des rôles...</span>
@@ -256,17 +267,25 @@ const UsersPage = () => {
             },
         },
 
-        // Colonne pour la gestion du statut
+        // Colonne pour la gestion du statut (avec confirmation avant changement)
         {
             key: 'status',
             title: t.users.status,
             render: (record) => {
+                const currentStatus = (record.status || 'active') as UserStatus;
                 const statusMap: Record<string, { type: 'success' | 'error' | 'warning', label: string }> = {
                     active: { type: 'success', label: t.users.active },
                     blocked: { type: 'error', label: t.users.blocked },
                     restricted: { type: 'warning', label: t.users.restricted },
                 };
-                const status = statusMap[record.status] || statusMap.active;
+                const status = statusMap[currentStatus] || statusMap.active;
+
+                const openConfirm = (newStatus: UserStatus) => {
+                    if (newStatus === currentStatus) return;
+                    setStatusConfirm({ userId: record.id, username: record.username || record.email, newStatus });
+                    const modal = document.getElementById('user_status_modal') as HTMLDialogElement;
+                    if (modal) modal.showModal();
+                };
 
                 return (
                     <div className="dropdown dropdown-top">
@@ -274,15 +293,39 @@ const UsersPage = () => {
                             <StatusBadge type={status.type} label={status.label} />
                         </label>
                         <ul tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-40">
-                            <li><a className={record.status === 'active' ? 'active' : ''}>{t.users.active}</a></li>
-                            <li><a className={record.status === 'blocked' ? 'active' : ''}>{t.users.blocked}</a></li>
-                            <li><a className={record.status === 'restricted' ? 'active' : ''}>{t.users.restricted}</a></li>
+                            <li><a className={currentStatus === 'active' ? 'active' : ''} onClick={(e) => { e.preventDefault(); openConfirm('active'); }}>{t.users.active}</a></li>
+                            <li><a className={currentStatus === 'blocked' ? 'active' : ''} onClick={(e) => { e.preventDefault(); openConfirm('blocked'); }}>{t.users.blocked}</a></li>
+                            <li><a className={currentStatus === 'restricted' ? 'active' : ''} onClick={(e) => { e.preventDefault(); openConfirm('restricted'); }}>{t.users.restricted}</a></li>
                         </ul>
                     </div>
                 );
             },
         },
     ];
+
+    const handleConfirmStatusChange = () => {
+        if (!statusConfirm) return;
+        updateUserStatus(
+            { resource: 'users', id: statusConfirm.userId, values: { status: statusConfirm.newStatus } },
+            {
+                onSuccess: () => {
+                    refetch();
+                    setStatusConfirm(null);
+                    const modal = document.getElementById('user_status_modal') as HTMLDialogElement;
+                    if (modal) modal.close();
+                },
+                onError: (err: any) => {
+                    alert(err?.response?.data?.message || 'Erreur lors du changement de statut');
+                },
+            },
+        );
+    };
+
+    const closeStatusModal = () => {
+        setStatusConfirm(null);
+        const modal = document.getElementById('user_status_modal') as HTMLDialogElement;
+        if (modal) modal.close();
+    };
 
     // Fonction de recherche - la recherche est gérée automatiquement via les filtres
     const handleSearch = () => {
@@ -319,7 +362,7 @@ const UsersPage = () => {
                 <div className="p-0 card-body">
                     <Table<User>
                         columns={columns}
-                        data={data?.data || []}
+                        data={data?.data ?? []}
                         loading={isLoading}
                         rowKey="id"
                         emptyText="Aucun utilisateur trouvé"
@@ -336,6 +379,41 @@ const UsersPage = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Modal de confirmation changement de statut */}
+            <dialog id="user_status_modal" className="modal" style={{ zIndex: 50 }}>
+                <div className="modal-box">
+                    <h3 className="font-bold text-lg">Changer le statut</h3>
+                    {statusConfirm && (
+                        <p className="py-2">
+                            Confirmer le passage de <strong>{statusConfirm.username}</strong> au statut &quot;
+                            {(['active', 'blocked', 'restricted'].includes(statusConfirm.newStatus) ? { active: t.users.active, blocked: t.users.blocked, restricted: t.users.restricted }[statusConfirm.newStatus] : statusConfirm.newStatus)}
+                            &quot; ?
+                            {(statusConfirm.newStatus === 'blocked' || statusConfirm.newStatus === 'restricted') && (
+                                <span className="block mt-2 text-warning">
+                                    L&apos;utilisateur ne pourra plus se connecter.
+                                </span>
+                            )}
+                        </p>
+                    )}
+                    <div className="modal-action">
+                        <button type="button" className="btn btn-ghost" onClick={closeStatusModal}>
+                            Annuler
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={handleConfirmStatusChange}
+                            disabled={isUpdatingStatus}
+                        >
+                            {isUpdatingStatus ? 'En cours…' : 'Confirmer'}
+                        </button>
+                    </div>
+                </div>
+                <form method="dialog" className="modal-backdrop">
+                    <button type="button" onClick={closeStatusModal}>fermer</button>
+                </form>
+            </dialog>
         </MainLayout>
     );
 };

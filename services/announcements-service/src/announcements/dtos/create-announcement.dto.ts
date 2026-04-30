@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsInt,
   Min,
+  Max,
   IsArray,
   IsString as VString,
   IsMongoId,
@@ -11,8 +12,15 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
+
+function toBoolean(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0' || value === '') return false;
+  return false;
+}
 import { IsFileArray } from '../../common/utils/is-file-array.util';
 
 export class CreateAnnouncementDto {
@@ -30,8 +38,8 @@ export class CreateAnnouncementDto {
   description: string;
 
   @ApiPropertyOptional({
-    example: 'Téléphone en excellent état, vendu avec accessoires.',
-    description: 'Description détaillée de l\'annonce (optionnel)',
+    example: '<p>Description détaillée avec <strong>HTML</strong>.</p>',
+    description: 'Description complète en HTML (WYSIWYG, optionnel)',
   })
   @IsOptional()
   @VString({ message: validationMessages.isString('fullDescription') })
@@ -43,6 +51,7 @@ export class CreateAnnouncementDto {
     minimum: 0,
   })
   @IsNotEmpty({ message: validationMessages.isNotEmpty('Prix') })
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Prix') })
   @Min(0, { message: validationMessages.min('Prix', 0) })
   price: number;
@@ -52,6 +61,7 @@ export class CreateAnnouncementDto {
     description: 'Remise en pourcentage (nombre ≥ 0)',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Remise') })
   @Min(0, { message: validationMessages.min('Remise', 0) })
   discount?: number;
@@ -92,6 +102,7 @@ export class CreateAnnouncementDto {
     description: 'Quantité disponible en stock (entier ≥ 1)',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsInt({ message: validationMessages.isInt('Quantité en stock') })
   @Min(1, { message: validationMessages.min('Quantité en stock', 1) })
   stockQuantity?: number;
@@ -116,34 +127,44 @@ export class CreateAnnouncementDto {
   tags?: string[];
 
   @ApiPropertyOptional({
-    example: 0.4,
-    description: 'Poids du produit en kilogrammes',
+    example: 400,
+    description: 'Poids du produit en grammes (max 100 000 000 g)',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
-  weight?: number;
+  @Min(0)
+  @Max(100_000_000)
+  weightGrams?: number;
 
   @ApiPropertyOptional({
     example: 15,
-    description: 'Longueur du produit en centimètres',
+    description: 'Longueur du produit en centimètres (max 50 000 cm)',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
-  length?: number;
+  @Min(0)
+  @Max(50_000)
+  lengthCm?: number;
 
   @ApiPropertyOptional({
-    example: 0.7,
-    description: 'Épaisseur du produit en centimètres',
+    example: 7,
+    description: 'Épaisseur du produit en centimètres (max 50 000 cm)',
   })
   @IsOptional()
+  @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
-  thickness?: number;
+  @Min(0)
+  @Max(50_000)
+  thicknessCm?: number;
 
   @ApiPropertyOptional({
     example: true,
     description: 'Livraison gratuite disponible',
   })
   @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
   @IsBoolean({ message: validationMessages.isBoolean('Livraison gratuite') })
   freeDelivery?: boolean;
 
@@ -152,6 +173,7 @@ export class CreateAnnouncementDto {
     description: 'Accepte la remise en main propre',
   })
   @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
   @IsBoolean({ message: validationMessages.isBoolean('Remise en main propre') })
   acceptHandDelivery?: boolean;
 
@@ -171,6 +193,42 @@ export class CreateAnnouncementDto {
   @IsOptional()
   @VString({ message: validationMessages.isString('Mode d\'affichage du prix') })
   priceDisplayMode?: string;
+
+  /** Vendeur (contexte admin) : champs éclatés. Si aucun n’est envoyé, on utilise l’utilisateur connecté. Si l’un est envoyé, sellerId, sellerUsername et sellerEmail sont requis. */
+  @ApiPropertyOptional({ example: 42, description: 'ID du vendeur' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: validationMessages.isInt('ID vendeur') })
+  sellerId?: number;
+
+  @ApiPropertyOptional({ example: 'user_abc', description: 'Username du vendeur' })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Username vendeur') })
+  sellerUsername?: string;
+
+  @ApiPropertyOptional({ example: 'seller@example.com', description: 'Email du vendeur' })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Email vendeur') })
+  sellerEmail?: string;
+
+  @ApiPropertyOptional({ example: 4.5, description: 'Note moyenne du vendeur' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Note vendeur') })
+  @Min(0, { message: validationMessages.min('Note vendeur', 0) })
+  sellerRate?: number;
+
+  @ApiPropertyOptional({ example: 12, description: 'Nombre d\'avis du vendeur' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: validationMessages.isInt('Nombre d\'avis vendeur') })
+  @Min(0, { message: validationMessages.min('Nombre d\'avis vendeur', 0) })
+  sellerRateCount?: number;
+
+  @ApiPropertyOptional({ example: 'https://example.com/avatar.jpg', description: 'Photo de profil du vendeur' })
+  @IsOptional()
+  @VString({ message: validationMessages.isString('Photo de profil vendeur') })
+  sellerProfilePicture?: string | null;
 
   @ApiProperty({
     description: 'ID de l\'adresse de dépôt du vendeur (REQUIS)',

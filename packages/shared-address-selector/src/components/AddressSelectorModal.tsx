@@ -1,11 +1,21 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, MapPin, Search } from 'lucide-react';
 import { AddressSelectionData } from '../types/address-selection.types';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { useGooglePlaces } from '../hooks/useGooglePlaces';
 import { AddressConfirmationScreen } from './AddressConfirmationScreen';
+
+/** Fallback: extrait la ville depuis une adresse formatée "..., Ville, Pays". */
+function extractCityFromFormattedAddress(formattedAddress: string): string {
+  if (!formattedAddress?.trim()) return '';
+  const parts = formattedAddress.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) return parts[parts.length - 2];
+  if (parts.length === 1) return parts[0];
+  return '';
+}
 
 export interface AddressSelectorModalProps {
   isOpen: boolean;
@@ -122,15 +132,16 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
 
       if (data.results && data.results.length > 0) {
         const result = data.results[0];
+        const formattedAddress = result.formatted_address || '';
 
-        // Extraire city depuis address_components
+        // Extraire city: address_components (Geocoding API = long_name) puis fallback formatted_address
         const addressComponents = result.address_components || [];
-        const cityComponent = addressComponents.find((comp: any) =>
-          comp.types?.includes('locality')
-        ) || addressComponents.find((comp: any) =>
-          comp.types?.includes('administrative_area_level_1')
-        );
-        const city = cityComponent?.long_name || '';
+        const localityComp = addressComponents.find((c: any) => c.types?.includes('locality'));
+        const admin1Comp = addressComponents.find((c: any) => c.types?.includes('administrative_area_level_1'));
+        const admin2Comp = addressComponents.find((c: any) => c.types?.includes('administrative_area_level_2'));
+        const cityComp = localityComp || admin1Comp || admin2Comp;
+        const cityFromComp = cityComp?.long_name;
+        const city = (cityFromComp && String(cityFromComp).trim()) || extractCityFromFormattedAddress(formattedAddress);
 
         const addressData: AddressSelectionData = {
           type: 'gps',
@@ -234,7 +245,7 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
     }
   }, [suggestions, step]);
 
-  return (
+  const modalContent = (
     <dialog ref={dialogRef} className="modal" onClose={onClose}>
       <div
         className={`modal-box ${sizeClasses['lg']} max-w-4xl w-full flex flex-col h-[85vh]`}
@@ -444,9 +455,10 @@ export const AddressSelectorModal: React.FC<AddressSelectorModalProps> = ({
         )}
       </div>
 
-      <form method="dialog" className="modal-backdrop">
-        <button onClick={onClose}>close</button>
-      </form>
+      <div role="button" tabIndex={0} aria-label="Fermer" className="modal-backdrop" onClick={onClose} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClose(); } }} />
     </dialog>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(modalContent, document.body);
 };

@@ -72,6 +72,13 @@
       ],
       "persistent": true
     },
+    "dev:gateway": {
+      "cache": false,
+      "dependsOn": [
+        "^build"
+      ],
+      "persistent": true
+    },
     "build": {
       "dependsOn": [
         "^build"

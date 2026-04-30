@@ -3,6 +3,16 @@
 import React, { useState, useEffect } from 'react';
 import { PriceTier, priceTiersSchema } from '@/schemas/settings-schemas';
 import { updateSetting } from '@/services/settings-service';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
+
+const MASS_GRAMS_CONFIG: QuantityWithUnitConfig = {
+  returnUnit: 'g',
+  units: [
+    { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000000 },
+    { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+    { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+  ],
+};
 
 interface PriceTiersEditorProps {
   initialTiers: PriceTier[];
@@ -13,7 +23,7 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
   const [tiers, setTiers] = useState<PriceTier[]>(initialTiers);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [previewWeight, setPreviewWeight] = useState<number>(1);
+  const [previewWeightGrams, setPreviewWeightGrams] = useState<number>(1000);
 
   useEffect(() => {
     setTiers(initialTiers);
@@ -33,10 +43,10 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
 
   const handleTierChange = (index: number, field: keyof PriceTier, value: any) => {
     const newTiers = [...tiers];
-    if (field === 'maxKg' && value === '') {
-      newTiers[index] = { ...newTiers[index], maxKg: null };
-    } else if (field === 'maxKg') {
-      newTiers[index] = { ...newTiers[index], maxKg: Number(value) };
+    if (field === 'maxWeightGrams' && value === '') {
+      newTiers[index] = { ...newTiers[index], maxWeightGrams: null };
+    } else if (field === 'maxWeightGrams') {
+      newTiers[index] = { ...newTiers[index], maxWeightGrams: Number(value) };
     } else {
       newTiers[index] = { ...newTiers[index], [field]: Number(value) };
     }
@@ -47,15 +57,15 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
   const handleAddTier = () => {
     const lastTier = tiers[tiers.length - 1];
     const newTier: PriceTier = {
-      minKg: lastTier.maxKg || 0,
-      maxKg: null,
+      minWeightGrams: lastTier.maxWeightGrams || 0,
+      maxWeightGrams: null,
       pricePerKm: lastTier.pricePerKm,
     };
-    // Mettre à jour le dernier tier pour avoir un maxKg
+    // Mettre à jour le dernier tier pour avoir un maxWeightGrams
     const updatedTiers = [...tiers];
     updatedTiers[updatedTiers.length - 1] = {
       ...lastTier,
-      maxKg: lastTier.maxKg || 10,
+      maxWeightGrams: lastTier.maxWeightGrams || 10000,
     };
     setTiers([...updatedTiers, newTier]);
   };
@@ -90,8 +100,12 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
     }
   };
 
-  const calculatePriceForWeight = (weight: number): number | null => {
-    const tier = tiers.find((t) => weight >= t.minKg && (t.maxKg === null || weight < t.maxKg));
+  const calculatePriceForWeight = (weightGrams: number): number | null => {
+    const tier = tiers.find(
+      (t) =>
+        weightGrams >= t.minWeightGrams &&
+        (t.maxWeightGrams === null || weightGrams < t.maxWeightGrams)
+    );
     if (!tier) return null;
     // On retourne juste le prix par km, pas le prix total (qui nécessite la distance)
     return tier.pricePerKm;
@@ -105,12 +119,12 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
           Configurez les tarifs par kilomètre selon le poids de la livraison
         </p>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200">
           <table className="table table-zebra">
             <thead>
               <tr>
-                <th>Poids Min (kg)</th>
-                <th>Poids Max (kg)</th>
+                <th>Poids Min</th>
+                <th>Poids Max</th>
                 <th>Prix/km (FCFA)</th>
                 <th>Actions</th>
               </tr>
@@ -118,26 +132,26 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
             <tbody>
               {tiers.map((tier, index) => (
                 <tr key={index}>
-                  <td>
-                    <input
-                      type="number"
-                      value={tier.minKg}
-                      onChange={(e) => handleTierChange(index, 'minKg', e.target.value)}
-                      className="input input-bordered input-sm w-24"
-                      min="0"
-                      step="0.1"
+                  <td className="min-w-[140px]">
+                      <QuantityWithUnitInput
+                      config={MASS_GRAMS_CONFIG}
+                      value={tier.minWeightGrams}
+                      onChange={(v) => handleTierChange(index, 'minWeightGrams', v ?? 0)}
+                      min={0}
+                      step={100}
+                      className="!mb-0"
                     />
                   </td>
-                  <td>
-                    <input
-                      type="number"
-                      value={tier.maxKg === null ? '' : tier.maxKg}
-                      onChange={(e) => handleTierChange(index, 'maxKg', e.target.value)}
-                      className="input input-bordered input-sm w-24"
-                      min={tier.minKg}
-                      step="0.1"
-                      placeholder="∞"
+                  <td className="min-w-[140px]">
+                    <QuantityWithUnitInput
+                      config={MASS_GRAMS_CONFIG}
+                      value={tier.maxWeightGrams}
+                      onChange={(v) => handleTierChange(index, 'maxWeightGrams', v)}
+                      min={tier.minWeightGrams}
+                      step={100}
+                      placeholder={index === tiers.length - 1 ? '∞' : undefined}
                       disabled={index === tiers.length - 1}
+                      className="!mb-0"
                     />
                     {index === tiers.length - 1 && (
                       <span className="text-xs text-base-content/50 ml-2">(illimité)</span>
@@ -184,24 +198,22 @@ export const PriceTiersEditor: React.FC<PriceTiersEditorProps> = ({ initialTiers
         {/* Preview */}
         <div className="mt-6 p-4 bg-base-200 rounded-lg">
           <h4 className="font-semibold mb-4">Aperçu du calcul</h4>
-          <div className="flex gap-4">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Poids (kg)</span>
-              </label>
-              <input
-                type="number"
-                value={previewWeight}
-                onChange={(e) => setPreviewWeight(Number(e.target.value))}
-                className="input input-bordered w-32"
-                min="0"
-                step="0.1"
+          <div className="flex gap-4 flex-wrap items-end">
+            <div className="min-w-[180px]">
+              <QuantityWithUnitInput
+                config={MASS_GRAMS_CONFIG}
+                label="Poids"
+                value={previewWeightGrams}
+                onChange={(v) => setPreviewWeightGrams(v ?? 0)}
+                min={0}
+                step={100}
+                renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
               />
             </div>
             <div className="flex flex-col justify-end">
               <div className="text-sm text-base-content/70 mb-1">Prix par km</div>
               <div className="text-2xl font-bold">
-                {calculatePriceForWeight(previewWeight)?.toLocaleString() || 'N/A'} FCFA
+                {calculatePriceForWeight(previewWeightGrams)?.toLocaleString() || 'N/A'} FCFA
               </div>
             </div>
           </div>

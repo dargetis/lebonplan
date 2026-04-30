@@ -261,9 +261,12 @@ const CommandesPage = () => {
 
             {/* Modale de visualisation */}
             <dialog id="view_commande_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box">
-                    <h3 className="font-bold text-lg">Détails de la commande</h3>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">Détails de la commande</h3>
+                    </div>
                     {selectedOrder && (
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                         <div className="py-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
@@ -348,10 +351,11 @@ const CommandesPage = () => {
                                 </a>
                             </div>
                         </div>
+                        </div>
                     )}
-                    <div className="modal-action">
+                    <div className="flex-none border-t border-base-300 px-6 py-4">
                         <form method="dialog">
-                            <button className="btn">{t.common.cancel}</button>
+                            <button type="button" className="btn">{t.common.cancel}</button>
                         </form>
                     </div>
                 </div>
@@ -359,10 +363,13 @@ const CommandesPage = () => {
 
             {/* Modale d'édition du statut */}
             <dialog id="edit_commande_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box">
-                    <h3 className="font-bold text-lg">Modifier le statut de la commande</h3>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">Modifier le statut de la commande</h3>
+                    </div>
                     {selectedOrder && (
-                        <form onSubmit={handleUpdateStatus} className="py-4">
+                        <form onSubmit={handleUpdateStatus} className="contents">
+                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                             <div className="form-control">
                                 <label className="label">
                                     <span className="label-text">Statut actuel</span>
@@ -397,21 +404,24 @@ const CommandesPage = () => {
                                     placeholder="Commentaire sur le changement de statut"
                                 ></textarea>
                             </div>
+                            </div>
 
-                            <div className="modal-action">
-                                <button type="submit" className="btn btn-primary">
-                                    {t.common.save}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost"
-                                    onClick={() => {
-                                        const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
-                                        if (modal) modal.close();
-                                    }}
-                                >
-                                    {t.common.cancel}
-                                </button>
+                            <div className="flex-none border-t border-base-300 px-6 py-4">
+                                <div className="modal-action">
+                                    <button type="submit" className="btn btn-primary">
+                                        {t.common.save}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost"
+                                        onClick={() => {
+                                            const modal = document.getElementById('edit_commande_modal') as HTMLDialogElement;
+                                            if (modal) modal.close();
+                                        }}
+                                    >
+                                        {t.common.cancel}
+                                    </button>
+                                </div>
                             </div>
                         </form>
                     )}

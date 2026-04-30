@@ -16,19 +16,24 @@ async function bootstrap() {
       origin: [
         /^http:\/\/localhost:\d+$/, // localhost:any-port
         /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
+        'https://admin.lebonplan.cm',
         'https://lebonplan.cm',
         'https://lebonplan-admin.netlify.app',
       ],
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+      methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id', 'Accept', 'Origin', 'X-Requested-With'],
+      preflightContinue: false,
+      optionsSuccessStatus: 204,
       credentials: true,
     });
 
     app.useGlobalFilters(new AllExceptionsFilter());
 
+    // whitelist supprime les champs non définis ; forbidNonWhitelisted: false évite 500 sur champs en trop
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
-        forbidNonWhitelisted: true,
+        forbidNonWhitelisted: false,
         transform: true,
         transformOptions: { enableImplicitConversion: true },
         stopAtFirstError: false,

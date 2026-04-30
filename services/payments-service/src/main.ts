@@ -7,6 +7,12 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
 
 import { AppModule } from './app.module';
 
+const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `${normalizedBaseUrl}/${normalizedPrefix}` : normalizedBaseUrl;
+};
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
@@ -18,28 +24,29 @@ async function bootstrap() {
   app.useLogger(new Logger());
 
   const port = configService.get<number>('PORT') || 3006;
-  const corsOrigin =
-    configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
   const environment = configService.get<string>('NODE_ENV') || 'development';
 
   app.enableCors({
     origin: [
       /^http:\/\/localhost:\d+$/, // localhost:any-port
       /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
-      corsOrigin, // Production URL
+      'https://admin.lebonplan.cm',
       'https://lebonplan-admin.netlify.app',
       'https://lebonplan.cm',
     ],
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id', 'Accept', 'Origin', 'X-Requested-With'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
     credentials: true,
   });
 
+  // whitelist supprime les champs non définis ; forbidNonWhitelisted: false évite 500 sur champs en trop
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
       whitelist: true,
-      forbidNonWhitelisted: true,
+      forbidNonWhitelisted: false,
       disableErrorMessages: false,
       // Structure d'erreur exploitable côté frontend
       exceptionFactory: (errors) => {
@@ -74,14 +81,9 @@ async function bootstrap() {
 
   await app.startAllMicroservices();
 
-  const isProd = environment === 'production';
-  const publicUrl = isProd
-    ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
-    : 'http://localhost:3006';
-  const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
-  const serverUrl = isProd
-    ? `${publicUrl}/${prefix}/payments-service`
-    : publicUrl;
+  const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+  const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/payments-service';
+  const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('LeBonPlan - Payments Service API')
@@ -110,6 +112,7 @@ async function bootstrap() {
       'contact@lebonplan.cm',
     )
     .addServer('http://localhost:3006', 'Development Server')
+    .addServer('http://localhost:3100/payments-service', 'Development Gateway Server')
     .addServer('https://api.lebonplan.cm/v1/payments-service', 'Production Server')
     .addTag('Health', 'Health check et monitoring du système')
     .addTag('Payment Requests', 'Création de demandes de paiement mobile')
@@ -188,6 +191,7 @@ async function bootstrap() {
     yamlUrl: `${serverUrl}/docs-yaml`,
     servers: [
       'http://localhost:3006 (Development)',
+      'http://localhost:3100/payments-service (Development Gateway)',
       'https://api.lebonplan.cm/v1/payments-service (Production)'
     ]
   });
@@ -207,7 +211,7 @@ async function bootstrap() {
   loggerService.info('Payments Service started successfully', {
     port,
     environment,
-    corsOrigin,
+    corsOrigin: 'https://admin.lebonplan.cm',
     swaggerEnabled: environment !== 'production',
     pid: process.pid,
     nodeVersion: process.version,
@@ -224,11 +228,12 @@ async function bootstrap() {
   🌐 Server: http://localhost:${port}
   
   🔧 Environment: ${environment}
-  📊 CORS Origin: ${corsOrigin}
+  📊 CORS Origin: https://admin.lebonplan.cm
   🚀 Swagger available in: ${environment === 'production' ? 'PRODUCTION & DEV' : 'DEVELOPMENT'}
   
   📡 Available Servers:
   - Development: http://localhost:3006
+  - Development Gateway: http://localhost:3100/payments-service
   - Production: https://api.lebonplan.cm/v1/payments-service
   
   `);

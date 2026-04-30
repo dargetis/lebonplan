@@ -1,7 +1,6 @@
 import { useCustomMutation } from '@refinedev/core';
 import { useState } from 'react';
-
-const USERS_SERVICE_URL = process.env.NEXT_PUBLIC_USERS_SERVICE_URL || 'http://127.0.0.1:3001';
+import { USERS_SERVICE_URL } from '@/config/services';
 
 const urls = {
     sendCode: `${USERS_SERVICE_URL}/auth/forget-password/email`,

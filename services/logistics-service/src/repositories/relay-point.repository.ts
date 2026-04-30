@@ -87,6 +87,14 @@ export class RelayPointRepository {
       .orderBy(relayPoints.name);
   }
 
+  /** Tous les points relais, sans filtre de statut (usage admin). */
+  async findAll(): Promise<RelayPoint[]> {
+    return await this.db
+      .select()
+      .from(relayPoints)
+      .orderBy(relayPoints.name);
+  }
+
   async findByLocation(latitude: number, longitude: number, radiusKm: number = 10): Promise<RelayPoint[]> {
     // Simple bounding box search - more efficient than Haversine for basic proximity
     const latDelta = radiusKm / 111; // Approximate degrees latitude per km

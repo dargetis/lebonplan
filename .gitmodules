@@ -1,0 +1,3 @@
+[submodule "services/frontend"]
+	path = services/frontend
+	url = https://github.com/darlinho/lebonplan-frontend.git

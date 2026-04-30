@@ -3,13 +3,23 @@
   "private": true,
   "scripts": {
     "dev": "turbo run dev:setup --parallel",
+    "dev:gateway": "turbo run dev:setup --filter=dev-gateway",
     "dev:escrow": "turbo run dev:setup --filter=escrow-sales-service",
     "dev:users": "turbo run dev:setup --filter=users-service",
-    "dev:payments": "turbo run start:dev --filter=payments-service",
-    "dev:logistics": "turbo run start:dev --filter=logistics-service",
+    "dev:payments": "turbo run dev:setup --filter=payments-service",
+    "dev:logistics": "turbo run dev:setup --filter=logistics-service",
     "dev:notifications": "turbo run dev:setup --filter=notifications-service",
     "dev:announcements": "turbo run dev:setup --filter=announcements-service",
+    "dev:api-home": "turbo run dev:setup --filter=api-home",
     "dev:admin": "turbo run dev --filter=admin-app",
+    "kamal:deploy:admin": "kamal deploy -c services/admin-app/config/deploy.yml",
+    "kamal:deploy:users": "kamal deploy -c services/users-service/config/deploy.yml",
+    "kamal:deploy:payments": "kamal deploy -c services/payments-service/config/deploy.yml",
+    "kamal:deploy:logistics": "kamal deploy -c services/logistics-service/config/deploy.yml",
+    "kamal:deploy:announcements": "kamal deploy -c services/announcements-service/config/deploy.yml",
+    "kamal:deploy:notifications": "kamal deploy -c services/notifications-service/config/deploy.yml",
+    "kamal:deploy:escrow": "kamal deploy -c services/escrow-sales-service/config/deploy.yml",
+    "kamal:deploy:api-home": "kamal deploy -c services/api-home/config/deploy.yml",
     "build": "turbo run build",
     "build:shared": "turbo run build --filter=\"@lebonplan/shared-*\"",
     "build:escrow": "turbo run build --filter=escrow-sales-service",
@@ -19,6 +29,7 @@
     "build:logistics": "turbo run build --filter=logistics-service",
     "build:notifications": "turbo run build --filter=notifications-service",
     "build:announcements": "turbo run build --filter=announcements-service",
+    "build:api-home": "turbo run build --filter=api-home",
     "build:admin": "turbo run build --filter=admin-app",
     "build-deploy:netlify:admin": "netlify build --filter=admin-app & netlify deploy --prod --dir=services/admin-app/out",
     "deploy:netlify:admin": "netlify deploy --prod --dir=services/admin-app/out",
@@ -37,9 +48,9 @@
   "keywords": [],
   "author": "LeBonPlan Team",
   "license": "PROPRIETARY",
-  "packageManager": "pnpm@10.22.0+sha512.bf049efe995b28f527fd2b41ae0474ce29186f7edcb3bf545087bd61fbbebb2bf75362d1307fda09c2d288e1e499787ac12d4fcb617a974718a6051f2eee741c",
+  "packageManager": "pnpm@10.30.3+sha512.c961d1e0a2d8e354ecaa5166b822516668b7f44cb5bd95122d590dd81922f606f5473b6d23ec4a5be05e7fcd18e8488d47d978bbe981872f1145d06e9a740017",
   "devDependencies": {
-    "turbo": "^2.5.6"
+    "turbo": "^2.8.14"
   },
   "dependencies": {
     "drizzle-orm": "0.44.4"

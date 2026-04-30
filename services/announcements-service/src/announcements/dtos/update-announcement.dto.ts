@@ -4,11 +4,21 @@ import {
   IsNumber,
   IsInt,
   Min,
+  Max,
   IsMongoId,
   IsArray,
+  IsBoolean,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
+import { Transform, Type } from 'class-transformer';
+
+function toBoolean(value: unknown): boolean {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0' || value === '') return false;
+  return false;
+}
 
 export class UpdateAnnouncementDto {
   @ApiPropertyOptional({
@@ -155,6 +165,14 @@ export class UpdateAnnouncementDto {
   sellerUsername?: string;
 
   @ApiPropertyOptional({
+    example: 'seller@example.com',
+    description: 'Email du vendeur (pour changement de vendeur en édition)',
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Email vendeur') })
+  sellerEmail?: string;
+
+  @ApiPropertyOptional({
     example: 4.8,
     description: 'Note moyenne du vendeur',
   })
@@ -162,6 +180,23 @@ export class UpdateAnnouncementDto {
   @IsNumber({}, { message: validationMessages.isNumber('Note vendeur') })
   @Min(0, { message: validationMessages.min('Note vendeur', 0) })
   sellerRate?: number;
+
+  @ApiPropertyOptional({
+    example: 12,
+    description: 'Nombre d\'avis du vendeur',
+  })
+  @IsOptional()
+  @IsInt({ message: validationMessages.isInt('Nombre d\'avis vendeur') })
+  @Min(0, { message: validationMessages.min('Nombre d\'avis vendeur', 0) })
+  sellerRateCount?: number;
+
+  @ApiPropertyOptional({
+    example: 'https://example.com/avatar.jpg',
+    description: 'Photo de profil du vendeur',
+  })
+  @IsOptional()
+  @IsString({ message: validationMessages.isString('Photo de profil vendeur') })
+  sellerProfilePicture?: string | null;
 
   @ApiPropertyOptional({
     example: 'without_commission',
@@ -188,4 +223,40 @@ export class UpdateAnnouncementDto {
   @IsOptional()
   @IsArray({ message: validationMessages.isArray('Points relais préférés') })
   preferredRelayPointIds?: string[];
+
+  @ApiPropertyOptional({ example: 500, description: 'Poids en grammes (max 100 000 000)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Poids') })
+  @Min(0)
+  @Max(100_000_000)
+  weightGrams?: number;
+
+  @ApiPropertyOptional({ example: 15, description: 'Longueur en cm (max 50 000)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
+  @Min(0)
+  @Max(50_000)
+  lengthCm?: number;
+
+  @ApiPropertyOptional({ example: 7, description: 'Épaisseur en cm (max 50 000)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
+  @Min(0)
+  @Max(50_000)
+  thicknessCm?: number;
+
+  @ApiPropertyOptional({ example: false, description: 'Livraison gratuite' })
+  @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean({ message: validationMessages.isBoolean('Livraison gratuite') })
+  freeDelivery?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Remise en main propre' })
+  @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean({ message: validationMessages.isBoolean('Remise en main propre') })
+  acceptHandDelivery?: boolean;
 }

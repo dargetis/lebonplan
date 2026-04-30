@@ -1,0 +1,97 @@
+service: lebonplan-payments-service
+
+image: lebonplan/payments-service
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  forward_headers: true
+  host: api.lebonplan.cm
+  path_prefix: /v1/payments-service
+  strip_path_prefix: true
+  app_port: 3006
+  healthcheck:
+    path: /health
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+secrets_path: services/payments-service/.kamal/secrets
+hooks_path: services/payments-service/.kamal/hooks
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  # IMPORTANT (monorepo):
+  # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
+  #    kamal deploy -c services/payments-service/config/deploy.yml
+  # 2) On ne force PAS "context" ici: sinon Kamal peut envoyer un contexte tres large
+  #    (build lent, upload lourd).
+  # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
+  #    services/payments-service/Dockerfile
+  dockerfile: services/payments-service/Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: '3006'
+    SERVICE_BASE_URL: https://api.lebonplan.cm
+    SERVICE_URL_PREFIX: /v1/payments-service
+    CORS_ORIGIN: https://admin.lebonplan.cm
+    LOG_LEVEL: info
+    LOG_FILE_PATH: ./logs/payments.log
+    KAFKA_CLIENT_ID: payments-service
+    KAFKA_BROKER: kafka:9092
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    KAFKA_GROUP_ID: payments-group
+    KAFKAJS_NO_PARTITIONER_WARNING: '1'
+    USE_MICROSERVICES: 'true'
+    ESCROW_SERVICE_BASE_URL: http://lebonplan-escrow-sales-service-web:3004
+    ESCROW_SERVICE_URL_PREFIX: /
+    YNOTE_MTN_API_URL: https://omapi.ynote.africa
+    YNOTE_MTN_TOKEN_URL: https://omapi-token.ynote.africa/oauth2/token
+    YNOTE_ORANGE_API_URL: https://omapi.ynote.africa
+    YNOTE_ORANGE_TOKEN_URL: https://omapi-token.ynote.africa/oauth2/token
+    YNOTE_ORANGE_DIRECT_API_URL: https://api-s1.orange.cm
+    PLATFORM_COMMISSION_RATE: '0.10'
+    DVERIFY_KAFKA_TOPIC: public_keys_topic
+    DVERIFY_DB_PATH: ./data-lmdb
+    DVERIFY_KEY_ROTATION_MS: '3600000'
+    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
+    orange_payment_enabled: 'true'
+    orange_cashout_enabled: 'true'
+    mtn_payment_enabled: 'true'
+    mtn_cashout_enabled: 'false'
+  secret:
+    - POSTGRES_DATABASE_URL
+    - WEBHOOK_SECRET
+    - YNOTE_MTN_CUSTOMER_KEY
+    - YNOTE_MTN_CUSTOMER_SECRET
+    - YNOTE_MTN_CLIENT_ID
+    - YNOTE_MTN_CLIENT_SECRET
+    - YNOTE_ORANGE_CUSTOMER_KEY
+    - YNOTE_ORANGE_CUSTOMER_SECRET
+    - YNOTE_ORANGE_CLIENT_ID
+    - YNOTE_ORANGE_CLIENT_SECRET
+    - YNOTE_ORANGE_DIRECT_USERNAME
+    - YNOTE_ORANGE_DIRECT_PASSWORD
+    - YNOTE_ORANGE_DIRECT_CHANNEL_USER_MSISDN
+    - YNOTE_ORANGE_DIRECT_PIN
+    - YNOTE_ORANGE_DIRECT_X_AUTH_TOKEN
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"

@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import Consul from 'consul';
-import { execSync } from 'child_process';
+import { networkInterfaces } from 'os';
 
 @Injectable()
 export class ConsulService implements OnModuleDestroy {
@@ -80,13 +80,19 @@ export class ConsulService implements OnModuleDestroy {
   /* ------------------------------------------------------------------ */
   private getContainerIp(): string {
     try {
-      const out = execSync("hostname -i || echo ''").toString().trim();
-      const ip = out.split(' ').find((v) => v && !v.startsWith('127'));
-      if (ip) return ip;
+      const nets = networkInterfaces();
+      for (const name of Object.keys(nets)) {
+        const iface = nets[name];
+        if (!iface) continue;
+        for (const config of iface) {
+          if (config.family === 'IPv4' && !config.internal) {
+            return config.address;
+          }
+        }
+      }
     } catch {
-      this.logger.warn('⚠️ hostname -i indisponible');
+      this.logger.warn('Fallback: networkInterfaces indisponible');
     }
-    this.logger.warn('⚠️ Fallback sur localhost');
     return 'localhost';
   }
 }

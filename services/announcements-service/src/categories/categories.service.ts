@@ -93,7 +93,11 @@ export class CategoriesService {
     };
   }
 
-  async update(id: string, dto: UpdateCategoryDto) {
+  async update(
+    id: string,
+    dto: UpdateCategoryDto,
+    file?: Express.Multer.File,
+  ) {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException(
         'Invalid category id. Must be a valid 24-hex ObjectID.',
@@ -101,7 +105,14 @@ export class CategoriesService {
     }
     const category = await this.prisma.category.findUnique({ where: { id } });
     if (!category) throw new NotFoundException(`Category ${id} not found`);
-    return this.prisma.category.update({ where: { id }, data: { ...dto } });
+
+    const data: { name?: string; parentId?: string | null; image?: string } = {
+      ...dto,
+    };
+    if (file) {
+      data.image = await this.minioService.upload(file);
+    }
+    return this.prisma.category.update({ where: { id }, data });
   }
 
   async remove(id: string) {

@@ -1,0 +1,70 @@
+service: lebonplan-users-service
+
+image: lebonplan/users-service
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  forward_headers: true
+  host: api.lebonplan.cm
+  path_prefix: /v1/users-service
+  strip_path_prefix: true
+  app_port: 3000
+  healthcheck:
+    path: /health
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+secrets_path: services/users-service/.kamal/secrets
+hooks_path: services/users-service/.kamal/hooks
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  # IMPORTANT (monorepo):
+  # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
+  #    kamal deploy -c services/users-service/config/deploy.yml
+  # 2) On ne force PAS "context" ici: sinon Kamal peut envoyer un contexte tres large
+  #    (build lent, upload lourd).
+  # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
+  #    services/users-service/Dockerfile
+  dockerfile: services/users-service/Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: '3000'
+    SERVICE_BASE_URL: https://api.lebonplan.cm
+    SERVICE_URL_PREFIX: /v1/users-service
+    FRONTEND_URL: https://admin.lebonplan.cm
+    CORS_ORIGIN: https://admin.lebonplan.cm
+    JWT_EXPIRES_IN: 5h
+    KAFKA_BROKER: kafka:9092
+    CONSUL_SERVICE_HOST: consul
+    CONSUL_SERVICE_PORT: '8500'
+    REDIS_HOST: redis
+    REDIS_PORT: '6379'
+    DVERIFY_KAFKA_TOPIC: public_keys_topic
+    DVERIFY_DB_PATH: ./data-lmdb
+    DVERIFY_KEY_ROTATION_MS: '3600000'
+    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
+  secret:
+    - POSTGRES_DATABASE_URL
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"

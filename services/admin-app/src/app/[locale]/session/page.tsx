@@ -1,0 +1,427 @@
+"use client";
+
+/**
+ * Choix du contexte de session (rôle + entité) après login.
+ * Voir docs/SPEC-MULTI-PROFILS-ET-FLUX-DEVENIR.md §2–3.
+ * Une seule fois par session ; stockage en localStorage ; nettoyé au logout.
+ * État reflété dans l’URL (step, role, relayPoint, transporter) pour navigation et partage.
+ */
+
+import React, { useState, useEffect, useRef } from "react";
+import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useGetIdentity, usePermissions, useCustom, useLogout } from "@refinedev/core";
+import { RelayPoint, Transporter, UserRole, type AppSessionRoleName } from "@/models";
+import {
+  CURRENT_ROLE_KEY,
+  CURRENT_RELAY_POINT_ID_KEY,
+  CURRENT_TRANSPORTER_ID_KEY,
+  SERVICES,
+} from "@/config/services";
+import { translations } from "@/utils/i18n";
+import { MapPin, Truck, LogOut, ArrowLeft } from "lucide-react";
+
+const STEP_VALUES = ["role", "relay_point", "transporter", "done"] as const;
+type StepValue = (typeof STEP_VALUES)[number];
+
+function isStepValue(s: string | null): s is StepValue {
+  return s !== null && STEP_VALUES.includes(s as StepValue);
+}
+
+/** Layout sans sidebar ni header : page standalone (étape pré-dashboard) + bouton déconnexion. */
+function SessionLayout({
+  children,
+  logoutLabel,
+}: Readonly<{ children: React.ReactNode; logoutLabel: string }>) {
+  const { mutate: logout } = useLogout();
+
+  return (
+    <div className="flex flex-col min-h-screen bg-base-200">
+      <div className="flex justify-end p-3">
+        <button
+          type="button"
+          onClick={() => logout()}
+          className="btn btn-ghost btn-sm gap-2 text-base-content/70 hover:text-base-content"
+          aria-label={logoutLabel}
+        >
+          <LogOut size={18} />
+          <span>{logoutLabel}</span>
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col justify-center px-4 py-8">
+        <div className="mx-auto w-full max-w-xl">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export default function SessionPage() {
+  const { locale = "fr" } = useParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const t = translations[locale as "fr" | "en"];
+
+  const { data: identity } = useGetIdentity<{ id: string }>();
+  const { data: permissions } = usePermissions<Array<{ roleName: string } | string>>({});
+
+  const [step, setStep] = useState<StepValue>("role");
+  const [selectedRole, setSelectedRole] = useState<AppSessionRoleName | null>(null);
+  const [selectedRelayPointId, setSelectedRelayPointId] = useState<string | null>(null);
+  const [selectedTransporterId, setSelectedTransporterId] = useState<string | null>(null);
+  const hasRestoredFromUrl = useRef(false);
+
+  const roles = Array.isArray(permissions)
+    ? permissions.map((p) => (typeof p === "string" ? p : (p as { roleName?: string })?.roleName))
+    : [];
+  const hasTransporter = roles.includes(UserRole.TRANSPORTER);
+  const hasRelayPointRep = roles.includes(UserRole.RELAY_POINT_REPRESENTATIVE);
+  const appRoles: AppSessionRoleName[] = [];
+  if (hasTransporter) appRoles.push(UserRole.TRANSPORTER);
+  if (hasRelayPointRep) appRoles.push(UserRole.RELAY_POINT_REPRESENTATIVE);
+
+  const { result: relayPointsResult } = useCustom<RelayPoint[]>({
+    url: identity?.id ? `${SERVICES.LOGISTICS}/relay-points/by-representant/${identity.id}` : "",
+    method: "get",
+    queryOptions: { enabled: !!identity?.id && hasRelayPointRep },
+  });
+  const { result: transportersResult } = useCustom<Transporter[]>({
+    url: identity?.id ? `${SERVICES.LOGISTICS}/transporters/by-representant/${identity.id}` : "",
+    method: "get",
+    queryOptions: { enabled: !!identity?.id && hasTransporter },
+  });
+
+  const relayPoints: RelayPoint[] = Array.isArray(relayPointsResult.data) ? relayPointsResult.data : [];
+  const transporters: Transporter[] = Array.isArray(transportersResult.data) ? transportersResult.data : [];
+
+  const needRoleChoice = appRoles.length > 1;
+  const currentRole = selectedRole ?? (appRoles.length === 1 ? appRoles[0] : null);
+  const needRelayPointChoice = currentRole === UserRole.RELAY_POINT_REPRESENTATIVE && relayPoints.length > 1;
+  const needTransporterChoice = currentRole === UserRole.TRANSPORTER && transporters.length > 1;
+
+  const applyRelayPointAutoStep = () => {
+    if (step !== "relay_point" || currentRole !== UserRole.RELAY_POINT_REPRESENTATIVE) return;
+    if (relayPoints.length === 0) {
+      setSelectedRelayPointId(null);
+      setStep("done");
+      return;
+    }
+    if (relayPoints.length === 1) {
+      setSelectedRelayPointId(relayPoints[0].id);
+      setStep("done");
+    }
+  };
+
+  const applyTransporterAutoStep = () => {
+    if (step !== "transporter" || currentRole !== UserRole.TRANSPORTER) return;
+    if (transporters.length === 0) {
+      setSelectedTransporterId(null);
+      setStep("done");
+      return;
+    }
+    if (transporters.length === 1) {
+      setSelectedTransporterId(transporters[0].id);
+      setStep("done");
+    }
+  };
+
+  useEffect(() => {
+    if (!identity?.id) return;
+    if (step === "role" && !needRoleChoice && currentRole) {
+      setSelectedRole(currentRole);
+      setStep(currentRole === UserRole.RELAY_POINT_REPRESENTATIVE ? "relay_point" : "transporter");
+      return;
+    }
+    applyRelayPointAutoStep();
+    applyTransporterAutoStep();
+  }, [identity?.id, needRoleChoice, currentRole, step, relayPoints, transporters, locale]);
+
+  useEffect(() => {
+    if (step !== "done") return;
+    if (typeof window === "undefined") return;
+
+    const go = (path: string) => {
+      window.location.replace(`/${locale}${path}`);
+    };
+
+    if (currentRole === UserRole.RELAY_POINT_REPRESENTATIVE) {
+      if (selectedRelayPointId) {
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, selectedRelayPointId);
+        go("/my-relay-point");
+        return;
+      }
+      if (relayPoints.length === 0) {
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        go("/become-relay-point");
+        return;
+      }
+      if (relayPoints.length === 1) {
+        const id = relayPoints[0].id;
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_RELAY_POINT_ID_KEY, id);
+        go("/my-relay-point");
+        return;
+      }
+    }
+    if (currentRole === UserRole.TRANSPORTER) {
+      if (selectedTransporterId) {
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, selectedTransporterId);
+        go("/my-deliveries");
+        return;
+      }
+      if (transporters.length === 0) {
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        go("/become-transporter");
+        return;
+      }
+      if (transporters.length === 1) {
+        const id = transporters[0].id;
+        if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+        localStorage.setItem(CURRENT_TRANSPORTER_ID_KEY, id);
+        go("/my-deliveries");
+        return;
+      }
+    }
+    if (currentRole) localStorage.setItem(CURRENT_ROLE_KEY, currentRole);
+    go("/dashboard");
+  }, [step, currentRole, selectedRelayPointId, selectedTransporterId, relayPoints, transporters, locale]);
+
+  const handleConfirmRole = () => {
+    if (!selectedRole) return;
+    setStep(selectedRole === UserRole.RELAY_POINT_REPRESENTATIVE ? "relay_point" : "transporter");
+  };
+
+  const handleConfirmRelayPoint = () => {
+    if (selectedRelayPointId) setStep("done");
+  };
+
+  const handleConfirmTransporter = () => {
+    if (selectedTransporterId) setStep("done");
+  };
+
+  const handleBackToRole = () => {
+    setSelectedRole(null);
+    setSelectedRelayPointId(null);
+    setSelectedTransporterId(null);
+    setStep("role");
+  };
+
+  // Restore state from URL on mount (back/forward, shared link)
+  useEffect(() => {
+    if (hasRestoredFromUrl.current || !pathname?.includes("/session")) return;
+    const stepParam = searchParams.get("step");
+    const roleParam = searchParams.get("role");
+    const relayParam = searchParams.get("relayPoint");
+    const transporterParam = searchParams.get("transporter");
+
+    if (isStepValue(stepParam)) {
+      setStep(stepParam);
+      hasRestoredFromUrl.current = true;
+    }
+    if (roleParam === UserRole.RELAY_POINT_REPRESENTATIVE || roleParam === UserRole.TRANSPORTER) {
+      setSelectedRole(roleParam);
+    }
+    if (relayParam) setSelectedRelayPointId(relayParam);
+    if (transporterParam) setSelectedTransporterId(transporterParam);
+  }, [pathname, searchParams]);
+
+  // Sync state to URL when step or selections change (skip when step=done to avoid racing with redirect)
+  useEffect(() => {
+    if (!pathname || step === "done") return;
+    const params = new URLSearchParams();
+    params.set("step", step);
+    if (selectedRole) params.set("role", selectedRole);
+    if (selectedRelayPointId) params.set("relayPoint", selectedRelayPointId);
+    if (selectedTransporterId) params.set("transporter", selectedTransporterId);
+    const desiredQs = params.toString();
+    const currentQs = searchParams.toString();
+    if (desiredQs !== currentQs) {
+      router.replace(desiredQs ? `${pathname}?${desiredQs}` : pathname, { scroll: false });
+    }
+  }, [step, selectedRole, selectedRelayPointId, selectedTransporterId, pathname, router, searchParams]);
+
+  if (!identity) {
+    return (
+      <SessionLayout logoutLabel={t.header.logout}>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-base-content/70">{t.session.loading}</p>
+        </div>
+      </SessionLayout>
+    );
+  }
+
+  if (appRoles.length === 0) {
+    router.replace(`/${locale}/dashboard`);
+    return (
+      <SessionLayout logoutLabel={t.header.logout}>
+        <div className="flex items-center justify-center h-96">
+          <p className="text-base-content/70">{t.session.redirecting}</p>
+        </div>
+      </SessionLayout>
+    );
+  }
+
+  const titleAndSubtitle =
+    step === "role"
+      ? { title: t.session.titleRole, subtitle: t.session.subtitleRole }
+      : step === "relay_point"
+        ? { title: t.session.titleRelayPoint, subtitle: t.session.subtitleRelayPoint }
+        : step === "transporter"
+          ? { title: t.session.titleTransporter, subtitle: t.session.subtitleTransporter }
+          : { title: "", subtitle: "" };
+
+  return (
+    <SessionLayout logoutLabel={t.header.logout}>
+      <div className="py-6 px-4">
+        {(step === "role" && needRoleChoice) ||
+        (step === "relay_point" && needRelayPointChoice) ||
+        (step === "transporter" && needTransporterChoice) ? (
+          <>
+            <h1 className="text-2xl font-bold mb-2">{titleAndSubtitle.title}</h1>
+            <p className="text-base-content/70 mb-6">{titleAndSubtitle.subtitle}</p>
+          </>
+        ) : null}
+
+        {step === "role" && needRoleChoice && (
+          <div className="space-y-4">
+            <p className="font-medium">{t.session.whichRole}</p>
+            <div className="flex flex-col gap-3">
+              {appRoles.map((role) => (
+                <label
+                  key={role}
+                  className={`card cursor-pointer border-2 transition-all ${
+                    selectedRole === role ? "border-primary bg-primary/10" : "border-base-300"
+                  }`}
+                >
+                  <div className="card-body flex-row items-center gap-4">
+                    <input
+                      type="radio"
+                      name="session-role"
+                      className="radio radio-primary"
+                      checked={selectedRole === role}
+                      onChange={() => setSelectedRole(role)}
+                    />
+                    {role === UserRole.RELAY_POINT_REPRESENTATIVE ? (
+                      <>
+                        <MapPin size={24} />
+                        <span>{t.session.roleRelayPoint}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Truck size={24} />
+                        <span>{t.session.roleTransporter}</span>
+                      </>
+                    )}
+                  </div>
+                </label>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary mt-4"
+              onClick={handleConfirmRole}
+              disabled={!selectedRole}
+            >
+              {t.session.continue}
+            </button>
+          </div>
+        )}
+
+        {step === "relay_point" && needRelayPointChoice && (
+          <div className="space-y-4">
+            <button type="button" className="btn btn-ghost btn-sm gap-2 mb-2" onClick={handleBackToRole}>
+              <ArrowLeft size={18} />
+              {t.session.back}
+            </button>
+            <p className="font-medium">{t.session.whichRelayPoint}</p>
+            <div className="flex flex-col gap-3">
+              {relayPoints.map((rp) => (
+                <label
+                  key={rp.id}
+                  className={`card cursor-pointer border-2 transition-all ${
+                    selectedRelayPointId === rp.id ? "border-primary bg-primary/10" : "border-base-300"
+                  }`}
+                >
+                  <div className="card-body flex-row items-center gap-4">
+                    <input
+                      type="radio"
+                      name="session-relay-point"
+                      className="radio radio-primary"
+                      checked={selectedRelayPointId === rp.id}
+                      onChange={() => setSelectedRelayPointId(rp.id)}
+                    />
+                    <MapPin size={24} />
+                    <div>
+                      <div className="font-semibold">{rp.name}</div>
+                      <div className="text-sm opacity-70">
+                        {rp.address}, {rp.city}
+                      </div>
+                    </div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary mt-4"
+              onClick={handleConfirmRelayPoint}
+              disabled={!selectedRelayPointId}
+            >
+              {t.session.continue}
+            </button>
+          </div>
+        )}
+
+        {step === "transporter" && needTransporterChoice && (
+          <div className="space-y-4">
+            <button type="button" className="btn btn-ghost btn-sm gap-2 mb-2" onClick={handleBackToRole}>
+              <ArrowLeft size={18} />
+              {t.session.back}
+            </button>
+            <p className="font-medium">{t.session.whichTransporter}</p>
+            <div className="flex flex-col gap-3">
+              {transporters.map((tr) => (
+                <label
+                  key={tr.id}
+                  className={`card cursor-pointer border-2 transition-all ${
+                    selectedTransporterId === tr.id ? "border-primary bg-primary/10" : "border-base-300"
+                  }`}
+                >
+                  <div className="card-body flex-row items-center gap-4">
+                    <input
+                      type="radio"
+                      name="session-transporter"
+                      className="radio radio-primary"
+                      checked={selectedTransporterId === tr.id}
+                      onChange={() => setSelectedTransporterId(tr.id)}
+                    />
+                    <Truck size={24} />
+                    <div>
+                      <div className="font-semibold">{tr.name}</div>
+                      <div className="text-sm opacity-70">{tr.type}</div>
+                    </div>
+                  </div>
+                </label>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary mt-4"
+              onClick={handleConfirmTransporter}
+              disabled={!selectedTransporterId}
+            >
+              {t.session.continue}
+            </button>
+          </div>
+        )}
+
+        {(step === "done" || (!needRoleChoice && !needRelayPointChoice && !needTransporterChoice)) && (
+          <div className="flex items-center justify-center h-48">
+            <p className="text-base-content/70">{t.session.redirecting}</p>
+          </div>
+        )}
+      </div>
+    </SessionLayout>
+  );
+}

@@ -1,15 +1,26 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useCustom, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
 import { Table, TableColumn } from '@/components/ui/table';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, DollarSign } from 'lucide-react';
 import { LOGISTICS_SERVICE_URL } from '@/config/services';
+import { agencyRelayPointsFetchers } from '@/utils/resource-select-fetchers';
 import { AgencyPricing, RelayPoint } from '@/models';
+
+const MASS_GRAMS_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
+    units: [
+        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000000 },
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+    ],
+};
 
 const MyAgencyPricingPage = () => {
     const { locale = 'fr' } = useParams();
@@ -18,6 +29,15 @@ const MyAgencyPricingPage = () => {
     const [selectedPricing, setSelectedPricing] = useState<AgencyPricing | null>(null);
     const [fromRelayPointId, setFromRelayPointId] = useState<string>('');
     const [toRelayPointId, setToRelayPointId] = useState<string>('');
+    const [maxWeightGrams, setMaxWeightGrams] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (selectedPricing != null) {
+            setMaxWeightGrams(selectedPricing.maxWeightGrams ?? null);
+        } else {
+            setMaxWeightGrams(null);
+        }
+    }, [selectedPricing]);
 
     // ✅ Récupérer l'agence
     const { result: agencyResult } = useCustom({
@@ -99,8 +119,8 @@ const MyAgencyPricingPage = () => {
             agencyId: agencyId!,
             fromRelayPointId: fromRelayPointId,
             toRelayPointId: toRelayPointId,
-            pricePerKgFCFA: parseInt(formData.get('pricePerKgFCFA') as string),
-            maxWeightKg: parseInt(formData.get('maxWeightKg') as string),
+            pricePerGramFCFA: parseInt(formData.get('pricePerGramFCFA') as string),
+            maxWeightGrams: parseInt(formData.get('maxWeightGrams') as string),
             estimatedDays: parseInt(formData.get('estimatedDays') as string) || 1,
             isActive: formData.get('isActive') === 'true',
         };
@@ -164,13 +184,13 @@ const MyAgencyPricingPage = () => {
         },
         {
             key: 'price',
-            title: 'Prix / Kg',
-            render: (record) => `${record.pricePerKgFCFA} FCFA`,
+            title: 'Prix / g',
+            render: (record) => `${record.pricePerGramFCFA} FCFA`,
         },
         {
             key: 'maxWeight',
             title: 'Poids Max',
-            render: (record) => `${record.maxWeightKg} kg`,
+            render: (record) => `${record.maxWeightGrams} g`,
         },
         {
             key: 'estimatedDays',
@@ -253,11 +273,14 @@ const MyAgencyPricingPage = () => {
 
             {/* Modal CRUD Pricing */}
             <dialog id="pricing_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="font-bold text-lg mb-4">
-                        {selectedPricing ? t.myAgency.editPricing : t.myAgency.addPricing}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedPricing ? t.myAgency.editPricing : t.myAgency.addPricing}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Itinéraire */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Itinéraire</h4>
@@ -267,15 +290,15 @@ const MyAgencyPricingPage = () => {
                                         <span className="label-text">Point de départ *</span>
                                     </label>
                                     <ResourceSearchSelect<RelayPoint>
-                                        useCustomEndpoint={true}
-                                        customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                        customFetchers={agencyRelayPointsFetchers(
+                                            agencyId != null ? String(agencyId) : undefined
+                                        )}
                                         value={fromRelayPointId}
-                                        onChange={(value) => setFromRelayPointId(value || '')}
+                                        onChange={(v) => setFromRelayPointId(v ?? '')}
                                         placeholder="Sélectionner un point relais..."
-                                        getOptionLabel={(rp) => rp.name}
+                                        getOptionLabel={(rp) => rp.name ?? ''}
                                         getOptionValue={(rp) => String(rp.id)}
                                         minSearchChars={2}
-                                        localFilter={true}
                                         className="w-full"
                                     />
                                 </div>
@@ -285,15 +308,15 @@ const MyAgencyPricingPage = () => {
                                         <span className="label-text">Point d'arrivée *</span>
                                     </label>
                                     <ResourceSearchSelect<RelayPoint>
-                                        useCustomEndpoint={true}
-                                        customUrl={agencyId ? `${LOGISTICS_SERVICE_URL}/agencies/${agencyId}/relay-points` : ''}
+                                        customFetchers={agencyRelayPointsFetchers(
+                                            agencyId != null ? String(agencyId) : undefined
+                                        )}
                                         value={toRelayPointId}
-                                        onChange={(value) => setToRelayPointId(value || '')}
+                                        onChange={(v) => setToRelayPointId(v ?? '')}
                                         placeholder="Sélectionner un point relais..."
-                                        getOptionLabel={(rp) => rp.name}
+                                        getOptionLabel={(rp) => rp.name ?? ''}
                                         getOptionValue={(rp) => String(rp.id)}
                                         minSearchChars={2}
-                                        localFilter={true}
                                         className="w-full"
                                     />
                                 </div>
@@ -306,31 +329,28 @@ const MyAgencyPricingPage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="form-control">
                                     <label className="label">
-                                        <span className="label-text">Prix par kg (FCFA) *</span>
+                                        <span className="label-text">Prix par gramme (FCFA) *</span>
                                     </label>
                                     <input
                                         type="number"
-                                        name="pricePerKgFCFA"
+                                        name="pricePerGramFCFA"
                                         className="input input-bordered w-full"
-                                        defaultValue={selectedPricing?.pricePerKgFCFA || ''}
+                                        defaultValue={selectedPricing?.pricePerGramFCFA || ''}
                                         min="0"
                                         required
                                     />
                                 </div>
 
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Poids max (kg) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="maxWeightKg"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedPricing?.maxWeightKg || ''}
-                                        min="1"
-                                        required
-                                    />
-                                </div>
+                                <QuantityWithUnitInput
+                                    config={MASS_GRAMS_CONFIG}
+                                    label="Poids max"
+                                    name="maxWeightGrams"
+                                    value={maxWeightGrams}
+                                    onChange={setMaxWeightGrams}
+                                    min={1}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Poids max en {longLabel}</>}
+                                />
 
                                 <div className="form-control">
                                     <label className="label">
@@ -362,21 +382,24 @@ const MyAgencyPricingPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedPricing ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedPricing ? t.common.save : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

@@ -8,6 +8,12 @@ import * as yaml from 'js-yaml';
 
 import { AppModule } from './app.module';
 
+const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `${normalizedBaseUrl}/${normalizedPrefix}` : normalizedBaseUrl;
+};
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
@@ -20,10 +26,8 @@ async function bootstrap() {
 
   // Configuration globale
   const port = configService.get<number>('PORT') || 3004;
-  const corsOrigin =
-    configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
   const corsOrigins = [
-    corsOrigin,
+    'https://admin.lebonplan.cm',
     'https://lebonplan-admin.netlify.app',
     'https://lebonplan.cm',
     /^http:\/\/localhost:\d+$/,
@@ -34,17 +38,19 @@ async function bootstrap() {
   // CORS
   app.enableCors({
     origin: corsOrigins,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id'],
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-correlation-id', 'Accept', 'Origin', 'X-Requested-With'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
     credentials: true,
   });
 
-  // Validation globale
+  // whitelist supprime les champs non définis ; forbidNonWhitelisted: false évite 500 sur champs en trop
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
       whitelist: true,
-      forbidNonWhitelisted: true,
+      forbidNonWhitelisted: false,
       disableErrorMessages: false,
       // Structure d'erreur exploitable côté frontend
       exceptionFactory: (errors) => {
@@ -80,14 +86,9 @@ async function bootstrap() {
   await app.startAllMicroservices();
 
   // URLs dynamiques pour Swagger
-  const isProd = environment === 'production';
-  const publicUrl = isProd
-    ? process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm'
-    : `http://localhost:${port}`;
-  const prefix = isProd ? process.env.API_GLOBAL_PREFIX ?? 'v1' : '';
-  const serverUrl = isProd
-    ? `${publicUrl}/${prefix}/escrow-sales-service`
-    : publicUrl;
+  const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+  const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/escrow-sales-service';
+  const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
 
   // Configuration Swagger
   const swaggerConfig = new DocumentBuilder()
@@ -119,6 +120,7 @@ async function bootstrap() {
     )
     // Définition des serveurs
     .addServer(`http://localhost:${port}`, 'Development Server')
+    .addServer('http://localhost:3100/escrow-sales-service', 'Development Gateway Server')
     .addServer('https://api.lebonplan.cm/v1/escrow-sales-service', 'Production Server')
     // Tags
     .addTag('System', "Monitoring du système pour les opérations")
@@ -204,6 +206,7 @@ async function bootstrap() {
     yamlUrl: `${serverUrl}/docs-yaml`,
     servers: [
       `http://localhost:${port} (Development)`,
+      'http://localhost:3100/escrow-sales-service (Development Gateway)',
       'https://api.lebonplan.cm/v1/escrow-sales-service (Production)',
     ],
   });
@@ -226,7 +229,7 @@ async function bootstrap() {
   loggerService.info('Escrow Sales Service démarré avec succès', {
     port,
     environment,
-    corsOrigin,
+    corsOrigin: 'https://admin.lebonplan.cm',
     swaggerEnabled: true,
     pid: process.pid,
     nodeVersion: process.version,
@@ -243,9 +246,10 @@ async function bootstrap() {
   🌐 Server: ${serverUrl}
   
   🔧 Environment: ${environment}
-  📊 CORS Origin: ${corsOrigin}
+  📊 CORS Origin: https://admin.lebonplan.cm
   📡 Available Servers:
     - Development: http://localhost:${port}
+    - Development Gateway: http://localhost:3100/escrow-sales-service
     - Production: https://api.lebonplan.cm/v1/escrow-sales-service
   `);
 }

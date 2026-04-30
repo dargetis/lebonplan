@@ -1,0 +1,85 @@
+service: registry
+image: lebonplan/cr-ui
+
+servers:
+  web:
+    hosts:
+      - '37.60.242.191'
+
+accessories:
+  cr:
+    image: registry:2
+    host: 37.60.242.191
+    volumes:
+      - 'registry-data:/var/lib/registry'
+    files:
+      - ./certificates/certfile.pem:/certfile.pem
+      - ./registry/config.yml:/etc/docker/registry/config.yml
+    env:
+      clear:
+        REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY: '/var/lib/registry'
+        REGISTRY_COMPATIBILITY_SCHEMA1_ENABLED: true
+    proxy:
+      ssl: true
+      host: cr.lebonplan.cm
+      forward_headers: true
+      app_port: 5000
+      healthcheck:
+        interval: 3
+        path: /
+        timeout: 3
+
+  ui:
+    image: inmagik/registryo:latest
+    host: 37.60.242.191
+    volumes:
+      - 'cr-ui-data:/data'
+    files:
+      - ./certificates/privkey.pem:/code/privkey.pem:ro
+      - ./certificates/certfile.pem:/code/certfile.pem:ro
+    env:
+      clear:
+        SERVER_FQDN: ui.cr.lebonplan.cm
+        REGISTRY_NAME: cr.lebonplan.cm
+        REGISTRY_URL: https://cr.lebonplan.cm
+        EMAIL_FROM: NoReply <noreply@lebonplan.cm>
+        EMAIL_BACKEND: smtp
+        EMAIL_HOST: smtp.gmail.com
+        EMAIL_PORT: 465
+        EMAIL_USE_TLS: 1
+        EMAIL_USE_SSL: 1
+      secret:
+        - EMAIL_HOST_PASSWORD
+        - EMAIL_HOST_USER
+    proxy:
+      ssl: true
+      host: ui.cr.lebonplan.cm
+      forward_headers: true
+      app_port: 80
+      healthcheck:
+        interval: 3
+        path: /
+        timeout: 3
+
+registry:
+  username: phenix99
+  password:
+    - KAMAL_DOCKER_HUB_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+aliases:
+  open-ui: accessory exec --reuse -i ui sh
+  setup-ui: accessory exec --reuse -i ui setup
+  open-cr: accessory exec --reuse -i cr sh
+  boot-cr: accessory boot cr
+  boot-all: accessory boot all
+  boot-ui: accessory boot ui
+  reboot-cr: accessory reboot cr
+  reboot-ui: accessory reboot ui
+  reboot-all: accessory reboot all

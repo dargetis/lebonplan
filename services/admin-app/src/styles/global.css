@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 /* Enable only your two custom themes */
 @plugin "daisyui";
+@plugin "tailwind-scrollbar";
 
 /* ─── Light Theme ───────────────────────────────────────────── */
 @plugin "daisyui/theme" {
@@ -120,4 +121,10 @@ body {
 /* Styles pour les dropdown actifs */
 .dropdown .dropdown-content .active {
   @apply bg-primary text-primary-content;
+}
+
+/* Placeholder pour l’éditeur rich text (contentEditable) */
+.rich-text-editor-wrapper [contenteditable]:empty::before {
+  content: attr(data-placeholder);
+  color: oklch(var(--color-base-content) / 0.5);
 }

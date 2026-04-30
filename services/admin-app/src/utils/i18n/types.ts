@@ -48,7 +48,10 @@ export interface Translation {
         dashboard: string;
         users: string;
         roles: string;
+        commerce: string;
+        catalogue: string;
         announcements: string;
+        announcementCategories: string;
         agencies: string;
         transporters: string;
         deliveries: string;
@@ -57,11 +60,13 @@ export interface Translation {
         payments: string;
         depots: string;
         agencyPricings: string;
+        pricingCatalog: string;
         myAgency: string;
         myAgencyProfile: string;
         myAgencyTransporters: string;
         myAgencyRelayPoints: string;
         myAgencyPricing: string;
+        myAgencyPricingV2: string;
         myDeliveries: string;
         myRelayPoint: string;
         scanQr: string;
@@ -93,6 +98,10 @@ export interface Translation {
         vendors: string;
         buyers: string;
         admins: string;
+    };
+    announcementCategories: {
+        title: string;
+        create: string;
     };
     announcements: {
         title: string;
@@ -196,7 +205,7 @@ export interface Translation {
         route: string;
         fromCity: string;
         toCity: string;
-        pricePerKg: string;
+        pricePerGram: string;
         maxWeight: string;
         estimatedDays: string;
         transporter: string;
@@ -269,6 +278,10 @@ export interface Translation {
         scanError: string;
         packageTakenInCharge: string;
         packageReceived: string;
+        manualScan: string;
+        manualScanLabel: string;
+        manualScanPlaceholder: string;
+        submitManual: string;
     };
     myDeliveries: {
         title: string;
@@ -294,5 +307,22 @@ export interface Translation {
         arrivedAt: string;
         status: string;
         scanQr: string;
+    };
+    session: {
+        titleRole: string;
+        subtitleRole: string;
+        titleRelayPoint: string;
+        subtitleRelayPoint: string;
+        titleTransporter: string;
+        subtitleTransporter: string;
+        whichRole: string;
+        whichRelayPoint: string;
+        whichTransporter: string;
+        roleRelayPoint: string;
+        roleTransporter: string;
+        continue: string;
+        back: string;
+        loading: string;
+        redirecting: string;
     };
 }

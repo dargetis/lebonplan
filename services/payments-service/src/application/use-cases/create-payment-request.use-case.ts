@@ -239,7 +239,9 @@ export class CreatePaymentRequestUseCase {
   }
 
   private buildSecureCallbackUrl(payment: any, operator: PaymentMethod): string {
-    const baseUrl = this.configService.get<string>('API_PUBLIC_URL') || 'http://localhost:3006';
+    const serviceBaseUrl = (this.configService.get<string>('SERVICE_BASE_URL') || 'https://api.lebonplan.cm').replace(/\/+$/, '');
+    const serviceUrlPrefix = (this.configService.get<string>('SERVICE_URL_PREFIX') || '/v1/payments-service').replace(/^\/+|\/+$/g, '');
+    const baseUrl = serviceUrlPrefix ? `${serviceBaseUrl}/${serviceUrlPrefix}` : serviceBaseUrl;
 
     // Générer token de sécurité crypté
     const webhookSecret = this.configService.get<string>('WEBHOOK_SECRET');

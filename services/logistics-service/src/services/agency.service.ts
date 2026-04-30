@@ -264,9 +264,14 @@ export class AgencyService {
   }
 
   /**
-   * Lister les points relais d'une agence avec détails complets
+   * Lister les points relais d'une agence avec détails complets.
+   * Filtre et limite en BD. Optionnel: q (recherche par nom, ILIKE), limit (max résultats).
    */
-  async getRelayPointsWithDetails(agencyId: string, ownerId: string) {
+  async getRelayPointsWithDetails(
+    agencyId: string,
+    ownerId: string,
+    options?: { q?: string; limit?: number }
+  ): Promise<RelayPoint[]> {
     const agency = await this.findById(agencyId);
 
     // Vérifier ownership
@@ -274,15 +279,7 @@ export class AgencyService {
       throw new ForbiddenException('Vous ne pouvez gérer que votre propre agence');
     }
 
-    const relayPointIds = await this.agencyRepo.findRelayPointsByAgencyId(agencyId);
-
-    if (!relayPointIds || relayPointIds.length === 0) {
-      return [];
-    }
-
-    // Récupérer tous les points relais en une seule requête (évite N+1)
-    const relayPoints = await this.relayPointRepo.findByIds(relayPointIds);
-    return relayPoints || [];
+    return this.agencyRepo.findRelayPointsByAgencyIdWithSearch(agencyId, options);
   }
 
   /**
@@ -304,9 +301,9 @@ export class AgencyService {
         representantId: dto.representantId,
         name: dto.name,
         type: dto.type,
-        capacityWeight: dto.capacityWeight,
-        capacityHeight: dto.capacityHeight,
-        capacityWidth: dto.capacityWidth,
+        capacityWeightGrams: dto.capacityWeightGrams,
+        capacityHeightCm: dto.capacityHeightCm,
+        capacityWidthCm: dto.capacityWidthCm,
         zones: dto.zones,
         phoneNumber: dto.phoneNumber,
         email: dto.email,
@@ -357,9 +354,9 @@ export class AgencyService {
       const updateData: Partial<NewTransporter> = {
         ...(dto.name && { name: dto.name }),
         ...(dto.type && { type: dto.type }),
-        ...(dto.capacityWeight !== undefined && { capacityWeight: dto.capacityWeight }),
-        ...(dto.capacityHeight && { capacityHeight: dto.capacityHeight }),
-        ...(dto.capacityWidth && { capacityWidth: dto.capacityWidth }),
+        ...(dto.capacityWeightGrams !== undefined && { capacityWeightGrams: dto.capacityWeightGrams }),
+        ...(dto.capacityHeightCm !== undefined && { capacityHeightCm: dto.capacityHeightCm }),
+        ...(dto.capacityWidthCm !== undefined && { capacityWidthCm: dto.capacityWidthCm }),
         ...(dto.zones && { zones: dto.zones }),
         ...(dto.phoneNumber && { phoneNumber: dto.phoneNumber }),
         ...(dto.email && { email: dto.email }),

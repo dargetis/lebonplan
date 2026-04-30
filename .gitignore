@@ -99,3 +99,9 @@ services/users-service/signer-db/*.mdb
 
 .cursor/
 **/docs/
+
+AGENTS.md
+.devlaunch
+**/.env.prod
+
+**/services/users-service/signer-db/lock.mdb

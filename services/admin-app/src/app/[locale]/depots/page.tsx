@@ -10,19 +10,38 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { AddressSelectorField } from '@/components/ui/address-selector-field';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, MapPin } from 'lucide-react';
-import { USERS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { GOOGLE_MAPS_API_KEY } from '@/config/services';
+import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
 import { User } from '@/models';
 import { AddressSelectionData } from '@lebonplan/shared-address-selector';
+
+const MASS_G_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
+    units: [
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+    ],
+};
+const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'cm',
+    units: [
+        { id: 'm', shortLabel: 'm', longLabel: 'mètre(s)', factorToBase: 100 },
+        { id: 'dm', shortLabel: 'dm', longLabel: 'décimètre(s)', factorToBase: 10 },
+        { id: 'cm', shortLabel: 'cm', longLabel: 'centimètre(s)', factorToBase: 1 },
+        { id: 'mm', shortLabel: 'mm', longLabel: 'millimètre(s)', factorToBase: 0.1 },
+    ],
+};
 
 interface RelayPoint {
     id: string;
     representantId: string;
     name: string;
     address: string;
-    city: string;
-    latitude: number;
-    longitude: number;
+    city?: string; // optionnel : parfois absent dans la réponse API
+    latitude: number | string;
+    longitude: number | string;
     metadata?: any;
     capacityWeightGrams: number;
     capacityHeightCm: number;
@@ -47,20 +66,36 @@ const DepotsPage = () => {
     const [selectedRelayPoint, setSelectedRelayPoint] = useState<RelayPoint | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
     const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
+    const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
+    const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
+    const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
 
-    // Initialiser l'adresse depuis le point relais sélectionné
     useEffect(() => {
-        if (selectedRelayPoint && selectedRelayPoint.address && selectedRelayPoint.city) {
+        if (selectedRelayPoint) {
+            setCapacityWeightGrams(selectedRelayPoint.capacityWeightGrams ?? null);
+            setCapacityHeightCm(selectedRelayPoint.capacityHeightCm ?? null);
+            setCapacityWidthCm(selectedRelayPoint.capacityWidthCm ?? null);
+        } else {
+            setCapacityWeightGrams(null);
+            setCapacityHeightCm(null);
+            setCapacityWidthCm(null);
+        }
+    }, [selectedRelayPoint]);
+
+    // Initialiser l'adresse depuis le point relais sélectionné (city peut être absent si adresse personnalisée)
+    useEffect(() => {
+        if (selectedRelayPoint && selectedRelayPoint.address) {
+            const addressStr = selectedRelayPoint.address;
             setSelectedAddress({
                 type: 'google_place',
                 googlePlaceId: '',
                 latitude: Number(selectedRelayPoint.latitude) || 0,
                 longitude: Number(selectedRelayPoint.longitude) || 0,
                 accuracy: 50,
-                formattedAddress: selectedRelayPoint.address,
-                displayAddress: selectedRelayPoint.address,
+                formattedAddress: addressStr,
+                displayAddress: addressStr,
                 isCustomDisplayAddress: true,
-                city: selectedRelayPoint.city,
+                city: selectedRelayPoint.city ?? '',
             });
         } else {
             setSelectedAddress(null);
@@ -184,6 +219,22 @@ const DepotsPage = () => {
     const handleEdit = (relayPoint: RelayPoint) => {
         setSelectedRelayPoint(relayPoint);
         setRepresentantId(relayPoint.representantId);
+        if (relayPoint.address || relayPoint.city) {
+            const addressStr = relayPoint.address ?? '';
+            setSelectedAddress({
+                type: 'google_place',
+                googlePlaceId: '',
+                latitude: Number(relayPoint.latitude) || 0,
+                longitude: Number(relayPoint.longitude) || 0,
+                accuracy: 50,
+                formattedAddress: addressStr,
+                displayAddress: addressStr,
+                isCustomDisplayAddress: true,
+                city: relayPoint.city ?? '',
+            });
+        } else {
+            setSelectedAddress(null);
+        }
         const modal = document.getElementById('depot_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -329,11 +380,14 @@ const DepotsPage = () => {
 
             {/* Modal CRUD Point Relais */}
             <dialog id="depot_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="font-bold text-lg mb-4">
-                        {selectedRelayPoint ? 'Modifier le point relais' : 'Ajouter un point relais'}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedRelayPoint ? 'Modifier le point relais' : 'Ajouter un point relais'}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Informations de base */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Informations de base</h4>
@@ -356,29 +410,26 @@ const DepotsPage = () => {
                                         <span className="label-text">Représentant *</span>
                                     </label>
                                     <ResourceSearchSelect<User>
-                                        useCustomEndpoint={true}
-                                        customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                        customFetchers={userSearchGetOneFetchers()}
                                         value={representantId}
-                                        onChange={(value) => setRepresentantId(value || '')}
+                                        onChange={(v) => setRepresentantId(v ?? '')}
                                         placeholder="Rechercher un utilisateur..."
-                                        getOptionLabel={(user) => user.username || user.email}
+                                        getOptionLabel={(user) => (user.email || user.username) ?? ''}
                                         formatOptionLabel={(user, { context }) => {
                                             if (context === 'value') {
-                                                return <span>{user.username || user.email}</span>;
+                                                return <span>{user.email || user.username}</span>;
                                             }
                                             return (
                                                 <div className="flex flex-col py-1">
-                                                    <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                    <span className="font-medium text-sm">{user.email || user.username}</span>
                                                     {user.username && user.email && (
-                                                        <span className="text-xs text-base-content/60">{user.email}</span>
+                                                        <span className="text-xs text-base-content/60">{user.username}</span>
                                                     )}
                                                 </div>
                                             );
                                         }}
                                         getOptionValue={(user) => String(user.id)}
                                         minSearchChars={2}
-                                        searchField="q"
-                                        localFilter={false}
                                         className="w-full"
                                     />
                                 </div>
@@ -421,47 +472,36 @@ const DepotsPage = () => {
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Capacité</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Capacité poids (grammes) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacityWeightGrams"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedRelayPoint?.capacityWeightGrams || ''}
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Capacité hauteur (cm) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacityHeightCm"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedRelayPoint?.capacityHeightCm || ''}
-                                        min="0"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Capacité largeur (cm) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacityWidthCm"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedRelayPoint?.capacityWidthCm || ''}
-                                        min="0"
-                                        required
-                                    />
-                                </div>
+                                <QuantityWithUnitInput
+                                    config={MASS_G_CONFIG}
+                                    label="Capacité poids"
+                                    name="capacityWeightGrams"
+                                    value={capacityWeightGrams}
+                                    onChange={setCapacityWeightGrams}
+                                    min={0}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
+                                />
+                                <QuantityWithUnitInput
+                                    config={LENGTH_CM_CONFIG}
+                                    label="Capacité hauteur"
+                                    name="capacityHeightCm"
+                                    value={capacityHeightCm}
+                                    onChange={setCapacityHeightCm}
+                                    min={0}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Hauteur en {longLabel}</>}
+                                />
+                                <QuantityWithUnitInput
+                                    config={LENGTH_CM_CONFIG}
+                                    label="Capacité largeur"
+                                    name="capacityWidthCm"
+                                    value={capacityWidthCm}
+                                    onChange={setCapacityWidthCm}
+                                    min={0}
+                                    required
+                                    renderBelowLabel={({ longLabel }) => <>Largeur en {longLabel}</>}
+                                />
                             </div>
                         </div>
 
@@ -541,21 +581,24 @@ const DepotsPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedRelayPoint ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('depot_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedRelayPoint ? t.common.save : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('depot_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

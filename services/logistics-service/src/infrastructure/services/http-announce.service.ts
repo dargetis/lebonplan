@@ -18,9 +18,9 @@ interface AnnouncementData {
     depositAddressId: string; // Adresse de dépôt du vendeur (REQUIS)
     preferredRelayPointIds?: string[]; // Points relais préférés configurés par le vendeur (optionnel)
     seller: AnnouncementSeller;
-    weight?: number;        // en kilogrammes
-    length?: number;        // en centimètres
-    thickness?: number;     // en centimètres
+    weightGrams?: number;
+    lengthCm?: number;
+    thicknessCm?: number;
 }
 
 interface AnnouncementApiResponse {
@@ -40,7 +40,9 @@ export class HttpAnnounceService implements AnnounceService {
     private readonly announceServiceUrl: string;
 
     constructor(private readonly logger: LoggerService) {
-        this.announceServiceUrl = process.env.ANNOUNCE_SERVICE_URL || 'http://localhost:3003';
+        const announcementsServiceBaseUrl = (process.env.ANNOUNCEMENTS_SERVICE_BASE_URL || 'http://localhost:3003').replace(/\/+$/, '');
+        const announcementsServiceUrlPrefix = (process.env.ANNOUNCEMENTS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
+        this.announceServiceUrl = announcementsServiceUrlPrefix ? `${announcementsServiceBaseUrl}/${announcementsServiceUrlPrefix}` : announcementsServiceBaseUrl;
     }
 
     async getAnnounceById(announceId: string): Promise<AnnounceInfo | null> {
@@ -71,9 +73,9 @@ export class HttpAnnounceService implements AnnounceService {
                 depositAddressId: announcementData.depositAddressId || '', // Adresse de dépôt (REQUIS)
                 preferredRelayPointIds: announcementData.preferredRelayPointIds || [], // Points relais préférés (optionnel, tableau vide par défaut)
                 dimensions: {
-                    weightKg: announcementData.weight,
-                    lengthCm: announcementData.length,
-                    thicknessCm: announcementData.thickness,
+                    weightGrams: announcementData.weightGrams,
+                    lengthCm: announcementData.lengthCm,
+                    thicknessCm: announcementData.thicknessCm,
                 },
             };
 
@@ -127,9 +129,9 @@ export class HttpAnnounceService implements AnnounceService {
                 depositAddressId: announcement.depositAddressId || '',
                 preferredRelayPointIds: announcement.preferredRelayPointIds || [],
                 dimensions: {
-                    weightKg: announcement.weight,
-                    lengthCm: announcement.length,
-                    thicknessCm: announcement.thickness,
+                    weightGrams: announcement.weightGrams,
+                    lengthCm: announcement.lengthCm,
+                    thicknessCm: announcement.thicknessCm,
                 },
             }));
 

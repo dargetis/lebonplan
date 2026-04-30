@@ -5,32 +5,31 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { KafkaModule } from '@lebonplan/shared-kafka';
 
+const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
+  const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedPrefix = urlPrefix.replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `${normalizedBaseUrl}/${normalizedPrefix}` : normalizedBaseUrl;
+};
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   try {
     const app = await NestFactory.create(AppModule);
-    const isProd = process.env.NODE_ENV === 'production';
-
-    const publicUrl = isProd
-      ? (process.env.API_PUBLIC_URL ?? 'https://api.lebonplan.cm')
-      : 'http://localhost:3001';
-
-    const prefix = isProd ? (process.env.API_GLOBAL_PREFIX ?? 'v1') : '';
-
-    const serverUrl = isProd
-      ? `${publicUrl}/${prefix}/users-service`
-      : publicUrl;
+    const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
+    const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/users-service';
+    const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
 
     app.enableCors({
       origin: [
         /^http:\/\/localhost:\d+$/, // localhost:any-port
         /^http:\/\/127\.0\.0\.1:\d+$/, // 127.0.0.1:any-port
-        publicUrl, // Production URL
+        'https://admin.lebonplan.cm',
         'https://lebonplan-admin.netlify.app',
         'https://lebonplan.cm',
       ],
-      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+      allowedHeaders: 'Content-Type,Authorization,x-correlation-id,Accept,Origin,X-Requested-With',
       preflightContinue: false,
       optionsSuccessStatus: 204,
       credentials: true,
@@ -50,10 +49,11 @@ async function bootstrap() {
     app.useGlobalFilters(new AllExceptionsFilter());
 
     // Validation
+    // whitelist supprime les champs non définis ; forbidNonWhitelisted: false évite 500 sur champs en trop
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
-        forbidNonWhitelisted: true,
+        forbidNonWhitelisted: false,
         transform: true,
         transformOptions: { enableImplicitConversion: true },
         stopAtFirstError: false,
@@ -99,7 +99,9 @@ async function bootstrap() {
         },
         'access-token',
       )
-      .addServer(serverUrl)
+      .addServer('http://localhost:3001', 'Development Server')
+      .addServer('http://localhost:3100/users-service', 'Development Gateway Server')
+      .addServer('https://api.lebonplan.cm/v1/users-service', 'Production Server')
       .build();
 
     const document = SwaggerModule.createDocument(app, config);

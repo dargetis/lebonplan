@@ -2,12 +2,13 @@
 
 import type { AuthProvider } from "@refinedev/core";
 import Cookies from "js-cookie";
+import { UserRole } from "@/models";
 
 const mockUsers = [
   {
     name: "John Doe",
     email: "johndoe@mail.com",
-    roles: ["admin"],
+    roles: [UserRole.ADMIN],
     avatar: "https://i.pravatar.cc/150?img=1",
   },
   {

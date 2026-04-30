@@ -3,7 +3,7 @@ export interface CalculatedRoutesResponse {
         routeId: string;
         sellerId: string;
         steps: any[];
-        weightKg: number;
+        weightGrams: number;
         buyerPriceFCFA: number;
         sellerPriceFCFA: number;
         estimatedDays: number;

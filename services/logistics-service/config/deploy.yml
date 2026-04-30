@@ -1,0 +1,80 @@
+service: lebonplan-logistics-service
+
+image: lebonplan/logistics-service
+
+servers:
+  web:
+    hosts:
+      - 37.60.242.191
+
+proxy:
+  forward_headers: true
+  host: api.lebonplan.cm
+  path_prefix: /v1/logistics-service
+  strip_path_prefix: true
+  app_port: 3005
+  healthcheck:
+    path: /status
+    interval: 15
+    timeout: 5
+
+deploy_timeout: 120
+secrets_path: services/logistics-service/.kamal/secrets
+hooks_path: services/logistics-service/.kamal/hooks
+
+registry:
+  server: cr.lebonplan.cm
+  username:
+    - KAMAL_LEBONPLAN_REGISTRY_USERNAME
+  password:
+    - KAMAL_LEBONPLAN_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  remote: ssh://root@37.60.242.191
+  local: false
+  # IMPORTANT (monorepo):
+  # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
+  #    kamal deploy -c services/logistics-service/config/deploy.yml
+  # 2) On ne force PAS "context" ici: sinon Kamal peut envoyer un contexte tres large
+  #    (build lent, upload lourd).
+  # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
+  #    services/logistics-service/Dockerfile
+  dockerfile: services/logistics-service/Dockerfile
+  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  provenance: false
+
+env:
+  clear:
+    NODE_ENV: production
+    PORT: '3005'
+    SERVICE_BASE_URL: https://api.lebonplan.cm
+    SERVICE_URL_PREFIX: /v1/logistics-service
+    CORS_ORIGIN: https://admin.lebonplan.cm
+    PRISMA_DATABASE_PROVIDER: postgresql
+    LOG_LEVEL: info
+    LOG_FILE_PATH: ./logs/logistics.log
+    KAFKA_CLIENT_ID: logistics-service
+    KAFKA_BROKER: kafka:9092
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    KAFKA_GROUP_ID: logistics-group
+    KAFKAJS_NO_PARTITIONER_WARNING: '1'
+    USE_MICROSERVICES: 'true'
+    ESCROW_SERVICE_BASE_URL: http://lebonplan-escrow-sales-service-web:3004
+    ESCROW_SERVICE_URL_PREFIX: /
+    ANNOUNCEMENTS_SERVICE_BASE_URL: http://lebonplan-announcements-service-web:3000
+    ANNOUNCEMENTS_SERVICE_URL_PREFIX: /
+    DVERIFY_KAFKA_TOPIC: public_keys_topic
+    DVERIFY_DB_PATH: ./data-lmdb
+    DVERIFY_KEY_ROTATION_MS: '3600000'
+    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
+  secret:
+    - POSTGRES_DATABASE_URL
+    - GOOGLE_MAPS_API_KEY
+
+volumes:
+  - logistics-uploads:/app/services/logistics-service/uploads
+
+aliases:
+  logs: app logs -f
+  shell: app exec --interactive --reuse "sh"

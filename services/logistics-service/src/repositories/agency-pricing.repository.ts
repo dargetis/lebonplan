@@ -57,9 +57,9 @@ export class AgencyPricingRepository {
   async findAvailableRoutes(params: {
     fromCity: string;
     toRelayPointId: string;
-    maxWeightKg: number;
+    maxWeightGrams: number;
   }): Promise<AgencyPricing[]> {
-    const { fromCity, toRelayPointId, maxWeightKg } = params;
+    const { fromCity, toRelayPointId, maxWeightGrams } = params;
 
     // Join with relay_points to filter by city
     const results = await this.db
@@ -82,7 +82,7 @@ export class AgencyPricingRepository {
     // Filter by weight capacity
     return results
       .map(r => r.agencyPricing)
-      .filter(ap => ap.maxWeightKg >= maxWeightKg);
+      .filter(ap => ap.maxWeightGrams >= maxWeightGrams);
   }
 
   /**

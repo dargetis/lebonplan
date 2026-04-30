@@ -1,0 +1,31 @@
+# config.yml — Docker Distribution Registry
+# Accepts manifest v2 (schema 2) and OCI; schema1 compatibility is for serving old clients only.
+# Kamal uses buildx and pushes manifest v2 by default (see kamal-deploy.org/docs/configuration/builders).
+version: 0.1
+log:
+  fields:
+    service: registry
+storage:
+  cache:
+    blobdescriptor: inmemory
+  filesystem:
+    rootdirectory: /var/lib/registry
+  delete:
+    enabled: true
+http:
+  addr: :5000
+auth:
+  token:
+    realm: https://ui.cr.lebonplan.cm/v1/auth/
+    service: cr.lebonplan.cm
+    issuer: ui.cr.lebonplan.cm
+    rootcertbundle: /certfile.pem
+health:
+  storagedriver:
+    enabled: true
+    interval: 10s
+    threshold: 3
+# Optional: serve schema1 to old Docker clients (registry still stores and accepts v2 from Kamal/buildx)
+compatibility:
+  schema1:
+    enabled: true

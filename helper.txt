@@ -1,0 +1,25 @@
+# Starting
+
+cd services/frontend && kamal deploy && cd ../..
+
+./kamal-turbo admin deploy
+
+./kamal-turbo api-h deploy
+
+./kamal-turbo notif deploy
+
+./kamal-turbo user deploy
+
+./kamal-turbo anno deploy
+
+./kamal-turbo escrow deploy
+
+./kamal-turbo logis deploy
+ 
+./kamal-turbo pay deploy 
+
+# Everything is finished
+
+Quand le user exiute deja le frontend envoie une erreur systeme au lieu de dire que le user n éxite pas.
+
+Le panel admin sur mobile affiche le BOuton Menu mais ne ferme pas la sidebar

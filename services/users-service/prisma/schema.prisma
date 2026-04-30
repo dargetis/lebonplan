@@ -1,7 +1,6 @@
 // prisma/schema.prisma
 datasource db {
   provider = "postgresql"
-  url      = env("POSTGRES_DATABASE_URL")
 }
 
 generator client {
@@ -9,14 +8,22 @@ generator client {
   output   = "./client"
 }
 
+enum UserStatus {
+  active
+  blocked
+  restricted
+}
+
 model User {
-  id             Int      @id @default(autoincrement())
-  email          String   @unique
-  username       String   @unique
+  id             Int        @id @default(autoincrement())
+  email          String     @unique
+  username       String     @unique
   passwordHash   String
   phone          String?
   profilePicture String?
-  emailVerified  Boolean  @default(false)
+  emailVerified  Boolean    @default(false)
+  /** active = peut se connecter, blocked/restricted = connexion refusée */
+  status         UserStatus @default(active)
   rate           Float    @default(0)
   rateCount      Int      @default(0)
   createdAt      DateTime @default(now())

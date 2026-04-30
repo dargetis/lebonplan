@@ -12,7 +12,10 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
 import { Plus, Edit, Trash2, Building2 } from 'lucide-react';
 import { Agency, User } from '@/models';
-import { USERS_SERVICE_URL } from '@/config/services';
+import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
+import { AddressSelectorField } from '@/components/ui/address-selector-field';
+import { AddressSelectionData } from '@lebonplan/shared-address-selector';
+import { GOOGLE_MAPS_API_KEY } from '@/config/services';
 
 const AgenciesPage = () => {
     const { locale = 'fr' } = useParams();
@@ -23,6 +26,7 @@ const AgenciesPage = () => {
     const [pageSize] = useState(10);
     const [selectedAgency, setSelectedAgency] = useState<Agency | null>(null);
     const [ownerId, setOwnerId] = useState<string>('');
+    const [selectedAddress, setSelectedAddress] = useState<AddressSelectionData | null>(null);
 
     // Hooks Refine
     const { result: agenciesResult, query: agenciesQuery } = useList<Agency>({
@@ -124,6 +128,7 @@ const AgenciesPage = () => {
     const handleAdd = () => {
         setSelectedAgency(null);
         setOwnerId('');
+        setSelectedAddress(null);
         const modal = document.getElementById('agency_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -131,6 +136,21 @@ const AgenciesPage = () => {
     const handleEdit = (agency: Agency) => {
         setSelectedAgency(agency);
         setOwnerId(agency.ownerId);
+        if (agency.address || agency.city) {
+            setSelectedAddress({
+                type: 'google_place',
+                googlePlaceId: '',
+                latitude: 0,
+                longitude: 0,
+                accuracy: 50,
+                formattedAddress: agency.address,
+                displayAddress: agency.address,
+                isCustomDisplayAddress: true,
+                city: agency.city,
+            });
+        } else {
+            setSelectedAddress(null);
+        }
         const modal = document.getElementById('agency_modal') as HTMLDialogElement;
         if (modal) modal.showModal();
     };
@@ -158,14 +178,16 @@ const AgenciesPage = () => {
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
+        const address = selectedAddress?.displayAddress ?? (formData.get('address') as string) ?? '';
+        const city = selectedAddress?.city ?? (formData.get('city') as string) ?? '';
         const agencyData = {
             ownerId: ownerId,
             name: formData.get('name') as string,
             description: formData.get('description') as string || undefined,
             phoneNumber: formData.get('phoneNumber') as string,
             email: formData.get('email') as string,
-            address: formData.get('address') as string,
-            city: formData.get('city') as string,
+            address,
+            city,
             licenseNumber: formData.get('licenseNumber') as string || undefined,
             isActive: formData.get('isActive') === 'true',
         };
@@ -263,11 +285,14 @@ const AgenciesPage = () => {
 
             {/* Modal CRUD Agence */}
             <dialog id="agency_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="font-bold text-lg mb-4">
-                        {selectedAgency ? t.agencies.editAgency : t.agencies.createAgency}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedAgency ? t.agencies.editAgency : t.agencies.createAgency}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Informations générales */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Informations générales</h4>
@@ -304,29 +329,26 @@ const AgenciesPage = () => {
                                         <span className="label-text">{t.agencies.owner} *</span>
                                     </label>
                                     <ResourceSearchSelect<User>
-                                        useCustomEndpoint={true}
-                                        customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                        customFetchers={userSearchGetOneFetchers()}
                                         value={ownerId}
-                                        onChange={(value) => setOwnerId(value || '')}
+                                        onChange={(v) => setOwnerId(v ?? '')}
                                         placeholder="Rechercher un propriétaire..."
-                                        getOptionLabel={(user) => user.username || user.email}
+                                        getOptionLabel={(user) => (user.email || user.username) ?? ''}
                                         formatOptionLabel={(user, { context }) => {
                                             if (context === 'value') {
-                                                return <span>{user.username || user.email}</span>;
+                                                return <span>{user.email || user.username}</span>;
                                             }
                                             return (
                                                 <div className="flex flex-col py-1">
-                                                    <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                    <span className="font-medium text-sm">{user.email || user.username}</span>
                                                     {user.username && user.email && (
-                                                        <span className="text-xs text-base-content/60">{user.email}</span>
+                                                        <span className="text-xs text-base-content/60">{user.username}</span>
                                                     )}
                                                 </div>
                                             );
                                         }}
                                         getOptionValue={(user) => String(user.id)}
                                         minSearchChars={2}
-                                        searchField="q"
-                                        localFilter={false}
                                         isDisabled={!!selectedAgency}
                                     />
                                     {selectedAgency && (
@@ -393,64 +415,51 @@ const AgenciesPage = () => {
                         {/* Section: Adresse */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Adresse</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">{t.agencies.city} *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="city"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedAgency?.city || ''}
-                                        placeholder="Douala"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">{t.agencies.licenseNumber}</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="licenseNumber"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedAgency?.licenseNumber || ''}
-                                        placeholder="TL-2024-0042"
-                                    />
-                                </div>
-
-                                <div className="form-control md:col-span-2">
-                                    <label className="label">
-                                        <span className="label-text">{t.agencies.address} *</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="address"
-                                        className="input input-bordered w-full"
-                                        defaultValue={selectedAgency?.address || ''}
-                                        placeholder="123 Avenue du Commerce, Bonanjo"
-                                        required
-                                    />
-                                </div>
+                            <div className="form-control w-full">
+                                <AddressSelectorField
+                                    value={selectedAddress}
+                                    onChange={setSelectedAddress}
+                                    label={t.agencies.address}
+                                    required
+                                    apiKey={GOOGLE_MAPS_API_KEY}
+                                    showLabel={false}
+                                    className="w-full"
+                                />
+                            </div>
+                            <p className="label text-base-content/60 text-sm">
+                                La ville et l&apos;adresse sont renseignées automatiquement par le sélecteur et envoyées au backend.
+                            </p>
+                            <div className="form-control">
+                                <label className="label">
+                                    <span className="label-text">{t.agencies.licenseNumber}</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    name="licenseNumber"
+                                    className="input input-bordered w-full"
+                                    defaultValue={selectedAgency?.licenseNumber || ''}
+                                    placeholder="TL-2024-0042"
+                                />
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedAgency ? t.common.save : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('agency_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedAgency ? t.common.save : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('agency_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

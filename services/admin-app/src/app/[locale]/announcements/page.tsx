@@ -4,6 +4,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { CrudFilters, useList, useCustom, useDelete, useUpdate, useCreate, useCustomMutation } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
 import { MainLayout } from '@/components/layout/main-layout';
@@ -13,23 +14,45 @@ import { Pagination } from '@/components/ui/pagination';
 import { Pencil, Trash2, Eye, MoreVertical, Ban, AlertTriangle, Plus, FolderPlus, X } from 'lucide-react';
 import Image from 'next/image';
 import { Announcement, User } from '@/models';
-import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL } from '@/config/services';
+import { ANNOUNCEMENTS_SERVICE_URL, LOGISTICS_SERVICE_URL, GOOGLE_MAPS_API_KEY } from '@/config/services';
 import { axiosInstance } from '@/utils/axios-instance';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { AddressSelectorField } from '@/components/ui/address-selector-field';
+import { AddressSelectionData } from '@lebonplan/shared-address-selector';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 
 // Composant pour le formulaire de création/édition d'annonce
 interface CreateAnnouncementFormProps {
     onSuccess: () => void;
     onCancel: () => void;
-    onOpenCreateCategory?: () => void;
     announcement?: any; // Si présent, c'est une édition
 }
 
-const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, onOpenCreateCategory, announcement }) => {
+const MASS_KG_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'kg',
+    units: [
+        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000 },
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 0.001 },
+    ],
+};
+const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'cm',
+    units: [
+        { id: 'm', shortLabel: 'm', longLabel: 'mètre(s)', factorToBase: 100 },
+        { id: 'dm', shortLabel: 'dm', longLabel: 'décimètre(s)', factorToBase: 10 },
+        { id: 'cm', shortLabel: 'cm', longLabel: 'centimètre(s)', factorToBase: 1 },
+        { id: 'mm', shortLabel: 'mm', longLabel: 'millimètre(s)', factorToBase: 0.1 },
+    ],
+};
+
+const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, announcement }) => {
     const { locale = 'fr' } = useParams();
     const isEditMode = !!announcement;
 
     const [sellerUserId, setSellerUserId] = useState<string>(announcement?.seller?.id?.toString() || '');
+    const [selectedSeller, setSelectedSeller] = useState<User | null>(null);
     const [selectedAddressId, setSelectedAddressId] = useState<string>(announcement?.depositAddressId || '');
 
     const [formData, setFormData] = useState({
@@ -47,13 +70,23 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         currency: announcement?.currency || 'XAF',
         priceDisplayMode: announcement?.priceDisplayMode || 'without_commission',
         depositAddressId: announcement?.depositAddressId || '',
-        freeDelivery: announcement?.freeDelivery || false,
-        acceptHandDelivery: announcement?.acceptHandDelivery || false,
+        freeDelivery: announcement?.freeDelivery ?? false,
+        acceptHandDelivery: announcement?.acceptHandDelivery ?? false,
         tags: announcement?.tags?.join(', ') || '',
+        weightKg: announcement?.weightGrams != null ? String(announcement.weightGrams / 1000) : '',
+        lengthCm: announcement?.lengthCm != null ? String(announcement.lengthCm) : '',
+        thicknessCm: announcement?.thicknessCm != null ? String(announcement.thicknessCm) : '',
     });
     const [images, setImages] = useState<File[]>([]);
     const [existingImages, setExistingImages] = useState<string[]>(announcement?.images || []);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    // Modal création d'adresse pour le vendeur (admin peut créer une adresse pour l'utilisateur sélectionné)
+    const [isCreateAddressModalOpen, setIsCreateAddressModalOpen] = useState(false);
+    const [newAddress, setNewAddress] = useState<AddressSelectionData | null>(null);
+    const [addressLabel, setAddressLabel] = useState('');
+    const [addressIsDefault, setAddressIsDefault] = useState(false);
+    const [isCreatingAddress, setIsCreatingAddress] = useState(false);
 
     // Récupérer les catégories
     const { result: categoriesResult, query: categoriesQuery } = useCustom<Array<{ id: string; name: string; children?: any[] }>>({
@@ -64,7 +97,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     const refetchCategories = categoriesQuery.refetch;
 
     // Récupérer les adresses de l'utilisateur sélectionné
-    const { result: addressesResult } = useCustom<Array<{ id: string; label: string; displayAddress: string; city: string }>>({
+    const { result: addressesResult, query: addressesQuery } = useCustom<Array<{ id: string; label: string; displayAddress: string; city: string }>>({
         url: sellerUserId ? `${LOGISTICS_SERVICE_URL}/addresses?userId=${sellerUserId}` : '',
         method: 'get',
         queryOptions: {
@@ -73,6 +106,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     });
 
     const userAddresses = Array.isArray(addressesResult?.data) ? addressesResult.data : [];
+    const refetchAddresses = addressesQuery?.refetch ?? (() => Promise.resolve());
 
     // Mettre à jour depositAddressId quand selectedAddressId change
     useEffect(() => {
@@ -80,6 +114,53 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             setFormData(prev => ({ ...prev, depositAddressId: selectedAddressId }));
         }
     }, [selectedAddressId]);
+
+    // En édition, initialiser le vendeur sélectionné pour l'affichage
+    useEffect(() => {
+        if (isEditMode && announcement?.seller && !selectedSeller) {
+            setSelectedSeller(announcement.seller as User);
+        }
+    }, [isEditMode, announcement?.seller]);
+
+    // Créer une adresse pour le vendeur sélectionné (admin)
+    const handleCreateAddressForSeller = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newAddress || !sellerUserId) {
+            alert('Veuillez sélectionner une adresse et un vendeur');
+            return;
+        }
+        setIsCreatingAddress(true);
+        try {
+            const response = await axiosInstance.post(
+                `${LOGISTICS_SERVICE_URL}/addresses?userId=${encodeURIComponent(sellerUserId)}`,
+                {
+                    placeId: newAddress.googlePlaceId,
+                    latitude: newAddress.latitude,
+                    longitude: newAddress.longitude,
+                    accuracy: newAddress.accuracy ?? 50,
+                    displayAddress: newAddress.displayAddress,
+                    isCustomDisplayAddress: newAddress.isCustomDisplayAddress ?? false,
+                    label: addressLabel || undefined,
+                    isDefault: addressIsDefault,
+                }
+            );
+            if (response.data?.id) {
+                await refetchAddresses();
+                setSelectedAddressId(response.data.id);
+                setFormData(prev => ({ ...prev, depositAddressId: response.data.id }));
+            }
+            setIsCreateAddressModalOpen(false);
+            setNewAddress(null);
+            setAddressLabel('');
+            setAddressIsDefault(false);
+            alert('Adresse créée avec succès');
+        } catch (error: any) {
+            console.error('Erreur lors de la création de l\'adresse:', error);
+            alert(error.response?.data?.message || error.message || 'Erreur lors de la création de l\'adresse');
+        } finally {
+            setIsCreatingAddress(false);
+        }
+    };
 
     const categoriesTree = Array.isArray(categoriesResult?.data) ? categoriesResult.data : [];
 
@@ -99,6 +180,10 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (sellerUserId && !selectedAddressId) {
+            alert('Veuillez sélectionner une adresse de dépôt ou en créer une pour le vendeur.');
+            return;
+        }
         setIsSubmitting(true);
 
         try {
@@ -119,6 +204,19 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
             formDataToSend.append('depositAddressId', selectedAddressId);
             formDataToSend.append('freeDelivery', String(formData.freeDelivery));
             formDataToSend.append('acceptHandDelivery', String(formData.acceptHandDelivery));
+            if (formData.weightKg) {
+                formDataToSend.append('weightGrams', String(Math.round(Number(formData.weightKg) * 1000)));
+            }
+            if (formData.lengthCm) formDataToSend.append('lengthCm', formData.lengthCm);
+            if (formData.thicknessCm) formDataToSend.append('thicknessCm', formData.thicknessCm);
+            if (!isEditMode && sellerUserId && selectedSeller) {
+                formDataToSend.append('sellerId', String(selectedSeller.id));
+                formDataToSend.append('sellerUsername', selectedSeller.username ?? selectedSeller.email ?? '');
+                formDataToSend.append('sellerEmail', selectedSeller.email ?? '');
+                formDataToSend.append('sellerRate', String(selectedSeller.rate ?? 0));
+                formDataToSend.append('sellerRateCount', String(selectedSeller.rateCount ?? 0));
+                if (selectedSeller.profilePicture != null) formDataToSend.append('sellerProfilePicture', selectedSeller.profilePicture);
+            }
             if (formData.tags) {
                 const tagsArray = formData.tags.split(',').map((t: string) => t.trim()).filter((t: string) => t);
                 tagsArray.forEach((tag: string) => formDataToSend.append('tags[]', tag));
@@ -178,10 +276,29 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                 if (updateData.acceptHandDelivery !== undefined) updateData.acceptHandDelivery = updateData.acceptHandDelivery === 'true';
                 if (updateData.price) updateData.price = parseFloat(updateData.price);
                 if (updateData.discount) updateData.discount = parseFloat(updateData.discount);
-                if (updateData.stockQuantity) updateData.stockQuantity = parseInt(updateData.stockQuantity);
+                if (updateData.stockQuantity) updateData.stockQuantity = parseInt(updateData.stockQuantity, 10);
+                if (updateData.weightGrams !== undefined && updateData.weightGrams !== '') {
+                    updateData.weightGrams = Number.parseInt(updateData.weightGrams as string, 10);
+                }
+                if (updateData.lengthCm !== undefined && updateData.lengthCm !== '') {
+                    updateData.lengthCm = Number.parseInt(updateData.lengthCm as string, 10);
+                }
+                if (updateData.thicknessCm !== undefined && updateData.thicknessCm !== '') {
+                    updateData.thicknessCm = Number.parseInt(updateData.thicknessCm as string, 10);
+                }
 
                 // Ajouter la liste complète des images (existantes restantes + nouvelles)
                 updateData.images = finalImagesList;
+
+                // En édition : envoyer le vendeur sélectionné si l'admin a changé le vendeur (champs éclatés seller*)
+                if (sellerUserId && selectedSeller) {
+                    updateData.sellerId = selectedSeller.id;
+                    updateData.sellerUsername = selectedSeller.username ?? selectedSeller.email ?? '';
+                    updateData.sellerEmail = selectedSeller.email ?? '';
+                    updateData.sellerRate = selectedSeller.rate ?? 0;
+                    updateData.sellerRateCount = selectedSeller.rateCount ?? 0;
+                    if (selectedSeller.profilePicture != null) updateData.sellerProfilePicture = selectedSeller.profilePicture;
+                }
 
                 await axiosInstance.patch(`${ANNOUNCEMENTS_SERVICE_URL}/announcements/${announcement.id}`, updateData);
             } else {
@@ -208,7 +325,9 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <>
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
             {/* Section Informations principales */}
             <fieldset className="fieldset">
                 <legend className="fieldset-legend">Informations principales</legend>
@@ -245,14 +364,15 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                                     </option>
                                 ))}
                             </select>
-                            <button
-                                type="button"
+                            <Link
+                                href={`/${locale}/announcement-categories`}
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 className="btn btn-outline btn-primary"
-                                onClick={() => onOpenCreateCategory?.()}
-                                title="Créer une nouvelle catégorie"
+                                title="Gérer les catégories"
                             >
                                 <FolderPlus size={18} />
-                            </button>
+                            </Link>
                         </div>
                     </div>
 
@@ -271,15 +391,12 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     </div>
 
                     <div className="form-control w-full md:col-span-2">
-                        <label className="label">
-                            <span className="label-text">Description complète</span>
-                        </label>
-                        <textarea
-                            className="textarea textarea-bordered w-full"
+                        <RichTextEditor
+                            label="Description complète"
                             value={formData.fullDescription}
-                            onChange={(e) => setFormData({ ...formData, fullDescription: e.target.value })}
-                            rows={4}
-                            placeholder="Description détaillée avec tous les détails du produit"
+                            onChange={(html) => setFormData(prev => ({ ...prev, fullDescription: html }))}
+                            placeholder="Description détaillée avec tous les détails du produit (texte enrichi, listes, liens…)"
+                            minHeight="200px"
                         />
                     </div>
                 </div>
@@ -375,13 +492,13 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         <ResourceSearchSelect<User>
                             resource="users"
                             value={sellerUserId || undefined}
-                            onChange={(userId) => {
+                            onChange={(userId, user) => {
                                 setSellerUserId(userId || '');
+                                setSelectedSeller(user ?? null);
                                 setSelectedAddressId(''); // Réinitialiser l'adresse quand on change d'utilisateur
                             }}
-                            searchField="q"
                             placeholder="Rechercher un utilisateur..."
-                            getOptionLabel={(user) => `${user.username || user.email} (ID: ${user.id})`}
+                            getOptionLabel={(user) => `${user.email || user.username} (ID: ${user.id})`}
                             getOptionValue={(user) => user.id?.toString() || ''}
                         />
                         <label className="label">
@@ -395,30 +512,50 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                                 <span className="label-text">Adresse de dépôt *</span>
                             </label>
                             {userAddresses.length > 0 ? (
-                                <select
-                                    className="select select-bordered w-full"
-                                    value={selectedAddressId}
-                                    onChange={(e) => {
-                                        const addressId = e.target.value;
-                                        setSelectedAddressId(addressId);
-                                        setFormData(prev => ({ ...prev, depositAddressId: addressId }));
-                                    }}
-                                    required
-                                >
-                                    <option value="">Sélectionner une adresse</option>
-                                    {userAddresses.map((address) => (
-                                        <option key={address.id} value={address.id}>
-                                            {address.label} - {address.displayAddress} ({address.city})
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="flex flex-col gap-2">
+                                    <select
+                                        className="select select-bordered w-full"
+                                        value={selectedAddressId}
+                                        onChange={(e) => {
+                                            const addressId = e.target.value;
+                                            setSelectedAddressId(addressId);
+                                            setFormData(prev => ({ ...prev, depositAddressId: addressId }));
+                                        }}
+                                        required
+                                    >
+                                        <option value="">Sélectionner une adresse</option>
+                                        {userAddresses.map((address) => (
+                                            <option key={address.id} value={address.id}>
+                                                {address.label} - {address.displayAddress} ({address.city})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        type="button"
+                                        className="btn btn-outline btn-sm gap-1"
+                                        onClick={() => setIsCreateAddressModalOpen(true)}
+                                    >
+                                        <Plus size={16} />
+                                        Créer une adresse pour ce vendeur
+                                    </button>
+                                </div>
                             ) : (
-                                <div className="alert alert-warning">
-                                    <span className="text-sm">Aucune adresse trouvée pour cet utilisateur</span>
+                                <div className="flex flex-col gap-2">
+                                    <div className="alert alert-warning">
+                                        <span className="text-sm">Aucune adresse trouvée pour cet utilisateur. Créez-en une pour continuer.</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary btn-sm gap-1"
+                                        onClick={() => setIsCreateAddressModalOpen(true)}
+                                    >
+                                        <Plus size={16} />
+                                        Créer une adresse pour ce vendeur
+                                    </button>
                                 </div>
                             )}
                             <label className="label">
-                                <span className="label-text-alt">Sélectionnez l'adresse de dépôt du vendeur</span>
+                                <span className="label-text-alt">Sélectionnez l'adresse de dépôt du vendeur ou créez-en une</span>
                             </label>
                         </div>
                     )}
@@ -472,6 +609,43 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                         <label className="label">
                             <span className="label-text-alt">Mots-clés pour faciliter la recherche</span>
                         </label>
+                    </div>
+
+                    <div className="w-full">
+                        <QuantityWithUnitInput
+                            config={MASS_KG_CONFIG}
+                            label="Poids"
+                                    value={formData.weightKg === '' ? null : Number(formData.weightKg)}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, weightKg: v == null ? '' : String(v) }))}
+                            min={0}
+                            step={0.01}
+                            placeholder="Ex: 0.5"
+                            renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
+                        />
+                    </div>
+                    <div className="w-full">
+                        <QuantityWithUnitInput
+                            config={LENGTH_CM_CONFIG}
+                            label="Longueur"
+                                    value={formData.lengthCm === '' ? null : Number(formData.lengthCm)}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, lengthCm: v == null ? '' : String(v) }))}
+                            min={0}
+                            step={0.01}
+                            placeholder="Ex: 15"
+                            renderBelowLabel={({ longLabel }) => <>Longueur en {longLabel}</>}
+                        />
+                    </div>
+                    <div className="w-full">
+                        <QuantityWithUnitInput
+                            config={LENGTH_CM_CONFIG}
+                            label="Épaisseur"
+                                    value={formData.thicknessCm === '' ? null : Number(formData.thicknessCm)}
+                                    onChange={(v) => setFormData((prev) => ({ ...prev, thicknessCm: v == null ? '' : String(v) }))}
+                            min={0}
+                            step={0.01}
+                            placeholder="Ex: 0.7"
+                            renderBelowLabel={({ longLabel }) => <>Épaisseur en {longLabel}</>}
+                        />
                     </div>
                 </div>
             </fieldset>
@@ -568,27 +742,135 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                     </label>
                 </fieldset>
             )}
+            </div>
 
-            {/* Actions */}
-            <div className="flex justify-end gap-2 pt-4 border-t">
-                <button type="button" className="btn btn-ghost" onClick={onCancel}>
-                    Annuler
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-                    {isSubmitting ? (
-                        <>
-                            <span className="loading loading-spinner"></span>
-                            {isEditMode ? 'Modification...' : 'Création...'}
-                        </>
-                    ) : (
-                        <>
-                            {isEditMode ? <Pencil size={18} /> : <Plus size={18} />}
-                            {isEditMode ? 'Modifier l\'annonce' : 'Créer l\'annonce'}
-                        </>
-                    )}
-                </button>
+            {/* Footer fixe (comme modale catégorie) */}
+            <div className="flex-none border-t border-base-300 px-6 py-4">
+                <div className="modal-action">
+                    <button type="button" className="btn btn-ghost" onClick={onCancel}>
+                        Annuler
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                        {isSubmitting ? (
+                            <>
+                                <span className="loading loading-spinner"></span>
+                                {isEditMode ? 'Modification...' : 'Création...'}
+                            </>
+                        ) : (
+                            <>
+                                {isEditMode ? <Pencil size={18} /> : <Plus size={18} />}
+                                {isEditMode ? 'Modifier l\'annonce' : 'Créer l\'annonce'}
+                            </>
+                        )}
+                    </button>
+                </div>
             </div>
         </form>
+
+            {/* Modal création d'adresse pour le vendeur */}
+            <dialog id="create_address_announcement_modal" className={`modal ${isCreateAddressModalOpen ? 'modal-open' : ''}`} style={{ zIndex: 60 }}>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">Créer une adresse pour le vendeur</h3>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-circle btn-ghost"
+                            onClick={() => {
+                                setIsCreateAddressModalOpen(false);
+                                setNewAddress(null);
+                                setAddressLabel('');
+                                setAddressIsDefault(false);
+                            }}
+                            aria-label="Fermer"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+                    <form onSubmit={handleCreateAddressForSeller} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
+                            <AddressSelectorField
+                                value={newAddress}
+                                onChange={setNewAddress}
+                                label="Adresse"
+                                required
+                                apiKey={GOOGLE_MAPS_API_KEY}
+                                showLabel={true}
+                            />
+                            {newAddress && (
+                                <>
+                                    <div className="form-control w-full">
+                                        <label className="label">
+                                            <span className="label-text">Libellé</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="input input-bordered w-full"
+                                            value={addressLabel}
+                                            onChange={(e) => setAddressLabel(e.target.value)}
+                                            placeholder="Ex: Maison, Bureau, Dépôt"
+                                        />
+                                    </div>
+                                    <div className="form-control">
+                                        <label className="label cursor-pointer justify-start gap-4">
+                                            <input
+                                                type="checkbox"
+                                                className="checkbox checkbox-primary"
+                                                checked={addressIsDefault}
+                                                onChange={(e) => setAddressIsDefault(e.target.checked)}
+                                            />
+                                            <span className="label-text">Définir comme adresse par défaut</span>
+                                        </label>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        setIsCreateAddressModalOpen(false);
+                                        setNewAddress(null);
+                                        setAddressLabel('');
+                                        setAddressIsDefault(false);
+                                    }}
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary"
+                                    disabled={!newAddress || isCreatingAddress}
+                                >
+                                    {isCreatingAddress ? (
+                                        <>
+                                            <span className="loading loading-spinner"></span>
+                                            Création...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Plus size={18} />
+                                            Créer l'adresse
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div
+                    role="presentation"
+                    className="modal-backdrop"
+                    onClick={() => {
+                        setIsCreateAddressModalOpen(false);
+                        setNewAddress(null);
+                        setAddressLabel('');
+                        setAddressIsDefault(false);
+                    }}
+                />
+            </dialog>
+    </>
     );
 };
 
@@ -605,15 +887,6 @@ const AnnouncementsPage = () => {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [announcementToEdit, setAnnouncementToEdit] = useState<Announcement | null>(null);
-    const [isCreateCategoryModalOpen, setIsCreateCategoryModalOpen] = useState(false);
-    const [categoryFormData, setCategoryFormData] = useState({
-        name: '',
-        description: '',
-        parentId: '',
-    });
-    const [categoryImage, setCategoryImage] = useState<File | null>(null);
-    const [isCreatingCategory, setIsCreatingCategory] = useState(false);
-    const [selectedCategoryIdAfterCreation, setSelectedCategoryIdAfterCreation] = useState<string | null>(null);
 
     // Note: Les tabs filters de statut ne sont pas pertinents car le modèle Announcement
     // n'a pas de champs isArchived, isSuspended, isBanned dans le backend
@@ -634,12 +907,12 @@ const AnnouncementsPage = () => {
             });
         }
 
-        // Filtre de catégorie
+        // Filtre de catégorie (liste supportée par le backend)
         if (filters.categoryIds && filters.categoryIds.length > 0) {
             filterList.push({
                 field: 'categoryId',
-                operator: 'eq',
-                value: filters.categoryIds[0],
+                operator: 'in',
+                value: filters.categoryIds,
             });
         }
 
@@ -648,19 +921,32 @@ const AnnouncementsPage = () => {
             filterList.push({
                 field: 'price',
                 operator: 'between',
-                value: [filters.minPrice || 0, filters.maxPrice || 1000000],
+                value: [filters.minPrice ?? 0, filters.maxPrice ?? 10_000_000],
             });
         }
 
-        // Note: Le filtre de statut (activeFilter) n'est pas supporté par l'API
-        // Il faudrait le gérer côté frontend après récupération des données
-        // Pour l'instant, on l'ignore
+        // Filtre par état (condition)
+        if (filters.condition && filters.condition.length > 0) {
+            filterList.push({
+                field: 'condition',
+                operator: 'in',
+                value: filters.condition,
+            });
+        }
 
         return filterList;
     }, [searchText, filters]);
 
-    // Note: L'API des annonces ne supporte pas les sorters
-    // Le tri est toujours par createdAt desc côté backend
+    // Sorters envoyés au backend (orderBy, sortOrder)
+    const sorters = useMemo(
+        () => [
+            {
+                field: filters.sortBy === 'price' ? 'price' : 'createdAt',
+                order: (filters.sortOrder || 'desc') as 'asc' | 'desc',
+            },
+        ],
+        [filters.sortBy, filters.sortOrder]
+    );
 
     // Récupération des annonces via useList
     const {
@@ -676,7 +962,7 @@ const AnnouncementsPage = () => {
             pageSize,
         },
         filters: crudFilters,
-        // Pas de sorters car l'API ne les supporte pas
+        sorters,
     });
 
     // Extraire data et total depuis result
@@ -695,6 +981,11 @@ const AnnouncementsPage = () => {
     const handleFiltersChange = (newFilters: Partial<FiltersType>) => {
         setFilters(prev => ({ ...prev, ...newFilters }));
         setPage(1); // Reset à la première page lors du changement de filtre
+    };
+
+    // Après un reset des filtres, refetch explicite pour que useList recharge avec les nouveaux filtres (state déjà mis à jour)
+    const handleFiltersReset = () => {
+        setTimeout(() => refetch(), 0);
     };
 
     // Hooks pour les mutations
@@ -779,71 +1070,6 @@ const AnnouncementsPage = () => {
 
     const allCategories = flattenCategories(categoriesTree);
 
-    // Ouvrir la modale de création de catégorie
-    const openCreateCategoryModal = () => {
-        setIsCreateCategoryModalOpen(true);
-        const modal = document.getElementById('create_category_modal') as HTMLDialogElement;
-        if (modal) modal.showModal();
-    };
-
-    // Fermer la modale de création de catégorie
-    const closeCreateCategoryModal = () => {
-        setIsCreateCategoryModalOpen(false);
-        setCategoryFormData({ name: '', description: '', parentId: '' });
-        setCategoryImage(null);
-        setSelectedCategoryIdAfterCreation(null);
-        const modal = document.getElementById('create_category_modal') as HTMLDialogElement;
-        if (modal) modal.close();
-    };
-
-    // Créer une catégorie
-    const handleCreateCategory = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsCreatingCategory(true);
-
-        try {
-            const formDataToSend = new FormData();
-            formDataToSend.append('name', categoryFormData.name);
-            if (categoryFormData.description) {
-                formDataToSend.append('description', categoryFormData.description);
-            }
-            if (categoryFormData.parentId) {
-                formDataToSend.append('parentId', categoryFormData.parentId);
-            }
-            if (categoryImage) {
-                formDataToSend.append('image', categoryImage);
-            }
-
-            const response = await axiosInstance.post(
-                `${ANNOUNCEMENTS_SERVICE_URL}/categories`,
-                formDataToSend,
-                {
-                    headers: {
-                        'Content-Type': 'multipart/form-data',
-                    },
-                }
-            );
-
-            // Rafraîchir la liste des catégories
-            await refetchCategories();
-
-            // Stocker l'ID de la catégorie créée pour la sélectionner dans le formulaire
-            if (response.data?.data?.id) {
-                setSelectedCategoryIdAfterCreation(response.data.data.id);
-            }
-
-            // Réinitialiser le formulaire
-            setCategoryFormData({ name: '', description: '', parentId: '' });
-            setCategoryImage(null);
-            closeCreateCategoryModal();
-        } catch (error: any) {
-            console.error('Erreur lors de la création de la catégorie:', error);
-            alert(error.response?.data?.message || 'Erreur lors de la création de la catégorie');
-        } finally {
-            setIsCreatingCategory(false);
-        }
-    };
-
     // Supprimer une annonce
     const handleDelete = (id: string) => {
         if (window.confirm('Êtes-vous sûr de vouloir supprimer cette annonce ?')) {
@@ -887,13 +1113,13 @@ const AnnouncementsPage = () => {
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-bold">{t.announcements.title}</h1>
                     <div className="flex gap-2">
-                        <button
+                        <Link
+                            href={`/${locale}/announcement-categories`}
                             className="btn btn-outline btn-primary"
-                            onClick={openCreateCategoryModal}
                         >
                             <FolderPlus size={18} />
-                            Créer une catégorie
-                        </button>
+                            {t.sidebar?.announcementCategories ?? 'Catégories'}
+                        </Link>
                         <button
                             className="btn btn-primary"
                             onClick={openCreateModal}
@@ -920,6 +1146,7 @@ const AnnouncementsPage = () => {
                     <AnnouncementFilters
                         onFiltersChange={handleFiltersChange}
                         initialFilters={filters}
+                        onReset={handleFiltersReset}
                     />
 
                     {/* Grille d'annonces */}
@@ -1059,36 +1286,35 @@ const AnnouncementsPage = () => {
                             </div>
                         )}
 
-                        {/* Pagination */}
-                        {data && data.total && data.total > pageSize && (
+                        {/* Pagination : ne pas utiliser data.total && ... car quand total=0 React affiche "0" */}
+                        {(data?.total ?? 0) > pageSize ? (
                             <div className="flex justify-center mt-6">
                                 <Pagination
                                     current={page}
-                                    total={data.total}
+                                    total={data?.total ?? 0}
                                     pageSize={pageSize}
                                     onChange={setPage}
                                 />
                             </div>
-                        )}
+                        ) : null}
                     </div>
                 </div>
             </div>
 
             {/* Modal pour voir les détails d'une annonce avec carousel d'images */}
             <dialog id="view_announcement_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeViewModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold truncate pr-10">{selectedAnnouncement?.title ?? 'Détail annonce'}</h3>
+                        <form method="dialog">
+                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeViewModal}>
+                                <X size={18} />
+                            </button>
+                        </form>
+                    </div>
                     {selectedAnnouncement && (
                         <>
-                            <h3 className="text-lg font-bold mb-4">{selectedAnnouncement.title}</h3>
-
+                            <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                             {/* Carousel d'images avec DaisyUI */}
                             {selectedAnnouncement.images && selectedAnnouncement.images.length > 0 ? (
                                 <>
@@ -1167,14 +1393,18 @@ const AnnouncementsPage = () => {
                             {selectedAnnouncement.fullDescription && (
                                 <div className="mt-4">
                                     <p className="text-sm font-semibold mb-2">Description complète</p>
-                                    <p className="text-sm">{selectedAnnouncement.fullDescription}</p>
+                                    <div
+                                        className="text-sm [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:link [&_strong]:font-bold"
+                                        dangerouslySetInnerHTML={{ __html: selectedAnnouncement.fullDescription }}
+                                    />
                                 </div>
                             )}
+                            </div>
                         </>
                     )}
-                    <div className="modal-action">
+                    <div className="flex-none border-t border-base-300 px-6 py-4">
                         <form method="dialog">
-                            <button className="btn" onClick={closeViewModal}>Fermer</button>
+                            <button type="button" className="btn" onClick={closeViewModal}>Fermer</button>
                         </form>
                     </div>
                 </div>
@@ -1182,39 +1412,39 @@ const AnnouncementsPage = () => {
 
             {/* Modal pour créer une annonce */}
             <dialog id="create_announcement_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeCreateModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
-                    <h3 className="text-lg font-bold mb-4">Créer une annonce</h3>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-3xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold">Créer une annonce</h3>
+                        <form method="dialog">
+                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeCreateModal}>
+                                <X size={18} />
+                            </button>
+                        </form>
+                    </div>
+                    <div className="flex-1 min-h-0 flex flex-col">
                     <CreateAnnouncementForm
                         onSuccess={() => {
                             closeCreateModal();
                             refetch();
                         }}
                         onCancel={closeCreateModal}
-                        onOpenCreateCategory={openCreateCategoryModal}
                     />
+                    </div>
                 </div>
             </dialog>
 
             {/* Modal pour modifier une annonce */}
             <dialog id="edit_announcement_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeEditModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
-                    <h3 className="text-lg font-bold mb-4">Modifier l'annonce</h3>
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-3xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold">Modifier l'annonce</h3>
+                        <form method="dialog">
+                            <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={closeEditModal}>
+                                <X size={18} />
+                            </button>
+                        </form>
+                    </div>
+                    <div className="flex-1 min-h-0 flex flex-col">
                     {announcementToEdit && (
                         <CreateAnnouncementForm
                             announcement={announcementToEdit}
@@ -1223,119 +1453,12 @@ const AnnouncementsPage = () => {
                                 refetch();
                             }}
                             onCancel={closeEditModal}
-                            onOpenCreateCategory={openCreateCategoryModal}
                         />
                     )}
+                    </div>
                 </div>
             </dialog>
 
-            {/* Modal de création de catégorie */}
-            <dialog id="create_category_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box">
-                    <form method="dialog">
-                        <button
-                            className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                            onClick={closeCreateCategoryModal}
-                        >
-                            <X size={18} />
-                        </button>
-                    </form>
-                    <h3 className="font-bold text-lg mb-4">Créer une nouvelle catégorie</h3>
-                    <form onSubmit={handleCreateCategory} className="space-y-4">
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Nom de la catégorie *</span>
-                            </label>
-                            <input
-                                type="text"
-                                className="input input-bordered w-full"
-                                value={categoryFormData.name}
-                                onChange={(e) => setCategoryFormData({ ...categoryFormData, name: e.target.value })}
-                                required
-                                placeholder="Ex: Électronique"
-                            />
-                        </div>
-
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Description</span>
-                            </label>
-                            <textarea
-                                className="textarea textarea-bordered w-full"
-                                value={categoryFormData.description}
-                                onChange={(e) => setCategoryFormData({ ...categoryFormData, description: e.target.value })}
-                                rows={3}
-                                placeholder="Description de la catégorie (optionnel)"
-                            />
-                        </div>
-
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Catégorie parente</span>
-                            </label>
-                            <select
-                                className="select select-bordered w-full"
-                                value={categoryFormData.parentId}
-                                onChange={(e) => setCategoryFormData({ ...categoryFormData, parentId: e.target.value })}
-                            >
-                                <option value="">Aucune (catégorie principale)</option>
-                                {allCategories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
-                            <label className="label">
-                                <span className="label-text-alt">Laisser vide pour créer une catégorie principale</span>
-                            </label>
-                        </div>
-
-                        <div className="form-control w-full">
-                            <label className="label">
-                                <span className="label-text">Image de la catégorie</span>
-                            </label>
-                            <input
-                                type="file"
-                                className="file-input file-input-bordered w-full"
-                                accept="image/*"
-                                onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) setCategoryImage(file);
-                                }}
-                            />
-                            <label className="label">
-                                <span className="label-text-alt">Image représentative (optionnel)</span>
-                            </label>
-                        </div>
-
-                        <div className="modal-action">
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={closeCreateCategoryModal}
-                            >
-                                Annuler
-                            </button>
-                            <button type="submit" className="btn btn-primary" disabled={isCreatingCategory}>
-                                {isCreatingCategory ? (
-                                    <>
-                                        <span className="loading loading-spinner"></span>
-                                        Création...
-                                    </>
-                                ) : (
-                                    <>
-                                        <FolderPlus size={18} />
-                                        Créer la catégorie
-                                    </>
-                                )}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                <form method="dialog" className="modal-backdrop">
-                    <button onClick={closeCreateCategoryModal}>close</button>
-                </form>
-            </dialog>
         </MainLayout>
     );
 };

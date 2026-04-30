@@ -134,8 +134,7 @@ export class OrderPaymentCompletedConsumer {
       // Calculer les dimensions agrégées
       for (const announce of announces) {
         if (announce?.dimensions) {
-          // Convertir kg en grammes pour le calcul
-          totalWeight += (announce.dimensions.weightKg || 0) * 1000;
+          totalWeight += announce.dimensions.weightGrams || 0;
           // Utiliser length et thickness comme dimensions principales
           maxHeight = Math.max(maxHeight, announce.dimensions.lengthCm || 0);
           maxWidth = Math.max(maxWidth, announce.dimensions.thicknessCm || 0);

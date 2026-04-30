@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
@@ -8,8 +8,18 @@ import { MainLayout } from '@/components/layout/main-layout';
 import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Edit, Trash2, Plus, DollarSign } from 'lucide-react';
 import { RelayPoint, AgencyPricing, Agency } from '@/models';
+
+const MASS_GRAMS_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
+    units: [
+        { id: 't', shortLabel: 't', longLabel: 'tonne(s)', factorToBase: 1000000 },
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+    ],
+};
 
 const AgencyPricingsPage = () => {
     const { locale = 'fr' } = useParams();
@@ -22,6 +32,15 @@ const AgencyPricingsPage = () => {
     const [agencyId, setAgencyId] = useState<string>('');
     const [fromRelayPointId, setFromRelayPointId] = useState<string>('');
     const [toRelayPointId, setToRelayPointId] = useState<string>('');
+    const [maxWeightGrams, setMaxWeightGrams] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (selectedPricing != null) {
+            setMaxWeightGrams(selectedPricing.maxWeightGrams ?? null);
+        } else {
+            setMaxWeightGrams(null);
+        }
+    }, [selectedPricing]);
 
     // Hooks Refine
     const { result, query } = useList<AgencyPricing>({
@@ -64,12 +83,12 @@ const AgencyPricingsPage = () => {
             ),
         },
         {
-            key: 'pricePerKg',
-            title: t.agencyPricings?.pricePerKg || 'Prix / Kg',
+            key: 'pricePerGram',
+            title: t.agencyPricings?.pricePerGram || 'Prix / g',
             render: (record) => (
                 <div className="flex items-center gap-1">
                     <DollarSign size={14} className="text-success" />
-                    <span className="font-semibold">{record.pricePerKgFCFA} FCFA</span>
+                    <span className="font-semibold">{record.pricePerGramFCFA} FCFA</span>
                 </div>
             ),
         },
@@ -77,7 +96,7 @@ const AgencyPricingsPage = () => {
             key: 'maxWeight',
             title: t.agencyPricings?.maxWeight || 'Poids Max',
             render: (record) => (
-                <span className="badge badge-neutral">{record.maxWeightKg} kg</span>
+                <span className="badge badge-neutral">{record.maxWeightGrams} g</span>
             ),
         },
         {
@@ -166,8 +185,8 @@ const AgencyPricingsPage = () => {
             agencyId: agencyId,
             fromRelayPointId: fromRelayPointId,
             toRelayPointId: toRelayPointId,
-            pricePerKgFCFA: Number(formData.get('pricePerKgFCFA')),
-            maxWeightKg: Number(formData.get('maxWeightKg')),
+            pricePerGramFCFA: Number(formData.get('pricePerGramFCFA')),
+            maxWeightGrams: Number(formData.get('maxWeightGrams')),
             estimatedDays: Number(formData.get('estimatedDays')),
             isActive: formData.get('isActive') === 'on',
         };
@@ -259,11 +278,14 @@ const AgencyPricingsPage = () => {
 
             {/* Modal CRUD Pricing */}
             <dialog id="pricing_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-4xl w-full">
-                    <h3 className="text-lg font-bold mb-4">
-                        {selectedPricing ? 'Modifier le tarif' : 'Ajouter un tarif'}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-4xl w-full">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="text-lg font-bold">
+                            {selectedPricing ? 'Modifier le tarif' : 'Ajouter un tarif'}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4 space-y-6">
                         {/* Section: Informations générales */}
                         <div className="space-y-4">
                             <h4 className="font-semibold text-base border-b pb-2">Informations générales</h4>
@@ -350,33 +372,30 @@ const AgencyPricingsPage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="form-control">
                                     <label className="label">
-                                        <span className="label-text">Prix par kg (FCFA) *</span>
+                                        <span className="label-text">Prix par gramme (FCFA) *</span>
                                     </label>
                                     <input
                                         type="number"
-                                        name="pricePerKgFCFA"
-                                        defaultValue={selectedPricing?.pricePerKgFCFA || ''}
+                                        name="pricePerGramFCFA"
+                                        defaultValue={selectedPricing?.pricePerGramFCFA || ''}
                                         className="input input-bordered w-full"
-                                        placeholder="Ex: 1000"
+                                        placeholder="Ex: 1"
                                         min="0"
                                         required
                                     />
                                 </div>
 
-                                <div className="form-control">
-                                    <label className="label">
-                                        <span className="label-text">Poids maximum (kg) *</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="maxWeightKg"
-                                        defaultValue={selectedPricing?.maxWeightKg || ''}
-                                        className="input input-bordered w-full"
-                                        placeholder="Ex: 50"
-                                        min="0"
-                                        required
-                                    />
-                                </div>
+                                <QuantityWithUnitInput
+                                    config={MASS_GRAMS_CONFIG}
+                                    label="Poids maximum"
+                                    name="maxWeightGrams"
+                                    value={maxWeightGrams}
+                                    onChange={setMaxWeightGrams}
+                                    min={0}
+                                    required
+                                    placeholder="Ex: 50000"
+                                    renderBelowLabel={({ longLabel }) => <>Poids max en {longLabel}</>}
+                                />
 
                                 <div className="form-control">
                                     <label className="label">
@@ -394,21 +413,24 @@ const AgencyPricingsPage = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedPricing ? t.common?.save || 'Enregistrer' : t.common?.add || 'Ajouter'}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common?.cancel || 'Annuler'}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedPricing ? t.common?.save || 'Enregistrer' : t.common?.add || 'Ajouter'}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('pricing_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common?.cancel || 'Annuler'}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>

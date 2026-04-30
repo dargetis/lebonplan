@@ -27,7 +27,9 @@ export class LogisticsHttpService implements LogisticsService {
     private readonly baseUrl: string;
 
     constructor(private readonly logger: LoggerService) {
-        this.baseUrl = process.env.LOGISTICS_SERVICE_URL || 'http://localhost:3004';
+        const logisticsServiceBaseUrl = (process.env.LOGISTICS_SERVICE_BASE_URL || 'http://localhost:3005').replace(/\/+$/, '');
+        const logisticsServiceUrlPrefix = (process.env.LOGISTICS_SERVICE_URL_PREFIX || '').replace(/^\/+|\/+$/g, '');
+        this.baseUrl = logisticsServiceUrlPrefix ? `${logisticsServiceBaseUrl}/${logisticsServiceUrlPrefix}` : logisticsServiceBaseUrl;
     }
 
     async getCalculatedRoutes(calculatedRoutesId: string): Promise<CalculatedRoutesResponse> {
@@ -208,4 +210,3 @@ export class LogisticsHttpService implements LogisticsService {
         }
     }
 }
-

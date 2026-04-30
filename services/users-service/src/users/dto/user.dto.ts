@@ -57,6 +57,16 @@ export class UserDto {
   @Expose()
   profilePicture?: string;
 
+  @ApiProperty({ example: 4.5, description: 'Note moyenne vendeur', required: false })
+  @IsOptional()
+  @Expose()
+  rate?: number;
+
+  @ApiProperty({ example: 12, description: 'Nombre d\'avis', required: false })
+  @IsOptional()
+  @Expose()
+  rateCount?: number;
+
   @ApiProperty({ example: true })
   @IsBoolean()
   @Expose()
@@ -80,6 +90,12 @@ export class UserDto {
   @Type(() => RoleDto)
   @Expose()
   roles: RoleDto[];
+
+  @ApiProperty({ example: 'active', description: 'Statut du compte : active, blocked, restricted' })
+  @IsOptional()
+  @IsString()
+  @Expose()
+  status?: string;
 
   @Exclude()
   passwordHash: string;

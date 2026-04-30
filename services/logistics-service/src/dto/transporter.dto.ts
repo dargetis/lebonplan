@@ -1,5 +1,8 @@
-import { IsString, IsNotEmpty, IsEnum, IsInt, IsOptional, IsBoolean, Min } from 'class-validator';
+import { IsString, IsNotEmpty, IsEnum, IsInt, IsOptional, IsBoolean, Min, Max } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+
+/** Capacité poids max en grammes, aligné schéma DB (integer). */
+const MAX_WEIGHT_GRAMS = 100_000_000; // 100 tonnes
 
 export enum TransporterType {
   TAXI = 'TAXI',
@@ -16,7 +19,11 @@ export enum TransporterStatus {
 }
 
 export class CreateTransporterDto {
-  @ApiProperty({ description: 'ID du représentant (utilisateur)', example: '123' })
+  @ApiProperty({
+    description:
+      'ID du représentant (utilisateur). Requis pour la validation. Pour l’endpoint POST /transporters/become, cette valeur est ignorée et remplacée par l’ID de l’utilisateur connecté.',
+    example: 'user-uuid-v4',
+  })
   @IsString()
   @IsNotEmpty()
   representantId: string;
@@ -30,20 +37,21 @@ export class CreateTransporterDto {
   @IsEnum(TransporterType)
   type: TransporterType;
 
-  @ApiProperty({ description: 'Capacité de poids (grammes)', example: 50000 })
+  @ApiProperty({ description: 'Capacité de poids maximale en grammes', example: 50000, maximum: MAX_WEIGHT_GRAMS })
   @IsInt()
-  @Min(0)
-  capacityWeight: number;
+  @Min(1)
+  @Max(MAX_WEIGHT_GRAMS)
+  capacityWeightGrams: number;
 
-  @ApiProperty({ description: 'Hauteur maximale (cm)', example: '100' })
-  @IsString()
-  @IsNotEmpty()
-  capacityHeight: string;
+  @ApiProperty({ description: 'Hauteur maximale en centimètres', example: 100 })
+  @IsInt()
+  @Min(1)
+  capacityHeightCm: number;
 
-  @ApiProperty({ description: 'Largeur maximale (cm)', example: '80' })
-  @IsString()
-  @IsNotEmpty()
-  capacityWidth: string;
+  @ApiProperty({ description: 'Largeur maximale en centimètres', example: 80 })
+  @IsInt()
+  @Min(1)
+  capacityWidthCm: number;
 
   @ApiProperty({ description: 'Zones desservies', example: 'Douala, Yaoundé' })
   @IsString()
@@ -87,6 +95,11 @@ export class CreateTransporterDto {
 }
 
 export class UpdateTransporterDto {
+  @ApiProperty({ description: 'ID du représentant (utilisateur)', required: false })
+  @IsString()
+  @IsOptional()
+  representantId?: string;
+
   @ApiProperty({ description: 'Nom du transporteur', required: false })
   @IsString()
   @IsOptional()
@@ -97,21 +110,24 @@ export class UpdateTransporterDto {
   @IsOptional()
   type?: TransporterType;
 
-  @ApiProperty({ description: 'Capacité de poids (grammes)', required: false })
+  @ApiProperty({ description: 'Capacité de poids maximale en grammes', required: false, maximum: MAX_WEIGHT_GRAMS })
   @IsInt()
-  @Min(0)
+  @Min(1)
+  @Max(MAX_WEIGHT_GRAMS)
   @IsOptional()
-  capacityWeight?: number;
+  capacityWeightGrams?: number;
 
-  @ApiProperty({ description: 'Hauteur maximale (cm)', required: false })
-  @IsString()
+  @ApiProperty({ description: 'Hauteur maximale en centimètres', required: false })
+  @IsInt()
+  @Min(1)
   @IsOptional()
-  capacityHeight?: string;
+  capacityHeightCm?: number;
 
-  @ApiProperty({ description: 'Largeur maximale (cm)', required: false })
-  @IsString()
+  @ApiProperty({ description: 'Largeur maximale en centimètres', required: false })
+  @IsInt()
+  @Min(1)
   @IsOptional()
-  capacityWidth?: string;
+  capacityWidthCm?: number;
 
   @ApiProperty({ description: 'Zones desservies', required: false })
   @IsString()

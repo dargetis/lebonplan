@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useList, useCreate, useUpdate, useDelete } from '@refinedev/core';
 import { translations } from '@/utils/i18n';
@@ -10,9 +10,27 @@ import { Table, TableColumn } from '@/components/ui/table';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ResourceSearchSelect } from '@/components/ui/resource-search-select';
+import { QuantityWithUnitInput, type QuantityWithUnitConfig } from '@/components/ui/quantity-with-unit-input';
 import { Plus, Edit, Trash2, Truck } from 'lucide-react';
 import { Transporter, TransporterType, User } from '@/models';
-import { USERS_SERVICE_URL } from '@/config/services';
+import { userSearchGetOneFetchers } from '@/utils/resource-select-fetchers';
+
+const MASS_G_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'g',
+    units: [
+        { id: 'kg', shortLabel: 'kg', longLabel: 'kilogramme(s)', factorToBase: 1000 },
+        { id: 'g', shortLabel: 'g', longLabel: 'gramme(s)', factorToBase: 1 },
+    ],
+};
+const LENGTH_CM_CONFIG: QuantityWithUnitConfig = {
+    returnUnit: 'cm',
+    units: [
+        { id: 'm', shortLabel: 'm', longLabel: 'mètre(s)', factorToBase: 100 },
+        { id: 'dm', shortLabel: 'dm', longLabel: 'décimètre(s)', factorToBase: 10 },
+        { id: 'cm', shortLabel: 'cm', longLabel: 'centimètre(s)', factorToBase: 1 },
+        { id: 'mm', shortLabel: 'mm', longLabel: 'millimètre(s)', factorToBase: 0.1 },
+    ],
+};
 
 const TRANSPORTER_TYPES: TransporterType[] = ['TAXI', 'MOTO', 'VELO', 'CARGO', 'BUS', 'CAMION'];
 
@@ -25,6 +43,21 @@ const TransportersPage = () => {
     const [pageSize] = useState(10);
     const [selectedTransporter, setSelectedTransporter] = useState<Transporter | null>(null);
     const [representantId, setRepresentantId] = useState<string>('');
+    const [capacityWeightGrams, setCapacityWeightGrams] = useState<number | null>(null);
+    const [capacityHeightCm, setCapacityHeightCm] = useState<number | null>(null);
+    const [capacityWidthCm, setCapacityWidthCm] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (selectedTransporter) {
+            setCapacityWeightGrams(selectedTransporter.capacityWeightGrams ?? null);
+            setCapacityHeightCm(selectedTransporter.capacityHeightCm ?? null);
+            setCapacityWidthCm(selectedTransporter.capacityWidthCm ?? null);
+        } else {
+            setCapacityWeightGrams(null);
+            setCapacityHeightCm(null);
+            setCapacityWidthCm(null);
+        }
+    }, [selectedTransporter]);
 
     // Hooks Refine
     const { result: transportersResult, query: transportersQuery } = useList<Transporter>({
@@ -84,7 +117,7 @@ const TransportersPage = () => {
             title: 'Capacité',
             render: (record) => (
                 <div className="text-sm">
-                    {(record.capacityWeight / 1000).toFixed(1)} kg
+                    {(record.capacityWeightGrams / 1000).toFixed(1)} kg
                 </div>
             ),
         },
@@ -174,9 +207,9 @@ const TransportersPage = () => {
             representantId: representantId,
             name: formData.get('name') as string,
             type: formData.get('type') as TransporterType,
-            capacityWeight: parseInt(formData.get('capacityWeight') as string),
-            capacityHeight: formData.get('capacityHeight') as string,
-            capacityWidth: formData.get('capacityWidth') as string,
+            capacityWeightGrams: parseInt(formData.get('capacityWeightGrams') as string),
+            capacityHeightCm: parseInt(formData.get('capacityHeightCm') as string),
+            capacityWidthCm: parseInt(formData.get('capacityWidthCm') as string),
             zones: formData.get('zones') as string,
             phoneNumber: formData.get('phoneNumber') as string || undefined,
             email: formData.get('email') as string || undefined,
@@ -285,11 +318,14 @@ const TransportersPage = () => {
 
             {/* Modal Form */}
             <dialog id="transporter_modal" className="modal" style={{ zIndex: 50 }}>
-                <div className="modal-box max-w-3xl">
-                    <h3 className="font-bold text-lg">
-                        {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="mt-4">
+                <div className="modal-box flex flex-col max-h-[90vh] p-0 max-w-3xl">
+                    <div className="flex-none flex items-center justify-between gap-2 px-6 pt-6 pb-4 border-b border-base-300">
+                        <h3 className="font-bold text-lg">
+                            {selectedTransporter ? t.myAgency.editTransporter : t.myAgency.addTransporter}
+                        </h3>
+                    </div>
+                    <form onSubmit={handleSubmit} className="contents">
+                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar scrollbar-thin scrollbar-thumb-base-300 scrollbar-track-base-200 px-6 py-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="form-control w-full">
                                 <label className="label">
@@ -326,73 +362,62 @@ const TransportersPage = () => {
                                     <span className="label-text">Représentant *</span>
                                 </label>
                                 <ResourceSearchSelect<User>
-                                    useCustomEndpoint={true}
-                                    customUrl={`${USERS_SERVICE_URL}/users/search`}
+                                    customFetchers={userSearchGetOneFetchers()}
                                     value={representantId}
-                                    onChange={(value) => setRepresentantId(value || '')}
+                                    onChange={(v) => setRepresentantId(v ?? '')}
                                     placeholder="Rechercher un utilisateur..."
-                                    getOptionLabel={(user) => user.username || user.email}
+                                    getOptionLabel={(user) => (user.email || user.username) ?? ''}
                                     formatOptionLabel={(user, { context }) => {
                                         if (context === 'value') {
-                                            return <span>{user.username || user.email}</span>;
+                                            return <span>{user.email || user.username}</span>;
                                         }
                                         return (
                                             <div className="flex flex-col py-1">
-                                                <span className="font-medium text-sm">{user.username || user.email}</span>
+                                                <span className="font-medium text-sm">{user.email || user.username}</span>
                                                 {user.username && user.email && (
-                                                    <span className="text-xs text-base-content/60">{user.email}</span>
+                                                    <span className="text-xs text-base-content/60">{user.username}</span>
                                                 )}
                                             </div>
                                         );
                                     }}
                                     getOptionValue={(user) => String(user.id)}
                                     minSearchChars={2}
-                                    searchField="q"
-                                    localFilter={false}
                                 />
                             </div>
 
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Capacité poids (grammes) *</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    name="capacityWeight"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.capacityWeight || ''}
-                                    placeholder="50000"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Hauteur max *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="capacityHeight"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.capacityHeight || ''}
-                                    placeholder="200cm"
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-control w-full">
-                                <label className="label">
-                                    <span className="label-text">Largeur max *</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    name="capacityWidth"
-                                    className="input input-bordered w-full"
-                                    defaultValue={selectedTransporter?.capacityWidth || ''}
-                                    placeholder="150cm"
-                                    required
-                                />
-                            </div>
+                            <QuantityWithUnitInput
+                                config={MASS_G_CONFIG}
+                                label="Capacité poids"
+                                name="capacityWeightGrams"
+                                value={capacityWeightGrams}
+                                onChange={setCapacityWeightGrams}
+                                min={0}
+                                required
+                                placeholder="50000"
+                                renderBelowLabel={({ longLabel }) => <>Poids en {longLabel}</>}
+                            />
+                            <QuantityWithUnitInput
+                                config={LENGTH_CM_CONFIG}
+                                label="Hauteur max"
+                                name="capacityHeightCm"
+                                value={capacityHeightCm}
+                                onChange={setCapacityHeightCm}
+                                min={0}
+                                required
+                                placeholder="200"
+                                renderBelowLabel={({ longLabel }) => <>Hauteur en {longLabel}</>}
+                            />
+                            <QuantityWithUnitInput
+                                config={LENGTH_CM_CONFIG}
+                                label="Largeur max"
+                                name="capacityWidthCm"
+                                value={capacityWidthCm}
+                                onChange={setCapacityWidthCm}
+                                min={0}
+                                required
+                                placeholder="150"
+                                renderBelowLabel={({ longLabel }) => <>Largeur en {longLabel}</>}
+                            />
 
                             <div className="form-control w-full">
                                 <label className="label">
@@ -460,21 +485,24 @@ const TransportersPage = () => {
                                 />
                             </div>
                         </div>
+                        </div>
 
-                        <div className="modal-action">
-                            <button type="submit" className="btn btn-primary">
-                                {selectedTransporter ? t.common.update : t.common.add}
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost"
-                                onClick={() => {
-                                    const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
-                                    if (modal) modal.close();
-                                }}
-                            >
-                                {t.common.cancel || 'Annuler'}
-                            </button>
+                        <div className="flex-none border-t border-base-300 px-6 py-4">
+                            <div className="modal-action">
+                                <button type="submit" className="btn btn-primary">
+                                    {selectedTransporter ? t.common.update : t.common.add}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-ghost"
+                                    onClick={() => {
+                                        const modal = document.getElementById('transporter_modal') as HTMLDialogElement;
+                                        if (modal) modal.close();
+                                    }}
+                                >
+                                    {t.common.cancel || 'Annuler'}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
