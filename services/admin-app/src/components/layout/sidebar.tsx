@@ -21,7 +21,8 @@ import {
     Settings,
     Package,
     Building2,
-    QrCode
+    QrCode,
+    AlertTriangle,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -485,6 +486,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         >
                                             <CreditCard size={18} />
                                             {translations.sidebar.payments}
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${locale}/disputes`}
+                                            className={pathname.includes('/disputes') ? 'active' : ''}
+                                        >
+                                            <AlertTriangle size={18} />
+                                            Litiges
                                         </Link>
                                     </li>
                                 </ul>
