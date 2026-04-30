@@ -11,3 +11,4 @@ export const ORDER_REPOSITORY = Symbol('OrderRepository');
 export const ESCROW_REPOSITORY = Symbol('EscrowRepository');
 export const PAYMENT_SERVICE = Symbol('PaymentService');
 export const LOGISTICS_SERVICE = Symbol('LogisticsService');
+export const DISPUTE_REPOSITORY = Symbol('DisputeRepository');
