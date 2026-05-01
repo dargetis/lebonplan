@@ -98,7 +98,7 @@ function actorPaths(actorType: ActorType, actorId: string, mode: WorkspaceMode) 
         : `${LOGISTICS_SERVICE_URL}/admin/agencies/${actorId}`;
 
   return {
-    listUrl: `${mode === "admin" && actorType === "agency" ? adminBase : publicBase}/kyc-documents`,
+    listUrl: `${mode === "admin" ? adminBase : publicBase}/kyc-documents`,
     uploadUrl: `${publicBase}/kyc-documents`,
     downloadUrl: (documentId: string) =>
       `${mode === "admin" ? adminBase : publicBase}/kyc-documents/${documentId}/download`,
