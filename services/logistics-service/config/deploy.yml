@@ -64,6 +64,9 @@ env:
     ANNOUNCEMENTS_SERVICE_URL_PREFIX: /v1/announcements-service
     PAYMENTS_SERVICE_BASE_URL: https://api.lebonplan.cm
     PAYMENTS_SERVICE_URL_PREFIX: /v1/payments-service
+    MINIO_ENDPOINT: minio-api
+    MINIO_PORT: '9000'
+    MINIO_PUBLIC_URL: https://minio.lebonplan.cm
     DVERIFY_KAFKA_TOPIC: public_keys_topic
     DVERIFY_DB_PATH: ./data-lmdb
     DVERIFY_KEY_ROTATION_MS: '3600000'
@@ -71,6 +74,8 @@ env:
   secret:
     - POSTGRES_DATABASE_URL
     - GOOGLE_MAPS_API_KEY
+    - MINIO_ACCESS_KEY
+    - MINIO_SECRET_KEY
 
 volumes:
   - logistics-uploads:/app/services/logistics-service/uploads
