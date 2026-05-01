@@ -17,7 +17,7 @@ import { TransporterService } from '../services/transporter.service';
 import { CreateTransporterDto, UpdateTransporterDto } from '../dto/transporter.dto';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { ActorKycService } from '../services/actor-kyc.service';
-import { RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
+import { KycDocumentResponseDto, RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
 import { UserRoleSyncService } from '../services/user-role-sync.service';
 
 @ApiTags('Transporters Administration')
@@ -117,6 +117,14 @@ export class TransporterAdminController {
   ) {
     await this.actorKycService.setActorRejected('TRANSPORTER', id, body.reason);
     return this.transporterService.findById(id);
+  }
+
+  @Get(':id/kyc-documents')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Lister les documents KYC d’un transporteur (admin)' })
+  @ApiResponse({ status: 200, type: [KycDocumentResponseDto] })
+  async listDocuments(@Param('id') id: string) {
+    return this.actorKycService.listDocuments('TRANSPORTER', id);
   }
 
   @Post(':id/kyc-documents/:documentId/review')

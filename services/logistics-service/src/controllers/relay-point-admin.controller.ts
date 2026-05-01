@@ -29,7 +29,7 @@ import { LoggerService } from '@lebonplan/shared-logging';
 import { CurrentUser, AuthPayload, Roles } from '@lebonplan/shared-auth';
 import { RelayPoint } from '../database/schema';
 import { ActorKycService } from '../services/actor-kyc.service';
-import { KycStatusDto, RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
+import { KycDocumentResponseDto, KycStatusDto, RejectActorKycDto, ReviewKycDocumentDto } from '../dto/kyc.dto';
 import { UserRoleSyncService } from '../services/user-role-sync.service';
 
 @ApiTags('Relay Points Administration')
@@ -246,6 +246,14 @@ export class RelayPointAdminController {
     await this.actorKycService.setActorRejected('RELAY_POINT', id, body.reason);
     const relayPoint = await this.relayPointService.getRelayPointById(id);
     return this.mapToResponseDto(relayPoint);
+  }
+
+  @Get(':id/kyc-documents')
+  @Roles('admin')
+  @ApiOperation({ summary: 'Lister les documents KYC d’un point relais (admin)' })
+  @ApiResponse({ status: 200, type: [KycDocumentResponseDto] })
+  async listDocuments(@Param('id') id: string) {
+    return this.actorKycService.listDocuments('RELAY_POINT', id);
   }
 
   @Post(':id/kyc-documents/:documentId/review')
