@@ -147,6 +147,13 @@ export function ActorKycWorkspace({
     }
     return map;
   }, [documents]);
+  const checklistTypes = useMemo(() => {
+    const extraTypes = documents
+      .map((document) => document.documentType)
+      .filter((type): type is KycDocumentType => !requiredTypes.includes(type));
+
+    return [...requiredTypes, ...extraTypes.filter((type, index) => extraTypes.indexOf(type) === index)];
+  }, [documents, requiredTypes]);
 
   const refreshAll = async () => {
     await query.refetch();
@@ -299,17 +306,22 @@ export function ActorKycWorkspace({
             <h3 className="text-lg font-semibold">Checklist KYC</h3>
           </div>
           <div className="space-y-3">
-            {requiredTypes.map((type) => {
+            {checklistTypes.map((type) => {
               const document = latestByType.get(type);
+              const isRequired = requiredTypes.includes(type);
               return (
                 <div key={type} className="rounded-2xl border border-base-300 bg-base-50 p-4">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div>
-                      <div className="font-medium text-base-content">{DOCUMENT_LABELS[type]}</div>
+                      <div className="font-medium text-base-content">
+                        {DOCUMENT_LABELS[type]}{isRequired ? "" : " (optionnel)"}
+                      </div>
                       <div className="mt-1 text-sm text-base-content/65">
                         {document
                           ? `${document.originalFilename} · ${new Date(document.updatedAt).toLocaleString()}`
-                          : "Aucun document déposé pour cette exigence."}
+                          : isRequired
+                            ? "Aucun document déposé pour cette exigence."
+                            : "Aucun document optionnel déposé."}
                       </div>
                       {document?.rejectionReason ? (
                         <div className="mt-2 rounded-xl border border-error/20 bg-error/10 px-3 py-2 text-sm text-error">
