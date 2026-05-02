@@ -17,7 +17,10 @@ export const PAYMENTS_SERVICE_URL = buildServiceUrl("payments-service");
 export const NOTIFICATIONS_SERVICE_URL = buildServiceUrl("notifications-service");
 
 export const TOKEN_KEY = "auth-token";
+export const REFRESH_TOKEN_KEY = "auth-refresh-token";
 export const USER_KEY = "auth-user";
+/** URL à restaurer après le flux login → session. Stocké en localStorage. */
+export const REDIRECT_AFTER_LOGIN_KEY = "auth-redirect-after-login";
 
 /** Contexte de session (choix au login) — nettoyés au logout. Voir SPEC-MULTI-PROFILS-ET-FLUX-DEVENIR.md */
 export const CURRENT_ROLE_KEY = "auth-current-role";
