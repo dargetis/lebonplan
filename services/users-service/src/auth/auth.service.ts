@@ -392,7 +392,7 @@ export class AuthService {
   }
 
   private getAuthTokenTtlSeconds(): number {
-    const configuredTtl = this.parseDurationToSeconds(process.env.JWT_EXPIRES_IN);
+    const configuredTtl = this.parseDurationToSeconds(process.env.VDOT_ACCESS_TOKEN_TTL);
 
     return Math.max(
       configuredTtl ?? AuthService.MIN_AUTH_TOKEN_TTL_SECONDS,

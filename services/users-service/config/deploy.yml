@@ -52,7 +52,7 @@ env:
     SERVICE_URL_PREFIX: /v1/users-service
     FRONTEND_URL: https://admin.lebonplan.cm
     CORS_ORIGIN: https://admin.lebonplan.cm
-    JWT_EXPIRES_IN: 5h
+    VDOT_ACCESS_TOKEN_TTL: 5h
     KAFKA_BROKER: kafka:9092
     VDOT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     VDOT_TOKEN_VERIFIER_TOPIC: public_keys_topic
