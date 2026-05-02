@@ -42,6 +42,11 @@ export class AuthController {
     return this.authService.refreshSession(dto.refreshToken);
   }
 
+  @Post('logout')
+  async logout(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto.refreshToken);
+  }
+
   @ApiVerifyAccount()
   @Post('verify-account')
   async verifyAccount(@Body() dto: VerifyAccountDto) {

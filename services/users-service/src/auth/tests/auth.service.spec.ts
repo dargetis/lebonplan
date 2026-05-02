@@ -33,6 +33,7 @@ const mockVeridot = {
     accessToken: 'mocked-token',
     refreshToken: 'mocked-refresh-token',
   }),
+  revokeRefreshToken: jest.fn().mockResolvedValue(undefined),
   verify: jest.fn(),
 };
 
@@ -63,6 +64,8 @@ describe('AuthService', () => {
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -163,6 +166,7 @@ describe('AuthService', () => {
             email: user.email,
             roles: user.roles.map((r) => r.roleName),
           },
+          stayConnected: true,
         },
         message: 'Connexion réussie',
         statusCode: 200,
@@ -186,6 +190,21 @@ describe('AuthService', () => {
       await expect(service.login(loginDto)).rejects.toThrow(
         UnauthorizedException,
       );
+    });
+  });
+
+  describe('logout', () => {
+    it('should revoke the refresh token family', async () => {
+      const result = await service.logout('refresh-token');
+
+      expect(mockVeridot.revokeRefreshToken).toHaveBeenCalledWith(
+        'refresh-token',
+      );
+      expect(result).toEqual({
+        data: null,
+        message: 'Déconnexion réussie',
+        statusCode: 200,
+      });
     });
   });
 

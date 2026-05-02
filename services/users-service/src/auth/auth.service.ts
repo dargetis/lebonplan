@@ -85,6 +85,7 @@ export class AuthService {
       );
     }
 
+    const stayConnected = dto.stayConnected !== false;
     const payload = {
       sub: String(user.id),
       id: user.id,
@@ -116,6 +117,7 @@ export class AuthService {
           email: user.email,
           roles: payload.roles,
         },
+        stayConnected,
       },
       message: 'Connexion réussie',
     });
@@ -164,6 +166,14 @@ export class AuthService {
 
       throw error;
     }
+  }
+
+  async logout(refreshToken: string) {
+    await this.veridot.revokeRefreshToken(refreshToken);
+
+    return apiResponse({
+      message: 'Déconnexion réussie',
+    });
   }
 
   async verifyAccount(
@@ -392,7 +402,9 @@ export class AuthService {
   }
 
   private getAuthTokenTtlSeconds(): number {
-    const configuredTtl = this.parseDurationToSeconds(process.env.VDOT_ACCESS_TOKEN_TTL);
+    const configuredTtl = this.parseDurationToSeconds(
+      process.env.VDOT_ACCESS_TOKEN_TTL,
+    );
 
     return Math.max(
       configuredTtl ?? AuthService.MIN_AUTH_TOKEN_TTL_SECONDS,
