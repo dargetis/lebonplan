@@ -42,7 +42,6 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "consul": "^2.0.1",
-    "dverify": "^3.0.0",
     "@lebonplan/shared-auth": "workspace:*",
     "@lebonplan/shared-http": "workspace:*",
     "@lebonplan/shared-kafka": "workspace:*",

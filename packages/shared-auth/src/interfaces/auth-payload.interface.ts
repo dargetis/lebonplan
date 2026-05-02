@@ -1,6 +1,7 @@
 export interface AuthPayload {
+  sub?: string;
   id: number;
-  username: string;
+  username?: string | null;
   email: string;
   roles: string[];
   purpose: 'auth';

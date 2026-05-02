@@ -1,22 +1,11 @@
-import {
-  Controller,
-  Get,
-  UseGuards,
-  Req,
-  Query,
-  Logger,
-} from '@nestjs/common';
+import { Controller, Get, Logger, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, ApiQuery } from '@nestjs/swagger';
-import { DverifyAuthGuard } from '../auth/guards/dverify-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { AuthPayload, CurrentUser, Roles } from '@lebonplan/shared-auth';
 import { PrismaService } from '../prisma.service';
-import { RequestWithUser } from '../auth/interfaces/request-with-user.interface';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth('access-token')
 @Controller('admin/dashboard')
-@UseGuards(DverifyAuthGuard, RolesGuard)
 export class DashboardController {
   private readonly logger = new Logger(DashboardController.name);
 
@@ -29,11 +18,11 @@ export class DashboardController {
   @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Number of data points (default: 30 for days, 12 for months)' })
   @ApiResponse({ status: 200, description: 'Dashboard statistics retrieved successfully' })
   async getStats(
-    @Req() req: RequestWithUser,
+    @CurrentUser() user: AuthPayload,
     @Query('period') period: 'day' | 'week' | 'month' | 'year' = 'day',
     @Query('limit') limit?: string,
   ) {
-    this.logger.log('Getting dashboard statistics', { userId: req.user?.id });
+    this.logger.log('Getting dashboard statistics', { userId: user.id });
 
     const limitNum = limit ? parseInt(limit, 10) : (period === 'day' ? 30 : period === 'month' ? 12 : 5);
 

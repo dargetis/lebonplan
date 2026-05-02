@@ -8,12 +8,13 @@ import { PrismaService } from '../infrastructure/prisma/prisma.service';
 import { LoggingModule } from '@lebonplan/shared-logging';
 import { KafkaModule } from '@lebonplan/shared-kafka';
 import { StorageModule } from '@lebonplan/shared-storage';
-import { DataVerifier } from 'dverify';
 
 // Guards d'authentification
 import {
-    DverifyAuthGuard,
-    RolesGuard
+    AUTH_VERIFIER_TOKEN,
+    AuthGuard,
+    RolesGuard,
+    createAuthVerifierProviders,
 } from '@lebonplan/shared-auth';
 
 // Infrastructure Layer - Repositories
@@ -112,18 +113,15 @@ import {
         // Configuration des guards d'authentification globaux
         {
             provide: APP_GUARD,
-            useClass: DverifyAuthGuard,
+            useClass: AuthGuard,
         },
         {
             provide: APP_GUARD,
             useClass: RolesGuard,
         },
-
-        // Provider pour DVerify (OBLIGATOIRE)
-        {
-            provide: 'DATA_VERIFIER',
-            useClass: DataVerifier,
-        },
+        ...createAuthVerifierProviders({
+            serviceName: 'escrow-sales-service',
+        }),
 
         // Database
         PrismaService,
@@ -200,7 +198,7 @@ import {
         OrderPricingBreakdownService,
         LoggingModule,
         KafkaModule,
-        'DATA_VERIFIER'  // OBLIGATOIRE pour OptionalDverifyMiddleware
+        AUTH_VERIFIER_TOKEN
     ]
 })
 export class SharedModule { }

@@ -1,6 +1,9 @@
-import { Body, Controller, Post, Headers, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Headers, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiParam } from '@nestjs/swagger';
+import { Public } from '@lebonplan/shared-auth';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ResendCodeDto } from './dto/resend-code.dto';
 import { SendForgetPasswordEmailDto } from './dto/forget-password.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -16,10 +19,8 @@ import {
   ApiVerifyAccount,
   ApiVerifyResetCode,
 } from './decorators/auth-swagger.decorators';
-import { ApiBearerAuth, ApiParam } from '@nestjs/swagger';
-import { DverifyAuthGuard } from './guards/dverify-auth.guard';
-import { RequestWithUser } from './interfaces/request-with-user.interface';
 
+@Public()
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
@@ -37,10 +38,8 @@ export class AuthController {
   }
 
   @Post('refresh-session')
-  @UseGuards(DverifyAuthGuard)
-  @ApiBearerAuth('access-token')
-  async refreshSession(@Req() req: RequestWithUser) {
-    return this.authService.refreshSession(req.user.id);
+  async refreshSession(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshSession(dto.refreshToken);
   }
 
   @ApiVerifyAccount()
@@ -76,21 +75,10 @@ export class AuthController {
     description: 'Token JWT au format Bearer',
   })
   async resetPasswordWithToken(
-    @Headers('Authorization')
-    authorization: string,
+    @Headers('Authorization') authorization: string,
     @Body() dto: ResetPasswordWithTokenDto,
   ) {
     const token = authorization?.replace(/^Bearer\s/, '');
-    // console.log(request.headers.get('Authorization'));
     return this.authService.resetPasswordWithToken(token, dto.newPassword);
   }
-
-  //@Post('reset-password')
-  //async resetPasswordWithOTP(@Body() dto: ResetPasswordDto) {
-  //  return this.authService.resetPasswordWithOTP(
-  //   dto.email,
-  //    dto.code,
-  //    dto.newPassword,
-  //);
-  //}
 }

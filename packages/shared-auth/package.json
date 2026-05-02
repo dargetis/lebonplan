@@ -1,7 +1,7 @@
 {
     "name": "@lebonplan/shared-auth",
     "version": "1.0.0",
-    "description": "Shared authentication package with DVerify integration",
+    "description": "Shared authentication package with Veridot integration",
     "main": "dist/index.js",
     "types": "dist/index.d.ts",
     "scripts": {
@@ -12,15 +12,18 @@
     "keywords": [
         "auth",
         "nestjs",
-        "dverify"
+        "veridot"
     ],
     "author": "",
     "license": "UNLICENSED",
     "dependencies": {
         "@nestjs/common": "^11.1.6",
         "@nestjs/core": "^11.1.6",
-        "dverify": "^3.0.0",
+        "@veridot/core": "^3.1.0",
+        "@veridot/kafka": "^3.0.0",
+        "@veridot/redis": "^3.0.0",
         "express": "^5.1.0",
+        "ioredis": "^5.6.0",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2"
     },

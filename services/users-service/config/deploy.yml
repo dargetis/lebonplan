@@ -54,16 +54,20 @@ env:
     CORS_ORIGIN: https://admin.lebonplan.cm
     JWT_EXPIRES_IN: 5h
     KAFKA_BROKER: kafka:9092
+    VDOT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    VDOT_TOKEN_VERIFIER_TOPIC: public_keys_topic
+    VDOT_EMBEDDED_DATABASE_PATH: ./veridot-keys
+    VDOT_KEYS_ROTATION_MINUTES: '60'
+    VDOT_ISSUER: users-service
+    VDOT_AUDIENCE: lebonplan-backend
     CONSUL_SERVICE_HOST: consul
     CONSUL_SERVICE_PORT: '8500'
     REDIS_HOST: redis
     REDIS_PORT: '6379'
-    DVERIFY_KAFKA_TOPIC: public_keys_topic
-    DVERIFY_DB_PATH: ./data-lmdb
-    DVERIFY_KEY_ROTATION_MS: '3600000'
-    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
   secret:
     - POSTGRES_DATABASE_URL
+    - VDOT_SALT
+    - VDOT_PEPPER
 
 aliases:
   logs: app logs -f

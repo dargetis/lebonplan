@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Veridot } from '@veridot/core';
+import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { AuthService } from '../auth.service';
 import { PrismaService } from '../../prisma.service';
-import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../../users/users.service';
 import { RedisService } from '../../redis/redis.service';
 import {
@@ -11,7 +12,6 @@ import {
 } from '@nestjs/common';
 import { createMock } from '@golevelup/ts-jest';
 import * as bcrypt from 'bcryptjs';
-import { of } from 'rxjs';
 import { RegisterDto } from '../dto/register.dto';
 import { Role } from '@generated/prisma';
 import {
@@ -19,15 +19,31 @@ import {
   createMockUserDto,
 } from '../../../test/mocks/mock-user.helper';
 import { LoginDto } from '../dto/login.dto';
+import { UsersVeridotRuntime } from '../veridot.runtime';
 
 jest.mock('bcryptjs');
 
-const mockDataSigner = {
-  sign: jest.fn().mockReturnValue('mocked-token'),
+const mockVeridot = {
+  sign: jest.fn().mockResolvedValue({ accessToken: 'mocked-token' }),
+  signWithRefreshToken: jest.fn().mockResolvedValue({
+    accessToken: 'mocked-token',
+    refreshToken: 'mocked-refresh-token',
+  }),
+  refresh: jest.fn().mockResolvedValue({
+    accessToken: 'mocked-token',
+    refreshToken: 'mocked-refresh-token',
+  }),
+  verify: jest.fn(),
 };
 
 const mockKafkaClient = {
-  emit: jest.fn().mockReturnValue(of(true)),
+  emit: jest.fn().mockResolvedValue(true),
+};
+
+const mockVeridotRuntime = {
+  buildSessionConfigurer: jest.fn(),
+  buildRefreshConfigurer: jest.fn(),
+  buildResetPasswordConfigurer: jest.fn(),
 };
 
 describe('AuthService', () => {
@@ -51,11 +67,11 @@ describe('AuthService', () => {
       providers: [
         AuthService,
         { provide: PrismaService, useValue: createMock<PrismaService>() },
-        { provide: JwtService, useValue: createMock<JwtService>() },
         { provide: UsersService, useValue: createMock<UsersService>() },
         { provide: RedisService, useValue: createMock<RedisService>() },
-        { provide: 'KafkaProducerService', useValue: mockKafkaClient },
-        { provide: 'DATA_SIGNER', useValue: mockDataSigner },
+        { provide: KafkaProducerService, useValue: mockKafkaClient },
+        { provide: Veridot, useValue: mockVeridot },
+        { provide: UsersVeridotRuntime, useValue: mockVeridotRuntime },
       ],
     }).compile();
 
@@ -141,6 +157,7 @@ describe('AuthService', () => {
       expect(result).toEqual({
         data: {
           token: 'mocked-token',
+          refreshToken: 'mocked-refresh-token',
           user: {
             id: user.id,
             email: user.email,

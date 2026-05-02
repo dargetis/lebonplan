@@ -1,0 +1,2 @@
+export const AUTH_VERIFIER_TOKEN = Symbol('AUTH_VERIFIER_TOKEN');
+export const AUTH_RUNTIME_TOKEN = Symbol('AUTH_RUNTIME_TOKEN');

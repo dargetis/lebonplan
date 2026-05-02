@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from '../users.service';
 import { PrismaService } from '../../prisma.service';
-import { JwtService } from '@nestjs/jwt';
+import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { createMock } from '@golevelup/ts-jest';
 import { of } from 'rxjs';
 import * as bcrypt from 'bcryptjs';
@@ -33,8 +33,7 @@ describe('UsersService', () => {
       providers: [
         UsersService,
         { provide: PrismaService, useValue: createMock<PrismaService>() },
-        { provide: JwtService, useValue: createMock<JwtService>() },
-        { provide: 'NOTIFICATION_SERVICE', useValue: mockKafkaClient },
+        { provide: KafkaProducerService, useValue: mockKafkaClient },
       ],
     }).compile();
 

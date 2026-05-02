@@ -58,6 +58,11 @@ env:
     KAFKA_BROKER: kafka:9092
     KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     KAFKA_GROUP_ID: logistics-group
+    VDOT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    VDOT_TOKEN_VERIFIER_TOPIC: public_keys_topic
+    VDOT_EMBEDDED_DATABASE_PATH: ./veridot-keys
+    VDOT_ISSUER: users-service
+    VDOT_AUDIENCE: lebonplan-backend
     KAFKAJS_NO_PARTITIONER_WARNING: '1'
     USE_MICROSERVICES: 'true'
     ANNOUNCEMENTS_SERVICE_BASE_URL: https://api.lebonplan.cm
@@ -67,10 +72,8 @@ env:
     MINIO_ENDPOINT: minio-api
     MINIO_PORT: '9000'
     MINIO_PUBLIC_URL: https://minio.lebonplan.cm
-    DVERIFY_KAFKA_TOPIC: public_keys_topic
-    DVERIFY_DB_PATH: ./data-lmdb
-    DVERIFY_KEY_ROTATION_MS: '3600000'
-    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
+    REDIS_HOST: redis
+    REDIS_PORT: '6379'
   secret:
     - POSTGRES_DATABASE_URL
     - GOOGLE_MAPS_API_KEY

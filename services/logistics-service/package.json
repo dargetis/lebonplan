@@ -58,7 +58,6 @@
     "class-validator": "^0.14.2",
     "dotenv": "^17.2.2",
     "drizzle-orm": "^0.44.5",
-    "dverify": "^3.0.0",
     "eslint-plugin-drizzle": "^0.2.3",
     "jimp": "^1.6.0",
     "js-yaml": "^4.1.0",

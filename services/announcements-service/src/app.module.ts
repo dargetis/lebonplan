@@ -8,7 +8,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { AttributesModule } from './attributes/attributes.module';
 import { ElasticsearchModule } from './common/elasticsearch/elasticsearch.module';
 import { PromotionsModule } from './announcements/promotions/promotions.module';
-import { OptionalDverifyMiddleware } from './common/middleware/optional-dverify.middleware';
+import { OptionalAuthMiddleware } from '@lebonplan/shared-auth';
 
 @Module({
   imports: [
@@ -25,6 +25,6 @@ import { OptionalDverifyMiddleware } from './common/middleware/optional-dverify.
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(OptionalDverifyMiddleware).forRoutes('announcements');
+    consumer.apply(OptionalAuthMiddleware).forRoutes('announcements');
   }
 }

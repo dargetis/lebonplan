@@ -3,11 +3,11 @@ import { APP_GUARD } from '@nestjs/core';
 
 import { LoggingModule } from '@lebonplan/shared-logging';
 import { KafkaModule } from '@lebonplan/shared-kafka';
-import { DataVerifier } from 'dverify';
-
 import {
-    DverifyAuthGuard,
-    RolesGuard
+    AUTH_VERIFIER_TOKEN,
+    AuthGuard,
+    RolesGuard,
+    createAuthVerifierProviders,
 } from '@lebonplan/shared-auth';
 
 @Module({
@@ -34,23 +34,21 @@ import {
     providers: [
         {
             provide: APP_GUARD,
-            useClass: DverifyAuthGuard,
+            useClass: AuthGuard,
         },
         {
             provide: APP_GUARD,
             useClass: RolesGuard,
         },
-
-        {
-            provide: 'DATA_VERIFIER',
-            useClass: DataVerifier,
-        },
+        ...createAuthVerifierProviders({
+            serviceName: 'payments-service',
+        }),
     ],
 
     exports: [
         LoggingModule,
         KafkaModule,
-        'DATA_VERIFIER'
+        AUTH_VERIFIER_TOKEN
     ]
 })
 export class SharedModule { }

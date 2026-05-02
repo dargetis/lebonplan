@@ -3,7 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 
 // Shared middleware
 import { CorrelationMiddleware } from '@lebonplan/shared-logging';
-import { OptionalDverifyMiddleware } from '@lebonplan/shared-auth';
+import { OptionalAuthMiddleware } from '@lebonplan/shared-auth';
 
 // Controllers
 import { AppController } from './app.controller';
@@ -37,7 +37,7 @@ export class AppModule implements NestModule {
       .forRoutes('*');
 
     consumer
-      .apply(OptionalDverifyMiddleware)
+      .apply(OptionalAuthMiddleware)
       .forRoutes('*');
   }
 }

@@ -1,6 +1,6 @@
 # @lebonplan/shared-auth
 
-Package d'authentification partagé pour les applications NestJS avec intégration DVerify.
+Package d'authentification partagé pour les applications NestJS, basé sur Veridot.
 
 ## Installation
 
@@ -10,112 +10,92 @@ pnpm add @lebonplan/shared-auth
 
 ## Configuration
 
-### 1. Variables d'environnement
+### Variables d'environnement
 
 ```bash
-# Kafka (requis pour DVerify)
-KAFKA_BOOTSTRAP_SERVERS=localhost:9092
 KAFKA_GROUP_ID=your-service-group
-KAFKA_CLIENT_ID=your-service-client
+REDIS_HOST=redis
+REDIS_PORT=6379
 
-# DVerify
-DVERIFY_TOKEN_DURATION=3600
-DVERIFY_VERIFICATION_TIMEOUT=5000
+VDOT_KAFKA_BOOTSTRAP_SERVERS=localhost:9092
+VDOT_TOKEN_VERIFIER_TOPIC=public_keys_topic
+VDOT_EMBEDDED_DATABASE_PATH=./veridot-keys
+VDOT_ISSUER=users-service
+VDOT_AUDIENCE=lebonplan-backend
 ```
 
-### 2. Setup global dans votre app
+### Setup global
 
 ```typescript
 import { Module, MiddlewareConsumer } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import {
-  DverifyAuthGuard,
+  AUTH_VERIFIER_TOKEN,
+  AuthGuard,
+  OptionalAuthMiddleware,
   RolesGuard,
-  OptionalDverifyMiddleware
+  createAuthVerifierProviders,
 } from '@lebonplan/shared-auth';
 
 @Module({
   providers: [
     {
       provide: APP_GUARD,
-      useClass: DverifyAuthGuard,
+      useClass: AuthGuard,
     },
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
     },
+    ...createAuthVerifierProviders({
+      serviceName: 'payments-service',
+    }),
   ],
+  exports: [AUTH_VERIFIER_TOKEN],
 })
+export class SharedModule {}
+
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(OptionalDverifyMiddleware)
-      .forRoutes('*');
+    consumer.apply(OptionalAuthMiddleware).forRoutes('*');
   }
 }
 ```
 
 ## Usage
 
-### Endpoints protégés
-
 ```typescript
 import { Controller, Get, Post } from '@nestjs/common';
-import { CurrentUser, Public, Roles, AuthPayload } from '@lebonplan/shared-auth';
+import { AuthPayload, CurrentUser, Public, Roles } from '@lebonplan/shared-auth';
 
 @Controller('api')
 export class ApiController {
-  
-  // Endpoint public
   @Get('public')
   @Public()
   getPublicData() {
     return { message: 'Données publiques' };
   }
 
-  // Endpoint protégé
   @Get('protected')
   getProtectedData(@CurrentUser() user: AuthPayload) {
-    return { 
-      message: 'Données protégées',
-      user: user.email 
-    };
+    return { message: 'Données protégées', user: user.email };
   }
 
-  // Endpoint avec rôles
   @Post('admin')
   @Roles('admin', 'moderator')
   adminAction(@CurrentUser() user: AuthPayload) {
-    return { message: 'Action admin' };
+    return { message: `Action admin pour ${user.email}` };
   }
 }
 ```
-
-### Authentification optionnelle
-
-```typescript
-@Get('content')
-@Public()
-getContent(@CurrentUser() user?: AuthPayload) {
-  if (user) {
-    return { content: 'Contenu personnalisé', user: user.email };
-  }
-  return { content: 'Contenu public' };
-}
-```
-
-## Décorators disponibles
-
-- `@CurrentUser()` - Récupère l'utilisateur connecté
-- `@Public()` - Marque un endpoint comme public
-- `@Roles('admin', 'user')` - Restreint l'accès aux rôles spécifiés
 
 ## Interface AuthPayload
 
 ```typescript
 interface AuthPayload {
+  sub?: string;
   id: number;
-  username: string;
+  username?: string | null;
   email: string;
   roles: string[];
   purpose: 'auth';
@@ -124,33 +104,6 @@ interface AuthPayload {
 
 ## Gestion d'erreur
 
-- **401** - Token manquant/invalide
-- **403** - Rôle insuffisant ou vérification en cours
-
-## Infrastructure requise
-
-DVerify nécessite Kafka. Pour le dev local :
-
-```yaml
-# docker-compose.yml
-version: '3.8'
-services:
-  zookeeper:
-    image: confluentinc/cp-zookeeper:latest
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-
-  kafka:
-    image: confluentinc/cp-kafka:latest
-    depends_on:
-      - zookeeper
-    ports:
-      - "9092:9092"
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-```
-
-C'est tout ! Le package gère automatiquement la vérification des tokens via DVerify.
+- `401` pour les tokens absents, invalides ou expirés
+- `403` pour les rôles insuffisants
+- `503` si l'infrastructure Veridot est indisponible

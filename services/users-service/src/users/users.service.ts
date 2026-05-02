@@ -11,7 +11,6 @@ import { UserDto } from './dto/user.dto';
 import { PublicUserDto } from './dto/public-user.dto';
 import { plainToInstance } from 'class-transformer';
 import * as bcrypt from 'bcryptjs';
-import { JwtService } from '@nestjs/jwt';
 import { firstValueFrom } from 'rxjs';
 import { customAlphabet } from 'nanoid';
 import { PrismaService } from '../prisma.service';
@@ -26,9 +25,8 @@ export class UsersService {
 
   constructor(
     private prisma: PrismaService,
-    private jwtService: JwtService,
     private readonly kafkaProducer: KafkaProducerService,
-  ) { }
+  ) {}
 
   /**
    * Récupérer tous les utilisateurs
@@ -161,50 +159,6 @@ export class UsersService {
       }
       this.logger.error('Erreur lors de la création de l’utilisateur', error);
       throw new BadRequestException('Impossible de créer l’utilisateur.');
-    }
-  }
-
-  /**
-   * Envoyer un email de bienvenue
-   */
-  async sendWelcomeEmail(user: UserDto): Promise<{ message: string }> {
-    try {
-      const token = this.jwtService.sign({ id: user.id, email: user.email });
-
-      const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
-
-      const notificationEvent = {
-        type: 'EMAIL',
-        action: 'SEND_VERIFICATION',
-        data: {
-          userId: user.id,
-          email: user.email,
-          subject: 'Email de bienvenue !',
-          templateName: 'welcome-email',
-          variables: { verificationLink, userEmail: user.email },
-        },
-      };
-
-      await this.kafkaProducer.emit(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND, {
-        notificationType: notificationEvent.type,
-        action: notificationEvent.action, // ✅ AJOUTÉ : action pour les logs
-        userId: notificationEvent.data.userId,
-        email: notificationEvent.data.email,
-        subject: notificationEvent.data.subject,
-        templateName: notificationEvent.data.templateName,
-        variables: notificationEvent.data.variables
-      });
-      this.logger.log(`Email de bienvenue envoyé à ${user.email}`);
-
-      return { message: 'Un email de vérification a été envoyé.' };
-    } catch (error) {
-      this.logger.error(
-        `Erreur lors de l'envoi de l'email de bienvenue`,
-        error,
-      );
-      throw new BadRequestException(
-        'Échec de l’envoi de l’email de bienvenue.',
-      );
     }
   }
 
