@@ -7,25 +7,44 @@ import { KafkaMessage, KafkaEventType, KAFKA_EVENTS } from './types';
 
 @Injectable()
 export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
+    private connectPromise?: Promise<void>;
+    private isConnected = false;
+
     constructor(
         @Inject('KAFKA_DEFAULT_CLIENT') private readonly kafkaClient: ClientKafka,
         private readonly logger: LoggerService
     ) { }
 
-    async onModuleInit() {
-        await this.kafkaClient.connect();
-        this.logger.info('Kafka Producer connected successfully');
+    onModuleInit() {
+        void this.ensureConnected().catch((error) => {
+            this.logger.warn('Kafka Producer not ready during startup; HTTP server will continue booting', {
+                errorMessage: error instanceof Error ? error.message : String(error),
+            });
+        });
     }
 
     async onModuleDestroy() {
-        await this.kafkaClient.close();
-        this.logger.info('Kafka Producer disconnected');
+        try {
+            if (this.connectPromise) {
+                await this.connectPromise.catch(() => undefined);
+            }
+
+            if (this.isConnected) {
+                await this.kafkaClient.close();
+                this.logger.info('Kafka Producer disconnected');
+            }
+        } finally {
+            this.connectPromise = undefined;
+            this.isConnected = false;
+        }
     }
 
     /**
      * Generic emit method using NestJS standard pattern
      */
     async emit(pattern: KafkaEventType, payload: any, correlationId?: string): Promise<void> {
+        await this.ensureConnected();
+
         const messageId = uuidv4();
         const finalCorrelationId = correlationId || this.logger.getCorrelationId();
 
@@ -54,6 +73,28 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
             });
             throw error;
         }
+    }
+
+    private async ensureConnected(): Promise<void> {
+        if (this.isConnected) {
+            return;
+        }
+
+        if (!this.connectPromise) {
+            this.connectPromise = this.kafkaClient
+                .connect()
+                .then(() => {
+                    this.isConnected = true;
+                    this.logger.info('Kafka Producer connected successfully');
+                })
+                .catch((error) => {
+                    this.connectPromise = undefined;
+                    this.isConnected = false;
+                    throw error;
+                });
+        }
+
+        await this.connectPromise;
     }
 
     // Convenience methods for your specific domain events
