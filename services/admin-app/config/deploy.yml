@@ -30,8 +30,12 @@ registry:
 
 builder:
   arch: amd64
-  remote: ssh://root@37.60.242.191
-  local: false
+  # Build LOCAL (machine dev) puis push direct au registry.
+  # → Le serveur prod (saturé : 90% disque, 7.8 Go RAM partagés avec Mongo/Kafka/ES/Minio)
+  #   ne peut plus servir de builder fiable : BuildKit était OOM-killé silencieusement
+  #   ("frontend grpc server closed unexpectedly").
+  # → En local, on profite aussi du cache registry pour les builds suivants.
+  local: true
   # IMPORTANT (monorepo):
   # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
   #    kamal deploy -c services/admin-app/config/deploy.yml
@@ -40,8 +44,13 @@ builder:
   # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
   #    services/admin-app/Dockerfile
   dockerfile: services/admin-app/Dockerfile
-  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  # Format Docker manifest v2 au lieu d'OCI (meilleure compatibilité UI registry)
   provenance: false
+  # Cache de couches partagé via le registry : 2e build = layers déjà construites
+  # réutilisées (pnpm install, next build).
+  cache:
+    type: registry
+    options: mode=max
 
 env:
   clear:

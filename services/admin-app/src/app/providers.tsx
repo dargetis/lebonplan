@@ -71,6 +71,10 @@ export const Providers: React.FC<ProvidersProps> = ({ children }) => {
                                 name: "depots",
                                 list: "/relay-points",
                             },
+                            {
+                                name: "homepage-carousel",
+                                list: "/homepage-carousel",
+                            },
                         ]}
                         options={{
                             syncWithLocation: true,

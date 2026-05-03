@@ -18,7 +18,9 @@ proxy:
     interval: 15
     timeout: 5
 
-deploy_timeout: 120
+# Boot inclut prisma db push (peut être long en cas de migration), connexion Kafka,
+# génération des clés Veridot. Marge confortable.
+deploy_timeout: 300
 secrets_path: services/announcements-service/.kamal/secrets
 hooks_path: services/announcements-service/.kamal/hooks
 
@@ -31,8 +33,11 @@ registry:
 
 builder:
   arch: amd64
-  remote: ssh://root@37.60.242.191
-  local: false
+  # Build LOCAL (sur la machine dev) puis push direct au registry.
+  # → Le serveur prod ne fait plus que `docker pull` + `docker run`.
+  # → Plus de partage CPU/RAM avec MongoDB/Kafka/Elasticsearch en prod pendant le build.
+  # → Si tu builds depuis une machine ARM (Mac M*), `arch: amd64` force la cible.
+  local: true
   # IMPORTANT (monorepo):
   # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
   #    kamal deploy -c services/announcements-service/config/deploy.yml
@@ -41,8 +46,14 @@ builder:
   # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
   #    services/announcements-service/Dockerfile
   dockerfile: services/announcements-service/Dockerfile
-  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  # Format Docker manifest v2 au lieu d'OCI (meilleure compatibilité UI registry)
   provenance: false
+  # Cache de couches partagé via le registry : 2e build = layers déjà construites
+  # réutilisées (pnpm install, prisma generate, turbo build).
+  # `mode=max` cache aussi les stages intermédiaires (pruner/builder/deps-prod).
+  cache:
+    type: registry
+    options: mode=max
 
 env:
   clear:

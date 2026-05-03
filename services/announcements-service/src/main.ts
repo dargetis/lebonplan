@@ -1,3 +1,18 @@
+// Trace AVANT tout import lourd : si le process meurt sur un import top-level
+// (incompatibilité native, version de Node, etc.), au moins on saura qu'il a démarré.
+// eslint-disable-next-line no-console
+console.log(`[startup] node=${process.version} pid=${process.pid} cwd=${process.cwd()} node_env=${process.env.NODE_ENV ?? 'unset'}`);
+
+// Garde-fou : un crash dans un import asynchrone passerait inaperçu sans listener.
+process.on('unhandledRejection', (reason) => {
+  // eslint-disable-next-line no-console
+  console.error('[fatal] unhandledRejection', reason);
+});
+process.on('uncaughtException', (err) => {
+  // eslint-disable-next-line no-console
+  console.error('[fatal] uncaughtException', err);
+});
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { Logger, ValidationPipe, BadRequestException } from '@nestjs/common';
@@ -14,8 +29,16 @@ const buildPublicServiceUrl = (baseUrl: string, urlPrefix: string): string => {
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
+  // Trace immédiate, avant que Nest n'ait initialisé son LoggingModule.
+  // Permet de différencier "le binaire ne démarre pas" d'un "crash dans NestFactory.create"
+  // quand on debug en prod (docker logs).
+  // eslint-disable-next-line no-console
+  console.log(`[bootstrap] starting ${new Date().toISOString()} pid=${process.pid} node=${process.version}`);
+
   try {
     const app = await NestFactory.create(AppModule);
+    // eslint-disable-next-line no-console
+    console.log(`[bootstrap] AppModule created`);
     const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
     const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/announcements-service';
     const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
@@ -134,12 +157,30 @@ async function bootstrap() {
     });
 
     const port = Number(process.env.PORT) || 3000;
-    await app.listen(port);
+    // Bind explicitement sur 0.0.0.0 : indispensable pour que le proxy Kamal
+    // (un autre container du même réseau Docker) puisse joindre /health.
+    await app.listen(port, '0.0.0.0');
+    // eslint-disable-next-line no-console
+    console.log(`[bootstrap] HTTP listening on 0.0.0.0:${port}`);
 
     logger.log(`✅ Server running at ${serverUrl}`);
     logger.log(`📚 Swagger available at ${serverUrl}/docs`);
-    await app.startAllMicroservices();
-    logger.log('✅ Microservice Kafka connecté via @lebonplan/shared-kafka');
+
+    // Kafka est démarré APRÈS le HTTP listen et de manière non bloquante :
+    // si Kafka tarde à devenir disponible au boot, le healthcheck Kamal
+    // doit pouvoir répondre quand même (le service reste utile pour les
+    // routes synchrones). Toute erreur est loggée mais ne tue pas le process.
+    void app
+      .startAllMicroservices()
+      .then(() =>
+        logger.log('✅ Microservice Kafka connecté via @lebonplan/shared-kafka'),
+      )
+      .catch((err: Error) =>
+        logger.error(
+          `⚠️ Démarrage des microservices Kafka échoué (le service HTTP reste up): ${err.message}`,
+          err.stack,
+        ),
+      );
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);
