@@ -17,6 +17,30 @@ const getLocale = (): string => {
     return window.location.pathname.split("/")[1] || "fr";
 };
 
+/**
+ * Options par défaut pour TOUS les cookies d'auth.
+ *
+ * - `path: '/'` (explicite) : le cookie est lisible sur toutes les routes.
+ *   Sans ça, certains environnements posent le cookie sur le path courant
+ *   (ex: `/fr/login`), ce qui le rend invisible sur les autres pages.
+ * - `expires: 7` jours : assez long pour couvrir la durée d'un refresh
+ *   token, sans laisser un cookie de session qui peut sauter au moindre
+ *   problème (fermeture d'onglet, restauration de session navigateur).
+ *   La vraie source de vérité reste le backend qui révoque le token.
+ * - `secure` en production HTTPS : empêche la fuite en clair.
+ * - `sameSite: 'lax'` : nécessaire pour que le cookie suive les
+ *   navigations classiques sans casser sur les redirections POST→GET.
+ */
+const isHttps =
+    typeof window !== "undefined" && window.location.protocol === "https:";
+
+const AUTH_COOKIE_OPTIONS: Cookies.CookieAttributes = {
+    expires: 7,
+    path: "/",
+    sameSite: "lax",
+    secure: isHttps,
+};
+
 const getRedirectParam = (): string | null => {
     if (typeof window === "undefined") return null;
     return new URLSearchParams(window.location.search).get("redirect");
@@ -53,11 +77,11 @@ export const authProvider: AuthProvider = {
                     localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
                 }
 
-                Cookies.set(TOKEN_KEY, token);
+                Cookies.set(TOKEN_KEY, token, AUTH_COOKIE_OPTIONS);
                 if (refreshToken) {
-                    Cookies.set(REFRESH_TOKEN_KEY, refreshToken);
+                    Cookies.set(REFRESH_TOKEN_KEY, refreshToken, AUTH_COOKIE_OPTIONS);
                 }
-                Cookies.set(USER_KEY, JSON.stringify(user));
+                Cookies.set(USER_KEY, JSON.stringify(user), AUTH_COOKIE_OPTIONS);
 
                 // Mémorise la page d'origine pour y revenir après le flux /session
                 storeRedirectAfterLogin(getRedirectParam());
@@ -103,9 +127,9 @@ export const authProvider: AuthProvider = {
     },
 
     logout: async () => {
-        Cookies.remove(TOKEN_KEY);
-        Cookies.remove(REFRESH_TOKEN_KEY);
-        Cookies.remove(USER_KEY);
+        Cookies.remove(TOKEN_KEY, { path: "/" });
+        Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
+        Cookies.remove(USER_KEY, { path: "/" });
 
         if (typeof window !== "undefined") {
             localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
@@ -267,9 +291,9 @@ export const authProvider: AuthProvider = {
         const status = error?.response?.status;
 
         if (status === 401) {
-            Cookies.remove(TOKEN_KEY);
-            Cookies.remove(REFRESH_TOKEN_KEY);
-            Cookies.remove(USER_KEY);
+            Cookies.remove(TOKEN_KEY, { path: "/" });
+            Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
+            Cookies.remove(USER_KEY, { path: "/" });
 
             const locale = getLocale();
             const currentPath =

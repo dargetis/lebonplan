@@ -1,20 +1,22 @@
 "use client";
 
-import axios, { AxiosInstance } from "axios";
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import Cookies from "js-cookie";
 import { TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY } from "@/config/services";
 import { refreshAuthSession } from "./refresh-auth-session";
 
-// Évite les rafraîchissements et redirections en cascade
+// État partagé pour éviter les rafraîchissements concurrents.
 let isRefreshing = false;
 let pendingRetries: Array<(token: string) => void> = [];
+
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
 const redirectToLogin = (): void => {
     if (typeof window === "undefined") return;
 
-    Cookies.remove(TOKEN_KEY);
-    Cookies.remove(REFRESH_TOKEN_KEY);
-    Cookies.remove(USER_KEY);
+    Cookies.remove(TOKEN_KEY, { path: "/" });
+    Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
+    Cookies.remove(USER_KEY, { path: "/" });
 
     const currentPath = window.location.pathname + window.location.search;
     const locale = window.location.pathname.split("/")[1] || "fr";
@@ -29,7 +31,7 @@ const axiosInstance: AxiosInstance = axios.create({
     adapter: "fetch",
 });
 
-// Injecte automatiquement le token Bearer
+// Injecte automatiquement le token Bearer.
 axiosInstance.interceptors.request.use((config) => {
     const token = Cookies.get(TOKEN_KEY);
     if (token) {
@@ -38,23 +40,46 @@ axiosInstance.interceptors.request.use((config) => {
     return config;
 });
 
-// Gestion centralisée des 401 : refresh d'abord, redirect ensuite
+/**
+ * Politique de gestion des erreurs :
+ *
+ * - 401 + refreshToken disponible → on tente UN refresh, on rejoue la requête.
+ * - 401 sans refreshToken OU refresh échoué → logout + redirect login.
+ * - 401 sur la requête déjà rejouée (`_retried`) → logout (le nouveau token
+ *   a aussi été rejeté → la session est vraiment morte côté backend).
+ * - Tout le reste (erreurs réseau, 5xx, timeout, 502/503 du serveur prod
+ *   surchargé, etc.) → on propage l'erreur SANS toucher aux cookies. Sinon
+ *   un simple downtime backend déconnecte tous les utilisateurs.
+ */
 axiosInstance.interceptors.response.use(
     (response) => response,
-    async (error) => {
-        const originalRequest = error.config;
+    async (error: AxiosError) => {
+        const originalRequest = error.config as RetriableConfig | undefined;
+        const status = error.response?.status;
 
-        if (error.response?.status !== 401 || originalRequest._retried) {
+        if (!originalRequest || status !== 401) {
             return Promise.reject(error);
         }
 
-        // Marque la requête pour ne pas boucler
+        if (originalRequest._retried) {
+            return Promise.reject(error);
+        }
+
+        const refreshToken = Cookies.get(REFRESH_TOKEN_KEY);
+        if (!refreshToken) {
+            redirectToLogin();
+            return Promise.reject(error);
+        }
+
         originalRequest._retried = true;
 
         if (isRefreshing) {
-            // Mettre en attente jusqu'à ce que le refresh en cours se termine
             return new Promise((resolve, reject) => {
                 pendingRetries.push((newToken: string) => {
+                    if (!newToken) {
+                        reject(error);
+                        return;
+                    }
                     originalRequest.headers.Authorization = `Bearer ${newToken}`;
                     resolve(axiosInstance(originalRequest));
                 });
@@ -68,16 +93,23 @@ axiosInstance.interceptors.response.use(
             const newToken = Cookies.get(TOKEN_KEY) ?? "";
             isRefreshing = false;
 
-            // Débloquer les requêtes en attente
-            pendingRetries.forEach((cb) => cb(newToken));
+            const queue = pendingRetries;
             pendingRetries = [];
+            queue.forEach((cb) => cb(newToken));
 
-            // Relancer la requête originale avec le nouveau token
             originalRequest.headers.Authorization = `Bearer ${newToken}`;
             return axiosInstance(originalRequest);
-        } catch {
+        } catch (refreshError) {
             isRefreshing = false;
+            const queue = pendingRetries;
             pendingRetries = [];
+            queue.forEach((cb) => cb(""));
+
+            // Le refresh a échoué : on ne peut plus authentifier l'utilisateur,
+            // logout est inévitable. On log clairement la cause pour faciliter
+            // le diagnostic en prod (visible dans la console navigateur).
+            // eslint-disable-next-line no-console
+            console.warn("[auth] refresh failed, logging out", refreshError);
             redirectToLogin();
             return Promise.reject(error);
         }

@@ -2,7 +2,7 @@
 import { AccessControlProvider } from "@refinedev/core";
 import Cookies from "js-cookie";
 import { USER_KEY } from "@/config/services";
-import type { User } from "@/models";
+import type { Role, User } from "@/models";
 import { UserRole } from "@/models";
 
 /**
@@ -19,11 +19,19 @@ const getUserFromCookies = (): User | null => {
 };
 
 /**
- * Vérifie si l'utilisateur a un rôle spécifique
+ * Vérifie si l'utilisateur a un rôle spécifique.
+ *
+ * IMPORTANT : le backend (users-service /auth/login) retourne `roles` comme
+ * un tableau de **strings** (ex: ['admin']), alors que le typage front `User`
+ * déclare `roles: Role[]` avec `Role = { roleName }`. Pour rester robuste
+ * indépendamment de la forme stockée dans le cookie USER_KEY, on accepte
+ * les deux formes ici.
  */
 const hasRole = (user: User | null, roleName: string): boolean => {
-    if (!user) return false;
-    return user.roles.some(role => role.roleName === roleName);
+    if (!user || !Array.isArray(user.roles)) return false;
+    return (user.roles as Array<Role | string>).some((role) =>
+        typeof role === "string" ? role === roleName : role?.roleName === roleName,
+    );
 };
 
 /**
