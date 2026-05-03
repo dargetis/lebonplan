@@ -8,6 +8,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { AttributesModule } from './attributes/attributes.module';
 import { ElasticsearchModule } from './common/elasticsearch/elasticsearch.module';
 import { PromotionsModule } from './announcements/promotions/promotions.module';
+import { HomepageModule } from './homepage/homepage.module';
 import { OptionalAuthMiddleware } from '@lebonplan/shared-auth';
 
 @Module({
@@ -18,6 +19,7 @@ import { OptionalAuthMiddleware } from '@lebonplan/shared-auth';
     AttributesModule,
     ElasticsearchModule,
     PromotionsModule,
+    HomepageModule,
     ScheduleModule.forRoot(),
   ],
   controllers: [AppController],
