@@ -83,7 +83,6 @@ async function bootstrap() {
   };
 
   app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
-  await app.startAllMicroservices();
 
   // URLs dynamiques pour Swagger
   const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
@@ -252,6 +251,13 @@ async function bootstrap() {
     - Development Gateway: http://localhost:3100/escrow-sales-service
     - Production: https://api.lebonplan.cm/v1/escrow-sales-service
   `);
+
+  await app.startAllMicroservices();
+  loggerService.info('Kafka microservice connected', {
+    clientId: kafkaConfig.clientId,
+    brokers: kafkaConfig.brokers,
+    groupId: kafkaConfig.groupId,
+  });
 }
 
 // Gestion des erreurs non capturées

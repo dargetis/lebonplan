@@ -43,7 +43,6 @@ async function bootstrap() {
     };
 
     app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
-    await app.startAllMicroservices();
 
     // Global filters
     app.useGlobalFilters(new AllExceptionsFilter());
@@ -118,6 +117,8 @@ async function bootstrap() {
     logger.log(`✅ Server port: ${port}`);
     logger.log(`✅ Server running at ${serverUrl}`);
     logger.log(`📚 Swagger available at ${serverUrl}/docs`);
+    await app.startAllMicroservices();
+    logger.log('✅ Microservice Kafka connecté via @lebonplan/shared-kafka');
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`🚨 Erreur critique au démarrage : ${err.message}`, err.stack);

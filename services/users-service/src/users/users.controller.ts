@@ -1,34 +1,30 @@
 import {
+  Body,
   Controller,
   Get,
-  Param,
-  Put,
   Patch,
-  Body,
-  UseGuards,
+  Param,
   ParseIntPipe,
   Post,
-  Req,
-  ForbiddenException,
+  Put,
   Query,
 } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import {
+  AuthPayload,
+  CurrentUser,
+  Public,
+  Roles,
+} from '@lebonplan/shared-auth';
 import { UsersService } from './users.service';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { DverifyAuthGuard } from '../auth/guards/dverify-auth.guard';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { RoleDto } from '../roles/dto/role.dto';
-import { ApiBearerAuth } from '@nestjs/swagger';
-import { RateSellerDto } from './dto/rate-seller.dto';
-import { ApiRateSeller } from './decorators/user.swagger';
 import { SearchUserDto } from './dto/search-user.dto';
-import { Public } from '../common/decorators/public.decorator';
 
 @ApiBearerAuth('access-token')
 @Controller('users')
-@UseGuards(DverifyAuthGuard, RolesGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) { }
 
@@ -45,9 +41,8 @@ export class UsersController {
   }
 
   @Get('profile/me')
-  async getProfile(@Req() req: RequestWithUser) {
-    const userId = req.user.id;
-    return this.usersService.findById(userId);
+  async getProfile(@CurrentUser() user: AuthPayload) {
+    return this.usersService.findById(user.id);
   }
 
   @Public()
@@ -58,12 +53,12 @@ export class UsersController {
 
   @Get('check-username')
   async checkUsername(
-    @Req() req: RequestWithUser,
+    @CurrentUser() user: AuthPayload,
     @Query('username') username: string,
   ) {
     return this.usersService.checkUsernameAvailability(
       username ?? '',
-      req.user.id,
+      user.id,
     );
   }
 
@@ -84,21 +79,21 @@ export class UsersController {
 
   @Put()
   async updateProfile(
-    @Req() req: RequestWithUser,
+    @CurrentUser() user: AuthPayload,
     @Body() body: UpdateProfileDto,
   ) {
-    return this.usersService.updateProfile(req.user.id, body);
+    return this.usersService.updateProfile(user.id, body);
   }
 
   @Post('/reset-password')
   async resetPassword(
-    @Req() req: RequestWithUser,
+    @CurrentUser() user: AuthPayload,
     @Body() body: ResetPasswordDto,
   ) {
     return this.usersService.resetPassword(
       body.oldPass,
       body.newPass,
-      req.user.id,
+      user.id,
     );
   }
 

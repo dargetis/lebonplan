@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { Public } from './common/decorators/public.decorator';
+import { Public } from '@lebonplan/shared-auth';
 
 @Controller()
 export class AppController {

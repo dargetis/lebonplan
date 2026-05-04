@@ -4,12 +4,13 @@ import { APP_GUARD } from '@nestjs/core';
 import { LoggingModule } from '@lebonplan/shared-logging';
 import { KafkaModule } from '@lebonplan/shared-kafka';
 import { StorageModule, type DiskConfig } from '@lebonplan/shared-storage';
-import { DataVerifier } from 'dverify';
 import path from 'node:path';
 
 import {
-    DverifyAuthGuard,
-    RolesGuard
+    AUTH_VERIFIER_TOKEN,
+    AuthGuard,
+    RolesGuard,
+    createAuthVerifierProviders,
 } from '@lebonplan/shared-auth';
 
 import { AnnounceHttpService } from '../infrastructure/services/announce.http.service';
@@ -106,17 +107,15 @@ function buildPrivateS3Disk(options: {
     providers: [
         {
             provide: APP_GUARD,
-            useClass: DverifyAuthGuard,
+            useClass: AuthGuard,
         },
         {
             provide: APP_GUARD,
             useClass: RolesGuard,
         },
-
-        {
-            provide: 'DATA_VERIFIER',
-            useClass: DataVerifier,
-        },
+        ...createAuthVerifierProviders({
+            serviceName: 'logistics-service',
+        }),
 
         // Service Announce
         {
@@ -128,7 +127,7 @@ function buildPrivateS3Disk(options: {
     exports: [
         LoggingModule,
         KafkaModule,
-        'DATA_VERIFIER',
+        AUTH_VERIFIER_TOKEN,
         ANNOUNCE_SERVICE
     ]
 })

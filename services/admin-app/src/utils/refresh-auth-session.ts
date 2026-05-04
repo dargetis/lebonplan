@@ -1,45 +1,60 @@
 "use client";
 
 import axios from "axios";
-import Cookies from "js-cookie";
-import { SESSION_CONTEXT_STORAGE_KEY } from "@/stores/session-context.store";
-import { TOKEN_KEY, USER_KEY, USERS_SERVICE_URL } from "@/config/services";
+import { USERS_SERVICE_URL } from "@/config/services";
+import {
+  getRefreshToken,
+  persistAuthSession,
+} from "./auth-session";
 
 type RefreshSessionResponse = {
   data?: {
     token?: string;
+    refreshToken?: string;
     user?: unknown;
   };
 };
 
+/**
+ * Un seul refresh à la fois : Veridot révoque l’ancien refresh dès qu’un
+ * `refresh` réussit. Deux appels parallèles avec le même refresh → erreur
+ * « réutilisation » / 401 et boucle de déconnexion visible dès le dashboard.
+ */
+let refreshInFlight: Promise<void> | null = null;
+
 export async function refreshAuthSession(): Promise<void> {
-  const token = Cookies.get(TOKEN_KEY);
-
-  if (!token) {
-    return;
+  if (refreshInFlight) {
+    return refreshInFlight;
   }
 
-  const response = await axios.post<RefreshSessionResponse>(
-    `${USERS_SERVICE_URL}/auth/refresh-session`,
-    {},
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
+  refreshInFlight = (async () => {
+    const refreshToken = getRefreshToken();
+
+    if (!refreshToken) {
+      throw new Error("Aucun refresh token disponible");
+    }
+
+    const response = await axios.post<RefreshSessionResponse>(
+      `${USERS_SERVICE_URL}/auth/refresh-session`,
+      { refreshToken },
+      {
+        headers: { "Content-Type": "application/json" },
       },
-    },
-  );
+    );
 
-  const nextToken = response.data?.data?.token;
-  const nextUser = response.data?.data?.user;
+    const nextToken = response.data?.data?.token;
+    const nextRefreshToken = response.data?.data?.refreshToken;
 
-  if (!nextToken || !nextUser) {
-    throw new Error("Impossible d'actualiser la session");
-  }
+    if (!nextToken) {
+      throw new Error("Impossible d'actualiser la session");
+    }
 
-  Cookies.set(TOKEN_KEY, nextToken);
-  Cookies.set(USER_KEY, JSON.stringify(nextUser));
+    persistAuthSession({ token: nextToken, refreshToken: nextRefreshToken });
+  })();
 
-  if (typeof window !== "undefined") {
-    localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
+  try {
+    await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
   }
 }

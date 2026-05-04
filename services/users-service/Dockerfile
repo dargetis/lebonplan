@@ -53,4 +53,4 @@ ENV NODE_ENV=production
 EXPOSE 3000
 
 # 10) Lancer Prisma Migrate puis le service
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main"]
+CMD ["sh", "-c", "npx prisma migrate deploy && echo '[boot] starting users-service' && exec node dist/src/main.js"]

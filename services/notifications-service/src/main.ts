@@ -73,13 +73,13 @@ async function bootstrap() {
     };
 
     app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
-    await app.startAllMicroservices();
-    logger.log(`✅ Microservice Kafka connecté via @lebonplan/shared-kafka`);
 
     // Lancement de l'application HTTP (si applicable)
     const port = Number(process.env.PORT) || 3000;
     await app.listen(port);
     logger.log(`🚀 Application démarrée sur http://localhost:${port}`);
+    await app.startAllMicroservices();
+    logger.log(`✅ Microservice Kafka connecté via @lebonplan/shared-kafka`);
   } catch (error: unknown) {
     const err = error as Error;
     logger.error(`❌ Échec du démarrage : ${err.message}`, err.stack);

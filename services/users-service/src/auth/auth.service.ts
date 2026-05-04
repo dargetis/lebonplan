@@ -1,28 +1,27 @@
 import {
   ConflictException,
-  Inject,
   Injectable,
   Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { UserStatus } from '@generated/prisma';
-import { PrismaService } from '../prisma.service';
+import { JwtPayload } from '@lebonplan/shared-auth';
+import { Veridot, VeridotError, VeridotErrorCode } from '@veridot/core';
 import * as bcrypt from 'bcryptjs';
-import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
-import { JwtPayload } from './interfaces/jwt-payload.interface';
-import { UsersService } from '../users/users.service';
-import { firstValueFrom } from 'rxjs';
 import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
-import { DataSigner, DataVerifier, DVerify } from 'dverify';
+import { plainToInstance } from 'class-transformer';
+import { PrismaService } from '../prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { UserDto } from '../users/dto/user.dto';
-import { plainToInstance } from 'class-transformer';
-import { hashPassword } from './helpers/password.helper';
-import { generateCode } from './helpers/auth.utils';
+import { UsersService } from '../users/users.service';
 import { apiResponse } from '../common/responses/api-response.util';
 import { ApiResponse } from '../common/responses/api-response.interface';
+import { generateCode } from './helpers/auth.utils';
+import { hashPassword } from './helpers/password.helper';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import { UsersVeridotRuntime } from './veridot.runtime';
 
 @Injectable()
 export class AuthService {
@@ -30,28 +29,20 @@ export class AuthService {
   private static readonly MIN_AUTH_TOKEN_TTL_SECONDS = 2 * 60 * 60;
 
   constructor(
-    private prisma: PrismaService,
-    private userService: UsersService,
-    private redisService: RedisService,
-
-    @Inject('DATA_SIGNER')
-    private dataSigner: DataSigner,
-
-    @Inject('DATA_VERIFIER')
-    private dataVerifier: DataVerifier,
-
-    @Inject('DATA_VERIFIER')
-    private DVerifier: DVerify,
-
+    private readonly prisma: PrismaService,
+    private readonly userService: UsersService,
+    private readonly redisService: RedisService,
+    private readonly veridot: Veridot,
+    private readonly veridotRuntime: UsersVeridotRuntime,
     private readonly kafkaProducer: KafkaProducerService,
-  ) { }
+  ) {}
 
-  // --- INSCRIPTION ---
   async register(dto: RegisterDto) {
     const { email, password } = dto;
     if (await this.prisma.user.findUnique({ where: { email } })) {
       throw new ConflictException('Email déjà utilisé');
     }
+
     const hash = await hashPassword(password);
     const role = await this.getOrCreateDefaultRole();
     const user = await this.userService.createUser(email, hash, role.id);
@@ -89,64 +80,99 @@ export class AuthService {
     }
 
     if (user.status !== UserStatus.active) {
-      throw new UnauthorizedException('Compte désactivé. Contactez l’administrateur.');
+      throw new UnauthorizedException(
+        'Compte désactivé. Contactez l’administrateur.',
+      );
     }
 
+    const stayConnected = dto.stayConnected !== false;
     const payload = {
+      sub: String(user.id),
       id: user.id,
       username: user.username,
       email: user.email,
-      roles: user.roles.map((r) => r.roleName),
-      purpose: 'auth',
+      roles: user.roles.map((role) => role.roleName),
+      purpose: 'auth' as const,
     };
-    const token = await this.dataSigner.sign(payload, this.getAuthTokenTtlSeconds());
+
+    const { accessToken, refreshToken } =
+      await this.veridot.signWithRefreshToken(
+        payload,
+        {
+          subject: String(user.id),
+          configure: () =>
+            this.veridotRuntime.buildSessionConfigurer(
+              { id: user.id },
+              this.getAuthTokenTtlSeconds(),
+            ),
+        },
+      );
 
     return apiResponse({
       data: {
-        token,
+        token: accessToken,
+        refreshToken,
         user: {
           id: user.id,
           email: user.email,
           roles: payload.roles,
         },
+        stayConnected,
       },
       message: 'Connexion réussie',
     });
   }
 
-  async refreshSession(userId: number) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { roles: true },
-    });
+  async refreshSession(refreshToken: string) {
+    try {
+      const { accessToken, refreshToken: newRefreshToken } =
+        await this.veridot.refresh(
+          refreshToken,
+          this.veridotRuntime.buildRefreshConfigurer(
+            this.getAuthTokenTtlSeconds(),
+          ),
+        );
 
-    if (!user) {
-      throw new NotFoundException('Utilisateur introuvable');
+      return apiResponse({
+        data: {
+          token: accessToken,
+          refreshToken: newRefreshToken,
+        },
+        message: 'Session actualisée',
+      });
+    } catch (error) {
+      if (VeridotError.is(error)) {
+        this.logger.warn(
+          `[refreshSession] Refresh token error: ${error.code} - ${error.message}`,
+        );
+
+        switch (error.code) {
+          case VeridotErrorCode.REFRESH_REUSED:
+            throw new UnauthorizedException(
+              'Refresh token réutilisé — reconnectez-vous.',
+            );
+          case VeridotErrorCode.REFRESH_REVOKED:
+            throw new UnauthorizedException(
+              'Session révoquée — reconnectez-vous.',
+            );
+          case VeridotErrorCode.REFRESH_EXPIRED:
+            throw new UnauthorizedException(
+              'Session expirée — reconnectez-vous.',
+            );
+          default:
+            throw new UnauthorizedException('Refresh token invalide.');
+        }
+      }
+
+      throw error;
     }
+  }
 
-    if (user.status !== UserStatus.active) {
-      throw new UnauthorizedException('Compte désactivé. Contactez l’administrateur.');
-    }
-
-    const payload = {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      roles: user.roles.map((r) => r.roleName),
-      purpose: 'auth',
-    };
-    const token = await this.dataSigner.sign(payload, this.getAuthTokenTtlSeconds());
+  async logout(refreshToken: string) {
+    await this.veridot.revokeRefreshToken(refreshToken);
 
     return apiResponse({
-      data: {
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          roles: payload.roles,
-        },
-      },
-      message: 'Session actualisée',
+      message: 'Déconnexion réussie',
     });
   }
 
@@ -194,6 +220,7 @@ export class AuthService {
       'welcome-email',
       'Votre code de vérification',
     );
+
     return apiResponse({
       message: 'Un nouveau code de vérification a été envoyé.',
     });
@@ -237,16 +264,20 @@ export class AuthService {
     }
 
     const user = await this.getUserByEmailOrFail(email);
-
     const payload: JwtPayload = {
+      sub: String(user.id),
       id: user.id,
       email: user.email,
       purpose: 'reset_password',
     };
-    const token = await this.dataSigner.sign(payload, 600);
+
+    const { accessToken } = await this.veridot.sign(
+      payload,
+      this.veridotRuntime.buildResetPasswordConfigurer(600),
+    );
 
     return apiResponse({
-      data: { token },
+      data: { token: accessToken },
       message:
         'Code validé. Vous pouvez maintenant réinitialiser votre mot de passe.',
     });
@@ -254,12 +285,12 @@ export class AuthService {
 
   async resetPasswordWithToken(token: string, newPassword: string) {
     try {
-      const payload: JwtPayload = await this.dataVerifier.verify(token);
+      const payload: JwtPayload = await this.veridot.verify(token);
 
       if (payload.purpose !== 'reset_password') {
         throw new UnauthorizedException('Jeton invalide pour cette opération.');
       }
-      console.log('payload:', payload);
+
       const hashedPassword = await hashPassword(newPassword);
       await this.prisma.user.update({
         where: { id: payload.id },
@@ -269,8 +300,10 @@ export class AuthService {
       return apiResponse({
         message: 'Mot de passe réinitialisé avec succès ✅',
       });
-    } catch (e) {
-      console.error(e);
+    } catch (error) {
+      this.logger.warn(
+        `Reset password token verification failed: ${(error as Error).message}`,
+      );
       return apiResponse({ message: 'Jeton invalide ou expiré !' });
     }
   }
@@ -328,7 +361,9 @@ export class AuthService {
       where: { email },
       include: { roles: true },
     });
-    if (!user) throw new NotFoundException('Utilisateur introuvable');
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
     return user;
   }
 
@@ -351,20 +386,25 @@ export class AuthService {
       },
     };
 
-    await this.kafkaProducer.emit(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND, {
-      notificationType: event.type,
-      action: event.action, // ✅ AJOUTÉ : action pour les logs
-      userId: event.data.userId,
-      email: event.data.email,
-      subject: event.data.subject,
-      templateName: event.data.templateName,
-      variables: event.data.variables
-    });
+    await this.kafkaProducer.emit(
+      KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND,
+      {
+        notificationType: event.type,
+        action: event.action,
+        userId: event.data.userId,
+        email: event.data.email,
+        subject: event.data.subject,
+        templateName: event.data.templateName,
+        variables: event.data.variables,
+      },
+    );
     this.logger.log(`Notification (${action}) envoyée à ${user.email}`);
   }
 
   private getAuthTokenTtlSeconds(): number {
-    const configuredTtl = this.parseDurationToSeconds(process.env.JWT_EXPIRES_IN);
+    const configuredTtl = this.parseDurationToSeconds(
+      process.env.VDOT_ACCESS_TOKEN_TTL,
+    );
 
     return Math.max(
       configuredTtl ?? AuthService.MIN_AUTH_TOKEN_TTL_SECONDS,
@@ -373,11 +413,15 @@ export class AuthService {
   }
 
   private parseDurationToSeconds(raw?: string): number | null {
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
 
     const value = raw.trim().replace(/^['"]|['"]$/g, '');
     const match = value.match(/^(\d+)([smhd])$/i);
-    if (!match) return null;
+    if (!match) {
+      return null;
+    }
 
     const amount = Number(match[1]);
     const unit = match[2].toLowerCase();

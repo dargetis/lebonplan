@@ -6,6 +6,7 @@ import { LoginDto } from '../dto/login.dto';
 import { ResendCodeDto } from '../dto/resend-code.dto';
 import { SendForgetPasswordEmailDto } from '../dto/forget-password.dto';
 import { ResetPasswordWithTokenDto } from '../dto/reset-password-with-token.dto';
+import { RefreshTokenDto } from '../dto/refresh-token.dto';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -14,6 +15,7 @@ describe('AuthController', () => {
   const mockAuthService = {
     register: jest.fn(),
     login: jest.fn(),
+    logout: jest.fn(),
     verifyAccount: jest.fn(),
     resendVerificationCode: jest.fn(),
     sendForgetPasswordEmail: jest.fn(),
@@ -58,6 +60,17 @@ describe('AuthController', () => {
       await controller.login(dto);
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(authService.login).toHaveBeenCalledWith(dto);
+    });
+  });
+
+  describe('logout', () => {
+    it('should call authService.logout with refresh token', async () => {
+      const dto: RefreshTokenDto = {
+        refreshToken: 'refresh-token',
+      };
+
+      await controller.logout(dto);
+      expect(authService.logout).toHaveBeenCalledWith(dto.refreshToken);
     });
   });
 

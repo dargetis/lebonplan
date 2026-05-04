@@ -18,7 +18,9 @@ proxy:
     interval: 15
     timeout: 5
 
-deploy_timeout: 120
+# Boot inclut prisma db push (peut être long en cas de migration), connexion Kafka,
+# génération des clés Veridot. Marge confortable.
+deploy_timeout: 300
 secrets_path: services/announcements-service/.kamal/secrets
 hooks_path: services/announcements-service/.kamal/hooks
 
@@ -31,8 +33,11 @@ registry:
 
 builder:
   arch: amd64
-  remote: ssh://root@37.60.242.191
-  local: false
+  # Build LOCAL (sur la machine dev) puis push direct au registry.
+  # → Le serveur prod ne fait plus que `docker pull` + `docker run`.
+  # → Plus de partage CPU/RAM avec MongoDB/Kafka/Elasticsearch en prod pendant le build.
+  # → Si tu builds depuis une machine ARM (Mac M*), `arch: amd64` force la cible.
+  local: true
   # IMPORTANT (monorepo):
   # 1) Cette config est faite pour etre lancee DEPUIS la racine du repo:
   #    kamal deploy -c services/announcements-service/config/deploy.yml
@@ -41,8 +46,14 @@ builder:
   # 3) Le Dockerfile est donc pointe explicitement avec un chemin monorepo absolu relatif:
   #    services/announcements-service/Dockerfile
   dockerfile: services/announcements-service/Dockerfile
-  # Format Docker manifest v2 au lieu d’OCI (meilleure compatibilité UI registry)
+  # Format Docker manifest v2 au lieu d'OCI (meilleure compatibilité UI registry)
   provenance: false
+  # Cache de couches partagé via le registry : 2e build = layers déjà construites
+  # réutilisées (pnpm install, prisma generate, turbo build).
+  # `mode=max` cache aussi les stages intermédiaires (pruner/builder/deps-prod).
+  cache:
+    type: registry
+    options: mode=max
 
 env:
   clear:
@@ -53,6 +64,12 @@ env:
     CORS_ORIGIN: https://admin.lebonplan.cm
     KAFKA_BROKER: kafka:9092
     KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    KAFKA_GROUP_ID: announcements-group
+    VDOT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    VDOT_TOKEN_VERIFIER_TOPIC: public_keys_topic
+    VDOT_EMBEDDED_DATABASE_PATH: ./veridot-keys
+    VDOT_ISSUER: users-service
+    VDOT_AUDIENCE: lebonplan-backend
     KAFKAJS_NO_PARTITIONER_WARNING: '1'
     ELASTICSEARCH_URL: http://elasticsearch:9200
     MINIO_ENDPOINT: minio-api
@@ -61,10 +78,8 @@ env:
     PAYMENTS_SERVICE_BASE_URL: https://api.lebonplan.cm
     PAYMENTS_SERVICE_URL_PREFIX: /v1/payments-service
     SC_VERIFY_URL: http://sc-verify:8080
-    DVERIFY_KAFKA_TOPIC: public_keys_topic
-    DVERIFY_DB_PATH: ./data-lmdb
-    DVERIFY_KEY_ROTATION_MS: '3600000'
-    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
+    REDIS_HOST: redis
+    REDIS_PORT: '6379'
   secret:
     - MONGO_DATABASE_URL
     - MINIO_ACCESS_KEY

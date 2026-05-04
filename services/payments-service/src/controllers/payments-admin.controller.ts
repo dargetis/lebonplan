@@ -1,7 +1,7 @@
-import { Controller, Get, Query, HttpCode, HttpStatus, Req, Patch, Param, Body } from '@nestjs/common';
+import { Controller, Get, Query, HttpCode, HttpStatus, Req, Patch, Param, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { CurrentUser, AuthPayload, AuthGuard } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { GetPaymentsUseCase, GetPaymentsQuery, GetPaymentsResponse } from '../application/use-cases/get-payments.use-case';
 import { UpdatePaymentStatusUseCase, UpdatePaymentStatusCommand, UpdatePaymentStatusResponse } from '../application/use-cases/update-payment-status.use-case';
@@ -31,6 +31,7 @@ export class UpdatePaymentStatusDto {
 @Controller('admin/payments')
 @ApiTags('Payments Administration')
 @ApiBearerAuth('access-token')
+@UseGuards(AuthGuard)
 export class PaymentsAdminController {
   constructor(
     private readonly getPaymentsUseCase: GetPaymentsUseCase,
@@ -59,8 +60,8 @@ export class PaymentsAdminController {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    // Check if user is admin
-    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin') || user.roles?.includes('admin');
+    // roles sont des strings minuscules issus du JWT Veridot (ex: 'admin', 'user')
+    const isAdmin = Array.isArray(user.roles) && user.roles.includes('admin');
     if (!isAdmin) {
       throw new ForbiddenException('Admin access required to list all payments');
     }
@@ -96,8 +97,8 @@ export class PaymentsAdminController {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    // Check if user is admin
-    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin') || user.roles?.includes('admin');
+    // roles sont des strings minuscules issus du JWT Veridot (ex: 'admin', 'user')
+    const isAdmin = Array.isArray(user.roles) && user.roles.includes('admin');
     if (!isAdmin) {
       throw new ForbiddenException('Admin access required to update payment status');
     }

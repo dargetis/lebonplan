@@ -1,26 +1,22 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Delete,
   Body,
+  Controller,
+  Delete,
+  Get,
   Param,
   ParseIntPipe,
-  UseGuards,
+  Post,
+  Put,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from '@lebonplan/shared-auth';
 import { RolesService } from './roles.service';
 import { CreateRoleDto, UpdateRoleDto } from './dto/role.dto';
-import { DverifyAuthGuard } from '../auth/guards/dverify-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { ApiBearerAuth, ApiTags, ApiOperation } from '@nestjs/swagger';
 
 @ApiTags('roles')
 @ApiBearerAuth('access-token')
 @Controller('roles')
-@UseGuards(DverifyAuthGuard, RolesGuard)
-@Roles('admin') // Seulement les admins peuvent gérer les rôles
+@Roles('admin')
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}
 

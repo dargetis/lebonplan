@@ -1,10 +1,8 @@
-import { Controller, Post, Param, Body, Get, UseGuards } from '@nestjs/common';
+import { Controller, Post, Param, Body, Get } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { AuthPayload, CurrentUser, Public } from '@lebonplan/shared-auth';
 import { ReviewsService } from './reviews.service';
 import { RateSellerDto } from './dto/rate-seller.dto';
-import { DverifyAuthGuard } from '../auth/guards/dverify-auth.guard';
-import { AuthPayload } from '../auth/interfaces/auth-payload.interface';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   ApiGetMyReviews,
   ApiGetReviewsForSeller,
@@ -17,7 +15,6 @@ import {
 export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
 
-  @UseGuards(DverifyAuthGuard)
   @Post(':sellerId')
   @ApiRateSeller()
   async rateSeller(
@@ -28,13 +25,13 @@ export class ReviewsController {
     return this.reviewsService.rateSeller(sellerId, user.id, dto);
   }
 
+  @Public()
   @Get('seller/:sellerId')
   @ApiGetReviewsForSeller()
   async getReviewsForSeller(@Param('sellerId') sellerId: number) {
     return this.reviewsService.getReviewsForSeller(sellerId);
   }
 
-  @UseGuards(DverifyAuthGuard)
   @Get('me')
   @ApiGetMyReviews()
   async getMyReviews(@CurrentUser() user: AuthPayload) {

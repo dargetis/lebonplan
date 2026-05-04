@@ -90,8 +90,6 @@ async function bootstrap() {
 
   app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
 
-  await app.startAllMicroservices();
-
   const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
   const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/logistics-service';
   const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
@@ -261,9 +259,16 @@ async function bootstrap() {
   📡 Available Servers:
   - Development: http://localhost:3005
   - Development Gateway: http://localhost:3100/logistics-service
-  - Production: https://api.lebonplan.cm/v1/logistics-service
+    - Production: https://api.lebonplan.cm/v1/logistics-service
   
   `);
+
+  await app.startAllMicroservices();
+  loggerService.info('Kafka microservice connected', {
+    clientId: kafkaConfig.clientId,
+    brokers: kafkaConfig.brokers,
+    groupId: kafkaConfig.groupId,
+  });
 }
 
 process.on('unhandledRejection', (reason, promise) => {

@@ -24,6 +24,10 @@ export class RedisService {
     await this.redisClient.del(`verification:${key}`);
   }
 
+  getClient(): Redis {
+    return this.redisClient;
+  }
+
   async onModuleDestroy() {
     await this.redisClient.quit();
   }

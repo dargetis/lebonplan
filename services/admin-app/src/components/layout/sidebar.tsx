@@ -23,6 +23,7 @@ import {
     Building2,
     QrCode,
     AlertTriangle,
+    GalleryHorizontalEnd,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -495,6 +496,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ translations }) => {
                                         >
                                             <AlertTriangle size={18} />
                                             Litiges
+                                        </Link>
+                                    </li>
+                                    <li>
+                                        <Link
+                                            href={`/${locale}/homepage-carousel`}
+                                            className={isActive('/homepage-carousel') ? 'active' : ''}
+                                        >
+                                            <GalleryHorizontalEnd size={18} />
+                                            Carousel Home
                                         </Link>
                                     </li>
                                 </ul>

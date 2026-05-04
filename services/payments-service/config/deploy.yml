@@ -57,6 +57,11 @@ env:
     KAFKA_BROKER: kafka:9092
     KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     KAFKA_GROUP_ID: payments-group
+    VDOT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    VDOT_TOKEN_VERIFIER_TOPIC: public_keys_topic
+    VDOT_EMBEDDED_DATABASE_PATH: ./veridot-keys
+    VDOT_ISSUER: users-service
+    VDOT_AUDIENCE: lebonplan-backend
     KAFKAJS_NO_PARTITIONER_WARNING: '1'
     USE_MICROSERVICES: 'true'
     YNOTE_MTN_API_URL: https://omapi.ynote.africa
@@ -65,10 +70,8 @@ env:
     YNOTE_ORANGE_TOKEN_URL: https://omapi-token.ynote.africa/oauth2/token
     YNOTE_ORANGE_DIRECT_API_URL: https://api-s1.orange.cm
     PLATFORM_COMMISSION_RATE: '0.10'
-    DVERIFY_KAFKA_TOPIC: public_keys_topic
-    DVERIFY_DB_PATH: ./data-lmdb
-    DVERIFY_KEY_ROTATION_MS: '3600000'
-    DVERIFY_CLEANUP_INTERVAL_MS: '1800000'
+    REDIS_HOST: redis
+    REDIS_PORT: '6379'
     orange_payment_enabled: 'true'
     orange_cashout_enabled: 'true'
     mtn_payment_enabled: 'true'

@@ -11,7 +11,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useParams, useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useGetIdentity, usePermissions, useCustom, useLogout } from "@refinedev/core";
 import { RelayPoint, Transporter, UserRole, type AppSessionRoleName } from "@/models";
-import { SERVICES } from "@/config/services";
+import { SERVICES, REDIRECT_AFTER_LOGIN_KEY } from "@/config/services";
 import { translations } from "@/utils/i18n";
 import { MapPin, Truck, LogOut, ArrowLeft, Shield, Building2 } from "lucide-react";
 import { getAgencyProfilePath, getRelayProfilePath, getTransporterProfilePath } from "@/components/profile/profile-routes";
@@ -183,6 +183,17 @@ export default function SessionPage() {
   useEffect(() => {
     if (step !== "done") return;
     if (waitingForCurrentRoleContext) return;
+
+    // Si l'utilisateur venait d'une page protégée, y revenir directement
+    const storedRedirect =
+      typeof window !== "undefined"
+        ? localStorage.getItem(REDIRECT_AFTER_LOGIN_KEY)
+        : null;
+    if (storedRedirect) {
+      localStorage.removeItem(REDIRECT_AFTER_LOGIN_KEY);
+      router.replace(storedRedirect);
+      return;
+    }
 
     const go = (path: string) => router.replace(`/${locale}${path}`);
 
@@ -385,7 +396,6 @@ export default function SessionPage() {
   }
 
   if (appRoles.length === 0) {
-    router.replace(`/${locale}/dashboard`);
     return (
       <SessionLayout logoutLabel={t.header.logout} locale={String(locale)}>
         <div className="flex items-center justify-center h-96">

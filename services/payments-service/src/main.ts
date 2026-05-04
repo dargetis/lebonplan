@@ -79,8 +79,6 @@ async function bootstrap() {
 
   app.connectMicroservice(KafkaModule.getMicroserviceOptions(kafkaConfig));
 
-  await app.startAllMicroservices();
-
   const serviceBaseUrl = process.env.SERVICE_BASE_URL ?? 'https://api.lebonplan.cm';
   const serviceUrlPrefix = process.env.SERVICE_URL_PREFIX ?? '/v1/payments-service';
   const serverUrl = buildPublicServiceUrl(serviceBaseUrl, serviceUrlPrefix);
@@ -237,6 +235,13 @@ async function bootstrap() {
   - Production: https://api.lebonplan.cm/v1/payments-service
   
   `);
+
+  await app.startAllMicroservices();
+  loggerService.info('Kafka microservice connected', {
+    clientId: kafkaConfig.clientId,
+    brokers: kafkaConfig.brokers,
+    groupId: kafkaConfig.groupId,
+  });
 }
 
 process.on('unhandledRejection', (reason, promise) => {

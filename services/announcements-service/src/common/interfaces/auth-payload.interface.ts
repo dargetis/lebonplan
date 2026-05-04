@@ -1,10 +1,7 @@
-export interface AuthPayload {
-  id: number;
-  username: string;
-  email: string;
-  rate: number;
-  rateCount: number;
-  profilePicture: string;
-  roles: string[];
-  purpose: 'auth';
+import { AuthPayload as BaseAuthPayload } from '@lebonplan/shared-auth';
+
+export interface AuthPayload extends BaseAuthPayload {
+  rate?: number;
+  rateCount?: number;
+  profilePicture?: string | null;
 }

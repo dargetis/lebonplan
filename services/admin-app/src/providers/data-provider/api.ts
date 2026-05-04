@@ -32,6 +32,8 @@ const resourceToService: Record<string, ResourceMapping> = {
     depots: { serviceUrl: LOGISTICS_SERVICE_URL, endpoint: 'admin/relay-points' },
     announcements: { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'announcements' },
     'announcement-categories': { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'categories' },
+    // Slides du carousel de la home (admin) — backend: announcements-service/admin/homepage/carousel
+    'homepage-carousel': { serviceUrl: ANNOUNCEMENTS_SERVICE_URL, endpoint: 'admin/homepage/carousel' },
     // Commandes utilise l'endpoint "admin/orders" dans escrow-sales-service (pour admin)
     commandes: { serviceUrl: ESCROW_SALES_SERVICE_URL, endpoint: 'admin/orders' },
     // Deliveries utilise l'endpoint "admin/deliveries" dans logistics-service (pour admin)
@@ -345,6 +347,13 @@ export const dataProvider: DataProvider = {
                 };
             }
 
+            // Carousel de la homepage : enveloppe apiResponse({ data: CarouselSlide[] })
+            if (resource === 'homepage-carousel') {
+                const raw = response.data?.data ?? response.data;
+                const list = Array.isArray(raw) ? raw : [];
+                return { data: list as TData[], total: list.length };
+            }
+
             // Format standard pour les autres ressources
             if (response.data.data && typeof response.data.total === 'number') {
                 return {
@@ -389,6 +398,11 @@ export const dataProvider: DataProvider = {
             // announcement-categories GET /:id retourne { category, parents }
             if (resource === 'announcement-categories') {
                 const data = response.data?.category ?? response.data?.data?.category ?? response.data;
+                return { data };
+            }
+            // homepage-carousel : enveloppe apiResponse({ data: CarouselSlide })
+            if (resource === 'homepage-carousel') {
+                const data = response.data?.data ?? response.data;
                 return { data };
             }
             const { data } = response;
@@ -437,8 +451,13 @@ export const dataProvider: DataProvider = {
                     return { data };
                 }
             }
-            const { data } = await axiosInstance.post(url, variables);
-            return { data };
+            const res = await axiosInstance.post(url, variables);
+            // homepage-carousel : enveloppe apiResponse({ data })
+            if (resource === 'homepage-carousel') {
+                const data = res.data?.data ?? res.data;
+                return { data };
+            }
+            return { data: res.data };
         } catch (error: any) {
             // Si c'est une erreur 401, la laisser se propager
             if (error.is401Error || error.response?.status === 401) {
@@ -461,8 +480,8 @@ export const dataProvider: DataProvider = {
         const endpoint = mapping.endpoint;
         const url = `${baseURL}/${endpoint}/${id}`;
 
-        // users-service et announcement-categories utilisent PATCH
-        const usePatch = resource === 'users' || resource === 'announcement-categories';
+        // users-service, announcement-categories et homepage-carousel utilisent PATCH
+        const usePatch = resource === 'users' || resource === 'announcement-categories' || resource === 'homepage-carousel';
         const method = usePatch ? 'patch' as const : 'put';
         try {
             // announcement-categories : mise à jour avec FormData si image fourni
@@ -481,10 +500,15 @@ export const dataProvider: DataProvider = {
                 const data = res.data?.data ?? res.data;
                 return { data };
             }
-            const { data } = method === 'patch'
+            const res = method === 'patch'
                 ? await axiosInstance.patch(url, variables)
                 : await axiosInstance.put(url, variables);
-            return { data };
+            // homepage-carousel : enveloppe apiResponse({ data })
+            if (resource === 'homepage-carousel') {
+                const data = res.data?.data ?? res.data;
+                return { data };
+            }
+            return { data: res.data };
         } catch (error: any) {
             // Si c'est une erreur 401, la laisser se propager
             if (error.is401Error || error.response?.status === 401) {
