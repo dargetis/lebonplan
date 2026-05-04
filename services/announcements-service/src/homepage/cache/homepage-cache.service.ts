@@ -16,6 +16,7 @@ export class HomepageCacheService {
 
   static readonly KEY_CAROUSEL = 'homepage:carousel:v1';
   static readonly KEY_HOMEPAGE = 'homepage:data:v1';
+  static readonly KEY_HOMEPAGE_SECTIONS = 'homepage:sections:v1';
   static readonly DEFAULT_TTL_SECONDS = 120;
 
   constructor(@Inject(REDIS_CLIENT) private readonly redis: RedisClient) {}
@@ -56,7 +57,7 @@ export class HomepageCacheService {
     }
   }
 
-  /** Invalide les deux clés en parallèle. Appelé sur chaque mutation admin du carousel. */
+  /** Invalide toutes les clés homepage en parallèle. Appelé sur chaque mutation admin. */
   async invalidateAll(): Promise<void> {
     if (!this.redis) return;
 
@@ -64,6 +65,7 @@ export class HomepageCacheService {
       await this.redis.del(
         HomepageCacheService.KEY_CAROUSEL,
         HomepageCacheService.KEY_HOMEPAGE,
+        HomepageCacheService.KEY_HOMEPAGE_SECTIONS,
       );
     } catch (err) {
       this.logger.warn(
