@@ -226,6 +226,15 @@ export default function HomepageCarouselPage() {
 
   const refetch = query.refetch;
 
+  /** Slides activées mais non visibles sur le frontend à cause des dates */
+  const hiddenActiveSlides = useMemo(
+    () =>
+      slides.filter(
+        (s) => s.isActive && getSlideVisibility(s) !== "visible",
+      ),
+    [slides],
+  );
+
   // -- Modals --------------------------------------------------------------
 
   const openCreate = () => {
@@ -380,6 +389,21 @@ export default function HomepageCarouselPage() {
           </button>
         </div>
 
+        {hiddenActiveSlides.length > 0 && (
+          <div role="alert" className="alert alert-warning shadow">
+            <AlertCircle size={18} />
+            <div>
+              <span className="font-semibold">
+                {hiddenActiveSlides.length} slide{hiddenActiveSlides.length > 1 ? "s" : ""} activée{hiddenActiveSlides.length > 1 ? "s" : ""} mais non visible{hiddenActiveSlides.length > 1 ? "s" : ""} sur le frontend.
+              </span>
+              <p className="text-sm mt-0.5">
+                La date de début est future, la date de fin est expirée, ou les deux dates sont inversées.
+                Éditez la slide et effacez ou corrigez les dates (laissez vide = toujours visible).
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="card bg-base-100 shadow-xl">
           <div className="card-body p-0">
             {query.isLoading ? (
@@ -485,6 +509,52 @@ interface SlideRowProps {
   onDelete: (slide: CarouselSlide) => void;
 }
 
+type SlideVisibility =
+  | "visible"
+  | "inactive"
+  | "not_started"
+  | "expired"
+  | "invalid_dates";
+
+function getSlideVisibility(slide: CarouselSlide): SlideVisibility {
+  if (!slide.isActive) return "inactive";
+  const now = new Date();
+  if (slide.startsAt && slide.endsAt && new Date(slide.startsAt) >= new Date(slide.endsAt)) {
+    return "invalid_dates";
+  }
+  if (slide.startsAt && new Date(slide.startsAt) > now) return "not_started";
+  if (slide.endsAt && new Date(slide.endsAt) < now) return "expired";
+  return "visible";
+}
+
+const VISIBILITY_BADGE: Record<SlideVisibility, { label: string; className: string; title: string }> = {
+  visible: {
+    label: "Visible",
+    className: "badge-success",
+    title: "Cette slide s'affiche sur le frontend",
+  },
+  inactive: {
+    label: "Inactive",
+    className: "badge-ghost",
+    title: "Désactivée manuellement",
+  },
+  not_started: {
+    label: "Pas encore active",
+    className: "badge-warning",
+    title: "La date de début est dans le futur — la slide n'apparaît pas encore",
+  },
+  expired: {
+    label: "Expirée",
+    className: "badge-error",
+    title: "La date de fin est dépassée — la slide n'apparaît plus",
+  },
+  invalid_dates: {
+    label: "Dates invalides",
+    className: "badge-error",
+    title: "La date de début est postérieure à la date de fin — modifiez ou effacez les dates",
+  },
+};
+
 function SlideRow({
   slide,
   isFirst,
@@ -496,6 +566,8 @@ function SlideRow({
 }: SlideRowProps) {
   const start = slide.startsAt ? new Date(slide.startsAt).toLocaleString() : "—";
   const end = slide.endsAt ? new Date(slide.endsAt).toLocaleString() : "—";
+  const visibility = getSlideVisibility(slide);
+  const badge = VISIBILITY_BADGE[visibility];
   return (
     <tr className="border-b border-base-200 hover:bg-base-200/50">
       <td className="p-2 align-middle">
@@ -553,13 +625,29 @@ function SlideRow({
       <td className="p-2 align-middle text-xs">
         <div>du: {start}</div>
         <div>au: {end}</div>
+        {(visibility === "invalid_dates" || visibility === "not_started" || visibility === "expired") && (
+          <div className="mt-1 flex items-center gap-1 text-error font-medium">
+            <AlertCircle size={11} />
+            {visibility === "invalid_dates" && "Dates inversées"}
+            {visibility === "not_started" && "Pas encore démarrée"}
+            {visibility === "expired" && "Expirée"}
+          </div>
+        )}
       </td>
       <td className="p-2 align-middle">
-        {slide.isActive ? (
-          <span className="badge badge-success badge-sm">Active</span>
-        ) : (
-          <span className="badge badge-ghost badge-sm">Inactive</span>
-        )}
+        <div className="flex flex-col gap-1">
+          <span
+            className={`badge badge-sm ${badge.className}`}
+            title={badge.title}
+          >
+            {badge.label}
+          </span>
+          {slide.isActive && visibility !== "visible" && (
+            <span className="badge badge-ghost badge-sm" title="Activée mais non visible (dates)">
+              Activée
+            </span>
+          )}
+        </div>
       </td>
       <td className="p-2 align-middle">
         <div className="flex gap-1">
