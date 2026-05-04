@@ -92,6 +92,8 @@ WORKDIR /app/services/announcements-service
 EXPOSE 3000
 
 # `prisma db push --skip-generate` : on ne re-génère pas le client (déjà copié).
+# Le CLI Prisma est embarqué dans les deps runtime du service ; on évite `npx`
+# qui téléchargerait potentiellement une autre major au démarrage.
 # Utile uniquement si la collection n'existe pas encore — `prisma migrate deploy`
 # n'existe pas pour MongoDB.
-CMD ["sh", "-c", "npx prisma db push --skip-generate && node dist/src/main"]
+CMD ["sh", "-c", "pnpm exec prisma db push --skip-generate && node dist/src/main"]
