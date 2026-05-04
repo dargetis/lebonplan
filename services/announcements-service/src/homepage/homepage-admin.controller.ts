@@ -8,9 +8,14 @@ import {
   Param,
   Patch,
   Post,
+  UploadedFiles,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -23,6 +28,12 @@ import { UpdateCarouselSlideDto } from './dtos/update-carousel-slide.dto';
 import { ReorderCarouselSlidesDto } from './dtos/reorder-carousel-slides.dto';
 import { CarouselSlideResponseDto } from './dtos/carousel-slide-response.dto';
 import { apiResponse } from '../common/responses/api-response.util';
+
+type CarouselSlideFiles = {
+  image?: Express.Multer.File[];
+  mobileImage?: Express.Multer.File[];
+  backgroundImage?: Express.Multer.File[];
+};
 
 /**
  * Endpoints admin du carousel.
@@ -40,9 +51,43 @@ export class HomepageAdminController {
 
   @Post()
   @ApiOperation({ summary: 'Crée une slide.' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['targetType', 'image'],
+      properties: {
+        title: { type: 'string', maxLength: 120 },
+        subtitle: { type: 'string', maxLength: 200 },
+        description: { type: 'string', maxLength: 500 },
+        image: { type: 'string', format: 'binary' },
+        mobileImage: { type: 'string', format: 'binary' },
+        backgroundImage: { type: 'string', format: 'binary' },
+        displayOrder: { type: 'integer', minimum: 0, default: 0 },
+        isActive: { type: 'boolean', default: true },
+        targetType: { type: 'string', enum: ['NONE', 'ANNOUNCEMENT', 'ANNOUNCEMENTS', 'PROMOTION', 'CATEGORY', 'EXTERNAL_URL'] },
+        announcementIds: { type: 'array', items: { type: 'string' } },
+        promotionId: { type: 'string' },
+        categoryId: { type: 'string' },
+        externalUrl: { type: 'string' },
+        startsAt: { type: 'string', format: 'date-time' },
+        endsAt: { type: 'string', format: 'date-time' },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'image', maxCount: 1 },
+      { name: 'mobileImage', maxCount: 1 },
+      { name: 'backgroundImage', maxCount: 1 },
+    ]),
+  )
   @ApiOkResponse({ type: CarouselSlideResponseDto })
-  async create(@Body() dto: CreateCarouselSlideDto) {
-    const data = await this.service.createSlide(dto);
+  async create(
+    @Body() dto: CreateCarouselSlideDto,
+    @UploadedFiles() files?: CarouselSlideFiles,
+  ) {
+    const data = await this.service.createSlide(dto, files);
     return apiResponse({ data, message: 'Slide créée', statusCode: HttpStatus.CREATED });
   }
 
@@ -73,9 +118,46 @@ export class HomepageAdminController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Met à jour une slide.' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', maxLength: 120 },
+        subtitle: { type: 'string', maxLength: 200 },
+        description: { type: 'string', maxLength: 500 },
+        image: { type: 'string', format: 'binary' },
+        mobileImage: { type: 'string', format: 'binary' },
+        backgroundImage: { type: 'string', format: 'binary' },
+        imageUrl: { type: 'string' },
+        mobileImageUrl: { type: 'string' },
+        backgroundImageUrl: { type: 'string' },
+        displayOrder: { type: 'integer', minimum: 0 },
+        isActive: { type: 'boolean' },
+        targetType: { type: 'string', enum: ['NONE', 'ANNOUNCEMENT', 'ANNOUNCEMENTS', 'PROMOTION', 'CATEGORY', 'EXTERNAL_URL'] },
+        announcementIds: { type: 'array', items: { type: 'string' } },
+        promotionId: { type: 'string' },
+        categoryId: { type: 'string' },
+        externalUrl: { type: 'string' },
+        startsAt: { type: 'string', format: 'date-time' },
+        endsAt: { type: 'string', format: 'date-time' },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'image', maxCount: 1 },
+      { name: 'mobileImage', maxCount: 1 },
+      { name: 'backgroundImage', maxCount: 1 },
+    ]),
+  )
   @ApiOkResponse({ type: CarouselSlideResponseDto })
-  async update(@Param('id') id: string, @Body() dto: UpdateCarouselSlideDto) {
-    const data = await this.service.updateSlide(id, dto);
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateCarouselSlideDto,
+    @UploadedFiles() files?: CarouselSlideFiles,
+  ) {
+    const data = await this.service.updateSlide(id, dto, files);
     return apiResponse({ data, message: 'Slide mise à jour' });
   }
 

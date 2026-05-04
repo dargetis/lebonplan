@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  BadGatewayException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -12,6 +14,8 @@ import {
   Prisma,
   PromotionStatus,
 } from '@generated/prisma';
+import { STORAGE, type StorageRegistry } from '@lebonplan/shared-storage';
+import { Types } from 'mongoose';
 import { CreateCarouselSlideDto } from './dtos/create-carousel-slide.dto';
 import { UpdateCarouselSlideDto } from './dtos/update-carousel-slide.dto';
 import { ReorderCarouselSlidesDto } from './dtos/reorder-carousel-slides.dto';
@@ -44,13 +48,22 @@ type LightAnnouncement = Pick<
   'id' | 'title' | 'price' | 'currency' | 'city' | 'district' | 'images' | 'stockQuantity'
 >;
 
+type CarouselSlideFiles = {
+  image?: Express.Multer.File[];
+  mobileImage?: Express.Multer.File[];
+  backgroundImage?: Express.Multer.File[];
+};
+
 @Injectable()
 export class HomepageService {
   private readonly logger = new Logger(HomepageService.name);
+  private readonly mediaDiskName = process.env.ANNOUNCEMENTS_MEDIA_DISK_NAME || 'media';
 
   constructor(
     private readonly prisma: PrismaClient,
     private readonly cache: HomepageCacheService,
+    @Inject(STORAGE)
+    private readonly storage: StorageRegistry,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -104,26 +117,30 @@ export class HomepageService {
   // ADMIN ENDPOINTS
   // ---------------------------------------------------------------------------
 
-  async createSlide(dto: CreateCarouselSlideDto): Promise<CarouselSlideResponseDto> {
-    this.validateBusinessRules(dto);
+  async createSlide(
+    dto: CreateCarouselSlideDto,
+    files?: CarouselSlideFiles,
+  ): Promise<CarouselSlideResponseDto> {
+    const payload = await this.applyUploadedMedia(dto, files);
+    this.validateBusinessRules(payload);
 
     const created = await this.prisma.carouselSlide.create({
       data: {
-        title: dto.title,
-        subtitle: dto.subtitle,
-        description: dto.description,
-        imageUrl: dto.imageUrl,
-        mobileImageUrl: dto.mobileImageUrl,
-        backgroundImageUrl: dto.backgroundImageUrl,
-        displayOrder: dto.displayOrder ?? 0,
-        isActive: dto.isActive ?? true,
-        targetType: dto.targetType,
-        announcementIds: dto.announcementIds ?? [],
-        promotionId: dto.promotionId,
-        categoryId: dto.categoryId,
-        externalUrl: dto.externalUrl,
-        startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
-        endsAt: dto.endsAt ? new Date(dto.endsAt) : null,
+        title: payload.title,
+        subtitle: payload.subtitle,
+        description: payload.description,
+        imageUrl: payload.imageUrl!,
+        mobileImageUrl: payload.mobileImageUrl,
+        backgroundImageUrl: payload.backgroundImageUrl,
+        displayOrder: payload.displayOrder ?? 0,
+        isActive: payload.isActive ?? true,
+        targetType: payload.targetType,
+        announcementIds: payload.announcementIds ?? [],
+        promotionId: payload.promotionId,
+        categoryId: payload.categoryId,
+        externalUrl: payload.externalUrl,
+        startsAt: payload.startsAt ? new Date(payload.startsAt) : null,
+        endsAt: payload.endsAt ? new Date(payload.endsAt) : null,
       },
     });
 
@@ -147,51 +164,54 @@ export class HomepageService {
   async updateSlide(
     id: string,
     dto: UpdateCarouselSlideDto,
+    files?: CarouselSlideFiles,
   ): Promise<CarouselSlideResponseDto> {
     const existing = await this.prisma.carouselSlide.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Slide ${id} introuvable`);
 
+    const payload = await this.applyUploadedMedia(dto, files);
+
     // Re-valide les invariants métier sur l'état FUSIONNÉ (pas seulement sur les champs envoyés)
     // pour éviter qu'un PATCH partiel laisse la slide dans un état incohérent.
     const merged: CreateCarouselSlideDto = {
-      title: dto.title ?? existing.title ?? undefined,
-      subtitle: dto.subtitle ?? existing.subtitle ?? undefined,
-      description: dto.description ?? existing.description ?? undefined,
-      imageUrl: dto.imageUrl ?? existing.imageUrl,
-      mobileImageUrl: dto.mobileImageUrl ?? existing.mobileImageUrl ?? undefined,
+      title: payload.title ?? existing.title ?? undefined,
+      subtitle: payload.subtitle ?? existing.subtitle ?? undefined,
+      description: payload.description ?? existing.description ?? undefined,
+      imageUrl: payload.imageUrl ?? existing.imageUrl,
+      mobileImageUrl: payload.mobileImageUrl ?? existing.mobileImageUrl ?? undefined,
       backgroundImageUrl:
-        dto.backgroundImageUrl ?? existing.backgroundImageUrl ?? undefined,
-      displayOrder: dto.displayOrder ?? existing.displayOrder,
-      isActive: dto.isActive ?? existing.isActive,
-      targetType: dto.targetType ?? existing.targetType,
-      announcementIds: dto.announcementIds ?? existing.announcementIds,
-      promotionId: dto.promotionId ?? existing.promotionId ?? undefined,
-      categoryId: dto.categoryId ?? existing.categoryId ?? undefined,
-      externalUrl: dto.externalUrl ?? existing.externalUrl ?? undefined,
+        payload.backgroundImageUrl ?? existing.backgroundImageUrl ?? undefined,
+      displayOrder: payload.displayOrder ?? existing.displayOrder,
+      isActive: payload.isActive ?? existing.isActive,
+      targetType: payload.targetType ?? existing.targetType,
+      announcementIds: payload.announcementIds ?? existing.announcementIds,
+      promotionId: payload.promotionId ?? existing.promotionId ?? undefined,
+      categoryId: payload.categoryId ?? existing.categoryId ?? undefined,
+      externalUrl: payload.externalUrl ?? existing.externalUrl ?? undefined,
       startsAt:
-        dto.startsAt ?? existing.startsAt?.toISOString() ?? undefined,
-      endsAt: dto.endsAt ?? existing.endsAt?.toISOString() ?? undefined,
+        payload.startsAt ?? existing.startsAt?.toISOString() ?? undefined,
+      endsAt: payload.endsAt ?? existing.endsAt?.toISOString() ?? undefined,
     };
     this.validateBusinessRules(merged);
 
     const updated = await this.prisma.carouselSlide.update({
       where: { id },
       data: {
-        title: dto.title,
-        subtitle: dto.subtitle,
-        description: dto.description,
-        imageUrl: dto.imageUrl,
-        mobileImageUrl: dto.mobileImageUrl,
-        backgroundImageUrl: dto.backgroundImageUrl,
-        displayOrder: dto.displayOrder,
-        isActive: dto.isActive,
-        targetType: dto.targetType,
-        announcementIds: dto.announcementIds,
-        promotionId: dto.promotionId,
-        categoryId: dto.categoryId,
-        externalUrl: dto.externalUrl,
-        startsAt: dto.startsAt !== undefined ? new Date(dto.startsAt) : undefined,
-        endsAt: dto.endsAt !== undefined ? new Date(dto.endsAt) : undefined,
+        title: payload.title,
+        subtitle: payload.subtitle,
+        description: payload.description,
+        imageUrl: payload.imageUrl,
+        mobileImageUrl: payload.mobileImageUrl,
+        backgroundImageUrl: payload.backgroundImageUrl,
+        displayOrder: payload.displayOrder,
+        isActive: payload.isActive,
+        targetType: payload.targetType,
+        announcementIds: payload.announcementIds,
+        promotionId: payload.promotionId,
+        categoryId: payload.categoryId,
+        externalUrl: payload.externalUrl,
+        startsAt: payload.startsAt !== undefined ? new Date(payload.startsAt) : undefined,
+        endsAt: payload.endsAt !== undefined ? new Date(payload.endsAt) : undefined,
       },
     });
 
@@ -246,13 +266,47 @@ export class HomepageService {
   // PRIVATE
   // ---------------------------------------------------------------------------
 
+  private async uploadImage(file: Express.Multer.File): Promise<string> {
+    const fileName = `${new Types.ObjectId().toHexString()}-${file.originalname}`;
+
+    try {
+      const disk = this.storage.disk(this.mediaDiskName);
+      await disk.write(fileName, file.buffer, { contentType: file.mimetype });
+      return disk.publicUrl(fileName);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new BadGatewayException(
+        `Impossible d'uploader l'image du carousel (stockage indisponible). Vérifiez MINIO_* (${message})`,
+      );
+    }
+  }
+
+  private async applyUploadedMedia<T extends CreateCarouselSlideDto | UpdateCarouselSlideDto>(
+    dto: T,
+    files?: CarouselSlideFiles,
+  ): Promise<T> {
+    const next = { ...dto };
+
+    if (files?.image?.[0]) {
+      next.imageUrl = await this.uploadImage(files.image[0]);
+    }
+    if (files?.mobileImage?.[0]) {
+      next.mobileImageUrl = await this.uploadImage(files.mobileImage[0]);
+    }
+    if (files?.backgroundImage?.[0]) {
+      next.backgroundImageUrl = await this.uploadImage(files.backgroundImage[0]);
+    }
+
+    return next;
+  }
+
   /**
    * Validation métier croisée. Volontairement extraite du DTO pour pouvoir être
    * réappliquée à l'état fusionné lors d'un PATCH.
    */
   private validateBusinessRules(dto: CreateCarouselSlideDto): void {
     if (!dto.imageUrl) {
-      throw new BadRequestException('imageUrl est obligatoire');
+      throw new BadRequestException('Une image principale est obligatoire (fichier uploadé ou imageUrl existante)');
     }
 
     if ((dto.displayOrder ?? 0) < 0) {

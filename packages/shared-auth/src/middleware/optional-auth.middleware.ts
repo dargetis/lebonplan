@@ -3,7 +3,7 @@ import { VeridotVerifier } from '@veridot/core';
 import { NextFunction, Response } from 'express';
 import { AUTH_VERIFIER_TOKEN } from '../constants';
 import { RequestWithUser } from '../interfaces/request-with-user.interface';
-import { isAuthPayload } from '../utils/auth-payload.util';
+import { toAuthPayload } from '../utils/auth-payload.util';
 
 @Injectable()
 export class OptionalAuthMiddleware implements NestMiddleware {
@@ -32,8 +32,9 @@ export class OptionalAuthMiddleware implements NestMiddleware {
     }
 
     try {
-      const payload = await this.verifier.verify(token);
-      if (isAuthPayload(payload)) {
+      const raw = await this.verifier.verify(token);
+      const payload = toAuthPayload(raw);
+      if (payload) {
         req.user = payload;
       }
     } catch (error) {

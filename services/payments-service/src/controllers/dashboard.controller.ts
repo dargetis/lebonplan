@@ -1,12 +1,13 @@
-import { Controller, Get, Query, HttpCode, HttpStatus, Req, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Query, HttpCode, HttpStatus, Req, ForbiddenException, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
-import { CurrentUser, AuthPayload } from '@lebonplan/shared-auth';
+import { CurrentUser, AuthPayload, AuthGuard } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { PaymentRepository } from '../repositories/payment.repository';
 
 @Controller('admin/dashboard')
 @ApiTags('Dashboard')
 @ApiBearerAuth('access-token')
+@UseGuards(AuthGuard)
 export class DashboardController {
   constructor(
     private readonly paymentRepository: PaymentRepository,
@@ -32,8 +33,8 @@ export class DashboardController {
     const logger = req.logger || this.logger;
     const userId = String(user.id);
 
-    // Check if user is admin
-    const isAdmin = user.roles?.some((role: any) => role.roleName === 'admin') || user.roles?.includes('admin');
+    // roles sont des strings minuscules issus du JWT Veridot (ex: 'admin', 'user')
+    const isAdmin = Array.isArray(user.roles) && user.roles.includes('admin');
     if (!isAdmin) {
       throw new ForbiddenException('Admin access required');
     }

@@ -14,6 +14,12 @@ export { AuthPayload } from './interfaces/auth-payload.interface';
 export { JwtPayload } from './interfaces/jwt-payload.interface';
 export { RequestWithUser } from './interfaces/request-with-user.interface';
 
+export {
+  toAuthPayload,
+  isAuthPayload,
+  parseAudience,
+} from './utils/auth-payload.util';
+
 // Middleware
 export { OptionalAuthMiddleware } from './middleware/optional-auth.middleware';
 export { OptionalDverifyMiddleware } from './middleware/optional-dverify.middleware';

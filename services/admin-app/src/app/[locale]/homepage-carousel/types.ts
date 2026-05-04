@@ -42,8 +42,11 @@ export interface SlideFormState {
   subtitle: string;
   description: string;
   imageUrl: string;
+  imageFile: File | null;
   mobileImageUrl: string;
+  mobileImageFile: File | null;
   backgroundImageUrl: string;
+  backgroundImageFile: File | null;
   displayOrder: string;
   isActive: boolean;
   targetType: CarouselTargetType;
@@ -60,8 +63,11 @@ export const EMPTY_FORM: SlideFormState = {
   subtitle: "",
   description: "",
   imageUrl: "",
+  imageFile: null,
   mobileImageUrl: "",
+  mobileImageFile: null,
   backgroundImageUrl: "",
+  backgroundImageFile: null,
   displayOrder: "0",
   isActive: true,
   targetType: "NONE",

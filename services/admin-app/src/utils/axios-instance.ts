@@ -1,9 +1,17 @@
 "use client";
 
-import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
-import Cookies from "js-cookie";
-import { TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY } from "@/config/services";
+import axios, {
+    AxiosError,
+    AxiosHeaders,
+    AxiosInstance,
+    InternalAxiosRequestConfig,
+} from "axios";
 import { refreshAuthSession } from "./refresh-auth-session";
+import {
+    clearPersistedAuthSession,
+    getAccessToken,
+    getRefreshToken,
+} from "./auth-session";
 
 // État partagé pour éviter les rafraîchissements concurrents.
 let isRefreshing = false;
@@ -14,9 +22,7 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 const redirectToLogin = (): void => {
     if (typeof window === "undefined") return;
 
-    Cookies.remove(TOKEN_KEY, { path: "/" });
-    Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
-    Cookies.remove(USER_KEY, { path: "/" });
+    clearPersistedAuthSession();
 
     const currentPath = window.location.pathname + window.location.search;
     const locale = window.location.pathname.split("/")[1] || "fr";
@@ -27,15 +33,22 @@ const redirectToLogin = (): void => {
     }
 };
 
-const axiosInstance: AxiosInstance = axios.create({
-    adapter: "fetch",
-});
+const axiosInstance: AxiosInstance = axios.create();
+
+const withAuthorizationHeader = (
+    headers: InternalAxiosRequestConfig["headers"] | undefined,
+    token: string,
+) => {
+    const nextHeaders = AxiosHeaders.from(headers ?? {});
+    nextHeaders.set("Authorization", `Bearer ${token}`);
+    return nextHeaders;
+};
 
 // Injecte automatiquement le token Bearer.
 axiosInstance.interceptors.request.use((config) => {
-    const token = Cookies.get(TOKEN_KEY);
+    const token = getAccessToken();
     if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+        config.headers = withAuthorizationHeader(config.headers, token);
     }
     return config;
 });
@@ -65,7 +78,7 @@ axiosInstance.interceptors.response.use(
             return Promise.reject(error);
         }
 
-        const refreshToken = Cookies.get(REFRESH_TOKEN_KEY);
+        const refreshToken = getRefreshToken();
         if (!refreshToken) {
             redirectToLogin();
             return Promise.reject(error);
@@ -80,7 +93,10 @@ axiosInstance.interceptors.response.use(
                         reject(error);
                         return;
                     }
-                    originalRequest.headers.Authorization = `Bearer ${newToken}`;
+                    originalRequest.headers = withAuthorizationHeader(
+                        originalRequest.headers,
+                        newToken,
+                    );
                     resolve(axiosInstance(originalRequest));
                 });
             });
@@ -90,14 +106,17 @@ axiosInstance.interceptors.response.use(
 
         try {
             await refreshAuthSession();
-            const newToken = Cookies.get(TOKEN_KEY) ?? "";
+            const newToken = getAccessToken() ?? "";
             isRefreshing = false;
 
             const queue = pendingRetries;
             pendingRetries = [];
             queue.forEach((cb) => cb(newToken));
 
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
+            originalRequest.headers = withAuthorizationHeader(
+                originalRequest.headers,
+                newToken,
+            );
             return axiosInstance(originalRequest);
         } catch (refreshError) {
             isRefreshing = false;

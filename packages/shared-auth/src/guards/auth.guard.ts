@@ -13,7 +13,7 @@ import { VeridotError, VeridotErrorCode, VeridotVerifier } from '@veridot/core';
 import { AUTH_VERIFIER_TOKEN } from '../constants';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { RequestWithUser } from '../interfaces/request-with-user.interface';
-import { isAuthPayload } from '../utils/auth-payload.util';
+import { toAuthPayload } from '../utils/auth-payload.util';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -47,9 +47,10 @@ export class AuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.verifier.verify(token);
+      const raw = await this.verifier.verify(token);
+      const payload = toAuthPayload(raw);
 
-      if (!isAuthPayload(payload)) {
+      if (!payload) {
         throw new UnauthorizedException('Token invalide ou usage non autorisé');
       }
 

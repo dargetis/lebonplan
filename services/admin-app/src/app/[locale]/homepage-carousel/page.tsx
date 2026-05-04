@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -27,6 +27,12 @@ import {
   ArrowDown,
   ExternalLink,
   GalleryHorizontalEnd,
+  Type,
+  Images,
+  Target,
+  CalendarRange,
+  AlertCircle,
+  Eye,
 } from "lucide-react";
 import {
   CAROUSEL_TARGET_TYPES,
@@ -62,8 +68,11 @@ function slideToForm(s: CarouselSlide): SlideFormState {
     subtitle: s.subtitle ?? "",
     description: s.description ?? "",
     imageUrl: s.imageUrl ?? "",
+    imageFile: null,
     mobileImageUrl: s.mobileImageUrl ?? "",
+    mobileImageFile: null,
     backgroundImageUrl: s.backgroundImageUrl ?? "",
+    backgroundImageFile: null,
     displayOrder: String(s.displayOrder ?? 0),
     isActive: s.isActive ?? true,
     targetType: s.targetType,
@@ -76,45 +85,72 @@ function slideToForm(s: CarouselSlide): SlideFormState {
   };
 }
 
+function appendIfPresent(payload: FormData, key: string, value: string) {
+  const normalized = value.trim();
+  if (normalized) {
+    payload.append(key, normalized);
+  }
+}
+
 /**
- * Construit le payload backend à partir du form. Filtre les champs non pertinents
- * pour le `targetType` choisi pour éviter d'envoyer des valeurs orphelines qui
- * piégeraient la validation côté backend.
+ * Construit le payload multipart pour le backend.
+ * - les champs texte restent pilotés par FormData ;
+ * - les images sont envoyées comme fichiers si l'utilisateur en choisit ;
+ * - les URLs existantes sont conservées en édition si aucun nouveau fichier n'est fourni.
  */
-function formToPayload(form: SlideFormState): Record<string, unknown> {
-  const base: Record<string, unknown> = {
-    title: form.title || undefined,
-    subtitle: form.subtitle || undefined,
-    description: form.description || undefined,
-    imageUrl: form.imageUrl,
-    mobileImageUrl: form.mobileImageUrl || undefined,
-    backgroundImageUrl: form.backgroundImageUrl || undefined,
-    displayOrder: Number(form.displayOrder) || 0,
-    isActive: form.isActive,
-    targetType: form.targetType,
-    startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : undefined,
-    endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : undefined,
-  };
+function formToPayload(form: SlideFormState): FormData {
+  const payload = new FormData();
+
+  appendIfPresent(payload, "title", form.title);
+  appendIfPresent(payload, "subtitle", form.subtitle);
+  appendIfPresent(payload, "description", form.description);
+  appendIfPresent(payload, "imageUrl", form.imageUrl);
+  appendIfPresent(payload, "mobileImageUrl", form.mobileImageUrl);
+  appendIfPresent(payload, "backgroundImageUrl", form.backgroundImageUrl);
+
+  if (form.imageFile) {
+    payload.append("image", form.imageFile);
+  }
+  if (form.mobileImageFile) {
+    payload.append("mobileImage", form.mobileImageFile);
+  }
+  if (form.backgroundImageFile) {
+    payload.append("backgroundImage", form.backgroundImageFile);
+  }
+
+  payload.append("displayOrder", String(Number(form.displayOrder) || 0));
+  payload.append("isActive", String(form.isActive));
+  payload.append("targetType", form.targetType);
+
+  if (form.startsAt) {
+    payload.append("startsAt", new Date(form.startsAt).toISOString());
+  }
+  if (form.endsAt) {
+    payload.append("endsAt", new Date(form.endsAt).toISOString());
+  }
 
   switch (form.targetType) {
     case "ANNOUNCEMENT":
     case "ANNOUNCEMENTS":
-      base.announcementIds = form.announcementIds;
+      form.announcementIds.forEach((announcementId) => {
+        payload.append("announcementIds", announcementId);
+      });
       break;
     case "PROMOTION":
-      base.promotionId = form.promotionId;
+      appendIfPresent(payload, "promotionId", form.promotionId);
       break;
     case "CATEGORY":
-      base.categoryId = form.categoryId;
+      appendIfPresent(payload, "categoryId", form.categoryId);
       break;
     case "EXTERNAL_URL":
-      base.externalUrl = form.externalUrl;
+      appendIfPresent(payload, "externalUrl", form.externalUrl);
       break;
     case "NONE":
     default:
       break;
   }
-  return base;
+
+  return payload;
 }
 
 /**
@@ -122,7 +158,9 @@ function formToPayload(form: SlideFormState): Record<string, unknown> {
  * Renvoie le 1er message d'erreur trouvé, ou null si tout est OK.
  */
 function validateForm(form: SlideFormState): string | null {
-  if (!form.imageUrl.trim()) return "imageUrl est obligatoire";
+  if (!form.imageFile && !form.imageUrl.trim()) {
+    return "L'image principale est obligatoire";
+  }
   if (Number(form.displayOrder) < 0) return "displayOrder doit être positif";
   if (form.startsAt && form.endsAt && new Date(form.startsAt) >= new Date(form.endsAt)) {
     return "La date de début doit être strictement antérieure à la date de fin";
@@ -607,6 +645,109 @@ interface SlideModalProps {
   onSubmit: () => void;
 }
 
+function SectionHeader({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <div className="flex items-center gap-2 pt-2">
+      <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-primary/10 text-primary shrink-0">
+        {icon}
+      </div>
+      <span className="text-sm font-semibold text-base-content/80 uppercase tracking-wide">{label}</span>
+      <div className="flex-1 h-px bg-base-300" />
+    </div>
+  );
+}
+
+function MediaPreview({
+  file,
+  fallbackUrl,
+  alt,
+}: {
+  file: File | null;
+  fallbackUrl?: string;
+  alt: string;
+}) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(fallbackUrl?.trim() || null);
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(fallbackUrl?.trim() || null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    setPreviewUrl(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [fallbackUrl, file]);
+
+  if (!previewUrl) {
+    return null;
+  }
+
+  return (
+    <div className="rounded-xl overflow-hidden border border-base-300 relative aspect-video bg-base-200">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={previewUrl} alt={alt} className="h-full w-full object-cover" />
+      <div className="absolute top-2 left-2 badge badge-sm badge-neutral gap-1 opacity-80">
+        <Eye size={10} /> Aperçu
+      </div>
+    </div>
+  );
+}
+
+function FileUploadField({
+  label,
+  required,
+  file,
+  existingUrl,
+  accept = "image/*",
+  hint,
+  onFileChange,
+}: {
+  label: string;
+  required?: boolean;
+  file: File | null;
+  existingUrl?: string;
+  accept?: string;
+  hint?: string;
+  onFileChange: (file: File | null) => void;
+}) {
+  const hasExistingAsset = Boolean(existingUrl?.trim());
+
+  return (
+    <div className="form-control">
+      <label className="label pb-1">
+        <span className="label-text font-medium">
+          {label}
+          {required ? <span className="text-error"> *</span> : null}
+        </span>
+        {!file && hasExistingAsset ? (
+          <span className="label-text-alt text-base-content/50">média actuel conservé</span>
+        ) : null}
+      </label>
+      <input
+        type="file"
+        accept={accept}
+        className="file-input file-input-bordered file-input-sm w-full"
+        onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
+      />
+      <div className="mt-1.5 flex min-h-5 items-center gap-2 text-xs text-base-content/55">
+        {file ? (
+          <span className="truncate">{file.name}</span>
+        ) : hint ? (
+          <span>{hint}</span>
+        ) : hasExistingAsset ? (
+          <span className="truncate">Fichier déjà enregistré</span>
+        ) : (
+          <span>Aucun fichier sélectionné</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Formulaire create/edit unifié — réutilisé pour les deux modes.
  * Les champs spécifiques à `targetType` (announcementIds, promotionId, …) sont
@@ -623,8 +764,6 @@ function SlideModal({
   onCancel,
   onSubmit,
 }: SlideModalProps) {
-  // Au changement de targetType, on nettoie les champs non pertinents pour éviter
-  // de garder des valeurs résiduelles d'un type précédent.
   const setTargetType = (t: CarouselTargetType) => {
     setForm((f) => ({
       ...f,
@@ -636,177 +775,252 @@ function SlideModal({
     }));
   };
 
+  const isCreate = id === "create_slide_modal";
+
   return (
     <dialog id={id} className="modal" style={{ zIndex: 50 }}>
-      <div className="modal-box max-w-3xl">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-lg">{title}</h3>
+      <div className="modal-box max-w-2xl p-0 overflow-hidden flex flex-col max-h-[90vh]">
+        {/* En-tête */}
+        <div className={`flex items-center justify-between px-6 py-4 border-b border-base-300 ${isCreate ? "bg-primary/5" : "bg-base-200/60"}`}>
+          <div className="flex items-center gap-3">
+            <div className={`flex items-center justify-center w-9 h-9 rounded-xl ${isCreate ? "bg-primary text-primary-content" : "bg-base-300 text-base-content"}`}>
+              <GalleryHorizontalEnd size={18} />
+            </div>
+            <div>
+              <h3 className="font-bold text-base leading-tight">{title}</h3>
+              <p className="text-xs text-base-content/50">{isCreate ? "Créer une nouvelle slide" : "Modifier les informations"}</p>
+            </div>
+          </div>
           <button
             type="button"
             className="btn btn-sm btn-circle btn-ghost"
             onClick={onCancel}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
+        {/* Corps scrollable */}
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSubmit();
-          }}
-          className="space-y-4"
+          onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
+          className="flex flex-col flex-1 overflow-hidden"
         >
-          {formError && (
-            <div className="alert alert-error text-sm">
-              <span>{formError}</span>
-            </div>
-          )}
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+            {formError && (
+              <div className="alert alert-error text-sm py-3">
+                <AlertCircle size={16} className="shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="form-control">
-              <label className="label"><span className="label-text">Titre</span></label>
-              <input
-                type="text"
-                className="input input-bordered"
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                maxLength={120}
-              />
-            </div>
-            <div className="form-control">
-              <label className="label"><span className="label-text">Sous-titre</span></label>
-              <input
-                type="text"
-                className="input input-bordered"
-                value={form.subtitle}
-                onChange={(e) => setForm((f) => ({ ...f, subtitle: e.target.value }))}
-                maxLength={200}
-              />
-            </div>
-          </div>
+            {/* Section : Contenu textuel */}
+            <SectionHeader icon={<Type size={14} />} label="Contenu textuel" />
 
-          <div className="form-control">
-            <label className="label"><span className="label-text">Description</span></label>
-            <textarea
-              className="textarea textarea-bordered"
-              rows={2}
-              maxLength={500}
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="form-control sm:col-span-2">
-              <label className="label">
-                <span className="label-text">Image principale (URL) *</span>
-              </label>
-              <input
-                type="url"
-                className="input input-bordered"
-                value={form.imageUrl}
-                onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
-                placeholder="https://minio.lebonplan.cm/..."
-                required
-              />
-            </div>
-            <div className="form-control">
-              <label className="label"><span className="label-text">Ordre</span></label>
-              <input
-                type="number"
-                min={0}
-                className="input input-bordered"
-                value={form.displayOrder}
-                onChange={(e) => setForm((f) => ({ ...f, displayOrder: e.target.value }))}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="form-control">
-              <label className="label"><span className="label-text">Image mobile (URL)</span></label>
-              <input
-                type="url"
-                className="input input-bordered"
-                value={form.mobileImageUrl}
-                onChange={(e) => setForm((f) => ({ ...f, mobileImageUrl: e.target.value }))}
-              />
-            </div>
-            <div className="form-control">
-              <label className="label"><span className="label-text">Image de fond (URL)</span></label>
-              <input
-                type="url"
-                className="input input-bordered"
-                value={form.backgroundImageUrl}
-                onChange={(e) => setForm((f) => ({ ...f, backgroundImageUrl: e.target.value }))}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="form-control sm:col-span-1">
-              <label className="label"><span className="label-text">Type de cible</span></label>
-              <select
-                className="select select-bordered"
-                value={form.targetType}
-                onChange={(e) => setTargetType(e.target.value as CarouselTargetType)}
-              >
-                {CAROUSEL_TARGET_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {TARGET_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="form-control sm:col-span-2 flex flex-row items-end gap-3">
-              <label className="label cursor-pointer gap-2">
-                <span className="label-text">Active</span>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium">Titre</span>
+                  <span className="label-text-alt text-base-content/40">{form.title.length}/120</span>
+                </label>
                 <input
-                  type="checkbox"
-                  className="toggle toggle-success"
-                  checked={form.isActive}
-                  onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
+                  type="text"
+                  className="input input-bordered input-sm"
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  maxLength={120}
+                  placeholder="Titre accrocheur…"
                 />
-              </label>
+              </div>
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium">Sous-titre</span>
+                  <span className="label-text-alt text-base-content/40">{form.subtitle.length}/200</span>
+                </label>
+                <input
+                  type="text"
+                  className="input input-bordered input-sm"
+                  value={form.subtitle}
+                  onChange={(e) => setForm((f) => ({ ...f, subtitle: e.target.value }))}
+                  maxLength={200}
+                  placeholder="Courte accroche…"
+                />
+              </div>
             </div>
-          </div>
 
-          <TargetSpecificFields form={form} setForm={setForm} categories={categories} />
+            <div className="form-control w-full gap-2">
+              <div className="flex w-full items-center justify-between">
+                <span className="text-sm font-medium text-base-content">Description</span>
+                <span className="text-xs text-base-content/40">{form.description.length}/500</span>
+              </div>
+              <textarea
+                className="textarea textarea-bordered textarea-sm min-h-[112px] w-full"
+                rows={4}
+                maxLength={500}
+                value={form.description}
+                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                placeholder="Texte secondaire affiché sur la slide, sous le titre principal…"
+              />
+              <p className="text-xs text-base-content/50">
+                Utilisez ce champ pour le bloc narratif de la slide.
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="form-control">
-              <label className="label"><span className="label-text">Date de début</span></label>
-              <input
-                type="datetime-local"
-                className="input input-bordered"
-                value={form.startsAt}
-                onChange={(e) => setForm((f) => ({ ...f, startsAt: e.target.value }))}
+            {/* Section : Médias */}
+            <SectionHeader icon={<Images size={14} />} label="Médias" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <FileUploadField
+                  label="Image principale"
+                  required
+                  file={form.imageFile}
+                  existingUrl={form.imageUrl}
+                  hint="Fichier desktop principal de la slide"
+                  onFileChange={(file) => setForm((f) => ({ ...f, imageFile: file }))}
+                />
+              </div>
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium">Ordre d&apos;affichage</span>
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  className="input input-bordered input-sm"
+                  value={form.displayOrder}
+                  onChange={(e) => setForm((f) => ({ ...f, displayOrder: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <MediaPreview
+              file={form.imageFile}
+              fallbackUrl={form.imageUrl}
+              alt="Aperçu image principale"
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <FileUploadField
+                label="Image mobile"
+                file={form.mobileImageFile}
+                existingUrl={form.mobileImageUrl}
+                hint="Version recadrée pour smartphone"
+                onFileChange={(file) => setForm((f) => ({ ...f, mobileImageFile: file }))}
+              />
+              <FileUploadField
+                label="Image de fond"
+                file={form.backgroundImageFile}
+                existingUrl={form.backgroundImageUrl}
+                hint="Illustration ou texture derrière la slide"
+                onFileChange={(file) => setForm((f) => ({ ...f, backgroundImageFile: file }))}
               />
             </div>
-            <div className="form-control">
-              <label className="label"><span className="label-text">Date de fin</span></label>
-              <input
-                type="datetime-local"
-                className="input input-bordered"
-                value={form.endsAt}
-                onChange={(e) => setForm((f) => ({ ...f, endsAt: e.target.value }))}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <MediaPreview
+                file={form.mobileImageFile}
+                fallbackUrl={form.mobileImageUrl}
+                alt="Aperçu image mobile"
+              />
+              <MediaPreview
+                file={form.backgroundImageFile}
+                fallbackUrl={form.backgroundImageUrl}
+                alt="Aperçu image de fond"
               />
             </div>
+
+            {/* Section : Comportement */}
+            <SectionHeader icon={<Target size={14} />} label="Comportement & cible" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium">Type de cible</span>
+                </label>
+                <select
+                  className="select select-bordered select-sm"
+                  value={form.targetType}
+                  onChange={(e) => setTargetType(e.target.value as CarouselTargetType)}
+                >
+                  {CAROUSEL_TARGET_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {TARGET_LABELS[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium">Statut</span>
+                </label>
+                <label className={`flex items-center gap-3 px-4 py-2 rounded-lg border cursor-pointer transition-colors ${form.isActive ? "border-success/40 bg-success/5" : "border-base-300 bg-base-200/50"}`}>
+                  <input
+                    type="checkbox"
+                    className="toggle toggle-success toggle-sm"
+                    checked={form.isActive}
+                    onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
+                  />
+                  <span className={`text-sm font-medium ${form.isActive ? "text-success" : "text-base-content/60"}`}>
+                    {form.isActive ? "Active" : "Inactive"}
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <TargetSpecificFields form={form} setForm={setForm} categories={categories} />
+
+            {/* Section : Programmation */}
+            <SectionHeader icon={<CalendarRange size={14} />} label="Programmation" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium">Date de début</span>
+                  <span className="label-text-alt text-base-content/40">optionnel</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  className="input input-bordered input-sm"
+                  value={form.startsAt}
+                  onChange={(e) => setForm((f) => ({ ...f, startsAt: e.target.value }))}
+                />
+              </div>
+              <div className="form-control">
+                <label className="label pb-1">
+                  <span className="label-text font-medium">Date de fin</span>
+                  <span className="label-text-alt text-base-content/40">optionnel</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  className="input input-bordered input-sm"
+                  value={form.endsAt}
+                  onChange={(e) => setForm((f) => ({ ...f, endsAt: e.target.value }))}
+                />
+              </div>
+            </div>
+            {form.startsAt && form.endsAt && (
+              <p className="text-xs text-base-content/50">
+                La slide sera visible du{" "}
+                <span className="font-medium text-base-content/70">{new Date(form.startsAt).toLocaleString("fr-FR")}</span>
+                {" "}au{" "}
+                <span className="font-medium text-base-content/70">{new Date(form.endsAt).toLocaleString("fr-FR")}</span>.
+              </p>
+            )}
           </div>
 
-          <div className="modal-action">
-            <button type="button" className="btn btn-ghost" onClick={onCancel}>
+          {/* Pied de formulaire fixe */}
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-base-300 bg-base-100">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
               Annuler
             </button>
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
+            <button type="submit" className="btn btn-primary btn-sm min-w-[130px]" disabled={submitting}>
               {submitting ? (
                 <>
-                  <span className="loading loading-spinner loading-sm" />
+                  <span className="loading loading-spinner loading-xs" />
                   Enregistrement…
                 </>
               ) : (
-                "Enregistrer"
+                isCreate ? "Créer la slide" : "Enregistrer"
               )}
             </button>
           </div>
@@ -831,8 +1045,9 @@ function TargetSpecificFields({
   switch (form.targetType) {
     case "NONE":
       return (
-        <div className="text-sm text-base-content/60">
-          Aucune cible : la slide ne sera pas cliquable.
+        <div className="flex items-center gap-2 text-sm text-base-content/50 bg-base-200/60 rounded-lg px-4 py-3">
+          <ImageIcon size={14} className="shrink-0" />
+          La slide ne sera pas cliquable.
         </div>
       );
 
@@ -840,22 +1055,18 @@ function TargetSpecificFields({
     case "ANNOUNCEMENTS":
       return (
         <div className="form-control">
-          <label className="label">
-            <span className="label-text">
-              {form.targetType === "ANNOUNCEMENT"
-                ? "Annonce (1 seule)"
-                : "Annonces (au moins 2)"}
+          <label className="label pb-1">
+            <span className="label-text font-medium">
+              {form.targetType === "ANNOUNCEMENT" ? "Annonce ciblée (1 seule)" : "Annonces ciblées (≥ 2)"}
             </span>
           </label>
           <AnnouncementMultiSelect
             value={form.announcementIds}
             maxSelected={form.targetType === "ANNOUNCEMENT" ? 1 : undefined}
-            onChange={(ids) =>
-              setForm((f) => ({ ...f, announcementIds: ids }))
-            }
+            onChange={(ids) => setForm((f) => ({ ...f, announcementIds: ids }))}
           />
-          <p className="text-xs text-base-content/60 mt-1">
-            Tape au moins 2 caractères pour rechercher.
+          <p className="text-xs text-base-content/50 mt-1.5">
+            Tapez au moins 2 caractères pour lancer la recherche.
           </p>
         </div>
       );
@@ -863,13 +1074,15 @@ function TargetSpecificFields({
     case "PROMOTION":
       return (
         <div className="form-control">
-          <label className="label"><span className="label-text">ID Promotion</span></label>
+          <label className="label pb-1">
+            <span className="label-text font-medium">ID Promotion</span>
+          </label>
           <input
             type="text"
-            className="input input-bordered"
+            className="input input-bordered input-sm font-mono"
             value={form.promotionId}
             onChange={(e) => setForm((f) => ({ ...f, promotionId: e.target.value }))}
-            placeholder="ex: 65f1a2b3c4d5e6f7..."
+            placeholder="ex : 65f1a2b3c4d5e6f7…"
           />
         </div>
       );
@@ -877,13 +1090,15 @@ function TargetSpecificFields({
     case "CATEGORY":
       return (
         <div className="form-control">
-          <label className="label"><span className="label-text">Catégorie</span></label>
+          <label className="label pb-1">
+            <span className="label-text font-medium">Catégorie</span>
+          </label>
           <select
-            className="select select-bordered"
+            className="select select-bordered select-sm"
             value={form.categoryId}
             onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
           >
-            <option value="">— Sélectionner —</option>
+            <option value="">— Sélectionner une catégorie —</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
@@ -896,17 +1111,19 @@ function TargetSpecificFields({
     case "EXTERNAL_URL":
       return (
         <div className="form-control">
-          <label className="label"><span className="label-text">URL externe</span></label>
+          <label className="label pb-1">
+            <span className="label-text font-medium">URL externe</span>
+          </label>
           <input
             type="url"
-            className="input input-bordered"
+            className="input input-bordered input-sm"
             value={form.externalUrl}
             onChange={(e) => setForm((f) => ({ ...f, externalUrl: e.target.value }))}
-            placeholder="https://..."
+            placeholder="https://…"
             required
           />
-          <p className="text-xs text-base-content/60 mt-1">
-            S'ouvre dans un nouvel onglet (rel=&quot;noopener noreferrer&quot;).
+          <p className="text-xs text-base-content/50 mt-1.5">
+            S&apos;ouvre dans un nouvel onglet (rel=&quot;noopener noreferrer&quot;).
           </p>
         </div>
       );

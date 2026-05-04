@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CarouselTargetType, PrismaClient } from '@generated/prisma';
+import { STORAGE } from '@lebonplan/shared-storage';
 import { HomepageService } from '../homepage.service';
 import { HomepageCacheService } from '../cache/homepage-cache.service';
 
@@ -34,20 +35,30 @@ const buildCacheMock = () => ({
   invalidateAll: jest.fn().mockResolvedValue(undefined),
 });
 
+const buildStorageMock = () => ({
+  disk: jest.fn().mockReturnValue({
+    write: jest.fn().mockResolvedValue(undefined),
+    publicUrl: jest.fn().mockReturnValue('https://cdn.example.com/uploaded.png'),
+  }),
+});
+
 describe('HomepageService', () => {
   let service: HomepageService;
   let prisma: ReturnType<typeof buildPrismaMock>;
   let cache: ReturnType<typeof buildCacheMock>;
+  let storage: ReturnType<typeof buildStorageMock>;
 
   beforeEach(async () => {
     prisma = buildPrismaMock();
     cache = buildCacheMock();
+    storage = buildStorageMock();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         HomepageService,
         { provide: PrismaClient, useValue: prisma },
         { provide: HomepageCacheService, useValue: cache },
+        { provide: STORAGE, useValue: storage },
       ],
     }).compile();
 

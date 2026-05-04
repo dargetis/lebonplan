@@ -396,7 +396,6 @@ export default function SessionPage() {
   }
 
   if (appRoles.length === 0) {
-    router.replace(`/${locale}/dashboard`);
     return (
       <SessionLayout logoutLabel={t.header.logout} locale={String(locale)}>
         <div className="flex items-center justify-center h-96">

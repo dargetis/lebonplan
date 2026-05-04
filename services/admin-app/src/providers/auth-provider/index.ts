@@ -4,41 +4,22 @@ import Cookies from "js-cookie";
 import {
     USERS_SERVICE_URL,
     TOKEN_KEY,
-    REFRESH_TOKEN_KEY,
     USER_KEY,
     REDIRECT_AFTER_LOGIN_KEY,
 } from "@/config/services";
 import type { User } from "@/models";
 import { UserRole } from "@/models";
 import { SESSION_CONTEXT_STORAGE_KEY } from "@/stores/session-context.store";
+import {
+    clearPersistedAuthSession,
+    getAccessToken,
+    getRefreshToken,
+    persistAuthSession,
+} from "@/utils/auth-session";
 
 const getLocale = (): string => {
     if (typeof window === "undefined") return "fr";
     return window.location.pathname.split("/")[1] || "fr";
-};
-
-/**
- * Options par défaut pour TOUS les cookies d'auth.
- *
- * - `path: '/'` (explicite) : le cookie est lisible sur toutes les routes.
- *   Sans ça, certains environnements posent le cookie sur le path courant
- *   (ex: `/fr/login`), ce qui le rend invisible sur les autres pages.
- * - `expires: 7` jours : assez long pour couvrir la durée d'un refresh
- *   token, sans laisser un cookie de session qui peut sauter au moindre
- *   problème (fermeture d'onglet, restauration de session navigateur).
- *   La vraie source de vérité reste le backend qui révoque le token.
- * - `secure` en production HTTPS : empêche la fuite en clair.
- * - `sameSite: 'lax'` : nécessaire pour que le cookie suive les
- *   navigations classiques sans casser sur les redirections POST→GET.
- */
-const isHttps =
-    typeof window !== "undefined" && window.location.protocol === "https:";
-
-const AUTH_COOKIE_OPTIONS: Cookies.CookieAttributes = {
-    expires: 7,
-    path: "/",
-    sameSite: "lax",
-    secure: isHttps,
 };
 
 const getRedirectParam = (): string | null => {
@@ -77,11 +58,7 @@ export const authProvider: AuthProvider = {
                     localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
                 }
 
-                Cookies.set(TOKEN_KEY, token, AUTH_COOKIE_OPTIONS);
-                if (refreshToken) {
-                    Cookies.set(REFRESH_TOKEN_KEY, refreshToken, AUTH_COOKIE_OPTIONS);
-                }
-                Cookies.set(USER_KEY, JSON.stringify(user), AUTH_COOKIE_OPTIONS);
+                persistAuthSession({ token, refreshToken, user });
 
                 // Mémorise la page d'origine pour y revenir après le flux /session
                 storeRedirectAfterLogin(getRedirectParam());
@@ -127,9 +104,7 @@ export const authProvider: AuthProvider = {
     },
 
     logout: async () => {
-        Cookies.remove(TOKEN_KEY, { path: "/" });
-        Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
-        Cookies.remove(USER_KEY, { path: "/" });
+        clearPersistedAuthSession();
 
         if (typeof window !== "undefined") {
             localStorage.removeItem(SESSION_CONTEXT_STORAGE_KEY);
@@ -247,7 +222,7 @@ export const authProvider: AuthProvider = {
     },
 
     check: async () => {
-        const token = Cookies.get(TOKEN_KEY);
+        const token = getAccessToken();
 
         if (token) {
             return { authenticated: true };
@@ -291,9 +266,11 @@ export const authProvider: AuthProvider = {
         const status = error?.response?.status;
 
         if (status === 401) {
-            Cookies.remove(TOKEN_KEY, { path: "/" });
-            Cookies.remove(REFRESH_TOKEN_KEY, { path: "/" });
-            Cookies.remove(USER_KEY, { path: "/" });
+            if (getRefreshToken()) {
+                return { error };
+            }
+
+            clearPersistedAuthSession();
 
             const locale = getLocale();
             const currentPath =
