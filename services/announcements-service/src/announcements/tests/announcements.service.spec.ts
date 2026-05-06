@@ -18,6 +18,23 @@ describe('AnnouncementsService', () => {
   let elasticsearchService: ElasticsearchService;
   let priceDisplayService: PriceDisplayService;
 
+  const buildMockPriceDisplay = (announcement: any) => ({
+    displayPrice: announcement.price,
+    finalPrice: announcement.price,
+    sellerReceives: announcement.price,
+    commission: 0,
+    commissionPercentage: 0,
+    inputPrice: announcement.price,
+    inputDiscountAmount: announcement.discount || 0,
+    originalPrice: announcement.price,
+    discountedInputPrice: announcement.price,
+    originalDisplayPrice: announcement.price,
+    displayDiscountAmount: 0,
+    discountPercentage: 0,
+    discount: announcement.discount || 0,
+    priceDisplayMode: announcement.priceDisplayMode || 'without_commission',
+  });
+
   const mockCategory = {
     id: '60d5ec4f8f1d2c6f8f1d2c6f',
     name: 'Tech',
@@ -119,33 +136,17 @@ describe('AnnouncementsService', () => {
 
     jest
       .spyOn(priceDisplayService, 'calculateDisplayPriceForAnnouncement')
-      .mockImplementation((announcement: any) => ({
+      .mockImplementation(async (announcement: any) => ({
         ...announcement,
-        priceDisplay: {
-          displayPrice: announcement.price,
-          sellerReceives: announcement.price,
-          commission: 0,
-          commissionPercentage: 0,
-          originalPrice: announcement.price,
-          discount: announcement.discount || 0,
-          priceDisplayMode: announcement.priceDisplayMode || 'without_commission',
-        },
+        priceDisplay: buildMockPriceDisplay(announcement),
       }));
 
     jest
       .spyOn(priceDisplayService, 'calculateDisplayPricesForAnnouncements')
-      .mockImplementation((announcements: any[]) =>
+      .mockImplementation(async (announcements: any[]) =>
         announcements.map((announcement) => ({
           ...announcement,
-          priceDisplay: {
-            displayPrice: announcement.price,
-            sellerReceives: announcement.price,
-            commission: 0,
-            commissionPercentage: 0,
-            originalPrice: announcement.price,
-            discount: announcement.discount || 0,
-            priceDisplayMode: announcement.priceDisplayMode || 'without_commission',
-          },
+          priceDisplay: buildMockPriceDisplay(announcement),
         }))
       );
   });
@@ -165,15 +166,7 @@ describe('AnnouncementsService', () => {
 
     expect(result.data).toEqual({
       ...mockAnnouncement,
-      priceDisplay: {
-        displayPrice: mockAnnouncement.price,
-        sellerReceives: mockAnnouncement.price,
-        commission: 0,
-        commissionPercentage: 0,
-        originalPrice: mockAnnouncement.price,
-        discount: mockAnnouncement.discount,
-        priceDisplayMode: mockAnnouncement.priceDisplayMode,
-      },
+      priceDisplay: buildMockPriceDisplay(mockAnnouncement),
       hasActivePromotion: false,
       activePromotionTypes: [],
     });
@@ -223,15 +216,7 @@ describe('AnnouncementsService', () => {
 
     expect(result.data).toEqual({
       ...mockAnnouncement,
-      priceDisplay: {
-        displayPrice: mockAnnouncement.price,
-        sellerReceives: mockAnnouncement.price,
-        commission: 0,
-        commissionPercentage: 0,
-        originalPrice: mockAnnouncement.price,
-        discount: mockAnnouncement.discount,
-        priceDisplayMode: mockAnnouncement.priceDisplayMode,
-      },
+      priceDisplay: buildMockPriceDisplay(mockAnnouncement),
     });
 
     expect(kafkaProducer.emit).toHaveBeenCalled();
@@ -272,15 +257,7 @@ describe('AnnouncementsService', () => {
 
     expect(result.data).toEqual({
       ...updatedAnnouncement,
-      priceDisplay: {
-        displayPrice: updatedAnnouncement.price,
-        sellerReceives: updatedAnnouncement.price,
-        commission: 0,
-        commissionPercentage: 0,
-        originalPrice: updatedAnnouncement.price,
-        discount: updatedAnnouncement.discount,
-        priceDisplayMode: updatedAnnouncement.priceDisplayMode,
-      },
+      priceDisplay: buildMockPriceDisplay(updatedAnnouncement),
     });
 
     expect(kafkaProducer.emit).toHaveBeenCalled();

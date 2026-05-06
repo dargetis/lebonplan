@@ -36,6 +36,7 @@ import {
   HomepageSectionsResponseDto,
 } from './dtos/homepage-sections-response.dto';
 import { HomepageCacheService } from './cache/homepage-cache.service';
+import { PriceDisplayService } from '../announcements/price-display.service';
 
 /** Champs minimaux à charger pour les annonces du carousel (payload léger). */
 const ANNOUNCEMENT_LIGHT_SELECT = {
@@ -54,6 +55,40 @@ type LightAnnouncement = Pick<
   'id' | 'title' | 'price' | 'currency' | 'city' | 'district' | 'images' | 'stockQuantity'
 >;
 
+type SectionAnnouncementRow = {
+  id: string;
+  title: string;
+  images: string[];
+  price: number;
+  discount: number | null;
+  currency: string | null;
+  condition: string | null;
+  conditionRate: number | null;
+  stockQuantity: number;
+  rate: number;
+  rateCount: number;
+  categoryId?: string | null;
+  priceDisplayMode?: string | null;
+  pricingRefs?: unknown;
+  seller?: { username: string } | null;
+  priceDisplay?: {
+    displayPrice: number;
+    finalPrice: number;
+    sellerReceives: number;
+    commission: number;
+    commissionPercentage: number;
+    inputPrice: number;
+    inputDiscountAmount: number;
+    originalPrice: number;
+    discountedInputPrice: number;
+    originalDisplayPrice: number;
+    displayDiscountAmount: number;
+    discountPercentage: number;
+    discount: number;
+    priceDisplayMode: string;
+  };
+};
+
 type CarouselSlideFiles = {
   image?: Express.Multer.File[];
   mobileImage?: Express.Multer.File[];
@@ -68,6 +103,7 @@ export class HomepageService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly cache: HomepageCacheService,
+    private readonly priceDisplayService: PriceDisplayService,
     @Inject(STORAGE)
     private readonly storage: StorageRegistry,
   ) {}
@@ -615,10 +651,17 @@ export class HomepageService {
         stockQuantity: true,
         rate: true,
         rateCount: true,
+        categoryId: true,
+        priceDisplayMode: true,
+        pricingRefs: true,
       },
     });
+    const rowsWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPricesForAnnouncements(
+        rows,
+      );
 
-    return rows.map((a) => this.toSectionProduct(a));
+    return rowsWithPriceDisplay.map((a) => this.toSectionProduct(a));
   }
 
   /**
@@ -642,11 +685,18 @@ export class HomepageService {
         stockQuantity: true,
         rate: true,
         rateCount: true,
+        categoryId: true,
+        priceDisplayMode: true,
+        pricingRefs: true,
         seller: { select: { username: true } },
       },
     });
+    const rowsWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPricesForAnnouncements(
+        rows,
+      );
 
-    return rows.map((a) =>
+    return rowsWithPriceDisplay.map((a) =>
       this.toSectionProduct({
         ...a,
         seller: a.seller ? { username: a.seller.username } : null,
@@ -655,20 +705,7 @@ export class HomepageService {
   }
 
   private toSectionProduct(
-    a: Partial<{
-      id: string;
-      title: string;
-      images: string[];
-      price: number;
-      discount: number | null;
-      currency: string | null;
-      condition: string | null;
-      conditionRate: number | null;
-      stockQuantity: number;
-      rate: number;
-      rateCount: number;
-      seller: { username: string } | null;
-    }>,
+    a: Partial<SectionAnnouncementRow>,
   ): HomepageSectionProductDto {
     const price = a.price ?? 0;
     const discount = a.discount ?? 0;
@@ -684,7 +721,14 @@ export class HomepageService {
       stockQuantity: a.stockQuantity ?? 0,
       rate: a.rate ?? 0,
       rateCount: a.rateCount ?? 0,
-      priceDisplay: { displayPrice: price - discount },
+      priceDisplay: a.priceDisplay
+        ? {
+            displayPrice: a.priceDisplay.displayPrice,
+            originalDisplayPrice: a.priceDisplay.originalDisplayPrice,
+            displayDiscountAmount: a.priceDisplay.displayDiscountAmount,
+            discountPercentage: a.priceDisplay.discountPercentage,
+          }
+        : null,
       seller: a.seller ?? null,
     };
   }

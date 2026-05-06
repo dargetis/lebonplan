@@ -59,7 +59,7 @@ export class CreateAnnouncementDto {
 
   @ApiPropertyOptional({
     example: 10,
-    description: 'Remise en pourcentage (nombre ≥ 0)',
+    description: 'Montant de la remise appliquée avant calcul du prix affiché (nombre ≥ 0)',
   })
   @IsOptional()
   @Type(() => Number)

@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+export class HomepageSectionPriceDisplayDto {
+  @ApiProperty() displayPrice!: number;
+  @ApiProperty() originalDisplayPrice!: number;
+  @ApiProperty() displayDiscountAmount!: number;
+  @ApiProperty() discountPercentage!: number;
+}
+
 /** Produit minimal pour la homepage — sans données utilisateur (favoris, panier). */
 export class HomepageSectionProductDto {
   @ApiProperty() id!: string;
@@ -13,8 +20,12 @@ export class HomepageSectionProductDto {
   @ApiProperty() stockQuantity!: number;
   @ApiProperty() rate!: number;
   @ApiProperty() rateCount!: number;
-  @ApiProperty({ required: false, nullable: true })
-  priceDisplay!: { displayPrice: number } | null;
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    type: HomepageSectionPriceDisplayDto,
+  })
+  priceDisplay!: HomepageSectionPriceDisplayDto | null;
   @ApiProperty({ required: false, nullable: true })
   seller!: { username: string } | null;
 }
