@@ -14,6 +14,7 @@ export const createMockUser = (
   phone: null,
   profilePicture: null,
   emailVerified: false,
+  status: 'active',
   rate: 0,
   rateCount: 0,
   roles: [

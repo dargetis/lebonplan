@@ -4,6 +4,7 @@ import { UsersService } from '../users.service';
 import { PrismaService } from '../../prisma.service';
 import { createMock } from '@golevelup/ts-jest';
 import { KafkaProducerService } from '@lebonplan/shared-kafka';
+import { STORAGE } from '@lebonplan/shared-storage';
 
 describe('UsersController', () => {
   let controller: UsersController;
@@ -15,6 +16,12 @@ describe('UsersController', () => {
         UsersService,
         { provide: PrismaService, useValue: createMock<PrismaService>() },
         { provide: KafkaProducerService, useValue: createMock<KafkaProducerService>() },
+        {
+          provide: STORAGE,
+          useValue: {
+            disk: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
