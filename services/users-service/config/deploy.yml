@@ -64,10 +64,16 @@ env:
     CONSUL_SERVICE_PORT: '8500'
     REDIS_HOST: redis
     REDIS_PORT: '6379'
+    MINIO_ENDPOINT: minio-api
+    MINIO_PORT: '9000'
+    MINIO_PUBLIC_URL: https://minio.lebonplan.cm
+    MINIO_BUCKET_USERS: users
   secret:
     - POSTGRES_DATABASE_URL
     - VDOT_SALT
     - VDOT_PEPPER
+    - MINIO_ACCESS_KEY
+    - MINIO_SECRET_KEY
 
 aliases:
   logs: app logs -f
