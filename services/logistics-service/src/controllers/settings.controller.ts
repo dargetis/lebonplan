@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Param, Query, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
-import { Roles } from '@lebonplan/shared-auth';
+import { Public, Roles } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { ConfigHierarchyService } from '../services/config-hierarchy.service';
 
@@ -22,6 +22,7 @@ export class SettingsController {
     const google = await this.configService.getByCategory('google');
     const distance = await this.configService.getByCategory('distance');
     const general = await this.configService.getByCategory('general');
+    const fulfillment = await this.configService.getByCategory('fulfillment');
 
     // Inclure les clés utilisées via configHierarchyService même si elles ne sont pas en DB
     const additionalGoogle = await this.getAdditionalGoogleConfig();
@@ -31,7 +32,37 @@ export class SettingsController {
       google: { ...google, ...additionalGoogle },
       distance,
       general,
+      fulfillment,
       timestamp: new Date(),
+    };
+  }
+
+  @Get('public/fulfillment')
+  @Public()
+  @ApiOperation({ summary: 'Get public fulfillment settings' })
+  @ApiResponse({ status: 200, description: 'Public fulfillment settings retrieved' })
+  async getPublicFulfillmentSettings() {
+    const manualEnabled = await this.configService.get<boolean>(
+      'FULFILLMENT_MANUAL_ENABLED',
+      true,
+    );
+    const logisticsEnabled = await this.configService.get<boolean>(
+      'FULFILLMENT_LOGISTICS_ENABLED',
+      false,
+    );
+    const defaultModeRaw = await this.configService.get<string>(
+      'FULFILLMENT_DEFAULT_MODE',
+      'MANUAL',
+    );
+    const defaultMode =
+      String(defaultModeRaw).toUpperCase() === 'LOGISTICS'
+        ? 'LOGISTICS'
+        : 'MANUAL';
+
+    return {
+      manualEnabled: Boolean(manualEnabled),
+      logisticsEnabled: Boolean(logisticsEnabled),
+      defaultMode,
     };
   }
 

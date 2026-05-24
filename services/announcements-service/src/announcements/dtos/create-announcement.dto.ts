@@ -179,6 +179,15 @@ export class CreateAnnouncementDto {
   acceptHandDelivery?: boolean;
 
   @ApiPropertyOptional({
+    example: true,
+    description: 'Accepte la livraison via la logistique de la plateforme',
+  })
+  @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean({ message: validationMessages.isBoolean('Livraison logistique') })
+  acceptLogisticsDelivery?: boolean;
+
+  @ApiPropertyOptional({
     example: 'XAF',
     description: 'Devise utilisée pour le prix (XAF, EUR, USD, etc.)',
   })
@@ -232,12 +241,12 @@ export class CreateAnnouncementDto {
   sellerProfilePicture?: string | null;
 
   @ApiProperty({
-    description: 'ID de l\'adresse de dépôt du vendeur (REQUIS)',
+    description: 'ID de l\'adresse de dépôt du vendeur (requis uniquement si la livraison logistique est activée)',
     example: 'addr-uuid-123',
   })
-  @IsNotEmpty({ message: validationMessages.isNotEmpty('ID adresse de dépôt') })
+  @IsOptional()
   @VString({ message: validationMessages.isString('ID adresse de dépôt') })
-  depositAddressId: string;
+  depositAddressId?: string;
 
   @ApiPropertyOptional({
     description: 'IDs des points relais préférés configurés par le vendeur (optionnel, tableau vide par défaut)',

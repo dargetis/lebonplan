@@ -260,4 +260,10 @@ export class UpdateAnnouncementDto {
   @Transform(({ value }) => toBoolean(value))
   @IsBoolean({ message: validationMessages.isBoolean('Remise en main propre') })
   acceptHandDelivery?: boolean;
+
+  @ApiPropertyOptional({ example: true, description: 'Livraison logistique via la plateforme' })
+  @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean({ message: validationMessages.isBoolean('Livraison logistique') })
+  acceptLogisticsDelivery?: boolean;
 }

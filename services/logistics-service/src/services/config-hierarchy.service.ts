@@ -119,6 +119,27 @@ export class ConfigHierarchyService {
   async initializeDefaults(erase: boolean = false): Promise<void> {
     const defaults = [
       {
+        key: 'FULFILLMENT_MANUAL_ENABLED',
+        value: 'true',
+        category: 'fulfillment',
+        description: 'Active la remise en main propre pour les nouvelles annonces et commandes',
+        priority: 0
+      },
+      {
+        key: 'FULFILLMENT_LOGISTICS_ENABLED',
+        value: 'false',
+        category: 'fulfillment',
+        description: 'Active la livraison logistique intégrée pour les nouvelles annonces et commandes',
+        priority: 0
+      },
+      {
+        key: 'FULFILLMENT_DEFAULT_MODE',
+        value: 'MANUAL',
+        category: 'fulfillment',
+        description: 'Mode de remise par défaut proposé au checkout',
+        priority: 0
+      },
+      {
         key: 'GOOGLE_GEOCODING_CACHE_TTL_DAYS',
         value: '30',
         category: 'google',

@@ -334,6 +334,14 @@ export class ConfirmPaymentUseCase {
         logger: LoggerService
     ): Promise<void> {
         try {
+            if (order.fulfillmentMode === 'MANUAL') {
+                logger.info('Skipping logistics event publication for manual fulfillment order', {
+                    orderId: order.id,
+                    paymentId,
+                });
+                return;
+            }
+
             // Récupérer les announceIds par vendeur depuis les items de la commande
             const announceIdsBySeller = this.getAnnounceIdsBySeller(order.items);
             const breakdown = await this.orderPricingBreakdownService.calculate(order.items);

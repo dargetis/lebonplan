@@ -14,6 +14,13 @@ export class CreateOrderFromCartResponse {
     buyerId: string;
 
     @ApiProperty({
+        description: 'Fulfillment mode selected for the order',
+        example: 'MANUAL',
+        enum: ['MANUAL', 'LOGISTICS']
+    })
+    fulfillmentMode: 'MANUAL' | 'LOGISTICS';
+
+    @ApiProperty({
         description: 'Total amount in FCFA cents',
         example: 250000
     })

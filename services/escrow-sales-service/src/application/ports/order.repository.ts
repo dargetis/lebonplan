@@ -8,5 +8,9 @@ export interface OrderRepository {
     save(order: Order): Promise<Order>;
     update(order: Order): Promise<Order>;
     delete(orderId: string): Promise<void>;
-    getLogisticsInfo(orderId: string): Promise<{ calculatedRoutesId: string; selectedRoutes: string } | null>;
+    getLogisticsInfo(orderId: string): Promise<{
+        calculatedRoutesId: string | null;
+        selectedRoutes: string;
+        fulfillmentMode: 'MANUAL' | 'LOGISTICS';
+    } | null>;
 }

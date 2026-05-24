@@ -24,6 +24,7 @@ import {
 export interface CreateOrderFromCartResponse {
     orderId: string;
     buyerId: string;
+    fulfillmentMode: 'MANUAL' | 'LOGISTICS';
     totalAmount: number;
     totalAmountInFCFA: number;
     totalItems: number;
@@ -51,6 +52,7 @@ export class CreateOrderFromCartUseCase {
         logger.logUseCaseStart('CreateOrderFromCartUseCase', {
             buyerId: command.buyerId,
             buyerPhone: command.buyerPhone,
+            fulfillmentMode: command.fulfillmentMode,
             relayPointId: command.relayPointId,
             calculatedRoutesId: command.calculatedRoutesId
         });
@@ -84,21 +86,36 @@ export class CreateOrderFromCartUseCase {
                 return Result.failure('No valid items found in cart');
             }
 
-            // 3. Calculer le coût logistique via Logistics Service
-            logger.info('Calculating logistics cost', {
-                calculatedRoutesId: command.calculatedRoutesId,
-                selectedRoutes: command.selectedRoutes
-            });
+            const isLogisticsFulfillment = command.fulfillmentMode === 'LOGISTICS';
+            const cleanRelayPointId = command.relayPointId?.trim() || null;
+            const cleanBuyerAddressId = command.buyerAddressId?.trim() || null;
+            const cleanCalculatedRoutesId = command.calculatedRoutesId?.trim() || null;
+            const cleanSelectedRoutes = command.selectedRoutes ?? [];
 
-            const totalLogisticsCost = await this.logisticsService.calculateLogisticsCost(
-                command.calculatedRoutesId,
-                command.selectedRoutes
-            );
+            if (isLogisticsFulfillment) {
+                if (!cleanRelayPointId || !cleanBuyerAddressId || !cleanCalculatedRoutesId || cleanSelectedRoutes.length === 0) {
+                    return Result.failure('Logistics fulfillment requires relay point, buyer address and calculated routes');
+                }
+            }
 
-            logger.info('Logistics cost calculated', {
-                totalLogisticsCost,
-                totalLogisticsCostInFCFA: totalLogisticsCost / 100
-            });
+            // 3. Calculer le coût logistique via Logistics Service si nécessaire
+            let totalLogisticsCost = 0;
+            if (isLogisticsFulfillment) {
+                logger.info('Calculating logistics cost', {
+                    calculatedRoutesId: cleanCalculatedRoutesId,
+                    selectedRoutes: cleanSelectedRoutes
+                });
+
+                totalLogisticsCost = await this.logisticsService.calculateLogisticsCost(
+                    cleanCalculatedRoutesId!,
+                    cleanSelectedRoutes
+                );
+
+                logger.info('Logistics cost calculated', {
+                    totalLogisticsCost,
+                    totalLogisticsCostInFCFA: totalLogisticsCost / 100
+                });
+            }
 
             // 4. Créer la commande
             const orderId = uuidv4();
@@ -121,15 +138,16 @@ export class CreateOrderFromCartUseCase {
                 totalAmount, // Total avec logistique
                 command.buyerPhone,
                 command.buyerEmail,
-                command.relayPointId,
+                command.fulfillmentMode,
+                cleanRelayPointId,
                 'PENDING',
                 orderItems,
                 undefined, // createdAt (sera défini par défaut)
                 undefined, // updatedAt (sera défini par défaut)
                 // ✅ NOUVEAUX CHAMPS
-                command.buyerAddressId,
-                command.calculatedRoutesId,
-                JSON.stringify(command.selectedRoutes),
+                cleanBuyerAddressId,
+                cleanCalculatedRoutesId,
+                JSON.stringify(cleanSelectedRoutes),
                 itemsTotalAmount,
                 totalLogisticsCost
             );
@@ -148,6 +166,7 @@ export class CreateOrderFromCartUseCase {
             const response: CreateOrderFromCartResponse = {
                 orderId: savedOrder.id,
                 buyerId: savedOrder.buyerId,
+                fulfillmentMode: savedOrder.fulfillmentMode,
                 totalAmount: savedOrder.totalAmount,
                 totalAmountInFCFA: savedOrder.totalAmountInFCFA,
                 totalItems: savedOrder.totalItems,
@@ -269,6 +288,7 @@ export class CreateOrderFromCartUseCase {
                 buyerPhone: order.buyerPhone,
                 buyerEmail: order.buyerEmail,
                 relayPointId: order.relayPointId,
+                fulfillmentMode: order.fulfillmentMode,
                 items: order.items.map(item => ({
                     itemId: item.id,
                     announceId: item.announceId,

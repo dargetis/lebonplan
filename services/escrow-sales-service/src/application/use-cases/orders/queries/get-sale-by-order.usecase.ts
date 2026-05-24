@@ -66,6 +66,7 @@ export class GetSaleByOrderUseCase {
                     id: order.id,
                     buyerId: order.buyerId,
                     status: order.status,
+                    fulfillmentMode: order.fulfillmentMode,
                     buyerPhone: order.buyerPhone,
                     buyerEmail: order.buyerEmail,
                     relayPointId: order.relayPointId,

@@ -17,6 +17,7 @@ export interface OrderEscrowStatus {
 export interface OrderSummaryResponse {
     orderId: string;
     status: string;
+    fulfillmentMode: 'MANUAL' | 'LOGISTICS';
     totalAmount: number;
     totalAmountInFCFA: number;
     totalItems: number;
@@ -84,6 +85,7 @@ export class GetMyOrdersUseCase {
                 return {
                     orderId: order.id,
                     status: order.status,
+                    fulfillmentMode: order.fulfillmentMode,
                     totalAmount: order.totalAmount,
                     totalAmountInFCFA: order.totalAmountInFCFA,
                     totalItems: order.totalItems,

@@ -49,6 +49,7 @@ describe('AnnouncementsController', () => {
     thicknessCm: null,
     freeDelivery: false,
     acceptHandDelivery: false,
+    acceptLogisticsDelivery: true,
     currency: 'XAF',
     priceDisplayMode: 'without_commission',
     seller: {
@@ -170,6 +171,7 @@ describe('AnnouncementsController', () => {
           thicknessCm: dto.thicknessCm || null,
           freeDelivery: dto.freeDelivery || false,
           acceptHandDelivery: dto.acceptHandDelivery || false,
+          acceptLogisticsDelivery: dto.acceptLogisticsDelivery ?? true,
           currency: dto.currency || 'XAF',
           priceDisplayMode: dto.priceDisplayMode || 'without_commission',
           preferredRelayPointIds: dto.preferredRelayPointIds || [],
@@ -201,7 +203,7 @@ describe('AnnouncementsController', () => {
       const result = await controller.findOne(id);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(service.findOne).toHaveBeenCalledWith(id);
+      expect(service.findOne).toHaveBeenCalledWith(id, undefined);
       expect(result).toEqual(expectedResult);
     });
   });

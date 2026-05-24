@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, OrderStatus } from '@generated/prisma';
+import { PrismaClient, OrderStatus, FulfillmentMode } from '@generated/prisma';
 import { LoggerService } from '@lebonplan/shared-logging';
 
 import { Order } from '../../domain/entities/order.entity';
@@ -139,12 +139,13 @@ export class PrismaOrderRepository implements OrderRepository {
                     buyerId: order.buyerId,
                     totalAmount: order.totalAmount,
                     status: order.status as OrderStatus,
+                    fulfillmentMode: order.fulfillmentMode as FulfillmentMode,
                     buyerPhone: order.buyerPhone,
                     buyerEmail: order.buyerEmail,
                     relayPointId: order.relayPointId,
-                    // ✅ NOUVEAUX CHAMPS (obligatoires dans Prisma, optionnels dans Order entity)
-                    buyerAddressId: order.buyerAddressId || '',
-                    calculatedRoutesId: order.calculatedRoutesId || '',
+                    // ✅ NOUVEAUX CHAMPS
+                    buyerAddressId: order.buyerAddressId ?? null,
+                    calculatedRoutesId: order.calculatedRoutesId ?? null,
                     selectedRouteIds: order.selectedRoutes || '[]',
                     itemsTotalAmount: order.itemsTotalAmount ?? order.totalAmount,
                     totalLogisticsCost: order.totalLogisticsCost ?? 0,
@@ -269,6 +270,7 @@ export class PrismaOrderRepository implements OrderRepository {
             orderData.totalAmount,
             orderData.buyerPhone,
             orderData.buyerEmail,
+            orderData.fulfillmentMode,
             orderData.relayPointId,
             orderData.status,
             orderItems,
@@ -283,11 +285,12 @@ export class PrismaOrderRepository implements OrderRepository {
         );
     }
 
-    async getLogisticsInfo(orderId: string): Promise<{ calculatedRoutesId: string; selectedRoutes: string } | null> {
+    async getLogisticsInfo(orderId: string): Promise<{ calculatedRoutesId: string | null; selectedRoutes: string; fulfillmentMode: 'MANUAL' | 'LOGISTICS' } | null> {
         try {
             const orderData = await this.prisma.order.findUnique({
                 where: { id: orderId },
                 select: {
+                    fulfillmentMode: true,
                     calculatedRoutesId: true,
                     selectedRouteIds: true
                 }
@@ -298,7 +301,8 @@ export class PrismaOrderRepository implements OrderRepository {
             }
 
             return {
-                calculatedRoutesId: orderData.calculatedRoutesId || '',
+                fulfillmentMode: orderData.fulfillmentMode,
+                calculatedRoutesId: orderData.calculatedRoutesId ?? null,
                 selectedRoutes: orderData.selectedRouteIds || '[]'
             };
         } catch (error) {

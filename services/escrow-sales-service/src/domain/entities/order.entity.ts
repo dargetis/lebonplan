@@ -8,14 +8,15 @@ export class Order {
         public readonly totalAmount: number, // En centimes FCFA
         public readonly buyerPhone: string,
         public readonly buyerEmail: string,
-        public readonly relayPointId: string,
+        public readonly fulfillmentMode: 'MANUAL' | 'LOGISTICS' = 'LOGISTICS',
+        public readonly relayPointId: string | null = null,
         public readonly status: string = 'PENDING',
         public readonly items: OrderItem[] = [],
         public readonly createdAt: Date = new Date(),
         public readonly updatedAt: Date = new Date(),
         // ✅ NOUVEAUX CHAMPS (optionnels pour compatibilité avec les anciennes instances)
-        public readonly buyerAddressId?: string,
-        public readonly calculatedRoutesId?: string,
+        public readonly buyerAddressId?: string | null,
+        public readonly calculatedRoutesId?: string | null,
         public readonly selectedRoutes?: string,
         public readonly itemsTotalAmount?: number,
         public readonly totalLogisticsCost?: number
@@ -44,7 +45,11 @@ export class Order {
             throw new DomainError('Order must have a valid buyer email');
         }
 
-        if (!this.relayPointId || this.relayPointId.trim().length === 0) {
+        if (this.fulfillmentMode !== 'MANUAL' && this.fulfillmentMode !== 'LOGISTICS') {
+            throw new DomainError('Order must have a valid fulfillment mode');
+        }
+
+        if (this.fulfillmentMode === 'LOGISTICS' && (!this.relayPointId || this.relayPointId.trim().length === 0)) {
             throw new DomainError('Order must have a valid relay point ID');
         }
 
@@ -120,6 +125,14 @@ export class Order {
         return this.status === 'COMPLETED';
     }
 
+    get isManualFulfillment(): boolean {
+        return this.fulfillmentMode === 'MANUAL';
+    }
+
+    get isLogisticsFulfillment(): boolean {
+        return this.fulfillmentMode === 'LOGISTICS';
+    }
+
     get isCancelled(): boolean {
         return this.status === 'CANCELLED';
     }
@@ -140,6 +153,7 @@ export class Order {
             this.totalAmount,
             this.buyerPhone,
             this.buyerEmail,
+            this.fulfillmentMode,
             this.relayPointId,
             'PAYMENT_REQUESTED',
             this.items,
@@ -162,6 +176,10 @@ export class Order {
     }
 
     markAsPartiallyShipped(): Order {
+        if (!this.isLogisticsFulfillment) {
+            throw new DomainError('Can only mark as partially shipped for logistics orders');
+        }
+
         if (!this.isPaymentConfirmed) {
             throw new DomainError('Can only mark as partially shipped after payment confirmation');
         }
@@ -170,6 +188,10 @@ export class Order {
     }
 
     markAsPartiallyDelivered(): Order {
+        if (!this.isLogisticsFulfillment) {
+            throw new DomainError('Can only mark as partially delivered for logistics orders');
+        }
+
         if (!this.isPaymentConfirmed && !this.isPartiallyShipped) {
             throw new DomainError('Can only mark as partially delivered after shipment has started');
         }
@@ -178,6 +200,10 @@ export class Order {
     }
 
     markAsFullyDelivered(): Order {
+        if (!this.isLogisticsFulfillment) {
+            throw new DomainError('Can only mark as fully delivered for logistics orders');
+        }
+
         if (!this.isPaymentConfirmed && !this.isPartiallyShipped && !this.isPartiallyDelivered) {
             throw new DomainError('Can only mark as fully delivered after payment confirmation');
         }
@@ -186,6 +212,10 @@ export class Order {
     }
 
     complete(): Order {
+        if (this.isManualFulfillment && this.isPaymentConfirmed) {
+            return this.withStatus('COMPLETED');
+        }
+
         if (!this.isFullyDelivered) {
             throw new DomainError('Can only complete a fully delivered order');
         }
@@ -212,7 +242,8 @@ export class Order {
         buyerId: string,
         buyerPhone: string,
         buyerEmail: string,
-        relayPointId: string,
+        fulfillmentMode: 'MANUAL' | 'LOGISTICS',
+        relayPointId: string | null,
         cartItems: any[] // CartItem[] avec infos enrichies
     ): Order {
         if (cartItems.length === 0) {
@@ -233,6 +264,7 @@ export class Order {
             totalAmount,
             buyerPhone,
             buyerEmail,
+            fulfillmentMode,
             relayPointId,
             'PENDING',
             orderItems
@@ -246,6 +278,7 @@ export class Order {
             this.totalAmount,
             this.buyerPhone,
             this.buyerEmail,
+            this.fulfillmentMode,
             this.relayPointId,
             status,
             this.items,

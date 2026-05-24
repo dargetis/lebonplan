@@ -178,13 +178,14 @@ model Order {
   buyerId     String      @map("buyer_id") // UN acheteur
   totalAmount Int         @map("total_amount") // Total TOUTE la commande = itemsTotalAmount + totalLogisticsCost
   status      OrderStatus @default(PENDING)
+  fulfillmentMode FulfillmentMode @default(LOGISTICS) @map("fulfillment_mode")
 
   // Info livraison
   buyerPhone         String @map("buyer_phone")
   buyerEmail         String @map("buyer_email")
-  relayPointId       String @map("relay_point_id") // Reference to RelayPoint from logistics service
-  buyerAddressId     String @map("buyer_address_id") // Adresse de l'acheteur (obligatoire)
-  calculatedRoutesId String @map("calculated_routes_id") // Référence vers la route calculée stockée dans logistics-service (obligatoire)
+  relayPointId       String? @map("relay_point_id") // Reference to RelayPoint from logistics service
+  buyerAddressId     String? @map("buyer_address_id") // Adresse de l'acheteur (obligatoire en mode LOGISTICS)
+  calculatedRoutesId String? @map("calculated_routes_id") // Référence vers la route calculée stockée dans logistics-service (obligatoire en mode LOGISTICS)
   selectedRouteIds   String @default("[]") @map("selected_route_ids") // JSON array : [{ "sellerId": "...", "routeId": "..." }]
 
   // Structure des prix (regroupés)
@@ -316,6 +317,13 @@ enum OrderStatus {
   DISPUTED // En litige
 
   @@map("order_status")
+}
+
+enum FulfillmentMode {
+  MANUAL
+  LOGISTICS
+
+  @@map("fulfillment_mode")
 }
 
 enum EscrowStatus {

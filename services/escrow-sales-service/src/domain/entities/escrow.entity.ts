@@ -171,6 +171,21 @@ export class Escrow {
         });
     }
 
+    confirmManualDelivery(): Escrow {
+        if (!this.isFundsLocked && !this.isReadyForSettlement && !this.isSettlementInProgress && !this.isSettled) {
+            throw new DomainError('Can only confirm manual delivery when funds are locked or settlement has already started');
+        }
+
+        if (this.isReadyForSettlement || this.isSettlementInProgress || this.isSettled) {
+            return this;
+        }
+
+        return this.copy({
+            status: 'READY_FOR_SETTLEMENT',
+            readyForSettlementAt: new Date(),
+        });
+    }
+
     markSettlementInProgress(): Escrow {
         if (!this.isReadyForSettlement) {
             throw new DomainError('Can only start settlement from ready-for-settlement escrows');

@@ -31,6 +31,8 @@ import { CreateOrderFromCartUseCase } from '../../application/use-cases/orders/c
 import { CreateOrderFromCartCommand } from '../../application/use-cases/orders/commands/create-order-from-cart.command';
 import { StartPaymentRequestUseCase } from '../../application/use-cases/orders/commands/start-payment-request.usecase';
 import { StartPaymentRequestCommand } from '../../application/use-cases/orders/commands/start-payment-request.command';
+import { ConfirmDeliveryUseCase } from '../../application/use-cases/orders/commands/confirm-delivery.usecase';
+import { ConfirmDeliveryCommand } from '../../application/use-cases/orders/commands/confirm-delivery.command';
 import { GetOrderUseCase } from '../../application/use-cases/orders/queries/get-order.usecase';
 import { GetOrderQuery } from '../../application/use-cases/orders/queries/get-order.query';
 import { GetMyOrdersUseCase } from '../../application/use-cases/orders/queries/get-my-orders.usecase';
@@ -59,6 +61,7 @@ export class OrderController {
     constructor(
         private readonly createOrderFromCartUseCase: CreateOrderFromCartUseCase,
         private readonly startPaymentRequestUseCase: StartPaymentRequestUseCase,
+        private readonly confirmDeliveryUseCase: ConfirmDeliveryUseCase,
         private readonly getOrderUseCase: GetOrderUseCase,
         private readonly getMyOrdersUseCase: GetMyOrdersUseCase,
         private readonly getMySalesUseCase: GetMySalesUseCase,
@@ -81,7 +84,7 @@ export class OrderController {
     @ApiStandardErrors()
     @ApiValidationErrors([
         'buyerPhone must be a valid phone number',
-        'relayPointId should not be empty'
+        'relayPointId should not be empty when fulfillmentMode is LOGISTICS'
     ])
     @ApiError(404, 'Cart not found')
     @ApiError(400, 'Cannot create order from empty cart', 'Empty cart')
@@ -98,18 +101,29 @@ export class OrderController {
             logger.info('Create order from cart request received', {
                 buyerId,
                 buyerPhone: request.buyerPhone,
+                fulfillmentMode: request.fulfillmentMode,
                 relayPointId: request.relayPointId
             });
+
+            const hasLogisticsPayload =
+                Boolean(request.relayPointId) ||
+                Boolean(request.buyerAddressId) ||
+                Boolean(request.calculatedRoutesId) ||
+                Boolean(request.selectedRoutes?.length);
+            const fulfillmentMode =
+                request.fulfillmentMode ??
+                (hasLogisticsPayload ? 'LOGISTICS' : 'MANUAL');
 
             // Create command with authenticated user ID and email
             const command = new CreateOrderFromCartCommand(
                 buyerId,
                 request.buyerPhone,
                 user.email, // Email depuis AuthPayload
-                request.relayPointId,
-                request.buyerAddressId,
-                request.calculatedRoutesId,
-                request.selectedRoutes
+                fulfillmentMode,
+                request.relayPointId ?? null,
+                request.buyerAddressId ?? null,
+                request.calculatedRoutesId ?? null,
+                request.selectedRoutes ?? []
             );
 
             // Execute use case
@@ -271,6 +285,77 @@ export class OrderController {
 
             throw new HttpException(
                 'An unexpected error occurred while starting payment request',
+                HttpStatus.INTERNAL_SERVER_ERROR
+            );
+        }
+    }
+
+    @Post(':orderId/confirm-delivery')
+    @ApiOperation({
+        summary: 'Confirm delivery for a manual order',
+        description: 'Allows the buyer to confirm a manual handoff after payment confirmation'
+    })
+    @ApiParam({
+        name: 'orderId',
+        description: 'Order ID to confirm delivery for',
+        example: 'order_123'
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Delivery confirmed successfully'
+    })
+    @ApiStandardErrors()
+    @ApiError(403, 'Not authorized to confirm delivery for this order')
+    @ApiError(404, 'Order not found')
+    @HttpCode(HttpStatus.OK)
+    async confirmDelivery(
+        @Param('orderId') orderId: string,
+        @CurrentUser() user: AuthPayload,
+        @Req() req: any
+    ) {
+        try {
+            const logger = req.logger || this.logger;
+            const buyerId = String(user.id);
+
+            logger.info('Confirm delivery request received', {
+                orderId,
+                buyerId
+            });
+
+            const command = new ConfirmDeliveryCommand(orderId, buyerId);
+            const result = await this.confirmDeliveryUseCase.execute(command, logger);
+
+            if (result.isFailure) {
+                logger.warn('Confirm delivery failed', {
+                    error: result.error,
+                    orderId,
+                    buyerId,
+                });
+
+                if (result.error.includes('not found')) {
+                    throw new HttpException(result.error, HttpStatus.NOT_FOUND);
+                }
+                if (result.error.includes('Not authorized')) {
+                    throw new HttpException(result.error, HttpStatus.FORBIDDEN);
+                }
+
+                throw new HttpException(result.error, HttpStatus.BAD_REQUEST);
+            }
+
+            return result.value;
+        } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
+
+            const logger = req.logger || this.logger;
+            logger.error('Unexpected error in confirm delivery endpoint', error as Error, {
+                orderId,
+                buyerId: String(user.id),
+            });
+
+            throw new HttpException(
+                'An unexpected error occurred while confirming delivery',
                 HttpStatus.INTERNAL_SERVER_ERROR
             );
         }

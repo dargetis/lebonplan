@@ -25,6 +25,7 @@ export const SettingCategorySection: React.FC<SettingCategorySectionProps> = ({
     service_status: 'Statut des Services',
     general: 'Général',
     pricing: 'Tarification',
+    fulfillment: 'Modes de remise',
     google: 'Google Maps',
     distance: 'Distance',
   };
@@ -34,6 +35,7 @@ export const SettingCategorySection: React.FC<SettingCategorySectionProps> = ({
     webhooks: 'Configuration des webhooks',
     service_status: 'Activation/désactivation des services de paiement',
     pricing: 'Configuration des tarifs de livraison',
+    fulfillment: 'Activation des remises en main propre et de la logistique',
     google: 'Configuration Google Maps API',
     distance: 'Paramètres de calcul de distance',
   };

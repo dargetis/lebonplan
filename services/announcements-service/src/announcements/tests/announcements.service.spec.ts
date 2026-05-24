@@ -7,9 +7,9 @@ import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { STORAGE, createStorageRegistry } from '@lebonplan/shared-storage';
 import { ElasticsearchService } from '../../common/elasticsearch/elasticsearch.service';
 import { CreateAnnouncementDto } from '../dtos/create-announcement.dto';
-import { AuthPayload } from '../../common/interfaces/auth-payload.interface';
 import { PromotionsService } from '../promotions/promotions.service';
 import { PriceDisplayService } from '../price-display.service';
+import { ExtendedAuthPayload } from '../common/interfaces/extended-auth-payload.interface';
 
 describe('AnnouncementsService', () => {
   let service: AnnouncementsService;
@@ -17,6 +17,7 @@ describe('AnnouncementsService', () => {
   let kafkaProducer: KafkaProducerService;
   let elasticsearchService: ElasticsearchService;
   let priceDisplayService: PriceDisplayService;
+  const mockAnnouncementId = '507f1f77bcf86cd799439011';
 
   const buildMockPriceDisplay = (announcement: any) => ({
     displayPrice: announcement.price,
@@ -59,7 +60,7 @@ describe('AnnouncementsService', () => {
   };
 
   const mockAnnouncement = {
-    id: '1',
+    id: mockAnnouncementId,
     title: 'Test Announcement',
     description: 'A detailed description of the announcement',
     fullDescription: 'A detailed description of the announcement',
@@ -86,6 +87,7 @@ describe('AnnouncementsService', () => {
     thicknessCm: null,
     freeDelivery: false,
     acceptHandDelivery: false,
+    acceptLogisticsDelivery: true,
     currency: 'XAF',
     priceDisplayMode: 'without_commission',
     seller: {
@@ -167,6 +169,7 @@ describe('AnnouncementsService', () => {
     expect(result.data).toEqual({
       ...mockAnnouncement,
       priceDisplay: buildMockPriceDisplay(mockAnnouncement),
+      isFavorite: false,
       hasActivePromotion: false,
       activePromotionTypes: [],
     });
@@ -180,12 +183,14 @@ describe('AnnouncementsService', () => {
   it('should throw NotFoundException if announcement is not found', async () => {
     jest.spyOn(prisma.announcement, 'findUnique').mockResolvedValue(null);
 
-    await expect(service.findOne('invalid-id')).rejects.toThrow(
+    const missingAnnouncementId = '507f1f77bcf86cd799439012';
+
+    await expect(service.findOne(missingAnnouncementId)).rejects.toThrow(
       NotFoundException,
     );
 
     expect(prisma.announcement.findUnique).toHaveBeenCalledWith({
-      where: { id: 'invalid-id' },
+      where: { id: missingAnnouncementId },
       include: { category: true },
     });
   });
@@ -195,7 +200,7 @@ describe('AnnouncementsService', () => {
    */
   it('should create an announcement and publish an event', async () => {
     const createDto = { ...dto, categoryId: mockCategory.id };
-    const mockUser: AuthPayload = {
+    const mockUser: ExtendedAuthPayload = {
       id: 123,
       username: 'testuser',
       email: 'test@example.com',
@@ -222,8 +227,73 @@ describe('AnnouncementsService', () => {
     expect(kafkaProducer.emit).toHaveBeenCalled();
   });
 
+  it('should create a manual-only announcement without deposit address', async () => {
+    const createDto: CreateAnnouncementDto = {
+      ...dto,
+      categoryId: mockCategory.id,
+      depositAddressId: undefined,
+      acceptHandDelivery: true,
+      acceptLogisticsDelivery: false,
+    };
+    const createdManualAnnouncement = {
+      ...mockAnnouncement,
+      acceptHandDelivery: true,
+      acceptLogisticsDelivery: false,
+      depositAddressId: null,
+    };
+    const mockUser: ExtendedAuthPayload = {
+      id: 123,
+      username: 'testuser',
+      email: 'test@example.com',
+      rate: 0,
+      rateCount: 0,
+      profilePicture: '',
+      roles: [],
+      purpose: 'auth',
+    };
+
+    jest.spyOn(prisma.category, 'findUnique').mockResolvedValue(mockCategory);
+    jest
+      .spyOn(prisma.announcement, 'create')
+      .mockResolvedValue(createdManualAnnouncement as any);
+    jest.spyOn(kafkaProducer, 'emit').mockResolvedValue(undefined);
+
+    const result = await service.create(createDto, mockUser);
+
+    expect(result.data).toEqual({
+      ...createdManualAnnouncement,
+      priceDisplay: buildMockPriceDisplay(createdManualAnnouncement),
+    });
+  });
+
+  it('should reject an announcement without any fulfillment mode', async () => {
+    const createDto: CreateAnnouncementDto = {
+      ...dto,
+      categoryId: mockCategory.id,
+      depositAddressId: undefined,
+      acceptHandDelivery: false,
+      acceptLogisticsDelivery: false,
+    };
+    const mockUser: ExtendedAuthPayload = {
+      id: 123,
+      username: 'testuser',
+      email: 'test@example.com',
+      rate: 0,
+      rateCount: 0,
+      profilePicture: '',
+      roles: [],
+      purpose: 'auth',
+    };
+
+    jest.spyOn(prisma.category, 'findUnique').mockResolvedValue(mockCategory);
+
+    await expect(service.create(createDto, mockUser)).rejects.toThrow(
+      new BadRequestException('Au moins un mode de remise doit être activé.'),
+    );
+  });
+
   it('should throw BadRequestException if categoryId is invalid', async () => {
-    const mockUser: AuthPayload = {
+    const mockUser: ExtendedAuthPayload = {
       id: 123,
       username: 'testuser',
       email: 'test@example.com',

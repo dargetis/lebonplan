@@ -49,9 +49,10 @@ export interface SalesSummaryResponse {
         id: string;
         buyerId: string;
         status: string;
+        fulfillmentMode: 'MANUAL' | 'LOGISTICS';
         buyerPhone: string;
         buyerEmail: string;
-        relayPointId: string;
+        relayPointId: string | null;
         items: SellerOrderItem[];
         createdAt: Date;
         updatedAt: Date;
@@ -171,6 +172,7 @@ export class GetMySalesUseCase {
                         id: order.id,
                         buyerId: order.buyerId,
                         status: order.status,
+                        fulfillmentMode: order.fulfillmentMode,
                         buyerPhone: order.buyerPhone,
                         buyerEmail: order.buyerEmail,
                         relayPointId: order.relayPointId,

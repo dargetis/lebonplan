@@ -10,6 +10,7 @@ import { EscrowModule } from './escrow.module';
 import { CreateOrderFromCartUseCase } from '../application/use-cases/orders/commands/create-order-from-cart.usecase';
 import { StartPaymentRequestUseCase } from '../application/use-cases/orders/commands/start-payment-request.usecase';
 import { ConfirmPaymentUseCase } from '../application/use-cases/orders/commands/confirm-payment.usecase';
+import { ConfirmDeliveryUseCase } from '../application/use-cases/orders/commands/confirm-delivery.usecase';
 import { GetOrderUseCase } from '../application/use-cases/orders/queries/get-order.usecase';
 import { GetMyOrdersUseCase } from '../application/use-cases/orders/queries/get-my-orders.usecase';
 import { GetMySalesUseCase } from '../application/use-cases/orders/queries/get-my-sales.usecase';
@@ -58,6 +59,7 @@ import { ORDER_REPOSITORY } from '../application/common/injection-tokens';
         CreateOrderFromCartUseCase,
         StartPaymentRequestUseCase,
         ConfirmPaymentUseCase,
+        ConfirmDeliveryUseCase,
         GetOrderUseCase,
         GetMyOrdersUseCase,
         GetMySalesUseCase,
@@ -69,6 +71,7 @@ import { ORDER_REPOSITORY } from '../application/common/injection-tokens';
         CreateOrderFromCartUseCase,
         StartPaymentRequestUseCase,
         ConfirmPaymentUseCase,
+        ConfirmDeliveryUseCase,
         GetOrderUseCase,
         GetMyOrdersUseCase,
         GetMySalesUseCase,

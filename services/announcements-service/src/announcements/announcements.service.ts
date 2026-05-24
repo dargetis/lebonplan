@@ -62,6 +62,93 @@ export class AnnouncementsService {
     }
   }
 
+  private resolveFulfillmentOptions(params: {
+    acceptHandDelivery?: boolean;
+    acceptLogisticsDelivery?: boolean;
+    depositAddressId?: string | null;
+    preferredRelayPointIds?: string[] | null;
+    existing?: {
+      acceptHandDelivery?: boolean | null;
+      acceptLogisticsDelivery?: boolean | null;
+      depositAddressId?: string | null;
+      preferredRelayPointIds?: string[] | null;
+    };
+  }) {
+    const normalizeString = (value?: string | null): string | null => {
+      if (value === undefined || value === null) return null;
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const nextHandDelivery =
+      params.acceptHandDelivery ??
+      params.existing?.acceptHandDelivery ??
+      false;
+
+    const nextLogisticsDelivery =
+      params.acceptLogisticsDelivery !== undefined
+        ? params.acceptLogisticsDelivery
+        : params.depositAddressId !== undefined
+          ? Boolean(normalizeString(params.depositAddressId))
+          : params.existing?.acceptLogisticsDelivery ??
+            Boolean(normalizeString(params.existing?.depositAddressId));
+
+    const explicitDepositAddressId = normalizeString(params.depositAddressId);
+    const existingDepositAddressId = normalizeString(params.existing?.depositAddressId);
+    const nextDepositAddressId =
+      params.depositAddressId !== undefined
+        ? explicitDepositAddressId
+        : existingDepositAddressId;
+
+    const explicitRelayPointIds =
+      params.preferredRelayPointIds !== undefined
+        ? params.preferredRelayPointIds ?? []
+        : undefined;
+    const nextPreferredRelayPointIds =
+      explicitRelayPointIds ?? params.existing?.preferredRelayPointIds ?? [];
+
+    if (!nextHandDelivery && !nextLogisticsDelivery) {
+      throw new BadRequestException(
+        'Au moins un mode de remise doit être activé.',
+      );
+    }
+
+    if (nextLogisticsDelivery && !nextDepositAddressId) {
+      throw new BadRequestException(
+        "L'adresse de dépôt est requise lorsque la livraison logistique est activée.",
+      );
+    }
+
+    if (!nextLogisticsDelivery) {
+      if (explicitDepositAddressId) {
+        throw new BadRequestException(
+          "L'adresse de dépôt n'est autorisée que lorsque la livraison logistique est activée.",
+        );
+      }
+
+      if (explicitRelayPointIds && explicitRelayPointIds.length > 0) {
+        throw new BadRequestException(
+          'Les points relais préférés ne sont autorisés que lorsque la livraison logistique est activée.',
+        );
+      }
+    }
+
+    return {
+      acceptHandDelivery: nextHandDelivery,
+      acceptLogisticsDelivery: nextLogisticsDelivery,
+      depositAddressId: nextLogisticsDelivery
+        ? nextDepositAddressId
+        : params.depositAddressId === undefined
+          ? existingDepositAddressId
+          : null,
+      preferredRelayPointIds: nextLogisticsDelivery
+        ? nextPreferredRelayPointIds
+        : params.preferredRelayPointIds === undefined
+          ? params.existing?.preferredRelayPointIds ?? []
+          : [],
+    };
+  }
+
   /**
    * Étend une liste d'IDs de catégories avec tous les descendants (enfants, petits-enfants, etc.).
    * Permet de retourner les annonces des sous-catégories quand on filtre par une catégorie parente.
@@ -133,6 +220,13 @@ export class AnnouncementsService {
       );
     }
 
+    const fulfillmentOptions = this.resolveFulfillmentOptions({
+      acceptHandDelivery: dto.acceptHandDelivery,
+      acceptLogisticsDelivery: dto.acceptLogisticsDelivery,
+      depositAddressId: dto.depositAddressId,
+      preferredRelayPointIds: dto.preferredRelayPointIds,
+    });
+
     const images: string[] = [];
 
     if (files && files.length > 0) {
@@ -190,7 +284,10 @@ export class AnnouncementsService {
         priceDisplayMode: dto.priceDisplayMode || 'without_commission',
         pricingRefs: pricingState.pricingRefs as Prisma.InputJsonValue,
         freeDelivery: dto.freeDelivery ?? false,
-        acceptHandDelivery: dto.acceptHandDelivery ?? false,
+        acceptHandDelivery: fulfillmentOptions.acceptHandDelivery,
+        acceptLogisticsDelivery: fulfillmentOptions.acceptLogisticsDelivery,
+        depositAddressId: fulfillmentOptions.depositAddressId,
+        preferredRelayPointIds: fulfillmentOptions.preferredRelayPointIds,
         seller: { set: seller },
         images,
       },
@@ -337,16 +434,32 @@ export class AnnouncementsService {
       throw new NotFoundException(`Announcement with id ${id} not found`);
     }
 
-    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, categoryId, preferredRelayPointIds, ...restDto } = dto;
+    const fulfillmentOptions = this.resolveFulfillmentOptions({
+      acceptHandDelivery: dto.acceptHandDelivery,
+      acceptLogisticsDelivery: dto.acceptLogisticsDelivery,
+      depositAddressId: dto.depositAddressId,
+      preferredRelayPointIds: dto.preferredRelayPointIds,
+      existing: {
+        acceptHandDelivery: announcement.acceptHandDelivery,
+        acceptLogisticsDelivery:
+          (announcement as { acceptLogisticsDelivery?: boolean | null })
+            .acceptLogisticsDelivery ?? Boolean(announcement.depositAddressId),
+        depositAddressId: announcement.depositAddressId,
+        preferredRelayPointIds: announcement.preferredRelayPointIds,
+      },
+    });
+
+    const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, categoryId, preferredRelayPointIds: _preferredRelayPointIds, ...restDto } = dto;
     const data: Prisma.AnnouncementUpdateInput = { ...restDto } as Prisma.AnnouncementUpdateInput;
 
     if (categoryId !== undefined) {
       data.category = { connect: { id: categoryId } };
     }
 
-    if (preferredRelayPointIds !== undefined && preferredRelayPointIds !== null) {
-      data.preferredRelayPointIds = { set: preferredRelayPointIds };
-    }
+    data.depositAddressId = fulfillmentOptions.depositAddressId;
+    data.preferredRelayPointIds = { set: fulfillmentOptions.preferredRelayPointIds };
+    data.acceptHandDelivery = fulfillmentOptions.acceptHandDelivery;
+    data.acceptLogisticsDelivery = fulfillmentOptions.acceptLogisticsDelivery;
 
     const nextPrice = dto.price ?? announcement.price;
     const nextDiscount = dto.discount ?? announcement.discount;
@@ -378,10 +491,6 @@ export class AnnouncementsService {
     if (dto.freeDelivery !== undefined) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DTO validé (Transform toBoolean)
       data.freeDelivery = dto.freeDelivery;
-    }
-    if (dto.acceptHandDelivery !== undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DTO validé (Transform toBoolean)
-      data.acceptHandDelivery = dto.acceptHandDelivery;
     }
     if (sellerId !== undefined || sellerUsername !== undefined || sellerEmail !== undefined || sellerRate !== undefined || sellerRateCount !== undefined || sellerProfilePicture !== undefined) {
       const current = announcement.seller;

@@ -51,13 +51,14 @@ model Announcement {
   weightGrams        Int?     @map("weight_grams")
   lengthCm           Int?     @map("length_cm")
   thicknessCm        Int?     @map("thickness_cm")
-  freeDelivery       Boolean @default(false)
-  acceptHandDelivery Boolean @default(false)
-  currency           String? @default("XAF")
-  priceDisplayMode   String  @default("without_commission") // "without_commission" ou "with_commission"
-  pricingRefs        Json?
+  freeDelivery           Boolean @default(false)
+  acceptHandDelivery     Boolean @default(false)
+  acceptLogisticsDelivery Boolean @default(true)
+  currency               String? @default("XAF")
+  priceDisplayMode       String  @default("without_commission") // "without_commission" ou "with_commission"
+  pricingRefs            Json?
 
-  depositAddressId       String // ID de l'adresse de dépôt du vendeur (référence vers addresses table) - REQUIS
+  depositAddressId       String? // ID de l'adresse de dépôt du vendeur (référence vers addresses table) - utilisé uniquement pour la logistique
   preferredRelayPointIds String[] @default([]) // Points relais préférés configurés par le vendeur - OPTIONNEL
 
   createdAt DateTime @default(now())

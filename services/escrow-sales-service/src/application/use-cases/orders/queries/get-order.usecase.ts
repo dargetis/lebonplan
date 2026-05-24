@@ -29,13 +29,14 @@ export interface GetOrderResponse {
     orderId: string;
     buyerId: string;
     status: string;
+    fulfillmentMode: 'MANUAL' | 'LOGISTICS';
     totalAmount: number;
     totalAmountInFCFA: number;
     totalItems: number;
     uniqueSellers: string[];
     buyerPhone: string;
     buyerEmail: string;
-    relayPointId: string;
+    relayPointId: string | null;
     createdAt: Date;
     updatedAt: Date;
     items: OrderItemResponse[];
@@ -105,6 +106,7 @@ export class GetOrderUseCase {
                 totalAmountInFCFA: order.totalAmountInFCFA,
                 totalItems: order.totalItems,
                 uniqueSellers: order.uniqueSellers,
+                fulfillmentMode: order.fulfillmentMode,
                 buyerPhone: order.buyerPhone,
                 buyerEmail: order.buyerEmail,
                 relayPointId: order.relayPointId,

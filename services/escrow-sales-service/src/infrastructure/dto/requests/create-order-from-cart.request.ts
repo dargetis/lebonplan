@@ -1,7 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
     IsArray,
+    IsEnum,
     IsNotEmpty,
+    IsOptional,
     IsString,
     Length,
     Matches,
@@ -51,28 +53,38 @@ export class CreateOrderFromCartRequest {
     buyerPhone: string;
 
     @ApiProperty({
+        description: 'Fulfillment mode chosen by the buyer',
+        example: 'MANUAL',
+        enum: ['MANUAL', 'LOGISTICS'],
+        required: false
+    })
+    @IsOptional()
+    @IsEnum(['MANUAL', 'LOGISTICS'])
+    fulfillmentMode?: 'MANUAL' | 'LOGISTICS';
+
+    @ApiProperty({
         description: 'Relay point ID for delivery',
         example: 'relay_point_123'
     })
+    @IsOptional()
     @IsString()
-    @IsNotEmpty()
-    relayPointId: string;
+    relayPointId?: string;
 
     @ApiProperty({
         description: 'Buyer address ID',
         example: 'address-uuid-123'
     })
+    @IsOptional()
     @IsString()
-    @IsNotEmpty()
-    buyerAddressId: string;
+    buyerAddressId?: string;
 
     @ApiProperty({
         description: 'Calculated routes ID from logistics service',
         example: 'calculated-routes-uuid-123'
     })
+    @IsOptional()
     @IsString()
-    @IsNotEmpty()
-    calculatedRoutesId: string;
+    calculatedRoutesId?: string;
 
     @ApiProperty({
         description: 'Selected routes, one explicit tuple per seller and deposit city',
@@ -82,8 +94,9 @@ export class CreateOrderFromCartRequest {
             { sellerId: 'seller-789', depositCity: 'cm:yaounde', routeId: 'route-uuid-012' }
         ]
     })
+    @IsOptional()
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => SelectedRouteRequestDto)
-    selectedRoutes: SelectedRouteRequestDto[];
+    selectedRoutes?: SelectedRouteRequestDto[];
 }
