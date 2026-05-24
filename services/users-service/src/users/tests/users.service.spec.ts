@@ -11,6 +11,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { STORAGE } from '@lebonplan/shared-storage';
 import {
   createMockUser,
   createMockRole,
@@ -34,6 +35,15 @@ describe('UsersService', () => {
         UsersService,
         { provide: PrismaService, useValue: createMock<PrismaService>() },
         { provide: KafkaProducerService, useValue: mockKafkaClient },
+        {
+          provide: STORAGE,
+          useValue: {
+            disk: jest.fn().mockReturnValue({
+              write: jest.fn().mockResolvedValue(undefined),
+              publicUrl: jest.fn().mockReturnValue('https://cdn.example.com/avatar.png'),
+            }),
+          },
+        },
       ],
     }).compile();
 
@@ -114,6 +124,84 @@ describe('UsersService', () => {
       await expect(service.resetPassword('old', 'new', 99)).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  /* ------------------------------------------------------------------ */
+  describe('updateProfile', () => {
+    it('should upload profile picture and publish outbox payload', async () => {
+      const currentUser = createMockUser({ username: 'current-user' });
+      const updatedUser = createMockUser({
+        username: 'updated-user',
+        profilePicture: 'https://cdn.example.com/avatar.png',
+      });
+      const tx = {
+        user: {
+          update: jest.fn().mockResolvedValue(updatedUser),
+        },
+        outboxEvent: {
+          create: jest.fn().mockResolvedValue(undefined),
+        },
+      };
+
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(currentUser as User);
+      jest.spyOn(prisma.user, 'findFirst').mockResolvedValue(null);
+      jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) => callback(tx));
+
+      const result = await service.updateProfile(
+        currentUser.id,
+        { username: 'updated-user', phone: '+237600000000' },
+        {
+          originalname: 'avatar.png',
+          mimetype: 'image/png',
+          size: 1024,
+          buffer: Buffer.from('avatar'),
+        },
+      );
+
+      expect(tx.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: currentUser.id },
+          data: expect.objectContaining({
+            username: 'updated-user',
+            phone: '+237600000000',
+            profilePicture: 'https://cdn.example.com/avatar.png',
+          }),
+        }),
+      );
+      expect(tx.outboxEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            type: 'USER_UPDATED',
+            payload: expect.objectContaining({
+              userId: currentUser.id,
+              profilePicture: 'https://cdn.example.com/avatar.png',
+            }),
+          }),
+        }),
+      );
+      expect(result).toMatchObject({
+        username: 'updated-user',
+        profilePicture: 'https://cdn.example.com/avatar.png',
+      });
+    });
+
+    it('should reject a non-image profile picture', async () => {
+      const currentUser = createMockUser({ username: 'current-user' });
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(currentUser as User);
+
+      await expect(
+        service.updateProfile(
+          currentUser.id,
+          { username: 'current-user' },
+          {
+            originalname: 'avatar.pdf',
+            mimetype: 'application/pdf',
+            size: 1024,
+            buffer: Buffer.from('avatar'),
+          },
+        ),
+      ).rejects.toThrow('La photo de profil doit être une image valide.');
     });
   });
 

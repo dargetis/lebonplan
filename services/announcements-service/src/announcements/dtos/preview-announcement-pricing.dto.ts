@@ -30,7 +30,10 @@ export class PreviewAnnouncementPricingDto {
   @Min(0, { message: validationMessages.min('Prix', 0) })
   price: number;
 
-  @ApiPropertyOptional({ example: 0 })
+  @ApiPropertyOptional({
+    example: 0,
+    description: 'Montant de la remise appliquée avant calcul du prix affiché',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, { message: validationMessages.isNumber('Remise') })

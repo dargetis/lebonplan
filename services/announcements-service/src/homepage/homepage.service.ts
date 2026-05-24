@@ -29,7 +29,14 @@ import {
   HomepagePromotionDto,
   HomepageResponseDto,
 } from './dtos/homepage-response.dto';
+import {
+  HomepageCategoryGroupDto,
+  HomepageCategoryProductDto,
+  HomepageSectionProductDto,
+  HomepageSectionsResponseDto,
+} from './dtos/homepage-sections-response.dto';
 import { HomepageCacheService } from './cache/homepage-cache.service';
+import { PriceDisplayService } from '../announcements/price-display.service';
 
 /** Champs minimaux à charger pour les annonces du carousel (payload léger). */
 const ANNOUNCEMENT_LIGHT_SELECT = {
@@ -48,6 +55,40 @@ type LightAnnouncement = Pick<
   'id' | 'title' | 'price' | 'currency' | 'city' | 'district' | 'images' | 'stockQuantity'
 >;
 
+type SectionAnnouncementRow = {
+  id: string;
+  title: string;
+  images: string[];
+  price: number;
+  discount: number | null;
+  currency: string | null;
+  condition: string | null;
+  conditionRate: number | null;
+  stockQuantity: number;
+  rate: number;
+  rateCount: number;
+  categoryId?: string | null;
+  priceDisplayMode?: string | null;
+  pricingRefs?: unknown;
+  seller?: { username: string } | null;
+  priceDisplay?: {
+    displayPrice: number;
+    finalPrice: number;
+    sellerReceives: number;
+    commission: number;
+    commissionPercentage: number;
+    inputPrice: number;
+    inputDiscountAmount: number;
+    originalPrice: number;
+    discountedInputPrice: number;
+    originalDisplayPrice: number;
+    displayDiscountAmount: number;
+    discountPercentage: number;
+    discount: number;
+    priceDisplayMode: string;
+  };
+};
+
 type CarouselSlideFiles = {
   image?: Express.Multer.File[];
   mobileImage?: Express.Multer.File[];
@@ -62,6 +103,7 @@ export class HomepageService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly cache: HomepageCacheService,
+    private readonly priceDisplayService: PriceDisplayService,
     @Inject(STORAGE)
     private readonly storage: StorageRegistry,
   ) {}
@@ -85,8 +127,19 @@ export class HomepageService {
   }
 
   /**
-   * Réponse agrégée pour la home (1 seul appel HTTP côté frontend).
-   * Toutes les sections sont chargées en parallèle puis cachées ensemble.
+   * Réponse agrégée pour la home.
+   *
+   * Architecture actuelle :
+   * - Le frontend Next.js appelle `/homepage/carousel` directement (endpoint dédié,
+   *   cache Redis propre). Les autres sections (catégories, produits recommandés,
+   *   produits à parcourir, dernières visites) sont chargées côté client via leurs
+   *   propres endpoints.
+   * - Cet endpoint `/homepage` reste disponible pour les clients tiers (mobile app,
+   *   partenaires) qui ont besoin d'un seul appel agrégeant tout.
+   *
+   * Les sections popularCategories, featuredAnnouncements et promotions sont
+   * calculées uniquement si un client externe les demande via cet endpoint.
+   * Le cache Redis évite les recalculs répétés (TTL 120 s).
    */
   async getHomepage(): Promise<HomepageResponseDto> {
     const cached = await this.cache.get<HomepageResponseDto>(
@@ -94,6 +147,7 @@ export class HomepageService {
     );
     if (cached) return cached;
 
+    // Carousel depuis son propre cache Redis, autres sections en parallèle.
     const [carousel, popularCategories, featuredAnnouncements, promotions] =
       await Promise.all([
         this.getPublicCarousel(),
@@ -486,6 +540,197 @@ export class HomepageService {
       .replace(/^-+|-+$/g, '')
       .slice(0, 60);
     return `${base || 'item'}-${id}`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // ENDPOINT /homepage/sections — toutes les sections sauf le carousel
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Agrège en un seul appel toutes les données de la homepage **hors carousel**.
+   *
+   * Sections renvoyées :
+   * - `popularCategories` : groupes catégorie × produits (pour SectionCategories)
+   * - `recommendedProducts` : produits recommandés par interactions (pour SectionRecommendedProducts)
+   * - `browseProducts` : dernières annonces actives (pour SectionBrowseProducts)
+   *
+   * Le carousel est volontairement exclu — il a son propre cache Redis et son endpoint
+   * dédié (`GET /homepage/carousel`) qui lui permet d'être invalidé indépendamment.
+   */
+  async getHomepageSections(): Promise<HomepageSectionsResponseDto> {
+    const cached = await this.cache.get<HomepageSectionsResponseDto>(
+      HomepageCacheService.KEY_HOMEPAGE_SECTIONS,
+    );
+    if (cached) return cached;
+
+    const [popularCategories, recommendedProducts, browseProducts] =
+      await Promise.all([
+        this.loadPopularCategoryGroups(),
+        this.loadRecommendedSectionProducts(),
+        this.loadBrowseSectionProducts(),
+      ]);
+
+    const payload: HomepageSectionsResponseDto = {
+      popularCategories,
+      recommendedProducts,
+      browseProducts,
+    };
+
+    await this.cache.set(HomepageCacheService.KEY_HOMEPAGE_SECTIONS, payload);
+    return payload;
+  }
+
+  /**
+   * Sélectionne jusqu'à 60 annonces récentes, les groupe par catégorie,
+   * et retourne les 4 catégories les plus représentées avec leurs produits.
+   * Reproduit fidèlement la logique de regroupement du composant SectionCategories.
+   */
+  private async loadPopularCategoryGroups(): Promise<HomepageCategoryGroupDto[]> {
+    const rows = await this.prisma.announcement.findMany({
+      where: { stockQuantity: { gt: 0 } },
+      orderBy: { createdAt: 'desc' },
+      take: 60,
+      select: {
+        id: true,
+        title: true,
+        images: true,
+        categoryId: true,
+        category: { select: { id: true, name: true } },
+      },
+    });
+
+    const grouped = new Map<
+      string,
+      { categoryName: string; products: HomepageCategoryProductDto[] }
+    >();
+
+    for (const row of rows) {
+      const catId = row.categoryId;
+      const catName = row.category?.name;
+      if (!catId || !catName) continue;
+
+      if (!grouped.has(catId)) {
+        grouped.set(catId, { categoryName: catName, products: [] });
+      }
+      grouped.get(catId)!.products.push({
+        id: row.id,
+        title: row.title,
+        mainImageUrl: row.images?.[0] ?? null,
+      });
+    }
+
+    return Array.from(grouped.entries())
+      .sort(([, a], [, b]) => b.products.length - a.products.length)
+      .slice(0, 4)
+      .map(([categoryId, { categoryName, products }]) => ({
+        categoryId,
+        categoryName,
+        products: products.slice(0, 4),
+      }));
+  }
+
+  /**
+   * Produits recommandés : triés par `interactionCount` desc (même critère que l'endpoint
+   * `/announcements/recommended`). Données publiques uniquement — `isFavorite` et `cartCount`
+   * sont des données utilisateur non incluses ici.
+   */
+  private async loadRecommendedSectionProducts(): Promise<HomepageSectionProductDto[]> {
+    const rows = await this.prisma.announcement.findMany({
+      where: { stockQuantity: { gt: 0 } },
+      orderBy: { interactionCount: 'desc' },
+      take: 20,
+      select: {
+        id: true,
+        title: true,
+        images: true,
+        price: true,
+        discount: true,
+        currency: true,
+        condition: true,
+        conditionRate: true,
+        stockQuantity: true,
+        rate: true,
+        rateCount: true,
+        categoryId: true,
+        priceDisplayMode: true,
+        pricingRefs: true,
+      },
+    });
+    const rowsWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPricesForAnnouncements(
+        rows,
+      );
+
+    return rowsWithPriceDisplay.map((a) => this.toSectionProduct(a));
+  }
+
+  /**
+   * Produits à parcourir : dernières annonces actives, avec infos vendeur et note.
+   * Utilisés par SectionBrowseProducts (ProductCard).
+   */
+  private async loadBrowseSectionProducts(): Promise<HomepageSectionProductDto[]> {
+    const rows = await this.prisma.announcement.findMany({
+      where: { stockQuantity: { gt: 0 } },
+      orderBy: { createdAt: 'desc' },
+      take: 30,
+      select: {
+        id: true,
+        title: true,
+        images: true,
+        price: true,
+        discount: true,
+        currency: true,
+        condition: true,
+        conditionRate: true,
+        stockQuantity: true,
+        rate: true,
+        rateCount: true,
+        categoryId: true,
+        priceDisplayMode: true,
+        pricingRefs: true,
+        seller: { select: { username: true } },
+      },
+    });
+    const rowsWithPriceDisplay =
+      await this.priceDisplayService.calculateDisplayPricesForAnnouncements(
+        rows,
+      );
+
+    return rowsWithPriceDisplay.map((a) =>
+      this.toSectionProduct({
+        ...a,
+        seller: a.seller ? { username: a.seller.username } : null,
+      }),
+    );
+  }
+
+  private toSectionProduct(
+    a: Partial<SectionAnnouncementRow>,
+  ): HomepageSectionProductDto {
+    const price = a.price ?? 0;
+    const discount = a.discount ?? 0;
+    return {
+      id: a.id ?? '',
+      title: a.title ?? '',
+      images: a.images ?? [],
+      price,
+      discount,
+      currency: a.currency ?? 'XAF',
+      condition: a.condition ?? null,
+      conditionRate: a.conditionRate ?? null,
+      stockQuantity: a.stockQuantity ?? 0,
+      rate: a.rate ?? 0,
+      rateCount: a.rateCount ?? 0,
+      priceDisplay: a.priceDisplay
+        ? {
+            displayPrice: a.priceDisplay.displayPrice,
+            originalDisplayPrice: a.priceDisplay.originalDisplayPrice,
+            displayDiscountAmount: a.priceDisplay.displayDiscountAmount,
+            discountPercentage: a.priceDisplay.discountPercentage,
+          }
+        : null,
+      seller: a.seller ?? null,
+    };
   }
 
   // -- Sections additionnelles de la home (légères) --------------------------

@@ -8,8 +8,11 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   AuthPayload,
   CurrentUser,
@@ -22,6 +25,13 @@ import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { RoleDto } from '../roles/dto/role.dto';
 import { SearchUserDto } from './dto/search-user.dto';
+
+type UploadedImageFile = {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+};
 
 @ApiBearerAuth('access-token')
 @Controller('users')
@@ -78,11 +88,14 @@ export class UsersController {
   }
 
   @Put()
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('profilePictureFile'))
   async updateProfile(
     @CurrentUser() user: AuthPayload,
     @Body() body: UpdateProfileDto,
+    @UploadedFile() profilePictureFile?: UploadedImageFile,
   ) {
-    return this.usersService.updateProfile(user.id, body);
+    return this.usersService.updateProfile(user.id, body, profilePictureFile);
   }
 
   @Post('/reset-password')

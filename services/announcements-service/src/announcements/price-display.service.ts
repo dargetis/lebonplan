@@ -15,8 +15,13 @@ export interface PriceDisplayResult {
   sellerReceives: number;
   commission: number;
   commissionPercentage: number;
+  inputPrice: number;
+  inputDiscountAmount: number;
   originalPrice: number;
   discountedInputPrice: number;
+  originalDisplayPrice: number;
+  displayDiscountAmount: number;
+  discountPercentage: number;
   discount: number;
   priceDisplayMode: AnnouncementPriceDisplayMode;
 }
@@ -185,35 +190,46 @@ export class PriceDisplayService {
 
     if (normalizedMode === 'with_commission') {
       // finalPrice = prix public après réduction (ce que paie l'acheteur)
-      // originalPrice = prix public avant réduction = finalPrice + discount
-      return {
+      // inputPrice/originalPrice = prix public avant réduction.
+      const inputPrice = this.toCurrency(finalPrice + discount);
+      return this.buildPriceDisplayResult({
         displayPrice: finalPrice,
         finalPrice,
         sellerReceives,
         commission,
         commissionPercentage: tier.percentage,
-        originalPrice: this.toCurrency(finalPrice + discount),
+        inputPrice,
         discountedInputPrice: finalPrice,
-        discount,
+        inputDiscountAmount: discount,
+        originalDisplayPrice: inputPrice,
         priceDisplayMode: normalizedMode,
-      };
+      });
     } else {
       // without_commission : finalPrice = net vendeur * (1 + rate)
-      // sellerReceives = net vendeur après réduction
-      // originalPrice = prix public avant réduction = (sellerReceives + discount) * (1 + rate)
+      // sellerReceives = net vendeur après réduction.
+      // inputPrice/originalPrice = montant saisi par le vendeur avant remise.
       const discountedInputPrice = sellerReceives;
-      const originalPrice = this.toCurrency((sellerReceives + discount) * (1 + tier.percentage / 100));
-      return {
+      const inputPrice = this.toCurrency(sellerReceives + discount);
+      const originalTier = this.resolveTierByBaseAmount(
+        rules,
+        inputPrice,
+        categoryId,
+      );
+      const originalDisplayPrice = this.toCurrency(
+        inputPrice * (1 + originalTier.percentage / 100),
+      );
+      return this.buildPriceDisplayResult({
         displayPrice: finalPrice,
         finalPrice,
         sellerReceives,
         commission,
         commissionPercentage: tier.percentage,
-        originalPrice,
+        inputPrice,
         discountedInputPrice,
-        discount,
+        inputDiscountAmount: discount,
+        originalDisplayPrice,
         priceDisplayMode: normalizedMode,
-      };
+      });
     }
   }
 
@@ -226,20 +242,29 @@ export class PriceDisplayService {
     categoryId?: string,
   ): PriceDisplayResult {
     const tier = this.resolveTierByBaseAmount(rules, discountedInputPrice, categoryId);
+    const originalTier = this.resolveTierByBaseAmount(
+      rules,
+      originalPrice,
+      categoryId,
+    );
     const commission = this.toCurrency(discountedInputPrice * (tier.percentage / 100));
     const finalPrice = this.toCurrency(discountedInputPrice + commission);
+    const originalDisplayPrice = this.toCurrency(
+      originalPrice * (1 + originalTier.percentage / 100),
+    );
 
-    return {
+    return this.buildPriceDisplayResult({
       displayPrice: finalPrice,
       finalPrice,
       sellerReceives: discountedInputPrice,
       commission,
       commissionPercentage: tier.percentage,
-      originalPrice,
+      inputPrice: originalPrice,
       discountedInputPrice,
-      discount,
+      inputDiscountAmount: discount,
+      originalDisplayPrice,
       priceDisplayMode,
-    };
+    });
   }
 
   private buildPreviewFromPublicTarget(
@@ -253,17 +278,57 @@ export class PriceDisplayService {
     const tier = this.resolveTierFromPublicPrice(rules, discountedInputPrice, categoryId);
     const sellerReceives = this.toCurrency(discountedInputPrice / (1 + tier.percentage / 100));
     const commission = this.toCurrency(discountedInputPrice - sellerReceives);
-
-    return {
+    return this.buildPriceDisplayResult({
       displayPrice: discountedInputPrice,
       finalPrice: discountedInputPrice,
       sellerReceives,
       commission,
       commissionPercentage: tier.percentage,
-      originalPrice,
+      inputPrice: originalPrice,
       discountedInputPrice,
-      discount,
+      inputDiscountAmount: discount,
+      originalDisplayPrice: originalPrice,
       priceDisplayMode,
+    });
+  }
+
+  private buildPriceDisplayResult(params: {
+    displayPrice: number;
+    finalPrice: number;
+    sellerReceives: number;
+    commission: number;
+    commissionPercentage: number;
+    inputPrice: number;
+    discountedInputPrice: number;
+    inputDiscountAmount: number;
+    originalDisplayPrice: number;
+    priceDisplayMode: AnnouncementPriceDisplayMode;
+  }): PriceDisplayResult {
+    const displayDiscountAmount = this.toCurrency(
+      Math.max(0, params.originalDisplayPrice - params.displayPrice),
+    );
+    const discountPercentage =
+      params.originalDisplayPrice > 0 && displayDiscountAmount > 0
+        ? Math.round(
+            (displayDiscountAmount * 100) / params.originalDisplayPrice,
+          )
+        : 0;
+
+    return {
+      displayPrice: params.displayPrice,
+      finalPrice: params.finalPrice,
+      sellerReceives: params.sellerReceives,
+      commission: params.commission,
+      commissionPercentage: params.commissionPercentage,
+      inputPrice: params.inputPrice,
+      inputDiscountAmount: params.inputDiscountAmount,
+      originalPrice: params.inputPrice,
+      discountedInputPrice: params.discountedInputPrice,
+      originalDisplayPrice: params.originalDisplayPrice,
+      displayDiscountAmount,
+      discountPercentage,
+      discount: params.inputDiscountAmount,
+      priceDisplayMode: params.priceDisplayMode,
     };
   }
 

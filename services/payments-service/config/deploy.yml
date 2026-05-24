@@ -60,6 +60,8 @@ env:
     VDOT_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     VDOT_TOKEN_VERIFIER_TOPIC: public_keys_topic
     VDOT_EMBEDDED_DATABASE_PATH: ./veridot-keys
+    # Consumer Kafka dédié Veridot — ne pas réutiliser KAFKA_GROUP_ID (consumer Nest RPC).
+    VDOT_KAFKA_GROUP_ID: payments-service-veridot-consumer
     VDOT_ISSUER: users-service
     VDOT_AUDIENCE: lebonplan-backend
     KAFKAJS_NO_PARTITIONER_WARNING: '1'

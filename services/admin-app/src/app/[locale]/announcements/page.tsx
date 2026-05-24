@@ -62,8 +62,13 @@ type AnnouncementPageItem = Announcement & {
         sellerReceives?: number;
         commission?: number;
         commissionPercentage?: number;
+        inputPrice?: number;
+        inputDiscountAmount?: number;
         originalPrice?: number;
         discountedInputPrice?: number;
+        originalDisplayPrice?: number;
+        displayDiscountAmount?: number;
+        discountPercentage?: number;
         discount?: number;
         priceDisplayMode?: string;
     };
@@ -72,6 +77,21 @@ type AnnouncementPageItem = Announcement & {
 const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSuccess, onCancel, announcement }) => {
     const { locale = 'fr' } = useParams();
     const isEditMode = !!announcement;
+    const initialPriceValue = announcement
+        ? (
+            announcement?.priceDisplay?.inputPrice
+            ?? (
+                announcement?.priceDisplayMode === 'without_commission'
+                    ? (
+                        (announcement?.priceDisplay?.discountedInputPrice
+                            ?? announcement?.priceDisplay?.sellerReceives
+                            ?? announcement?.price
+                            ?? 0) + (announcement?.discount ?? 0)
+                    )
+                    : (announcement?.priceDisplay?.originalPrice ?? announcement?.price)
+            )
+        )?.toString() || ''
+        : '';
 
     const [sellerUserId, setSellerUserId] = useState<string>(announcement?.seller?.id?.toString() || '');
     const [selectedSeller, setSelectedSeller] = useState<User | null>(null);
@@ -81,7 +101,7 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         title: announcement?.title || '',
         description: announcement?.description || '',
         fullDescription: announcement?.fullDescription || '',
-        price: (announcement?.priceDisplay?.originalPrice ?? announcement?.price)?.toString() || '',
+        price: initialPriceValue,
         discount: announcement?.discount?.toString() || '',
         condition: announcement?.condition || 'Neuf',
         city: announcement?.city || '',
@@ -108,8 +128,13 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
         sellerReceives: number;
         commission: number;
         commissionPercentage: number;
+        inputPrice?: number;
+        inputDiscountAmount?: number;
         originalPrice?: number;
         discountedInputPrice?: number;
+        originalDisplayPrice?: number;
+        displayDiscountAmount?: number;
+        discountPercentage?: number;
         discount?: number;
         priceDisplayMode: string;
     }>(null);
@@ -608,8 +633,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                                     onChange={() => updatePricingField({ priceDisplayMode: 'without_commission' })}
                                 />
                                 <div className="flex min-w-0 flex-col">
-                                    <span className="font-medium">Prix affiché = prix vendeur</span>
-                                    <span className="opacity-70 mt-1 text-xs">L’annonce affiche le montant saisi par le vendeur.</span>
+                                    <span className="font-medium">Commission ajoutée côté acheteur</span>
+                                    <span className="opacity-70 mt-1 text-xs">Le vendeur saisit son montant net et l’acheteur voit le prix majoré de la commission.</span>
                                 </div>
                             </label>
                             <label className={`flex items-start gap-3 cursor-pointer rounded-lg border p-3 text-base-content transition-colors ${formData.priceDisplayMode === 'with_commission' ? 'border-blue-500 bg-blue-50 text-blue-900 dark:border-blue-600 dark:bg-blue-950/40 dark:text-blue-100' : 'border-base-300 bg-base-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'}`}>
@@ -621,8 +646,8 @@ const CreateAnnouncementForm: React.FC<CreateAnnouncementFormProps> = ({ onSucce
                                     onChange={() => updatePricingField({ priceDisplayMode: 'with_commission' })}
                                 />
                                 <div className="flex min-w-0 flex-col">
-                                    <span className="font-medium">Prix affiché = prix final acheteur</span>
-                                    <span className="opacity-70 mt-1 text-xs">L’annonce affiche directement le montant payé par l’acheteur.</span>
+                                    <span className="font-medium">Prix public saisi directement</span>
+                                    <span className="opacity-70 mt-1 text-xs">Le vendeur saisit directement le montant final visible et payé côté acheteur.</span>
                                 </div>
                             </label>
                         </div>

@@ -29,7 +29,12 @@ const redirectToLogin = (): void => {
     const loginPath = `/${locale}/login`;
 
     if (!window.location.pathname.startsWith(loginPath)) {
-        window.location.href = `${loginPath}?redirect=${encodeURIComponent(currentPath)}`;
+        // setTimeout pour laisser React terminer son cycle de rendu en cours
+        // avant de changer l'URL — évite "Application error: client-side exception"
+        // provoqué par une navigation forcée au milieu d'un setState.
+        setTimeout(() => {
+            window.location.href = `${loginPath}?redirect=${encodeURIComponent(currentPath)}`;
+        }, 0);
     }
 };
 

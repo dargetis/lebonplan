@@ -66,7 +66,7 @@ export class UpdateAnnouncementDto {
 
   @ApiPropertyOptional({
     example: 10,
-    description: 'Remise en pourcentage (nombre ≥ 0)',
+    description: 'Montant de la remise appliquée avant calcul du prix affiché (nombre ≥ 0)',
   })
   @IsOptional()
   @IsNumber({}, { message: validationMessages.isNumber('Remise') })

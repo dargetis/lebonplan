@@ -4,6 +4,7 @@ import { Public } from '@lebonplan/shared-auth';
 import { HomepageService } from './homepage.service';
 import { CarouselSlideResponseDto } from './dtos/carousel-slide-response.dto';
 import { HomepageResponseDto } from './dtos/homepage-response.dto';
+import { HomepageSectionsResponseDto } from './dtos/homepage-sections-response.dto';
 import { apiResponse } from '../common/responses/api-response.util';
 
 /**
@@ -25,6 +26,17 @@ export class HomepageController {
   async getHomepage() {
     const data = await this.service.getHomepage();
     return apiResponse({ data, message: 'Homepage chargée' });
+  }
+
+  @Get('sections')
+  @ApiOperation({
+    summary:
+      'Toutes les sections de la homepage SAUF le carousel : catégories populaires, produits recommandés, produits à parcourir. Optimisé pour le pré-chargement SSR Next.js.',
+  })
+  @ApiOkResponse({ type: HomepageSectionsResponseDto })
+  async getHomepageSections() {
+    const data = await this.service.getHomepageSections();
+    return apiResponse({ data, message: 'Sections homepage chargées' });
   }
 
   @Get('carousel')

@@ -6,6 +6,7 @@ import {
   BadRequestException,
   ConflictException,
   Inject,
+  BadGatewayException,
 } from '@nestjs/common';
 import { UserDto } from './dto/user.dto';
 import { PublicUserDto } from './dto/public-user.dto';
@@ -18,15 +19,58 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { KAFKA_EVENTS, KafkaProducerService } from '@lebonplan/shared-kafka';
 import { SearchUserDto } from './dto/search-user.dto';
+import { STORAGE, type StorageRegistry } from '@lebonplan/shared-storage';
+
+type UploadedImageFile = {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+};
 
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
+  private readonly mediaDiskName = process.env.USERS_MEDIA_DISK_NAME || 'media';
 
   constructor(
     private prisma: PrismaService,
     private readonly kafkaProducer: KafkaProducerService,
+    @Inject(STORAGE)
+    private readonly storage: StorageRegistry,
   ) {}
+
+  private async uploadProfilePicture(
+    userId: number,
+    file: UploadedImageFile,
+  ): Promise<string> {
+    if (!file.mimetype?.startsWith('image/')) {
+      throw new BadRequestException(
+        'La photo de profil doit être une image valide.',
+      );
+    }
+
+    const maxFileSize = 2 * 1024 * 1024;
+    if (file.size > maxFileSize) {
+      throw new BadRequestException(
+        'La photo de profil doit faire moins de 2MB.',
+      );
+    }
+
+    const sanitizedOriginalName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const fileName = `users/${userId}/${Date.now()}-${sanitizedOriginalName}`;
+
+    try {
+      const disk = this.storage.disk(this.mediaDiskName);
+      await disk.write(fileName, file.buffer, { contentType: file.mimetype });
+      return disk.publicUrl(fileName);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new BadGatewayException(
+        `Impossible d'uploader la photo de profil (${message})`,
+      );
+    }
+  }
 
   /**
    * Récupérer tous les utilisateurs
@@ -236,6 +280,7 @@ export class UsersService {
   async updateProfile(
     id: number,
     updateProfileDto: UpdateProfileDto,
+    profilePictureFile?: UploadedImageFile,
   ): Promise<UserDto> {
     const current = await this.prisma.user.findUnique({
       where: { id },
@@ -257,10 +302,34 @@ export class UsersService {
       }
     }
 
+    const data: UpdateProfileDto = {};
+
+    if (typeof updateProfileDto.username === 'string') {
+      const username = updateProfileDto.username.trim();
+      if (username) {
+        data.username = username;
+      }
+    }
+
+    if (typeof updateProfileDto.phone === 'string') {
+      data.phone = updateProfileDto.phone.trim();
+    }
+
+    if (typeof updateProfileDto.profilePicture === 'string') {
+      const profilePicture = updateProfileDto.profilePicture.trim();
+      if (profilePicture) {
+        data.profilePicture = profilePicture;
+      }
+    }
+
+    if (profilePictureFile) {
+      data.profilePicture = await this.uploadProfilePicture(id, profilePictureFile);
+    }
+
     const user = await this.prisma.$transaction(async (tx) => {
       const updatedUser = await tx.user.update({
         where: { id },
-        data: updateProfileDto,
+        data,
       });
 
       await tx.outboxEvent.create({

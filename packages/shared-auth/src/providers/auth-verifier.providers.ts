@@ -66,6 +66,14 @@ class VeridotAuthRuntime implements OnModuleDestroy {
       process.env.DVERIFY_DB_PATH ??
       './veridot-keys';
 
+    // Dédié à Veridot — NE PAS réutiliser KAFKA_GROUP_ID du microservice Nest :
+    // même groupe que le consumer RPC Kafka → rééquilibrages foireux, partitions
+    // mal assignées, embedded DB sans clés → TOKEN_KEY_NOT_FOUND / « token invalide »
+    // alors que les autres services répondent encore (timing ou ordre de démarrage).
+    const veridotGroupId =
+      process.env.VDOT_KAFKA_GROUP_ID ??
+      `${options.serviceName}-veridot-consumer`;
+
     const broker = await KafkaMetadataBroker.of({
       clientId: options.serviceName,
       brokers,
@@ -74,8 +82,7 @@ class VeridotAuthRuntime implements OnModuleDestroy {
         process.env.DVERIFY_KAFKA_TOPIC ??
         'public_keys_topic',
       dbPath,
-      groupId:
-        process.env.KAFKA_GROUP_ID ?? `${options.serviceName}-veridot-consumer`,
+      groupId: veridotGroupId,
     });
 
     const redisHost = process.env.REDIS_HOST;
