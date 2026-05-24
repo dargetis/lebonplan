@@ -54,5 +54,10 @@ ENV PRISMA_DATABASE_PROVIDER=${PRISMA_DATABASE_PROVIDER}
 ENV NODE_ENV=production
 EXPOSE 3004
 
+# Docker health check — Kamal lit ce statut pour savoir quand le container est prêt.
+# start_period = 120s pour laisser le temps à "prisma migrate deploy" + démarrage NestJS.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --retries=3 \
+  CMD wget -qO- http://localhost:3004/status || exit 1
+
 # 10) Lancer Prisma Migrate puis le service
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main"]

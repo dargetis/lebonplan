@@ -15,10 +15,10 @@ proxy:
   app_port: 3004
   healthcheck:
     path: /status
-    interval: 15
+    interval: 10
     timeout: 5
 
-deploy_timeout: 120
+deploy_timeout: 300
 secrets_path: services/escrow-sales-service/.kamal/secrets
 hooks_path: services/escrow-sales-service/.kamal/hooks
 
