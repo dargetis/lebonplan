@@ -143,12 +143,14 @@ export class AnnouncementsController {
   }
 
   @Patch(':id/view')
+  @Public()
   @ApiIncrementView()
   incrementView(@Param('id') id: string) {
     return this.service.incrementViewCount(id);
   }
 
   @Patch(':id/interaction')
+  @Public()
   @ApiIncrementInteraction()
   incrementInteraction(@Param('id') id: string) {
     return this.service.incrementInteractionCount(id);
