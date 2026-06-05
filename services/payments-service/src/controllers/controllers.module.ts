@@ -12,6 +12,7 @@ import { UpdatePaymentStatusUseCase } from '../application/use-cases/update-paym
 import { WalletsController } from './wallets.controller';
 import { FinancialEventsController } from './financial-events.controller';
 import { PromotionsEventsController } from './promotions-events.controller';
+import { PromotionsPublicController } from './promotions-public.controller';
 
 @Module({
   imports: [SharedModule, ServicesModule, RepositoriesModule],
@@ -24,6 +25,7 @@ import { PromotionsEventsController } from './promotions-events.controller';
     WalletsController,
     FinancialEventsController,
     PromotionsEventsController,
+    PromotionsPublicController,
   ],
   providers: [GetPaymentsUseCase, UpdatePaymentStatusUseCase],
 })
