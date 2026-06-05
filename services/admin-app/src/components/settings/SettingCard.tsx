@@ -17,6 +17,26 @@ interface SettingCardProps {
   onUpdate?: () => void;
 }
 
+/**
+ * Clés stockées en centimes côté payments-service mais saisies/affichées en FCFA
+ * dans l'admin pour éviter toute confusion (1000 FCFA = 100000 centimes).
+ */
+const CENTIMES_AMOUNT_KEYS = new Set<string>([
+  'promo_first_purchase_amount',
+  'promo_first_purchase_min_order',
+  'wallet_min_cashout_amount',
+]);
+
+const centimesToFcfa = (raw: any): number => {
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.round(n / 100) : 0;
+};
+
+const fcfaToCentimes = (raw: any): string => {
+  const n = Number(raw);
+  return String(Number.isFinite(n) ? Math.round(n * 100) : 0);
+};
+
 export const SettingCard: React.FC<SettingCardProps> = ({
   service,
   settingKey,
@@ -26,14 +46,22 @@ export const SettingCard: React.FC<SettingCardProps> = ({
   source = 'db',
   onUpdate,
 }) => {
-  const [value, setValue] = useState<any>(initialValue);
+  const isCentimesAmount = CENTIMES_AMOUNT_KEYS.has(settingKey);
+
+  // Pour les montants en centimes, on travaille en FCFA dans l'UI.
+  const [value, setValue] = useState<any>(
+    isCentimesAmount ? centimesToFcfa(initialValue) : initialValue
+  );
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
+    // Reconvertir en centimes avant validation/sauvegarde pour les montants.
+    const outgoingValue = isCentimesAmount ? fcfaToCentimes(value) : value;
+
     // Validation
-    const validation = validateSetting(service, settingKey, value);
+    const validation = validateSetting(service, settingKey, outgoingValue);
     if (!validation.valid) {
       setError(validation.error || 'Invalid value');
       return;
@@ -43,7 +71,7 @@ export const SettingCard: React.FC<SettingCardProps> = ({
     setError(null);
 
     try {
-      await updateSetting(service, settingKey, value, category, description);
+      await updateSetting(service, settingKey, outgoingValue, category, description);
       setIsEditing(false);
       onUpdate?.();
     } catch (err: any) {
@@ -54,12 +82,36 @@ export const SettingCard: React.FC<SettingCardProps> = ({
   };
 
   const handleCancel = () => {
-    setValue(initialValue);
+    setValue(isCentimesAmount ? centimesToFcfa(initialValue) : initialValue);
     setIsEditing(false);
     setError(null);
   };
 
   const renderValue = () => {
+    if (isCentimesAmount) {
+      return (
+        <div>
+          <div className="join w-full">
+            <input
+              type="number"
+              min={0}
+              step={1}
+              value={value ?? ''}
+              onChange={(e) =>
+                setValue(e.target.value === '' ? '' : Number(e.target.value))
+              }
+              disabled={!isEditing}
+              className="input input-bordered w-full join-item"
+            />
+            <span className="btn btn-disabled join-item">FCFA</span>
+          </div>
+          <p className="text-xs text-base-content/60 mt-1">
+            Saisie en FCFA (converti automatiquement pour le stockage).
+          </p>
+        </div>
+      );
+    }
+
     if (typeof value === 'boolean') {
       return (
         <input
