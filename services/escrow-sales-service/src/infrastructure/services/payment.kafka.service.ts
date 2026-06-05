@@ -21,6 +21,9 @@ type CreatePaymentRequestReplyData = {
   paymentUrl?: string;
   operator: string;
   expiresAt: string;
+  walletOnly?: boolean;
+  walletAmountAppliedInCents?: number;
+  remainingAmountInCents?: number;
 };
 
 @Injectable()
@@ -57,6 +60,7 @@ export class PaymentKafkaService implements PaymentService, OnModuleInit {
               amount: data.amount,
               phoneNumber: data.paymentPhone || data.buyerPhone,
               paymentMethod: data.paymentMethod,
+              walletAmountToApplyInCents: data.walletAmountToApplyInCents,
               correlationId: this.logger.getCorrelationId(),
             },
           )
@@ -81,8 +85,15 @@ export class PaymentKafkaService implements PaymentService, OnModuleInit {
           paymentRequestId: response.data.paymentId,
           paymentUrl: response.data.paymentUrl,
           provider: response.data.operator,
-          instructions: this.generateInstructions(response.data.operator, response.data.paymentUrl),
+          instructions: this.generateInstructions(
+            response.data.operator,
+            response.data.paymentUrl,
+            response.data.walletOnly,
+          ),
           expiresAt: new Date(response.data.expiresAt),
+          walletOnly: response.data.walletOnly,
+          walletAmountAppliedInCents: response.data.walletAmountAppliedInCents,
+          remainingAmountInCents: response.data.remainingAmountInCents,
         },
         trace: response.trace,
       };
@@ -121,7 +132,11 @@ export class PaymentKafkaService implements PaymentService, OnModuleInit {
     return true;
   }
 
-  private generateInstructions(operator: string, paymentUrl?: string): string {
+  private generateInstructions(operator: string, paymentUrl?: string, walletOnly?: boolean): string {
+    if (walletOnly || operator === 'wallet') {
+      return 'Paiement effectué avec votre solde. Aucune action supplémentaire requise.';
+    }
+
     if (paymentUrl) {
       return `Cliquez sur le lien pour effectuer le paiement via ${operator}`;
     }

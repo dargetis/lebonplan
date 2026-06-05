@@ -6,6 +6,7 @@ import { WebhookRepositoryService } from '../../repositories/webhook.repository'
 import { PaymentRepository } from '../../repositories/payment.repository';
 import { CashoutRepository } from '../../repositories/cashout.repository';
 import { WalletEventRepository } from '../../repositories/wallet-event.repository';
+import { WalletPaymentService } from './wallet-payment.service';
 import * as crypto from 'crypto';
 
 export interface ProcessPaymentWebhookRequest {
@@ -23,6 +24,7 @@ export class WebhookCaptureService {
     private readonly paymentRepository: PaymentRepository,
     private readonly cashoutRepository: CashoutRepository,
     private readonly walletEventRepository: WalletEventRepository,
+    private readonly walletPaymentService: WalletPaymentService,
     private readonly configService: ConfigService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService
@@ -129,6 +131,18 @@ export class WebhookCaptureService {
 
       // 4. Mise à jour payment en base
       await this.paymentRepository.updateStatus(payment.id, newStatus as any);
+
+      // 4.b. Si le paiement échoue et qu'une part wallet avait été "held", on la libère.
+      if (newStatus === 'failed') {
+        await this.walletPaymentService
+          .releaseFromPayment(payment, 'payment_webhook_failed')
+          .catch((releaseError) => {
+            this.logger.error('Failed to release wallet hold after webhook failure', releaseError as Error, {
+              paymentId: payment.id,
+              orderId: payment.orderId,
+            });
+          });
+      }
 
       // 5. Mettre à jour webhook avec succès
       const successResult = {

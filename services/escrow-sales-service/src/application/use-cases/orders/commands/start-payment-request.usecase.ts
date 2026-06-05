@@ -26,6 +26,9 @@ export interface StartPaymentRequestResponse {
     totalAmountInFCFA: number;
     status: string;
     expiresAt: Date;
+    walletOnly?: boolean;
+    walletAmountAppliedInCents?: number;
+    remainingAmountInCents?: number;
 }
 
 export interface StartPaymentRequestSuccessPayload {
@@ -88,7 +91,15 @@ export class StartPaymentRequestUseCase {
                 return Result.failure(`Cannot start payment for order with status: ${order.status}`);
             }
 
+            // 3.b. Borner le montant wallet demandé à [0, total commande].
+            const requestedWalletAmount = Math.max(
+                0,
+                Math.floor(command.walletAmountToApplyInCents ?? 0),
+            );
+            const walletAmountToApply = Math.min(requestedWalletAmount, order.totalAmount);
+
             // 4. Appel SYNCHRONE vers Payment Service
+            // Le solde wallet réel est validé de façon autoritative par payments-service.
             const paymentResponse = await this.paymentService.createPaymentRequest({
                 orderId: order.id,
                 buyerId: order.buyerId,
@@ -97,6 +108,7 @@ export class StartPaymentRequestUseCase {
                 buyerPhone: order.buyerPhone,
                 paymentPhone: command.paymentPhone,
                 paymentMethod: command.paymentMethod,
+                walletAmountToApplyInCents: walletAmountToApply,
                 description: `Payment for order ${order.id} - ${order.totalItems} items from ${order.uniqueSellers.length} seller(s)`,
                 metadata: {
                     orderItems: order.items.length,
@@ -136,7 +148,10 @@ export class StartPaymentRequestUseCase {
                 totalAmount: order.totalAmount,
                 totalAmountInFCFA: order.totalAmountInFCFA,
                 status: updatedOrder.status,
-                expiresAt: paymentResponse.data.expiresAt
+                expiresAt: paymentResponse.data.expiresAt,
+                walletOnly: paymentResponse.data.walletOnly,
+                walletAmountAppliedInCents: paymentResponse.data.walletAmountAppliedInCents,
+                remainingAmountInCents: paymentResponse.data.remainingAmountInCents,
             };
 
             const trace = appendTransportTrace(

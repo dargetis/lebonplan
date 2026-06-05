@@ -4,12 +4,14 @@ import { KafkaProducerService } from '@lebonplan/shared-kafka';
 import { LoggerService, WithCorrelation } from '@lebonplan/shared-logging';
 import { PaymentRepository } from '../../repositories/payment.repository';
 import { ConfigHierarchyService } from './config-hierarchy.service';
+import { WalletPaymentService } from './wallet-payment.service';
 
 @Injectable()
 export class PaymentTimeoutScheduler {
   constructor(
     private readonly paymentRepository: PaymentRepository,
     private readonly configHierarchy: ConfigHierarchyService,
+    private readonly walletPaymentService: WalletPaymentService,
     private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService,
   ) {}
@@ -43,6 +45,16 @@ export class PaymentTimeoutScheduler {
           status: 'cancelled',
           description: this.appendTimeoutNote(payment.description, timeoutMinutes),
         });
+
+        // Libérer un éventuel hold wallet associé à ce paiement expiré.
+        await this.walletPaymentService
+          .releaseFromPayment(payment, 'payment_timeout')
+          .catch((releaseError) => {
+            this.logger.error('Failed to release wallet hold on payment timeout', releaseError as Error, {
+              paymentId: payment.id,
+              orderId: payment.orderId,
+            });
+          });
 
         await this.kafkaProducer.sendPaymentFailed(
           {

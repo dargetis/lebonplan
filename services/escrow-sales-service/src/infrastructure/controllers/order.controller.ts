@@ -229,6 +229,7 @@ export class OrderController {
                 buyerId,
                 request?.paymentPhone,
                 request?.paymentMethod,
+                request?.walletAmountToApplyInCents,
             );
             const result = await this.startPaymentRequestUseCase.execute(paymentCommand, logger);
 

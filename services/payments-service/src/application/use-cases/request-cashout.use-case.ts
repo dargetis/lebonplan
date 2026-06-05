@@ -102,6 +102,14 @@ export class RequestCashoutUseCase {
       );
     }
 
+    // Minimum de retrait configurable (admin) — exprimé en centimes.
+    const configuredMinCashout = await this.resolveConfiguredMinCashoutInCents();
+    if (configuredMinCashout > 0 && input.amount < configuredMinCashout) {
+      throw new BadRequestException(
+        `Minimum cashout amount is ${Math.round(configuredMinCashout / 100)} FCFA`,
+      );
+    }
+
     const feeAmount = Math.round((input.amount * providerRule.payoutPercent) / 100);
     const totalDebitAmount = input.amount + feeAmount;
     const reference = this.generateCashoutReference();
@@ -296,6 +304,16 @@ export class RequestCashoutUseCase {
         HttpStatus.BAD_GATEWAY,
       );
     }
+  }
+
+  private async resolveConfiguredMinCashoutInCents(): Promise<number> {
+    const configured = await this.configHierarchy.get<number | string>(
+      'wallet_min_cashout_amount',
+      120000,
+    );
+    const parsed =
+      typeof configured === 'number' ? configured : Number.parseInt(String(configured), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
   }
 
   private generateCashoutReference(): string {

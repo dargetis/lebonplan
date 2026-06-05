@@ -124,6 +124,29 @@ export class PrismaOrderRepository implements OrderRepository {
         }
     }
 
+    async countByBuyerIdAndStatus(buyerId: string, status: string): Promise<number> {
+        try {
+            this.logger.debug('Counting buyer orders by status', { buyerId, status });
+
+            const count = await this.prisma.order.count({
+                where: {
+                    buyerId,
+                    status: status as OrderStatus,
+                },
+            });
+
+            this.logger.debug('Buyer orders counted by status', { buyerId, status, count });
+
+            return count;
+        } catch (error) {
+            this.logger.error('Error counting buyer orders by status', error as Error, {
+                buyerId,
+                status,
+            });
+            throw error;
+        }
+    }
+
     async save(order: Order): Promise<Order> {
         try {
             this.logger.debug('Saving order', {

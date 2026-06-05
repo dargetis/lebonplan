@@ -80,6 +80,7 @@ export const KAFKA_EVENTS = {
     'escrow-sales-service': {
         // Escrow events
         ORDER_CREATED: 'escrow.order.created',
+        ORDER_COMPLETED: 'escrow.order.completed', // Émis quand une commande atteint COMPLETED (utilisé pour le bonus 1er achat)
         PAYMENT_COMPLETED: 'escrow.payment.completed', // ✅ AJOUTÉ : événement émis par escrow vers logistics
         PAYMENT_FAILED: 'escrow.payment.failed',       // ✅ AJOUTÉ : événement émis par escrow vers logistics
         ESCROW_FUNDS_LOCKED: 'escrow.funds.locked',

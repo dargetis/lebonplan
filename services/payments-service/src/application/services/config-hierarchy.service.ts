@@ -181,6 +181,49 @@ export class ConfigHierarchyService {
         category: 'service_status',
         description: 'Enable MTN Mobile Money cashout processing',
         priority: 0
+      },
+      // Wallet & promotions configuration
+      {
+        key: 'wallet_payment_enabled',
+        value: 'true',
+        category: 'wallet',
+        description: 'Allow buyers to pay orders using their wallet balance',
+        priority: 0
+      },
+      {
+        key: 'wallet_min_cashout_amount',
+        value: '120000',
+        category: 'wallet',
+        description: 'Minimum cashout amount in centimes (120000 = 1200 FCFA)',
+        priority: 0
+      },
+      {
+        key: 'promo_first_purchase_enabled',
+        value: 'false',
+        category: 'promotions',
+        description: 'Enable the first-purchase welcome bonus credited to the buyer wallet',
+        priority: 0
+      },
+      {
+        key: 'promo_first_purchase_amount',
+        value: '100000',
+        category: 'promotions',
+        description: 'First-purchase bonus amount in centimes (100000 = 1000 FCFA)',
+        priority: 0
+      },
+      {
+        key: 'promo_first_purchase_min_order',
+        value: '0',
+        category: 'promotions',
+        description: 'Minimum completed order amount in centimes required to grant the first-purchase bonus (0 = no minimum)',
+        priority: 0
+      },
+      {
+        key: 'promo_first_purchase_expiry_days',
+        value: '0',
+        category: 'promotions',
+        description: 'Number of days before the first-purchase bonus expires (0 = never expires)',
+        priority: 0
       }
     ];
 

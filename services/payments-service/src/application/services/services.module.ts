@@ -9,6 +9,7 @@ import { ConfigHierarchyService } from './config-hierarchy.service';
 import { ServiceStatusService } from './service-status.service';
 import { PhoneOperatorService } from './phone-operator.service';
 import { CreatePaymentRequestUseCase } from '../use-cases/create-payment-request.use-case';
+import { WalletPaymentService } from './wallet-payment.service';
 import { PricingRulesValidatorService } from './pricing-rules-validator.service';
 import { PricingVersionService } from './pricing-version.service';
 import { PricingDefaultsService } from './pricing-defaults.service';
@@ -78,6 +79,7 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
     ServiceStatusService,
     PhoneOperatorService,
     CreatePaymentRequestUseCase,
+    WalletPaymentService,
     PricingRulesValidatorService,
     PricingVersionService,
     PricingDefaultsService,
@@ -96,6 +98,7 @@ import { KafkaModule } from '@lebonplan/shared-kafka';
     ServiceStatusService,
     PhoneOperatorService,
     CreatePaymentRequestUseCase,
+    WalletPaymentService,
     PricingRulesValidatorService,
     PricingVersionService,
     PricingDefaultsService,

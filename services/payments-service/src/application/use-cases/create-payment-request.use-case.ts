@@ -1,9 +1,11 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { LoggerService } from '@lebonplan/shared-logging';
+import { KafkaProducerService, KAFKA_EVENTS } from '@lebonplan/shared-kafka';
 import { PaymentRepository } from '../../repositories/payment.repository';
 import { ServiceStatusService } from '../services/service-status.service';
 import { PhoneOperatorService } from '../services/phone-operator.service';
 import { ConfigHierarchyService } from '../services/config-hierarchy.service';
+import { WalletPaymentService } from '../services/wallet-payment.service';
 import { PaymentRequestResponseDto } from '../dto/payment-request.dto';
 import { PaymentMethod } from '../../domain/enums/payment-method.enum';
 import { ConfigService } from '@nestjs/config';
@@ -22,8 +24,13 @@ export interface CreatePaymentRequestInput {
   amount: number;
   phoneNumber: string;
   paymentMethod?: PaymentMethod;
+  /** Montant (en centimes) à prélever sur le solde wallet de l'acheteur. */
+  walletAmountToApplyInCents?: number;
   correlationId?: string;
 }
+
+/** Clé metadata stockée sur le paiement pour tracer la part wallet (utile au release). */
+const WALLET_APPLIED_METADATA_KEY = 'walletAmountAppliedInCents';
 
 @Injectable()
 export class CreatePaymentRequestUseCase {
@@ -35,6 +42,8 @@ export class CreatePaymentRequestUseCase {
     private readonly serviceStatusService: ServiceStatusService,
     private readonly phoneOperatorService: PhoneOperatorService,
     private readonly configHierarchy: ConfigHierarchyService,
+    private readonly walletPaymentService: WalletPaymentService,
+    private readonly kafkaProducer: KafkaProducerService,
     private readonly logger: LoggerService,
     private readonly configService: ConfigService
   ) { }
@@ -59,8 +68,89 @@ export class CreatePaymentRequestUseCase {
       userId: input.userId
     });
 
+    // Montant wallet à appliquer (borné à [0, total]).
+    const requestedWalletAmount = Math.max(0, Math.floor(input.walletAmountToApplyInCents ?? 0));
+    const walletAmount = Math.min(requestedWalletAmount, input.amount);
+    const remainingAmount = input.amount - walletAmount;
+    let walletHeld = false;
+
     try {
 
+      // 0. Validation préalable du solde wallet (avant tout hold)
+      if (walletAmount > 0) {
+        const walletEnabled = await this.walletPaymentService.isWalletPaymentEnabled();
+        if (!walletEnabled) {
+          return this.failureResult(
+            trace,
+            this.createLocalSnapshot(
+              400,
+              { message: 'Wallet payment is currently disabled' },
+              'payments.create-payment-request.wallet-disabled',
+              input.correlationId,
+            ),
+          );
+        }
+
+        const availableBalance = await this.walletPaymentService.getAvailableBalanceInCents(
+          input.userId,
+        );
+        if (availableBalance < walletAmount) {
+          return this.failureResult(
+            trace,
+            this.createLocalSnapshot(
+              422,
+              {
+                message: 'Insufficient wallet balance',
+                availableBalanceInCents: availableBalance,
+                requestedInCents: walletAmount,
+              },
+              'payments.create-payment-request.insufficient-wallet-balance',
+              input.correlationId,
+            ),
+          );
+        }
+      }
+
+      // 0.b. Paiement intégralement couvert par le solde wallet : pas d'appel YNote.
+      if (walletAmount > 0 && remainingAmount === 0) {
+        await this.walletPaymentService.holdForOrder({
+          buyerId: input.userId,
+          orderId: input.orderId,
+          amountInCents: walletAmount,
+        });
+        walletHeld = true;
+
+        const walletPaymentId = `wallet_${input.orderId}`;
+        await this.emitPaymentCompletedForWallet(input, walletAmount, walletPaymentId);
+
+        const walletResponse = {
+          paymentId: walletPaymentId,
+          paymentUrl: '',
+          operator: 'wallet',
+          walletOnly: true,
+          walletAmountAppliedInCents: walletAmount,
+          remainingAmountInCents: 0,
+          expiresAt: new Date().toISOString(),
+        };
+
+        trace.push(
+          this.createLocalSnapshot(
+            200,
+            walletResponse,
+            'payments.create-payment-request.wallet-only-response',
+            input.correlationId,
+          ),
+        );
+
+        const walletDuration = Date.now() - startTime;
+        logger.logUseCaseEnd('CreatePaymentRequestUseCase', true, walletDuration, walletResponse);
+
+        return {
+          ok: true,
+          data: walletResponse as unknown as PaymentRequestResponseDto,
+          trace,
+        };
+      }
 
       // 1. Détermination de l'opérateur (US-001)
       const operatorDetection = input.paymentMethod
@@ -127,6 +217,7 @@ export class CreatePaymentRequestUseCase {
       const reference = this.generatePaymentReference();
 
       // 5. Créer ou mettre à jour l'entrée en base de données
+      const paymentMetadata = walletAmount > 0 ? { [WALLET_APPLIED_METADATA_KEY]: walletAmount } : {};
       const payment = canRetryExistingPayment && existingPayment
         ? await this.paymentRepository.update(existingPayment.id, {
             reference,
@@ -138,6 +229,7 @@ export class CreatePaymentRequestUseCase {
             attemptCount: existingPayment.attemptCount + 1,
             externalPaymentId: null,
             status: 'pending',
+            metadata: paymentMetadata,
           })
         : await this.paymentRepository.create({
             reference,
@@ -149,7 +241,36 @@ export class CreatePaymentRequestUseCase {
             paymentMethod: operatorDetection.operator,
             attemptCount: 1,
             status: 'pending',
+            metadata: paymentMetadata,
           });
+
+      // Hold du solde wallet (capture immédiate) juste avant l'initiation Mobile Money.
+      // En cas d'échec/timeout du paiement Mobile Money, le hold sera "released".
+      if (walletAmount > 0 && !walletHeld) {
+        try {
+          await this.walletPaymentService.holdForOrder({
+            buyerId: input.userId,
+            orderId: input.orderId,
+            amountInCents: walletAmount,
+          });
+          walletHeld = true;
+        } catch (holdError) {
+          logger.error(
+            'Failed to hold wallet amount for split payment',
+            holdError instanceof Error ? holdError : new Error(String(holdError)),
+            { orderId: input.orderId, walletAmount },
+          );
+          return this.failureResult(
+            trace,
+            this.createLocalSnapshot(
+              422,
+              { message: 'Insufficient wallet balance' },
+              'payments.create-payment-request.wallet-hold-failed',
+              input.correlationId,
+            ),
+          );
+        }
+      }
 
       // 6. Intégration avec l'API Y-Note selon l'opérateur (US-004, US-005) via SDK - Convertir vers prix normal
       const callbackUrl = this.buildSecureCallbackUrl(payment, operatorDetection.operator);
@@ -165,7 +286,7 @@ export class CreatePaymentRequestUseCase {
       });
 
       const ynoteResponse = await this.createPaymentViaSdk({
-        amount: Math.round(input.amount / 100), // Convertir centimes vers XAF avec arrondi
+        amount: Math.round(remainingAmount / 100), // Reste à payer en Mobile Money (centimes -> XAF)
         phoneNumber: operatorDetection.normalizedPhone,
         callbackUrl,
         orderId: reference // Utiliser la référence courte pour les APIs externes
@@ -206,6 +327,9 @@ export class CreatePaymentRequestUseCase {
         paymentId: payment.id,
         paymentUrl: ynoteResponse.paymentUrl,
         operator: operatorDetection.operator,
+        walletOnly: false,
+        walletAmountAppliedInCents: walletAmount,
+        remainingAmountInCents: remainingAmount,
         expiresAt: expiresAt.toISOString()
       };
 
@@ -230,6 +354,24 @@ export class CreatePaymentRequestUseCase {
     } catch (error) {
       const duration = Date.now() - startTime;
       logger.logUseCaseEnd('CreatePaymentRequestUseCase', false, duration);
+
+      // Si un hold wallet a été appliqué mais que le paiement a échoué, on le libère.
+      if (walletHeld) {
+        await this.walletPaymentService
+          .releaseForOrder({
+            buyerId: input.userId,
+            orderId: input.orderId,
+            amountInCents: walletAmount,
+            reason: 'payment_request_failed',
+          })
+          .catch((releaseError) => {
+            logger.error(
+              'Failed to release wallet hold after payment failure',
+              releaseError instanceof Error ? releaseError : new Error(String(releaseError)),
+              { orderId: input.orderId, walletAmount },
+            );
+          });
+      }
 
       // Debug logging pour comprendre l'erreur
       logger.error('DEBUG - Error details', new Error('Debug wrapper'), {
@@ -306,6 +448,43 @@ export class CreatePaymentRequestUseCase {
         ),
       );
     }
+  }
+
+  /**
+   * Émet payments.payment.completed pour un paiement intégralement réglé via le wallet.
+   * Le montant transmis est le total de la commande afin que l'encaissement SYSTEM
+   * et la confirmation côté escrow se déroulent comme pour un paiement Mobile Money.
+   */
+  private async emitPaymentCompletedForWallet(
+    input: CreatePaymentRequestInput,
+    walletAmount: number,
+    walletPaymentId: string,
+  ): Promise<void> {
+    await this.kafkaProducer.emit(
+      KAFKA_EVENTS['payments-service'].PAYMENT_COMPLETED,
+      {
+        paymentId: walletPaymentId,
+        orderId: input.orderId,
+        amount: input.amount,
+        currency: 'XAF',
+        paymentMethod: 'wallet',
+        transactionId: walletPaymentId,
+        provider: 'wallet',
+        paidAt: new Date().toISOString(),
+        buyerId: input.userId,
+        metadata: {
+          walletAmountAppliedInCents: walletAmount,
+          remainingAmountInCents: 0,
+        },
+      },
+      input.correlationId,
+    );
+
+    this.logger.info('payments.payment.completed event published (wallet-only)', {
+      orderId: input.orderId,
+      walletAmount,
+      paymentId: walletPaymentId,
+    });
   }
 
   private getProviderKey(paymentMethod: PaymentMethod): 'orange_payment' | 'orange_cashout' | 'mtn_payment' | 'mtn_cashout' {

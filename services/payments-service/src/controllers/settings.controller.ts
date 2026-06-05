@@ -22,18 +22,55 @@ export class SettingsController {
     const webhooks = await this.configService.getByCategory('webhooks');
     const general = await this.configService.getByCategory('general');
     const service_status = await this.configService.getByCategory('service_status');
+    const wallet = await this.configService.getByCategory('wallet');
+    const promotions = await this.configService.getByCategory('promotions');
 
     // Inclure les clés utilisées via configHierarchyService même si elles ne sont pas en DB
     const ynoteConfig = await this.getYNoteConfig();
     const otherConfig = await this.getOtherConfig();
+    const walletPromoConfig = await this.getWalletAndPromoConfig();
 
     return {
       payments: { ...payments, ...ynoteConfig.payments },
       webhooks: { ...webhooks, ...ynoteConfig.webhooks, ...otherConfig.webhooks },
       general: { ...general, ...otherConfig.general },
       service_status,
+      wallet: { ...walletPromoConfig.wallet, ...wallet },
+      promotions: { ...walletPromoConfig.promotions, ...promotions },
       timestamp: new Date(),
     };
+  }
+
+  /**
+   * Expose toujours les clés Wallet & Promotions (valeur effective DB → ENV → défaut)
+   * afin qu'elles soient visibles et éditables dans l'admin, même avant toute écriture en DB.
+   */
+  private async getWalletAndPromoConfig(): Promise<{
+    wallet: Record<string, any>;
+    promotions: Record<string, any>;
+  }> {
+    const walletDefaults: Record<string, any> = {
+      wallet_payment_enabled: true,
+      wallet_min_cashout_amount: 120000,
+    };
+    const promotionsDefaults: Record<string, any> = {
+      promo_first_purchase_enabled: false,
+      promo_first_purchase_amount: 100000,
+      promo_first_purchase_min_order: 0,
+      promo_first_purchase_expiry_days: 0,
+    };
+
+    const wallet: Record<string, any> = {};
+    for (const [key, def] of Object.entries(walletDefaults)) {
+      wallet[key] = await this.configService.get(key, def);
+    }
+
+    const promotions: Record<string, any> = {};
+    for (const [key, def] of Object.entries(promotionsDefaults)) {
+      promotions[key] = await this.configService.get(key, def);
+    }
+
+    return { wallet, promotions };
   }
 
   /**

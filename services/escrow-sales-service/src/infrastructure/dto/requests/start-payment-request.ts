@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Length, Matches, Min } from 'class-validator';
 
 export class StartPaymentRequestDto {
     @ApiPropertyOptional({
@@ -24,4 +24,14 @@ export class StartPaymentRequestDto {
     @IsOptional()
     @IsIn(['orange_money', 'mtn_momo'])
     paymentMethod?: 'orange_money' | 'mtn_momo';
+
+    @ApiPropertyOptional({
+        description: 'Amount (in centimes FCFA) to apply from the buyer wallet balance. When it covers the full order total, no Mobile Money payment is required.',
+        example: 100000,
+        minimum: 0,
+    })
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    walletAmountToApplyInCents?: number;
 }

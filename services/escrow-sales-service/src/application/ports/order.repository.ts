@@ -5,6 +5,7 @@ export interface OrderRepository {
     findByBuyerId(buyerId: string): Promise<Order[]>;
     findAll(limit: number, offset: number, status?: string): Promise<Order[]>;
     count(status?: string): Promise<number>;
+    countByBuyerIdAndStatus(buyerId: string, status: string): Promise<number>;
     save(order: Order): Promise<Order>;
     update(order: Order): Promise<Order>;
     delete(orderId: string): Promise<void>;

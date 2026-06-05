@@ -28,6 +28,8 @@ export const SettingCategorySection: React.FC<SettingCategorySectionProps> = ({
     fulfillment: 'Modes de remise',
     google: 'Google Maps',
     distance: 'Distance',
+    wallet: 'Portefeuille (Wallet)',
+    promotions: 'Promotions',
   };
 
   const categoryDescriptions: Record<string, string> = {
@@ -38,6 +40,8 @@ export const SettingCategorySection: React.FC<SettingCategorySectionProps> = ({
     fulfillment: 'Activation des remises en main propre et de la logistique',
     google: 'Configuration Google Maps API',
     distance: 'Paramètres de calcul de distance',
+    wallet: 'Paiement par solde et montant minimum de retrait (en centimes)',
+    promotions: 'Bonus 1er achat (montants en centimes) et activation des promotions',
   };
 
   const label = categoryLabels[category] || category;

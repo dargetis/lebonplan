@@ -9,6 +9,8 @@ export interface PaymentRequestData {
     buyerPhone: string;
     paymentPhone?: string;
     paymentMethod?: 'orange_money' | 'mtn_momo';
+    /** Montant (centimes) à prélever sur le solde wallet de l'acheteur. */
+    walletAmountToApplyInCents?: number;
     description: string;
     metadata?: any;
 }
@@ -16,9 +18,15 @@ export interface PaymentRequestData {
 export interface PaymentResponse {
     paymentRequestId: string;
     paymentUrl?: string; // null si USSD automatique
-    provider: string; // 'orange', 'mtn', 'visa', etc.
+    provider: string; // 'orange', 'mtn', 'visa', 'wallet', etc.
     instructions: string; // "Check your phone for USSD" ou "Click to pay"
     expiresAt: Date;
+    /** True si la commande est intégralement réglée par le solde wallet (pas de Mobile Money). */
+    walletOnly?: boolean;
+    /** Montant (centimes) effectivement prélevé sur le wallet. */
+    walletAmountAppliedInCents?: number;
+    /** Reste (centimes) à régler via Mobile Money. */
+    remainingAmountInCents?: number;
 }
 
 export type PaymentRequestTransportResult = TransportedResult<PaymentResponse>;
