@@ -11,6 +11,7 @@ import { DeliveryRoute, SelectedRoute } from '../services/delivery-pricing.servi
 export interface PaymentCompletedEvent {
   orderId: string;
   buyerId: string;
+  fulfillmentMode?: 'MANUAL' | 'LOGISTICS';
   relayPointId: string;
   calculatedRoutesId: string;
   selectedRoutes: string;
@@ -47,6 +48,17 @@ export class OrderPaymentCompletedConsumer {
   @EventPattern(KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED)
   async handlePaymentCompleted(@Payload() event: PaymentCompletedEvent) {
     const payload = unwrapKafkaPayload(event);
+
+    // Les commandes en remise en main propre (MANUAL) ne génèrent aucun colis
+    // logistique. L'événement est tout de même émis par escrow (pour le SSE
+    // `order.updated` côté acheteur), mais ici on l'ignore.
+    if (payload.fulfillmentMode === 'MANUAL') {
+      this.logger.info('Skipping logistics package creation for manual fulfillment order', {
+        orderId: payload.orderId,
+      });
+      return;
+    }
+
     this.logger.info('Received payment completed event', {
       orderId: payload.orderId,
       calculatedRoutesId: payload.calculatedRoutesId,

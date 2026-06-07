@@ -120,6 +120,30 @@ export class PaymentStatusCheckScheduler {
     }
   }
 
+  /**
+   * Résolution à la demande du statut d'un paiement (hors cron).
+   * Utilisé par l'endpoint de vérification instantanée déclenché par le frontend :
+   * interroge immédiatement le provider (Orange/MTN) et applique le résultat
+   * (mise à jour DB + émission de l'événement payment.completed/failed).
+   *
+   * Idempotent : ne fait rien si le paiement est déjà dans un état terminal ou
+   * s'il n'a pas encore d'externalPaymentId (paiement non soumis au provider).
+   */
+  async resolvePaymentNow(payment: typeof payments.$inferSelect): Promise<void> {
+    if (payment.status !== 'pending' && payment.status !== 'processing') {
+      return;
+    }
+    if (!payment.externalPaymentId) {
+      return;
+    }
+
+    if (payment.paymentMethod === 'orange_money') {
+      await this.checkOrangePayment(payment);
+    } else if (payment.paymentMethod === 'mtn_momo') {
+      await this.checkMtnPayment(payment);
+    }
+  }
+
   // ─── Payments ────────────────────────────────────────────────────────────────
 
   private async checkOrangePayment(payment: typeof payments.$inferSelect): Promise<void> {

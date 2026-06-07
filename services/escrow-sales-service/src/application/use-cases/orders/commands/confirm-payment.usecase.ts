@@ -364,26 +364,28 @@ export class ConfirmPaymentUseCase {
         logger: LoggerService
     ): Promise<void> {
         try {
-            if (order.fulfillmentMode === 'MANUAL') {
-                logger.info('Skipping logistics event publication for manual fulfillment order', {
-                    orderId: order.id,
-                    paymentId,
-                });
-                return;
-            }
+            const isManual = order.fulfillmentMode === 'MANUAL';
 
             // Récupérer les announceIds par vendeur depuis les items de la commande
             const announceIdsBySeller = this.getAnnounceIdsBySeller(order.items);
             const breakdown = await this.orderPricingBreakdownService.calculate(order.items);
 
-            // ✅ Récupérer calculatedRoutesId et selectedRoutes depuis le repository
-            const logisticsInfo = await this.orderRepository.getLogisticsInfo(order.id);
-            const calculatedRoutesId = logisticsInfo?.calculatedRoutesId || '';
-            const selectedRoutes = logisticsInfo?.selectedRoutes || '[]';
+            // Les infos logistiques ne concernent que les commandes LOGISTICS.
+            // Pour MANUAL, on émet quand même l'événement (sans données de routage)
+            // afin que notifications-service pousse le SSE `order.updated` à
+            // l'acheteur — le consumer logistique, lui, ignore les commandes MANUAL.
+            let calculatedRoutesId = '';
+            let selectedRoutes = '[]';
+            if (!isManual) {
+                const logisticsInfo = await this.orderRepository.getLogisticsInfo(order.id);
+                calculatedRoutesId = logisticsInfo?.calculatedRoutesId || '';
+                selectedRoutes = logisticsInfo?.selectedRoutes || '[]';
+            }
 
             const payload = {
                 orderId: order.id,
                 buyerId: order.buyerId,
+                fulfillmentMode: order.fulfillmentMode, // permet à logistics d'ignorer le MANUAL
                 relayPointId: order.relayPointId, // BUG FIX: Inclure le relayPointId de la commande
                 calculatedRoutesId, // ✅ AJOUTÉ
                 selectedRoutes,
@@ -403,6 +405,7 @@ export class ConfirmPaymentUseCase {
             logger.info('Payment confirmed event published to Kafka', {
                 orderId: order.id,
                 paymentId,
+                fulfillmentMode: order.fulfillmentMode,
                 escrowCount: escrowsCreated.length,
                 topic: 'escrow.payment.completed'
             });

@@ -5,6 +5,7 @@ import { SharedModule } from '../modules/shared.module';
 import { WebhooksController } from './webhooks.controller';
 import { SettingsController } from './settings.controller';
 import { PaymentsAdminController } from './payments-admin.controller';
+import { PaymentsController } from './payments.controller';
 import { DashboardController } from './dashboard.controller';
 import { PricingController } from './pricing.controller';
 import { GetPaymentsUseCase } from '../application/use-cases/get-payments.use-case';
@@ -20,6 +21,7 @@ import { PromotionsPublicController } from './promotions-public.controller';
     WebhooksController,
     SettingsController,
     PaymentsAdminController,
+    PaymentsController,
     DashboardController,
     PricingController,
     WalletsController,
