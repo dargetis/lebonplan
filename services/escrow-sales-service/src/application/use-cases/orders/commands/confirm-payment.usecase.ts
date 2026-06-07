@@ -100,17 +100,40 @@ export class ConfirmPaymentUseCase {
                 return Result.failure('Order not found');
             }
 
-            // 2. Vérifier l'état de la commande
-            if (!order.isPaymentRequested) {
-                logger.warn('Cannot confirm payment for order not in payment requested state', {
-                    orderId: cleanOrderId,
-                    currentStatus: order.status,
-                    paymentId: cleanPaymentId
+            // 2. Idempotence : si la commande est déjà confirmée (ou au-delà dans le
+            // cycle de vie), l'événement a déjà été traité. On retourne un succès
+            // "no-op" pour acquitter le message Kafka sans rejouer la logique.
+            if (!order.isPending && !order.isPaymentRequested) {
+                if (order.isCancelled) {
+                    // Paiement encaissé pour une commande annulée : anomalie qui
+                    // nécessite une revue manuelle (remboursement éventuel). On
+                    // n'échoue PAS le handler (sinon poison pill) — on logge fort.
+                    logger.error(
+                        'Received payment confirmation for a CANCELLED order — manual review required',
+                        new Error('Payment completed on cancelled order'),
+                        { orderId: cleanOrderId, paymentId: cleanPaymentId, currentStatus: order.status },
+                    );
+                } else {
+                    logger.info('Payment already confirmed for order, skipping (idempotent)', {
+                        orderId: cleanOrderId,
+                        paymentId: cleanPaymentId,
+                        currentStatus: order.status,
+                    });
+                }
+
+                return Result.success({
+                    orderId: order.id,
+                    paymentId: cleanPaymentId,
+                    totalAmount: order.totalAmount,
+                    totalAmountInFCFA: order.totalAmountInFCFA,
+                    status: order.status,
+                    escrowsCreated: [],
+                    message: `Payment confirmation skipped (order already in status ${order.status})`,
                 });
-                return Result.failure(`Cannot confirm payment for order with status: ${order.status}`);
             }
 
-            // 3. Confirmer le paiement et mettre à jour la commande
+            // 3. Confirmer le paiement et mettre à jour la commande.
+            // confirmPayment() accepte PENDING et PAYMENT_REQUESTED (cf. order.entity).
             const updatedOrder = order.confirmPayment();
 
             try {
@@ -120,7 +143,9 @@ export class ConfirmPaymentUseCase {
                     orderId: cleanOrderId,
                     paymentId: cleanPaymentId
                 });
-                return Result.failure('Failed to update order status');
+                // Erreur transitoire (DB) : on la propage pour déclencher un retry
+                // Kafka, au lieu de la transformer en échec définitif acquitté.
+                throw error;
             }
 
             // 4. Décrémenter le stock des annonces payées
@@ -156,6 +181,8 @@ export class ConfirmPaymentUseCase {
             logger.logUseCaseEnd('ConfirmPaymentUseCase', false, duration);
 
             if (error instanceof DomainError) {
+                // Erreur métier : NON rejouable → on la renvoie en Result.failure
+                // pour que le handler acquitte le message (pas de poison pill).
                 logger.warn(`Domain error in ConfirmPaymentUseCase: ${error.message}`, {
                     errorType: error.constructor.name,
                     orderId: command.orderId,
@@ -164,11 +191,14 @@ export class ConfirmPaymentUseCase {
                 return Result.failure(error.message);
             }
 
+            // Erreur inattendue (DB indisponible, etc.) : potentiellement TRANSITOIRE.
+            // On la propage comme exception pour bénéficier du retry (executeWithRetry
+            // côté handler + redélivrance Kafka), au lieu de l'acquitter définitivement.
             logger.error('Unexpected error in ConfirmPaymentUseCase', error as Error, {
                 orderId: command.orderId,
                 paymentId: command.paymentId
             });
-            return Result.failure('An unexpected error occurred while confirming payment');
+            throw error;
         }
     }
 

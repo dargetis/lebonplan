@@ -168,8 +168,14 @@ export class Order {
     }
 
     confirmPayment(): Order {
-        if (!this.isPaymentRequested) {
-            throw new DomainError('Can only confirm payment for payment-requested orders');
+        // Un paiement réellement encaissé fait foi. On autorise la confirmation
+        // depuis PAYMENT_REQUESTED (cas nominal) mais aussi depuis PENDING : si le
+        // paiement a été initié au provider et résolu en succès (ex : par le
+        // status-check scheduler) alors que la transition PAYMENT_REQUESTED a été
+        // manquée (erreur/timeout du RPC d'initiation), on doit pouvoir confirmer
+        // au lieu de laisser la commande bloquée en attente.
+        if (!this.isPaymentRequested && !this.isPending) {
+            throw new DomainError('Can only confirm payment for pending or payment-requested orders');
         }
 
         return this.withStatus('PAYMENT_CONFIRMED');

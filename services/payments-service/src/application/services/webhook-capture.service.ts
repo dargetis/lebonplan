@@ -276,15 +276,30 @@ export class WebhookCaptureService {
 
   private mapProviderStatus(paymentMethod: 'orange_money' | 'mtn_momo', payload: any): string {
     if (paymentMethod === 'orange_money') {
-      switch (payload.status?.toUpperCase()) {
+      // Orange peut renvoyer le statut final dans `status` ou, en cas de refus
+      // utilisateur, dans `confirmtxnstatus`. On considère les deux.
+      const rawStatus = (payload.status ?? payload.confirmtxnstatus ?? '').toString().toUpperCase();
+      switch (rawStatus) {
         case 'SUCCESSFULL':
         case 'SUCCESS':
+        case 'SUCCESSFUL':
+        case 'COMPLETED':
           return 'completed';
         case 'CANCELLED':
+        case 'CANCELED':
         case 'FAILED':
+        case 'FAILURE':
         case 'EXPIRED':
+        case 'REJECTED':
+        case 'DECLINED':
+        case 'ABORTED':
+        case 'TIMEOUT':
+        case 'TIMED_OUT':
+        case 'INSUFFICIENT_FUNDS':
+        case 'NOT_ENOUGH_FUNDS':
           return 'failed';
         case 'PENDING':
+        case 'INITIATED':
           return 'processing';
         default:
           return 'processing';

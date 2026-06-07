@@ -313,10 +313,14 @@ export class CreatePaymentRequestUseCase {
         ynoteResponse.externalPaymentId
       );
 
-      // Pour Orange Direct, stocker le payToken dans metadata (nécessaire pour le status check)
+      // Pour Orange Direct, stocker le payToken dans metadata (nécessaire pour le status check).
+      // IMPORTANT : fusionner avec le metadata existant pour ne pas écraser
+      // `walletAmountAppliedInCents` (sinon le release du hold wallet échoue en cas d'échec/timeout).
       if (operatorDetection.operator === PaymentMethod.ORANGE_MONEY && ynoteResponse.paymentToken) {
+        const existingMetadata =
+          (payment.metadata as Record<string, unknown> | null | undefined) ?? {};
         await this.paymentRepository.update(payment.id, {
-          metadata: { payToken: ynoteResponse.paymentToken },
+          metadata: { ...existingMetadata, payToken: ynoteResponse.paymentToken },
         });
       }
 

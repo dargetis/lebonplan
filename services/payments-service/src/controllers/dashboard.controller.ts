@@ -65,8 +65,11 @@ export class DashboardController {
       .filter(p => p.status === 'processing')
       .reduce((sum, p) => sum + p.amount, 0);
 
-    // Revenus totaux (completed + processing)
-    const totalRevenue = totalRevenueEncaisse + totalRevenueEnAttente;
+    // Revenus = uniquement les paiements réellement encaissés et confirmés.
+    // Les paiements `processing` (ex : Orange Money non encore accepté par
+    // l'utilisateur) ne doivent PAS être comptés comme des ventes, sinon le
+    // dashboard diverge de l'état réel des commandes côté acheteur.
+    const totalRevenue = totalRevenueEncaisse;
 
     // Distribution by status
     const byStatus: Record<string, number> = {

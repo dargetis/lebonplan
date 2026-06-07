@@ -63,14 +63,23 @@ export class PaymentEventHandler {
             throw new Error('Invalid event payload');
         }
 
-        // Validation des champs requis
-        const requiredFields = ['paymentId', 'orderId', 'amount', 'transactionId', 'provider', 'paidAt', 'buyerId'];
+        // Validation des champs strictement indispensables à la confirmation.
+        // NB: transactionId/provider/paidAt sont uniquement informatifs (preuve de
+        // paiement). On ne doit PAS bloquer la confirmation de la commande s'ils
+        // manquent, sinon la commande reste "en attente" côté acheteur alors que
+        // l'encaissement a bien été enregistré côté payments (divergence admin/acheteur).
+        const requiredFields = ['paymentId', 'orderId', 'amount', 'buyerId'];
         const missingFields = requiredFields.filter(field => !payload[field]);
 
         if (missingFields.length > 0) {
             this.logger.error('Missing required fields in payment confirmed event', new Error(`Missing fields: ${missingFields.join(', ')}`));
             throw new Error(`Missing required fields: ${missingFields.join(', ')}`);
         }
+
+        // Valeurs de repli pour les champs informatifs absents.
+        const safeTransactionId = payload.transactionId || payload.paymentId;
+        const safeProvider = payload.provider || payload.paymentMethod || 'unknown';
+        const safePaidAt = payload.paidAt || new Date().toISOString();
 
         // Validation du format orderId
         if (typeof payload.orderId !== 'string' || payload.orderId.trim() === '') {
@@ -96,10 +105,10 @@ export class PaymentEventHandler {
 
             // Créer la commande avec les données de vérification
             const paymentProof = {
-                transactionId: payload.transactionId,
+                transactionId: safeTransactionId,
                 amount: payload.amount,
-                provider: payload.provider,
-                paidAt: new Date(payload.paidAt),
+                provider: safeProvider,
+                paidAt: new Date(safePaidAt),
                 metadata: payload.metadata
             };
 
@@ -116,17 +125,30 @@ export class PaymentEventHandler {
             );
 
             if (result.isFailure) {
-                this.logger.error('Payment confirmation failed after all retries', new Error(result.error), {
-                    paymentId: payload.paymentId,
-                    orderId: payload.orderId,
-                    transactionId: payload.transactionId,
-                    maxRetries: this.maxRetries
-                });
+                // IMPORTANT (anti poison pill) : un échec métier renvoyé en
+                // Result.failure est NON REJOUABLE (commande introuvable, état
+                // incompatible, données invalides). Relancer une exception ici
+                // ferait redélivrer le message indéfiniment par Kafka, ce qui
+                // crashe le consumer en boucle et bloque toute la partition
+                // (donc TOUTES les commandes payées suivantes restent en attente).
+                //
+                // On ACQUITTE donc le message (return) après l'avoir loggé. Les
+                // erreurs réellement transitoires (ex : DB indisponible) sont, elles,
+                // propagées par le use case sous forme d'EXCEPTION et atterrissent
+                // dans le catch ci-dessous pour être rejouées.
+                this.logger.error(
+                    'Payment confirmation not applicable — acknowledging message to avoid poison pill',
+                    new Error(result.error),
+                    {
+                        paymentId: payload.paymentId,
+                        orderId: payload.orderId,
+                        transactionId: payload.transactionId,
+                        reason: result.error,
+                    },
+                );
 
-                // TODO: En production, envoyer vers DLQ pour analyse manuelle
-                // await this.sendToDeadLetterQueue(event, result.error, context);
-
-                throw new Error(`Payment confirmation failed: ${result.error}`);
+                // TODO: En production, router vers une DLQ pour analyse manuelle.
+                return;
             }
 
             this.logger.info('Payment confirmed successfully', {

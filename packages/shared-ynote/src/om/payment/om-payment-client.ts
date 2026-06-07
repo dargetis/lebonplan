@@ -96,13 +96,29 @@ export class OMPaymentClient extends HttpClient {
 
       const response = await this.get<OMStatusResponse>(`/omcoreapis/1.0.2/mp/paymentstatus/${payToken}`, headers);
 
-      // La réponse est enveloppée : { message, data: { status, txnId, ... } }
+      // La réponse est enveloppée : { message, data: { status, txnId, confirmtxnstatus?, ... } }
+      const data = response.data.data as OMStatusResponse['data'] & {
+        confirmtxnstatus?: string | null;
+      };
+
+      let status = this.mapOMStatus(data.status);
+
+      // Orange signale parfois le refus de l'utilisateur via `confirmtxnstatus`
+      // tout en laissant `status` à PENDING. On le prend en compte pour ne pas
+      // laisser un paiement refusé bloqué en "pending".
+      if (status === 'pending' && data.confirmtxnstatus) {
+        const confirmStatus = this.mapOMStatus(data.confirmtxnstatus);
+        if (confirmStatus === 'failed' || confirmStatus === 'success') {
+          status = confirmStatus;
+        }
+      }
+
       return {
         paymentToken: payToken,
         paymentUrl: '',
-        externalPaymentId: response.data.data.txnId,
-        transactionId: response.data.data.txnId,
-        status: this.mapOMStatus(response.data.data.status),
+        externalPaymentId: data.txnId,
+        transactionId: data.txnId,
+        status,
         message: response.data.message,
         raw: this.createSnapshot('orange-money.get-payment-status', response),
       };
@@ -160,15 +176,33 @@ export class OMPaymentClient extends HttpClient {
   private mapOMStatus(omStatus: string): 'pending' | 'processing' | 'success' | 'failed' {
     switch (omStatus?.toUpperCase()) {
       case 'PENDING':
+      case 'INITIATED':
+      case 'INPROGRESS':
+      case 'IN_PROGRESS':
         return 'pending';
       case 'SUCCESSFULL':
       case 'SUCCESS':
+      case 'SUCCESSFUL':
+      case 'COMPLETED':
         return 'success';
+      // Échecs explicites, y compris les refus utilisateur (push USSD décliné,
+      // mauvais PIN, annulation, fonds insuffisants, timeout opérateur).
       case 'FAILED':
-        return 'failed';
+      case 'FAILURE':
       case 'EXPIRED':
+      case 'CANCELLED':
+      case 'CANCELED':
+      case 'REJECTED':
+      case 'DECLINED':
+      case 'ABORTED':
+      case 'TIMEOUT':
+      case 'TIMED_OUT':
+      case 'INSUFFICIENT_FUNDS':
+      case 'NOT_ENOUGH_FUNDS':
         return 'failed';
       default:
+        // Statut inconnu : on reste prudent en 'pending' (le timeout scheduler
+        // tranchera), mais on évite de masquer un éventuel échec implicite.
         return 'pending';
     }
   }
