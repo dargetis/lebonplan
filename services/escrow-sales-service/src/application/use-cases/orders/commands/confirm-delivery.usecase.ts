@@ -9,6 +9,7 @@ import { EscrowRepository } from '../../../ports/escrow.repository';
 import { DomainError } from '../../../../domain/errors/domain.error';
 import { ConfirmDeliveryCommand } from './confirm-delivery.command';
 import { Order } from '../../../../domain/entities/order.entity';
+import { OrderCompletedEventPublisher } from '../../../../infrastructure/services/order-completed-event.publisher';
 
 interface ConfirmDeliveryOrderItemResponse {
     itemId: string;
@@ -57,6 +58,7 @@ export class ConfirmDeliveryUseCase {
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
         @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         private readonly kafkaProducer: KafkaProducerService,
+        private readonly orderCompletedPublisher: OrderCompletedEventPublisher,
         private readonly logger: LoggerService,
     ) { }
 
@@ -136,6 +138,7 @@ export class ConfirmDeliveryUseCase {
             }
 
             const completedOrder = await this.orderRepository.update(order.complete());
+            await this.orderCompletedPublisher.publish(completedOrder);
 
             const response: ConfirmDeliveryResponse = {
                 success: true,

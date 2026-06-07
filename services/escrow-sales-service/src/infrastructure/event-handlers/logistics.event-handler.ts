@@ -8,6 +8,7 @@ import { EscrowRepository } from '../../application/ports/escrow.repository';
 import { OrderRepository } from '../../application/ports/order.repository';
 import { Escrow } from '../../domain/entities/escrow.entity';
 import { Order } from '../../domain/entities/order.entity';
+import { OrderCompletedEventPublisher } from '../services/order-completed-event.publisher';
 
 interface PackageGeneratedEvent {
     packageId: string;
@@ -105,6 +106,7 @@ export class LogisticsEventHandler {
         @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
         private readonly kafkaProducer: KafkaProducerService,
+        private readonly orderCompletedPublisher: OrderCompletedEventPublisher,
         private readonly logger: LoggerService
     ) { }
 
@@ -436,7 +438,7 @@ export class LogisticsEventHandler {
 
         if (settledCount === totalEscrows && projectedOrder.isFullyDelivered && !projectedOrder.isCompleted) {
             projectedOrder = await this.orderRepository.update(projectedOrder.complete());
-            await this.publishOrderCompletedEvent(projectedOrder);
+            await this.orderCompletedPublisher.publish(projectedOrder);
         }
 
         this.logger.info('Order projected from escrow aggregate', {
@@ -447,40 +449,5 @@ export class LogisticsEventHandler {
             settledCount,
             totalEscrows
         });
-    }
-
-    /**
-     * Émet `escrow.order.completed` lorsqu'une commande atteint COMPLETED.
-     * `isFirstCompleted` indique s'il s'agit de la toute première commande
-     * complétée de l'acheteur (utilisé pour le bonus 1er achat côté payments).
-     */
-    private async publishOrderCompletedEvent(order: Order): Promise<void> {
-        try {
-            const completedCount = await this.orderRepository.countByBuyerIdAndStatus(
-                order.buyerId,
-                'COMPLETED',
-            );
-            const isFirstCompleted = completedCount <= 1;
-
-            await this.kafkaProducer.emit(KAFKA_EVENTS['escrow-sales-service'].ORDER_COMPLETED, {
-                orderId: order.id,
-                buyerId: order.buyerId,
-                totalAmountInCents: order.totalAmount,
-                isFirstCompleted,
-                completedAt: new Date().toISOString(),
-            });
-
-            this.logger.info('escrow.order.completed event published', {
-                orderId: order.id,
-                buyerId: order.buyerId,
-                isFirstCompleted,
-            });
-        } catch (error) {
-            // Ne pas faire échouer la projection si l'émission échoue.
-            this.logger.error('Failed to publish escrow.order.completed event', error as Error, {
-                orderId: order.id,
-                buyerId: order.buyerId,
-            });
-        }
     }
 }

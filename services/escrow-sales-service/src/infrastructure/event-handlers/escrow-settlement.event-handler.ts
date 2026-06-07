@@ -7,6 +7,7 @@ import { EscrowRepository } from '../../application/ports/escrow.repository';
 import { OrderRepository } from '../../application/ports/order.repository';
 import { Escrow } from '../../domain/entities/escrow.entity';
 import { Order } from '../../domain/entities/order.entity';
+import { OrderCompletedEventPublisher } from '../services/order-completed-event.publisher';
 
 type EscrowSettlementEvent = {
     escrowId: string;
@@ -23,6 +24,7 @@ export class EscrowSettlementEventHandler {
     constructor(
         @Inject(ESCROW_REPOSITORY) private readonly escrowRepository: EscrowRepository,
         @Inject(ORDER_REPOSITORY) private readonly orderRepository: OrderRepository,
+        private readonly orderCompletedPublisher: OrderCompletedEventPublisher,
         private readonly logger: LoggerService
     ) { }
 
@@ -119,8 +121,9 @@ export class EscrowSettlementEventHandler {
             projectedOrder = await this.orderRepository.update(projectedOrder.markAsFullyDelivered());
         }
 
-        if (settledCount === totalEscrows && projectedOrder.isFullyDelivered) {
-            await this.orderRepository.update(projectedOrder.complete());
+        if (settledCount === totalEscrows && projectedOrder.isFullyDelivered && !projectedOrder.isCompleted) {
+            const completedOrder = await this.orderRepository.update(projectedOrder.complete());
+            await this.orderCompletedPublisher.publish(completedOrder);
         }
     }
 }
