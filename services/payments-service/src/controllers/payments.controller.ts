@@ -70,7 +70,7 @@ export class PaymentsController {
       this.logger.warn('On-demand payment status check failed', {
         orderId,
         paymentId: payment.id,
-        error: error instanceof Error ? error.message : String(error),
+        errorMessage: error instanceof Error ? error.message : String(error),
       });
       return { orderId, paymentId: payment.id, status: payment.status, resolved: false };
     }
