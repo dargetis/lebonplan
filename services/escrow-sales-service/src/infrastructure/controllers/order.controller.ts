@@ -117,7 +117,7 @@ export class OrderController {
             // Create command with authenticated user ID and email
             const command = new CreateOrderFromCartCommand(
                 buyerId,
-                request.buyerPhone,
+                request.payWithWalletOnly ? (request.buyerPhone?.trim() ?? '') : (request.buyerPhone ?? ''),
                 user.email, // Email depuis AuthPayload
                 fulfillmentMode,
                 request.relayPointId ?? null,

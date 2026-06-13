@@ -50,6 +50,9 @@ export class PaymentKafkaService implements PaymentService, OnModuleInit {
     });
 
     try {
+      const walletAmount = Math.max(0, Math.floor(data.walletAmountToApplyInCents ?? 0));
+      const walletOnly = walletAmount > 0 && walletAmount >= data.amount;
+
       const response = await firstValueFrom(
         this.client
           .send<TransportedResult<CreatePaymentRequestReplyData>>(
@@ -58,7 +61,9 @@ export class PaymentKafkaService implements PaymentService, OnModuleInit {
               userId: data.buyerId,
               orderId: data.orderId,
               amount: data.amount,
-              phoneNumber: data.paymentPhone || data.buyerPhone,
+              ...(walletOnly
+                ? {}
+                : { phoneNumber: data.paymentPhone || data.buyerPhone }),
               paymentMethod: data.paymentMethod,
               walletAmountToApplyInCents: data.walletAmountToApplyInCents,
               correlationId: this.logger.getCorrelationId(),

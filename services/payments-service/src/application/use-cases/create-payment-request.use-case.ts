@@ -22,7 +22,7 @@ export interface CreatePaymentRequestInput {
   userId: string;
   orderId: string;
   amount: number;
-  phoneNumber: string;
+  phoneNumber?: string;
   paymentMethod?: PaymentMethod;
   /** Montant (en centimes) à prélever sur le solde wallet de l'acheteur. */
   walletAmountToApplyInCents?: number;
@@ -153,6 +153,18 @@ export class CreatePaymentRequestUseCase {
       }
 
       // 1. Détermination de l'opérateur (US-001)
+      if (!input.phoneNumber?.trim()) {
+        return this.failureResult(
+          trace,
+          this.createLocalSnapshot(
+            400,
+            { message: 'Phone number is required for Mobile Money payment' },
+            'payments.create-payment-request.missing-phone',
+            input.correlationId,
+          ),
+        );
+      }
+
       const operatorDetection = input.paymentMethod
         ? {
           operator: input.paymentMethod,

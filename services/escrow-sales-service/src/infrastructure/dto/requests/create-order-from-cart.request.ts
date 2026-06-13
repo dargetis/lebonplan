@@ -1,15 +1,24 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
     IsArray,
+    IsBoolean,
     IsEnum,
     IsNotEmpty,
     IsOptional,
     IsString,
     Length,
     Matches,
+    ValidateIf,
     ValidateNested
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
+
+function toBoolean(value: unknown): boolean {
+    if (typeof value === 'boolean') return value;
+    if (value === 'true' || value === '1') return true;
+    if (value === 'false' || value === '0' || value === '') return false;
+    return false;
+}
 
 export class SelectedRouteRequestDto {
     @ApiProperty({
@@ -39,18 +48,30 @@ export class SelectedRouteRequestDto {
 
 export class CreateOrderFromCartRequest {
     @ApiProperty({
-        description: 'Buyer phone number',
+        description: 'Buyer phone number (optional when payWithWalletOnly is true)',
         example: '+237690123456',
         minLength: 10,
-        maxLength: 15
+        maxLength: 15,
+        required: false,
     })
+    @ValidateIf((request: CreateOrderFromCartRequest) => !request.payWithWalletOnly)
     @IsString()
     @IsNotEmpty()
     @Length(10, 15)
     @Matches(/^\+?[1-9]\d{1,14}$/, {
         message: 'Phone number must be a valid international format'
     })
-    buyerPhone: string;
+    buyerPhone?: string;
+
+    @ApiProperty({
+        description: 'When true, the order will be paid entirely from the buyer wallet (no Mobile Money phone required)',
+        example: false,
+        required: false,
+    })
+    @IsOptional()
+    @Transform(({ value }) => toBoolean(value))
+    @IsBoolean()
+    payWithWalletOnly?: boolean;
 
     @ApiProperty({
         description: 'Fulfillment mode chosen by the buyer',

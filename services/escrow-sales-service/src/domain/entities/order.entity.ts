@@ -37,8 +37,10 @@ export class Order {
             throw new DomainError('Order total amount must be positive');
         }
 
-        if (!this.buyerPhone || this.buyerPhone.trim().length === 0) {
-            throw new DomainError('Order must have a valid buyer phone');
+        if (this.buyerPhone?.trim()) {
+            if (!/^\+?[1-9]\d{1,14}$/.test(this.buyerPhone.trim())) {
+                throw new DomainError('Order must have a valid buyer phone when provided');
+            }
         }
 
         if (!this.buyerEmail || this.buyerEmail.trim().length === 0) {

@@ -13,7 +13,7 @@ type CreatePaymentRequestPayload = {
   userId: string;
   orderId: string;
   amount: number;
-  phoneNumber: string;
+  phoneNumber?: string;
   paymentMethod?: PaymentMethod;
   walletAmountToApplyInCents?: number;
   correlationId?: string;
