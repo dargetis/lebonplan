@@ -14,6 +14,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
 import { Transform, Type } from 'class-transformer';
 import { parseToStringArray } from '../../common/utils/parse-to-string-array.util';
+import { toOptionalPositiveInt } from '../../common/utils/to-optional-positive-int.util';
 import type { AnnouncementPriceDisplayMode } from '@lebonplan/shared-pricing';
 
 function toBoolean(value: unknown): boolean {
@@ -129,34 +130,31 @@ export class CreateAnnouncementDto {
 
   @ApiPropertyOptional({
     example: 400,
-    description: 'Poids du produit en grammes (max 100 000 000 g)',
+    description: 'Poids du produit en grammes (optionnel, max 100 000 000 g)',
   })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toOptionalPositiveInt(value))
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
-  @Min(0)
   @Max(100_000_000)
   weightGrams?: number;
 
   @ApiPropertyOptional({
     example: 15,
-    description: 'Longueur du produit en centimètres (max 50 000 cm)',
+    description: 'Longueur du produit en centimètres (optionnel, max 50 000 cm)',
   })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toOptionalPositiveInt(value))
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
-  @Min(0)
   @Max(50_000)
   lengthCm?: number;
 
   @ApiPropertyOptional({
     example: 7,
-    description: 'Épaisseur du produit en centimètres (max 50 000 cm)',
+    description: 'Épaisseur du produit en centimètres (optionnel, max 50 000 cm)',
   })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toOptionalPositiveInt(value))
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
-  @Min(0)
   @Max(50_000)
   thicknessCm?: number;
 

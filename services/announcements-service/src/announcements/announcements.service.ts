@@ -62,6 +62,42 @@ export class AnnouncementsService {
     }
   }
 
+  private normalizeOptionalDimension(value?: number | null): number | null {
+    if (value === undefined || value === null || value <= 0) {
+      return null;
+    }
+    return Math.round(value);
+  }
+
+  private normalizeCreateDimensions<
+    T extends { weightGrams?: number | null; lengthCm?: number | null; thicknessCm?: number | null },
+  >(dto: T): T {
+    return {
+      ...dto,
+      weightGrams: this.normalizeOptionalDimension(dto.weightGrams),
+      lengthCm: this.normalizeOptionalDimension(dto.lengthCm),
+      thicknessCm: this.normalizeOptionalDimension(dto.thicknessCm),
+    };
+  }
+
+  private normalizeUpdateDimensions<
+    T extends { weightGrams?: number | null; lengthCm?: number | null; thicknessCm?: number | null },
+  >(dto: T): T {
+    const result = { ...dto };
+
+    if (Object.prototype.hasOwnProperty.call(dto, 'weightGrams')) {
+      result.weightGrams = this.normalizeOptionalDimension(dto.weightGrams);
+    }
+    if (Object.prototype.hasOwnProperty.call(dto, 'lengthCm')) {
+      result.lengthCm = this.normalizeOptionalDimension(dto.lengthCm);
+    }
+    if (Object.prototype.hasOwnProperty.call(dto, 'thicknessCm')) {
+      result.thicknessCm = this.normalizeOptionalDimension(dto.thicknessCm);
+    }
+
+    return result;
+  }
+
   private resolveFulfillmentOptions(params: {
     acceptHandDelivery?: boolean;
     acceptLogisticsDelivery?: boolean;
@@ -271,6 +307,7 @@ export class AnnouncementsService {
     // Exclure seller et images du spread (on utilise les variables construites ci-dessus)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructuring pour omit
     const { sellerId: _si, sellerUsername: _su, sellerEmail: _se, sellerRate: _sr, sellerRateCount: _src, sellerProfilePicture: _sp, images: _omitImages, ...restDto } = dto;
+    const normalizedDto = this.normalizeCreateDimensions(restDto);
     const pricingState = await this.priceDisplayService.calculatePricingState(
       dto.price,
       dto.discount || 0,
@@ -279,7 +316,7 @@ export class AnnouncementsService {
     );
     const newAnnouncement = await this.prisma.announcement.create({
       data: {
-        ...restDto,
+        ...normalizedDto,
         price: pricingState.priceDisplay.finalPrice,
         priceDisplayMode: dto.priceDisplayMode || 'without_commission',
         pricingRefs: pricingState.pricingRefs as Prisma.InputJsonValue,
@@ -450,7 +487,8 @@ export class AnnouncementsService {
     });
 
     const { sellerId, sellerUsername, sellerEmail, sellerRate, sellerRateCount, sellerProfilePicture, categoryId, preferredRelayPointIds: _preferredRelayPointIds, ...restDto } = dto;
-    const data: Prisma.AnnouncementUpdateInput = { ...restDto } as Prisma.AnnouncementUpdateInput;
+    const normalizedDto = this.normalizeUpdateDimensions(restDto);
+    const data: Prisma.AnnouncementUpdateInput = { ...normalizedDto } as Prisma.AnnouncementUpdateInput;
 
     if (categoryId !== undefined) {
       data.category = { connect: { id: categoryId } };

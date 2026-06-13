@@ -13,6 +13,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { validationMessages } from '../../common/validation-messages';
 import { Transform, Type } from 'class-transformer';
 import type { AnnouncementPriceDisplayMode } from '@lebonplan/shared-pricing';
+import { toOptionalPositiveInt } from '../../common/utils/to-optional-positive-int.util';
 
 function toBoolean(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
@@ -225,27 +226,24 @@ export class UpdateAnnouncementDto {
   @IsArray({ message: validationMessages.isArray('Points relais préférés') })
   preferredRelayPointIds?: string[];
 
-  @ApiPropertyOptional({ example: 500, description: 'Poids en grammes (max 100 000 000)' })
+  @ApiPropertyOptional({ example: 500, description: 'Poids en grammes (optionnel, max 100 000 000)' })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toOptionalPositiveInt(value))
   @IsNumber({}, { message: validationMessages.isNumber('Poids') })
-  @Min(0)
   @Max(100_000_000)
   weightGrams?: number;
 
-  @ApiPropertyOptional({ example: 15, description: 'Longueur en cm (max 50 000)' })
+  @ApiPropertyOptional({ example: 15, description: 'Longueur en cm (optionnel, max 50 000)' })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toOptionalPositiveInt(value))
   @IsNumber({}, { message: validationMessages.isNumber('Longueur') })
-  @Min(0)
   @Max(50_000)
   lengthCm?: number;
 
-  @ApiPropertyOptional({ example: 7, description: 'Épaisseur en cm (max 50 000)' })
+  @ApiPropertyOptional({ example: 7, description: 'Épaisseur en cm (optionnel, max 50 000)' })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => toOptionalPositiveInt(value))
   @IsNumber({}, { message: validationMessages.isNumber('Épaisseur') })
-  @Min(0)
   @Max(50_000)
   thicknessCm?: number;
 
