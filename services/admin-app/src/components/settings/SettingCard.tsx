@@ -27,6 +27,27 @@ const CENTIMES_AMOUNT_KEYS = new Set<string>([
   'wallet_min_cashout_amount',
 ]);
 
+const MARQUEE_MESSAGES_KEY = 'promo_marquee_messages';
+
+const messagesArrayToText = (raw: unknown): string => {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => (typeof item === 'string' ? item : ''))
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (typeof raw === 'string') {
+    return raw;
+  }
+  return '';
+};
+
+const messagesTextToArray = (text: string): string[] =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
 const centimesToFcfa = (raw: any): number => {
   const n = Number(raw);
   return Number.isFinite(n) ? Math.round(n / 100) : 0;
@@ -47,10 +68,15 @@ export const SettingCard: React.FC<SettingCardProps> = ({
   onUpdate,
 }) => {
   const isCentimesAmount = CENTIMES_AMOUNT_KEYS.has(settingKey);
+  const isMarqueeMessages = settingKey === MARQUEE_MESSAGES_KEY;
 
   // Pour les montants en centimes, on travaille en FCFA dans l'UI.
   const [value, setValue] = useState<any>(
-    isCentimesAmount ? centimesToFcfa(initialValue) : initialValue
+    isCentimesAmount
+      ? centimesToFcfa(initialValue)
+      : isMarqueeMessages
+        ? messagesArrayToText(initialValue)
+        : initialValue
   );
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +84,11 @@ export const SettingCard: React.FC<SettingCardProps> = ({
 
   const handleSave = async () => {
     // Reconvertir en centimes avant validation/sauvegarde pour les montants.
-    const outgoingValue = isCentimesAmount ? fcfaToCentimes(value) : value;
+    const outgoingValue = isCentimesAmount
+      ? fcfaToCentimes(value)
+      : isMarqueeMessages
+        ? messagesTextToArray(String(value ?? ''))
+        : value;
 
     // Validation
     const validation = validateSetting(service, settingKey, outgoingValue);
@@ -82,12 +112,36 @@ export const SettingCard: React.FC<SettingCardProps> = ({
   };
 
   const handleCancel = () => {
-    setValue(isCentimesAmount ? centimesToFcfa(initialValue) : initialValue);
+    setValue(
+      isCentimesAmount
+        ? centimesToFcfa(initialValue)
+        : isMarqueeMessages
+          ? messagesArrayToText(initialValue)
+          : initialValue
+    );
     setIsEditing(false);
     setError(null);
   };
 
   const renderValue = () => {
+    if (isMarqueeMessages) {
+      return (
+        <div>
+          <textarea
+            value={value ?? ''}
+            onChange={(e) => setValue(e.target.value)}
+            disabled={!isEditing}
+            className="textarea textarea-bordered w-full text-sm"
+            rows={6}
+            placeholder={'🎁 {{amount}} FCFA offerts pour votre 1er achat\n💸 Crédités sur votre solde après réception'}
+          />
+          <p className="text-xs text-base-content/60 mt-1">
+            Un message par ligne. Utilisez <code>{'{{amount}}'}</code> pour insérer le montant du bonus 1er achat.
+          </p>
+        </div>
+      );
+    }
+
     if (isCentimesAmount) {
       return (
         <div>

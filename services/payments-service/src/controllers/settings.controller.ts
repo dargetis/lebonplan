@@ -58,6 +58,13 @@ export class SettingsController {
       promo_first_purchase_amount: 100000,
       promo_first_purchase_min_order: 0,
       promo_first_purchase_expiry_days: 0,
+      promo_marquee_enabled: true,
+      promo_marquee_messages: [
+        '🎁 {{amount}} FCFA offerts pour votre 1er achat',
+        '💸 Crédités sur votre solde après réception',
+        '🛍️ Réutilisables sur vos prochains achats',
+        '🔒 Paiement 100% sécurisé',
+      ],
     };
 
     const wallet: Record<string, any> = {};

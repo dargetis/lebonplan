@@ -2,6 +2,7 @@ import { Controller, Get } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { Public } from '@lebonplan/shared-auth';
 import { ConfigHierarchyService } from '../application/services/config-hierarchy.service';
+import { resolvePromoMarqueeMessages } from '../common/utils/promo-marquee.util';
 
 /**
  * Endpoint PUBLIC (non authentifié) exposant strictement l'état marketing de la
@@ -22,6 +23,8 @@ export class PromotionsPublicController {
     firstPurchaseEnabled: boolean;
     firstPurchaseAmountFcfa: number;
     firstPurchaseMinOrderFcfa: number;
+    marqueeEnabled: boolean;
+    marqueeMessages: string[];
   }> {
     const enabledRaw = await this.configService.get<boolean | string>(
       'promo_first_purchase_enabled',
@@ -37,11 +40,23 @@ export class PromotionsPublicController {
       await this.configService.get<number | string>('promo_first_purchase_min_order', 0),
       0,
     );
+    const marqueeEnabledRaw = await this.configService.get<boolean | string>(
+      'promo_marquee_enabled',
+      true,
+    );
+    const marqueeEnabled = marqueeEnabledRaw === true || marqueeEnabledRaw === 'true';
+    const marqueeMessagesRaw = await this.configService.get<unknown>(
+      'promo_marquee_messages',
+      [],
+    );
+    const amountFcfa = Math.max(0, Math.floor(amountCents / 100));
 
     return {
       firstPurchaseEnabled: enabled,
-      firstPurchaseAmountFcfa: Math.max(0, Math.floor(amountCents / 100)),
+      firstPurchaseAmountFcfa: amountFcfa,
       firstPurchaseMinOrderFcfa: Math.max(0, Math.floor(minOrderCents / 100)),
+      marqueeEnabled,
+      marqueeMessages: resolvePromoMarqueeMessages(marqueeMessagesRaw, amountFcfa),
     };
   }
 

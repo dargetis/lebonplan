@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { SettingsRepositoryService } from '../../repositories/settings.repository';
+import { DEFAULT_PROMO_MARQUEE_MESSAGES } from '../../common/utils/promo-marquee.util';
 
 @Injectable()
 export class ConfigHierarchyService {
@@ -223,6 +224,20 @@ export class ConfigHierarchyService {
         value: '0',
         category: 'promotions',
         description: 'Number of days before the first-purchase bonus expires (0 = never expires)',
+        priority: 0
+      },
+      {
+        key: 'promo_marquee_enabled',
+        value: 'true',
+        category: 'promotions',
+        description: 'Afficher la barre publicitaire défilante en haut du site',
+        priority: 0
+      },
+      {
+        key: 'promo_marquee_messages',
+        value: JSON.stringify(DEFAULT_PROMO_MARQUEE_MESSAGES),
+        category: 'promotions',
+        description: 'Messages de la barre défilante (un par ligne). Placeholder {{amount}} = montant du bonus 1er achat en FCFA',
         priority: 0
       }
     ];

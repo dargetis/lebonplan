@@ -41,7 +41,7 @@ export const SettingCategorySection: React.FC<SettingCategorySectionProps> = ({
     google: 'Configuration Google Maps API',
     distance: 'Paramètres de calcul de distance',
     wallet: 'Paiement par solde et montant minimum de retrait (en FCFA)',
-    promotions: 'Bonus 1er achat (montants en FCFA) et activation des promotions',
+    promotions: 'Bonus 1er achat, barre publicitaire défilante et activation des promotions',
   };
 
   const label = categoryLabels[category] || category;

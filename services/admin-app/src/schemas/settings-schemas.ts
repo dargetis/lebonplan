@@ -13,6 +13,8 @@ export const paymentsSettingsSchemas = {
   orange_cashout_enabled: z.boolean(),
   mtn_payment_enabled: z.boolean(),
   mtn_cashout_enabled: z.boolean(),
+  promo_marquee_enabled: z.boolean(),
+  promo_marquee_messages: z.array(z.string().min(1)).min(1),
   // YNOTE Orange credentials
   YNOTE_ORANGE_DIRECT_API_URL: z.string().url(),
   YNOTE_ORANGE_CUSTOMER_KEY: z.string().min(1),
