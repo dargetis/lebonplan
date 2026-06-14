@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Le vendeur a répondu à votre message</title>
+  <style>
+    body { margin: 0; padding: 0; background-color: #f4f4f4; font-family: 'Segoe UI', Arial, sans-serif; }
+    .container { width: 100%; padding: 30px 0; background-color: #f4f4f4; }
+    .content { max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); overflow: hidden; }
+    .header { text-align: center; padding: 30px 0 15px; background-color: #ffffff; }
+    .header img { max-width: 100px; height: auto; display: block; margin: 0 auto; }
+    .body { padding: 25px 30px; color: #333; }
+    .body h2 { font-size: 22px; color: #004DFF; margin-top: 0; text-align: center; }
+    .body p { font-size: 15px; line-height: 1.6; margin: 12px 0; }
+    .highlight { font-weight: bold; color: #004DFF; }
+    .footer { text-align: center; padding: 20px; font-size: 12px; background-color: #ffffff; color: #999999; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="content">
+    <div class="header">
+      <img src="https://res.cloudinary.com/dxl7bukam/image/upload/v1743976228/01_dagwg3.png" alt="LEBONPLAN" />
+    </div>
+    <div class="body">
+      <h2>Le vendeur a répondu à votre message</h2>
+      <p>Bonjour <span class="highlight">{{username}}</span>,</p>
+      <p>Le vendeur{{#if announcementTitle}} de {{announcementTitle}}{{/if}} vient de répondre à votre demande.</p>
+      <p>Consultez sa réponse dans votre messagerie sécurisée LEBONPLAN.</p>
+      <p>L'équipe LEBONPLAN</p>
+    </div>
+    <div class="footer">
+      <p>© 2025 LEBONPLAN — Tous droits réservés.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -15,6 +15,7 @@ import {
 import { EmailNotificationService } from '../email-notification.service';
 import { NotificationsService } from '../notifications.service';
 import { UsersKafkaService, UserContact } from '../services/users.kafka.service';
+import { buildSellerSettlementStartedMessage } from '../notification-copy';
 
 @Controller()
 export class LogisticsNotificationEventHandler {
@@ -185,6 +186,7 @@ export class LogisticsNotificationEventHandler {
           packageId: payload.packageId,
           username: seller.username,
         },
+        buildSellerSettlementStartedMessage(),
       );
     }
   }
@@ -341,6 +343,7 @@ export class LogisticsNotificationEventHandler {
     subject: string,
     templateName: string,
     variables: Record<string, any>,
+    notificationMessage?: string,
   ): Promise<void> {
     try {
       const notif = await this.emailService.createEmailNotification(
@@ -350,7 +353,10 @@ export class LogisticsNotificationEventHandler {
         templateName,
         variables,
       );
-      await this.notificationsService.createNotification(user.id, subject);
+      await this.notificationsService.createNotification(
+        user.id,
+        notificationMessage ?? subject,
+      );
       await this.emailService.sendEmail(notif.id);
     } catch (err) {
       this.logger.error(

@@ -1,11 +1,20 @@
 import { Controller, Logger } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
-import { KAFKA_EVENTS, KafkaMessage } from '@lebonplan/shared-kafka';
+import { KAFKA_EVENTS, KafkaMessage, unwrapKafkaPayload } from '@lebonplan/shared-kafka';
 import { NotificationsService } from '../notifications.service';
 import { EmailNotificationService } from '../email-notification.service';
 import { SMSNotificationService } from '../sms-notification.service';
 import { RealtimeNotificationsService } from '../realtime-notifications.service';
 import { UsersKafkaService } from '../services/users.kafka.service';
+import {
+  buildBuyerPaymentConfirmedMessage,
+  buildConversationNotificationMessage,
+  buildSellerPaymentReceivedMessage,
+  buildSellerSettlementReleasedAfterReviewMessage,
+  buildSellerSettlementStartedMessage,
+  quoteTitle,
+  summarizeItemNames,
+} from '../notification-copy';
 
 @Controller()
 export class NotificationEventHandler {
@@ -17,6 +26,43 @@ export class NotificationEventHandler {
     private smsService: SMSNotificationService,
     private usersKafkaService: UsersKafkaService,
   ) { }
+
+  private resolveAmountInFcfa(payload: Record<string, any>): number {
+    if (typeof payload.amountInFCFA === 'number' && Number.isFinite(payload.amountInFCFA)) {
+      return payload.amountInFCFA;
+    }
+
+    if (typeof payload.amount === 'number' && Number.isFinite(payload.amount)) {
+      return payload.amount / 100;
+    }
+
+    return 0;
+  }
+
+  private async sendTemplatedEmailToUser(params: {
+    userId: string | number;
+    subject: string;
+    templateName: string;
+    variables: Record<string, unknown>;
+  }): Promise<void> {
+    const user = await this.usersKafkaService.getUserContact(params.userId);
+    if (!user) {
+      return;
+    }
+
+    const emailNotif = await this.emailService.createEmailNotification(
+      user.id,
+      user.email,
+      params.subject,
+      params.templateName,
+      {
+        username: user.username,
+        ...params.variables,
+      },
+    );
+
+    await this.emailService.sendEmail(emailNotif.id);
+  }
 
   @EventPattern(KAFKA_EVENTS['notifications-service'].NOTIFICATION_SEND)
   async handleNotificationSend(@Payload() message: KafkaMessage) {
@@ -75,6 +121,34 @@ export class NotificationEventHandler {
       `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].CONVERSATION_MESSAGE_SENT} for conversation ${message.payload.conversationId}`,
     );
 
+    const receiverRole =
+      String(message.payload.receiverId) === String(message.payload.sellerId)
+        ? 'SELLER'
+        : 'BUYER';
+
+    await this.notificationsService.createNotification(
+      Number(message.payload.receiverId),
+      buildConversationNotificationMessage({
+        announcementTitle: message.payload.announcementTitle,
+        receiverRole,
+      }),
+    );
+
+    await this.sendTemplatedEmailToUser({
+      userId: message.payload.receiverId,
+      subject:
+        receiverRole === 'SELLER'
+          ? 'Nouveau message concernant votre annonce'
+          : 'Le vendeur a répondu à votre message',
+      templateName:
+        receiverRole === 'SELLER'
+          ? 'conversation-new-message-seller'
+          : 'conversation-reply-buyer',
+      variables: {
+        announcementTitle: quoteTitle(message.payload.announcementTitle),
+      },
+    });
+
     this.realtimeNotificationsService.publishToUsers(
       [message.payload.senderId, message.payload.receiverId],
       {
@@ -125,6 +199,55 @@ export class NotificationEventHandler {
     this.logger.log(
       `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].PAYMENT_COMPLETED} for order ${message.payload.orderId}`,
     );
+
+    const amountInFcfa = this.resolveAmountInFcfa(message.payload);
+
+    await this.notificationsService.createNotification(
+      Number(message.payload.buyerId),
+      buildBuyerPaymentConfirmedMessage(amountInFcfa),
+    );
+
+    const sellerIds = message.payload.uniqueSellers ?? [];
+
+    await Promise.all([
+      ...(message.payload.fulfillmentMode === 'MANUAL'
+        ? [
+            this.sendTemplatedEmailToUser({
+              userId: message.payload.buyerId,
+              subject: 'Paiement confirmé',
+                templateName: 'payment-confirmed-buyer-manual',
+              variables: {
+                amountLabel: `${amountInFcfa.toLocaleString('fr-FR')} FCFA`,
+              },
+            }),
+          ]
+        : []),
+      ...sellerIds.map((sellerId: string | number) =>
+        this.notificationsService.createNotification(
+          Number(sellerId),
+          buildSellerPaymentReceivedMessage({
+            amount: amountInFcfa,
+            itemNames: message.payload.sellerItemNames?.[String(sellerId)] ?? [],
+          }),
+        ),
+      ),
+      ...(message.payload.fulfillmentMode === 'MANUAL'
+        ? sellerIds.map((sellerId: string | number) =>
+            this.sendTemplatedEmailToUser({
+              userId: sellerId,
+              subject: 'Paiement reçu et sécurisé',
+              templateName: 'payment-received-seller-manual',
+              variables: {
+                amountLabel: `${amountInFcfa.toLocaleString('fr-FR')} FCFA`,
+                itemLabel:
+                  summarizeItemNames(
+                    message.payload.sellerItemNames?.[String(sellerId)] ?? [],
+                  ) ?? 'votre article',
+              },
+            }),
+          )
+        : []),
+    ]);
 
     this.realtimeNotificationsService.publishToUsers([message.payload.buyerId], {
       type: 'order.updated',
@@ -224,6 +347,42 @@ export class NotificationEventHandler {
       orderId: message.payload.orderId,
       paymentId: message.payload.paymentId,
       orderStatus: message.payload.status,
+    });
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].ESCROW_READY_FOR_SETTLEMENT)
+  async handleEscrowReadyForSettlement(@Payload() message: KafkaMessage) {
+    const payload = unwrapKafkaPayload<any>(message);
+
+    if (!payload?.sellerId) {
+      return;
+    }
+
+    const isManualBuyerConfirmation =
+      payload.settlementTrigger === 'BUYER_CONFIRMED_MANUAL';
+    const notificationMessage = isManualBuyerConfirmation
+      ? buildSellerSettlementStartedMessage()
+      : buildSellerSettlementReleasedAfterReviewMessage();
+
+    await this.notificationsService.createNotification(
+      Number(payload.sellerId),
+      notificationMessage,
+    );
+
+    if (!isManualBuyerConfirmation) {
+      return;
+    }
+
+    await this.sendTemplatedEmailToUser({
+      userId: payload.sellerId,
+      subject: 'Paiement validé',
+      templateName: 'seller-payment-transfer-started',
+      variables: {
+        title: 'Paiement validé',
+        intro:
+          "L'acheteur a confirmé avoir reçu l'article. Le transfert de votre paiement est en cours.",
+        orderId: payload.orderId,
+      },
     });
   }
 }

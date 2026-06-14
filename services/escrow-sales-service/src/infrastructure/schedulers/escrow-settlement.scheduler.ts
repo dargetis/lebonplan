@@ -44,6 +44,7 @@ export class EscrowSettlementScheduler {
                     amountInFCFA: readyEscrow.amountInFCFA,
                     shippingId: readyEscrow.deliveryIds[0] ?? null,
                     readyForSettlementAt: readyEscrow.readyForSettlementAt?.toISOString(),
+                    settlementTrigger: 'REVIEW_TIMEOUT',
                     sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_READY_FOR_SETTLEMENT,
                 });
             } catch (error) {

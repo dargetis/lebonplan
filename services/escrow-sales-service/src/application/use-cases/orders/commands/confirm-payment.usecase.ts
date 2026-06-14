@@ -357,6 +357,29 @@ export class ConfirmPaymentUseCase {
         return announceIdsBySeller;
     }
 
+    private getSellerItemNames(orderItems: any[]): Record<string, string[]> {
+        const sellerItemNames: Record<string, string[]> = {};
+
+        for (const item of orderItems ?? []) {
+            const sellerId = item?.sellerId;
+            const itemName = item?.name?.trim();
+
+            if (!sellerId || !itemName) {
+                continue;
+            }
+
+            if (!sellerItemNames[sellerId]) {
+                sellerItemNames[sellerId] = [];
+            }
+
+            if (!sellerItemNames[sellerId].includes(itemName)) {
+                sellerItemNames[sellerId].push(itemName);
+            }
+        }
+
+        return sellerItemNames;
+    }
+
     private async publishPaymentConfirmedEvent(
         order: any,
         escrowsCreated: EscrowCreatedInfo[],
@@ -368,6 +391,7 @@ export class ConfirmPaymentUseCase {
 
             // Récupérer les announceIds par vendeur depuis les items de la commande
             const announceIdsBySeller = this.getAnnounceIdsBySeller(order.items);
+            const sellerItemNames = this.getSellerItemNames(order.items);
             const breakdown = await this.orderPricingBreakdownService.calculate(order.items);
 
             // Les infos logistiques ne concernent que les commandes LOGISTICS.
@@ -391,12 +415,14 @@ export class ConfirmPaymentUseCase {
                 selectedRoutes,
                 paymentId,
                 amount: order.totalAmount,
+                amountInFCFA: order.totalAmountInFCFA,
                 status: order.status,
                 escrowsCreated,
                 uniqueSellers: order.uniqueSellers,
                 sellerSettlementAmounts: Object.fromEntries(breakdown.sellerNetAmounts),
                 sellerAnnouncementPlatformFees: Object.fromEntries(breakdown.platformAnnouncementFees),
                 announceIdsBySeller, // ✅ AJOUTÉ : announceIds par vendeur pour logistics
+                sellerItemNames,
                 confirmedAt: new Date()
             };
 

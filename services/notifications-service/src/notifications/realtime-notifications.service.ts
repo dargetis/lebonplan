@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs/operators';
 export interface RealtimeNotificationPayload {
   type:
     | 'connected'
+    | 'notification.created'
     | 'message.sent'
     | 'coupon.created'
     | 'coupon.updated'
@@ -20,6 +21,8 @@ export interface RealtimeNotificationPayload {
   orderStatus?: string;
   disputeId?: string;
   escrowId?: string;
+  notificationId?: number;
+  notificationMessage?: string;
   emittedAt: string;
 }
 

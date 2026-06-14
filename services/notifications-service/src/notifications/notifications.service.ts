@@ -1,15 +1,27 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { NotificationStatus } from '@generated/prisma';
+import { RealtimeNotificationsService } from './realtime-notifications.service';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    private readonly realtimeNotificationsService: RealtimeNotificationsService,
+  ) { }
 
   async createNotification(userId: number, message: string) {
-    return this.prisma.notification.create({
+    const notification = await this.prisma.notification.create({
       data: { userId, message },
     });
+
+    this.realtimeNotificationsService.publishToUsers([userId], {
+      type: 'notification.created',
+      notificationId: notification.id,
+      notificationMessage: notification.message,
+    });
+
+    return notification;
   }
 
   async markAsRead(notificationId: number) {

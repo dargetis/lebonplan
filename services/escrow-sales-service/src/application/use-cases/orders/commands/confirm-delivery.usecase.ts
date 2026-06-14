@@ -132,6 +132,7 @@ export class ConfirmDeliveryUseCase {
                         amountInFCFA: savedEscrow.amountInFCFA,
                         shippingId: savedEscrow.deliveryIds[0] ?? null,
                         readyForSettlementAt: savedEscrow.readyForSettlementAt?.toISOString(),
+                        settlementTrigger: 'BUYER_CONFIRMED_MANUAL',
                         sourceEvent: KAFKA_EVENTS['escrow-sales-service'].ESCROW_READY_FOR_SETTLEMENT,
                     });
                 }

@@ -12,8 +12,10 @@ import { MessageRepository } from '../../../ports/message.repository';
 import { ConversationRepository } from '../../../ports/conversation.repository';
 import { NegotiationRepository } from '../../../ports/negotiation.repository';
 import { MessageNegotiationRepository } from '../../../ports/message-negotiation.repository';
+import { AnnounceService } from '../../../ports/announce.service';
 
 import { 
+    ANNOUNCE_SERVICE,
     MESSAGE_REPOSITORY, 
     CONVERSATION_REPOSITORY,
     NEGOTIATION_REPOSITORY,
@@ -37,6 +39,7 @@ export class SendConversationMessageUseCase {
         @Inject(CONVERSATION_REPOSITORY) private readonly conversationRepository: ConversationRepository,
         @Inject(NEGOTIATION_REPOSITORY) private readonly negotiationRepository: NegotiationRepository,
         @Inject(MESSAGE_NEGOTIATION_REPOSITORY) private readonly messageNegotiationRepository: MessageNegotiationRepository,
+        @Inject(ANNOUNCE_SERVICE) private readonly announceService: AnnounceService,
         private readonly logger: LoggerService,
         private readonly kafkaProducer: KafkaProducerService
     ) { }
@@ -175,6 +178,13 @@ export class SendConversationMessageUseCase {
             const receiverId = conversation.buyerId === message.senderId 
                 ? conversation.sellerId 
                 : conversation.buyerId;
+            const negotiations = negotiationId
+                ? [await this.negotiationRepository.findById(negotiationId)].filter(Boolean)
+                : await this.negotiationRepository.findByConversationId(message.conversationId);
+            const primaryNegotiation = negotiations[0];
+            const announce = primaryNegotiation
+                ? await this.announceService.getAnnounceById(primaryNegotiation.announceId)
+                : null;
 
             const payload = {
                 messageId: message.id,
@@ -182,6 +192,9 @@ export class SendConversationMessageUseCase {
                 negotiationId: negotiationId,
                 senderId: message.senderId,
                 receiverId: receiverId,
+                buyerId: conversation.buyerId,
+                sellerId: conversation.sellerId,
+                announcementTitle: announce?.title ?? null,
                 messageContent: message.content,
                 messageType: message.type
             };
