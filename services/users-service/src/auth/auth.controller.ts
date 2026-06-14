@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 import { Public } from '@lebonplan/shared-auth';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { LoginProviderDto } from './dto/login-provider.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ResendCodeDto } from './dto/resend-code.dto';
 import { SendForgetPasswordEmailDto } from './dto/forget-password.dto';
@@ -13,6 +14,7 @@ import { ResetPasswordWithTokenDto } from './dto/reset-password-with-token.dto';
 import {
   ApiForgetPassword,
   ApiLogin,
+  ApiProviderLogin,
   ApiRegister,
   ApiResendVerificationCode,
   ApiResetPassword,
@@ -35,6 +37,12 @@ export class AuthController {
   @ApiLogin()
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post('login/provider')
+  @ApiProviderLogin()
+  async loginWithProvider(@Body() dto: LoginProviderDto) {
+    return this.authService.loginWithProvider(dto);
   }
 
   @Post('refresh-session')

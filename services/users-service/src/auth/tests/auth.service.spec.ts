@@ -19,6 +19,8 @@ import {
   createMockUserDto,
 } from '../../../test/mocks/mock-user.helper';
 import { LoginDto } from '../dto/login.dto';
+import { LoginProviderDto } from '../dto/login-provider.dto';
+import { GoogleIdTokenVerifierService } from '../google-id-token-verifier.service';
 import { UsersVeridotRuntime } from '../veridot.runtime';
 
 jest.mock('bcryptjs');
@@ -47,11 +49,16 @@ const mockVeridotRuntime = {
   buildResetPasswordConfigurer: jest.fn(),
 };
 
+const mockGoogleIdTokenVerifier = {
+  verifyIdToken: jest.fn(),
+};
+
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: PrismaService;
   let userService: UsersService;
   let redisService: RedisService;
+  let googleIdTokenVerifier: GoogleIdTokenVerifierService;
 
   const registerDto: RegisterDto = {
     email: 'test@example.com',
@@ -61,6 +68,11 @@ describe('AuthService', () => {
   const loginDto: LoginDto = {
     email: 'test@example.com',
     password: 'password123',
+  };
+
+  const loginProviderDto: LoginProviderDto = {
+    provider: 'google',
+    token: 'google-id-token',
   };
 
   beforeEach(async () => {
@@ -75,6 +87,10 @@ describe('AuthService', () => {
         { provide: KafkaProducerService, useValue: mockKafkaClient },
         { provide: Veridot, useValue: mockVeridot },
         { provide: UsersVeridotRuntime, useValue: mockVeridotRuntime },
+        {
+          provide: GoogleIdTokenVerifierService,
+          useValue: mockGoogleIdTokenVerifier,
+        },
       ],
     }).compile();
 
@@ -82,6 +98,7 @@ describe('AuthService', () => {
     prisma = module.get(PrismaService);
     userService = module.get(UsersService);
     redisService = module.get(RedisService);
+    googleIdTokenVerifier = module.get(GoogleIdTokenVerifierService);
   });
 
   describe('register', () => {
@@ -205,6 +222,121 @@ describe('AuthService', () => {
         message: 'Déconnexion réussie',
         statusCode: 200,
       });
+    });
+  });
+
+  describe('loginWithProvider', () => {
+    it('should create a Google identity session for a new user', async () => {
+      const role = {
+        id: 1,
+        roleName: 'user',
+        description: 'description',
+      } as Role;
+      const createdUser = createMockUser({
+        email: 'google@example.com',
+        emailVerified: true,
+        passwordHash: null,
+      });
+
+      jest.spyOn(prisma.authIdentity, 'findUnique').mockResolvedValue(null);
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
+      jest.spyOn(prisma.role, 'upsert').mockResolvedValue(role);
+      jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) =>
+        callback({
+          user: {
+            create: jest.fn().mockResolvedValue(createdUser),
+          },
+          authIdentity: {
+            create: jest.fn().mockResolvedValue(undefined),
+          },
+        }),
+      );
+      jest.spyOn(prisma.user, 'findFirst').mockResolvedValue(null);
+      mockGoogleIdTokenVerifier.verifyIdToken.mockResolvedValue({
+        provider: 'google',
+        providerUserId: 'google-sub-1',
+        email: 'google@example.com',
+        emailVerified: true,
+        picture: 'https://example.com/avatar.png',
+      });
+
+      const result = await service.loginWithProvider(loginProviderDto);
+
+      expect(googleIdTokenVerifier.verifyIdToken).toHaveBeenCalledWith(
+        loginProviderDto.token,
+      );
+      expect(result).toEqual({
+        data: {
+          token: 'mocked-token',
+          refreshToken: 'mocked-refresh-token',
+          user: {
+            id: createdUser.id,
+            email: createdUser.email,
+            roles: createdUser.roles.map((item) => item.roleName),
+          },
+          stayConnected: true,
+        },
+        message: 'Connexion réussie',
+        statusCode: 200,
+      });
+    });
+
+    it('should attach Google identity to an existing email account', async () => {
+      const user = createMockUser({
+        email: 'existing@example.com',
+        emailVerified: false,
+        authIdentities: [],
+      });
+      const linkedUser = createMockUser({
+        ...user,
+        emailVerified: true,
+      });
+
+      jest.spyOn(prisma.authIdentity, 'findUnique').mockResolvedValue(null);
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(user as any);
+      jest.spyOn(prisma, '$transaction').mockImplementation(async (callback: any) =>
+        callback({
+          authIdentity: {
+            create: jest.fn().mockResolvedValue(undefined),
+          },
+          user: {
+            update: jest.fn().mockResolvedValue(linkedUser),
+          },
+        }),
+      );
+      mockGoogleIdTokenVerifier.verifyIdToken.mockResolvedValue({
+        provider: 'google',
+        providerUserId: 'google-sub-2',
+        email: 'existing@example.com',
+        emailVerified: true,
+      });
+
+      const result = await service.loginWithProvider(loginProviderDto);
+
+      expect(result.data?.user?.email).toBe('existing@example.com');
+    });
+
+    it('should reject an existing blocked account during Google sign-in', async () => {
+      const blockedUser = createMockUser({
+        email: 'blocked@example.com',
+        status: 'blocked' as any,
+        authIdentities: [],
+      });
+
+      jest.spyOn(prisma.authIdentity, 'findUnique').mockResolvedValue(null);
+      jest
+        .spyOn(prisma.user, 'findUnique')
+        .mockResolvedValue(blockedUser as any);
+      mockGoogleIdTokenVerifier.verifyIdToken.mockResolvedValue({
+        provider: 'google',
+        providerUserId: 'google-sub-3',
+        email: 'blocked@example.com',
+        emailVerified: true,
+      });
+
+      await expect(service.loginWithProvider(loginProviderDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 

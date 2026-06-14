@@ -1,11 +1,12 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { UserStatus } from '@generated/prisma';
+import { AuthProvider, UserStatus } from '@generated/prisma';
 import { JwtPayload } from '@lebonplan/shared-auth';
 import { Veridot, VeridotError, VeridotErrorCode } from '@veridot/core';
 import * as bcrypt from 'bcryptjs';
@@ -20,7 +21,12 @@ import { ApiResponse } from '../common/responses/api-response.interface';
 import { generateCode } from './helpers/auth.utils';
 import { hashPassword } from './helpers/password.helper';
 import { LoginDto } from './dto/login.dto';
+import { LoginProviderDto } from './dto/login-provider.dto';
 import { RegisterDto } from './dto/register.dto';
+import {
+  GoogleIdTokenVerifierService,
+  VerifiedGoogleIdentity,
+} from './google-id-token-verifier.service';
 import { UsersVeridotRuntime } from './veridot.runtime';
 
 @Injectable()
@@ -35,6 +41,7 @@ export class AuthService {
     private readonly veridot: Veridot,
     private readonly veridotRuntime: UsersVeridotRuntime,
     private readonly kafkaProducer: KafkaProducerService,
+    private readonly googleIdTokenVerifier: GoogleIdTokenVerifierService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -71,7 +78,11 @@ export class AuthService {
       include: { roles: true },
     });
 
-    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+    if (
+      !user ||
+      !user.passwordHash ||
+      !(await bcrypt.compare(dto.password, user.passwordHash))
+    ) {
       throw new NotFoundException('Identifiants invalides !');
     }
 
@@ -85,42 +96,18 @@ export class AuthService {
       );
     }
 
-    const stayConnected = dto.stayConnected !== false;
-    const payload = {
-      sub: String(user.id),
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      roles: user.roles.map((role) => role.roleName),
-      purpose: 'auth' as const,
-    };
+    return this.buildAuthSuccessResponse(user, dto.stayConnected !== false);
+  }
 
-    const { accessToken, refreshToken } =
-      await this.veridot.signWithRefreshToken(
-        payload,
-        {
-          subject: String(user.id),
-          configure: () =>
-            this.veridotRuntime.buildSessionConfigurer(
-              { id: user.id },
-              this.getAuthTokenTtlSeconds(),
-            ),
-        },
-      );
+  async loginWithProvider(dto: LoginProviderDto) {
+    if (dto.provider !== 'google') {
+      throw new BadRequestException('Provider non supporté.');
+    }
 
-    return apiResponse({
-      data: {
-        token: accessToken,
-        refreshToken,
-        user: {
-          id: user.id,
-          email: user.email,
-          roles: payload.roles,
-        },
-        stayConnected,
-      },
-      message: 'Connexion réussie',
-    });
+    const identity = await this.googleIdTokenVerifier.verifyIdToken(dto.token);
+    const user = await this.findOrProvisionGoogleUser(identity);
+
+    return this.buildAuthSuccessResponse(user, true);
   }
 
   async refreshSession(refreshToken: string) {
@@ -354,6 +341,187 @@ export class AuthService {
       update: {},
       create: { roleName: 'user', description: 'Utilisateur standard' },
     });
+  }
+
+  private async findOrProvisionGoogleUser(
+    identity: VerifiedGoogleIdentity,
+  ) {
+    const existingIdentity = await this.prisma.authIdentity.findUnique({
+      where: {
+        provider_providerUserId: {
+          provider: AuthProvider.google,
+          providerUserId: identity.providerUserId,
+        },
+      },
+      include: {
+        user: {
+          include: { roles: true },
+        },
+      },
+    });
+
+    if (existingIdentity) {
+      this.assertUserCanLogin(existingIdentity.user);
+      return existingIdentity.user;
+    }
+
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: identity.email },
+      include: {
+        roles: true,
+        authIdentities: {
+          where: { provider: AuthProvider.google },
+        },
+      },
+    });
+
+    if (existingUser) {
+      this.assertUserCanLogin(existingUser);
+
+      if (existingUser.authIdentities.length > 0) {
+        throw new ConflictException(
+          'Ce compte est déjà lié à un autre identifiant Google.',
+        );
+      }
+
+      const updatedUser = await this.prisma.$transaction(async (tx) => {
+        await tx.authIdentity.create({
+          data: {
+            provider: AuthProvider.google,
+            providerUserId: identity.providerUserId,
+            userId: existingUser.id,
+          },
+        });
+
+        return tx.user.update({
+          where: { id: existingUser.id },
+          data: {
+            emailVerified: true,
+            profilePicture:
+              existingUser.profilePicture ?? identity.picture ?? null,
+          },
+          include: { roles: true },
+        });
+      });
+
+      return updatedUser;
+    }
+
+    const role = await this.getOrCreateDefaultRole();
+    const createdUser = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          email: identity.email,
+          emailVerified: true,
+          passwordHash: null,
+          profilePicture: identity.picture ?? null,
+          roles: { connect: [{ id: role.id }] },
+          username: await this.generateUniqueUsernameCandidate(identity.email),
+        },
+        include: { roles: true },
+      });
+
+      await tx.authIdentity.create({
+        data: {
+          provider: AuthProvider.google,
+          providerUserId: identity.providerUserId,
+          userId: user.id,
+        },
+      });
+
+      return user;
+    });
+
+    return createdUser;
+  }
+
+  private async buildAuthSuccessResponse(
+    user: {
+      id: number;
+      email: string;
+      username: string;
+      roles: Array<{ roleName: string }>;
+    },
+    stayConnected: boolean,
+  ) {
+    const payload = {
+      sub: String(user.id),
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      roles: user.roles.map((role) => role.roleName),
+      purpose: 'auth' as const,
+    };
+
+    const { accessToken, refreshToken } =
+      await this.veridot.signWithRefreshToken(
+        payload,
+        {
+          subject: String(user.id),
+          configure: () =>
+            this.veridotRuntime.buildSessionConfigurer(
+              { id: user.id },
+              this.getAuthTokenTtlSeconds(),
+            ),
+        },
+      );
+
+    return apiResponse({
+      data: {
+        token: accessToken,
+        refreshToken,
+        user: {
+          id: user.id,
+          email: user.email,
+          roles: payload.roles,
+        },
+        stayConnected,
+      },
+      message: 'Connexion réussie',
+    });
+  }
+
+  private assertUserCanLogin(user: {
+    status: UserStatus;
+  }) {
+    if (user.status !== UserStatus.active) {
+      throw new UnauthorizedException(
+        'Compte désactivé. Contactez l’administrateur.',
+      );
+    }
+  }
+
+  private async generateUniqueUsernameCandidate(email: string): Promise<string> {
+    const base = email
+      .split('@')[0]
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 20) || 'user';
+
+    const prefix = base.length > 0 ? base : 'user';
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const suffix =
+        attempt === 0
+          ? ''
+          : `_${Math.random().toString(36).slice(2, 2 + attempt + 4)}`;
+      const candidate = `${prefix}${suffix}`.slice(0, 30);
+      const existing = await this.prisma.user.findFirst({
+        where: {
+          username: { equals: candidate, mode: 'insensitive' as any },
+        },
+        select: { id: true },
+      });
+
+      if (!existing) {
+        return candidate;
+      }
+    }
+
+    throw new ConflictException(
+      'Impossible de générer un nom d’utilisateur unique pour ce compte.',
+    );
   }
 
   private async getUserByEmailOrFail(email: string) {

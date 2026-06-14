@@ -77,6 +77,37 @@ export function ApiLogin() {
   );
 }
 
+export function ApiProviderLogin() {
+  return applyDecorators(
+    ApiOperation({ summary: "Connexion de l'utilisateur via un provider OAuth" }),
+    ApiOkResponse({
+      description: 'Connexion provider réussie',
+      schema: {
+        example: {
+          statusCode: 200,
+          message: 'Connexion réussie',
+          data: {
+            token: 'jwt.token.here',
+            refreshToken: 'refresh.token.here',
+            user: {
+              id: 1,
+              email: 'user@example.com',
+              roles: ['user'],
+            },
+            stayConnected: true,
+          },
+        },
+      },
+    }),
+    ApiUnauthorizedResponse({
+      description: 'Token provider invalide ou compte refusé',
+    }),
+    ApiBadRequestResponse({
+      description: 'Provider non supporté',
+    }),
+  );
+}
+
 export function ApiVerifyAccount() {
   return applyDecorators(
     ApiOperation({ summary: 'Vérification du compte par code' }),

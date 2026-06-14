@@ -95,6 +95,33 @@ describe('UsersService', () => {
         service.createUser('a@b.com', 'hash', role.id),
       ).rejects.toThrow(ConflictException);
     });
+
+    it('should create a provider user without local password', async () => {
+      const payload = createMockUser({
+        email: 'google@b.com',
+        passwordHash: null,
+        emailVerified: true,
+      });
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
+      jest.spyOn(prisma.user, 'create').mockResolvedValue(payload);
+
+      const result = await service.createUser('google@b.com', null, role.id, {
+        emailVerified: true,
+        profilePicture: 'https://example.com/avatar.png',
+      });
+
+      expect(prisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            email: 'google@b.com',
+            passwordHash: null,
+            emailVerified: true,
+            profilePicture: 'https://example.com/avatar.png',
+          }),
+        }),
+      );
+      expect(result.email).toBe('google@b.com');
+    });
   });
 
   /* ------------------------------------------------------------------ */
@@ -123,6 +150,16 @@ describe('UsersService', () => {
       jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
       await expect(service.resetPassword('old', 'new', 99)).rejects.toThrow(
         NotFoundException,
+      );
+    });
+
+    it('should reject reset when no local password exists', async () => {
+      jest
+        .spyOn(prisma.user, 'findUnique')
+        .mockResolvedValue(createMockUser({ passwordHash: null }) as User);
+
+      await expect(service.resetPassword('old', 'new', 1)).rejects.toThrow(
+        UnauthorizedException,
       );
     });
   });

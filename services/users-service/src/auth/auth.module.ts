@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma.service';
 import { UsersService } from '../users/users.service';
 import { RedisService } from '../redis/redis.service';
 import { KafkaModule } from '@lebonplan/shared-kafka';
+import { GoogleIdTokenVerifierService } from './google-id-token-verifier.service';
 import { UsersVeridotRuntime } from './veridot.runtime';
 
 @Module({
@@ -16,6 +17,7 @@ import { UsersVeridotRuntime } from './veridot.runtime';
   controllers: [AuthController],
   providers: [
     AuthService,
+    GoogleIdTokenVerifierService,
     UsersService,
     PrismaService,
     RedisService,

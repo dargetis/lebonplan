@@ -28,6 +28,12 @@ type UploadedImageFile = {
   buffer: Buffer;
 };
 
+type CreateUserOptions = {
+  username?: string;
+  emailVerified?: boolean;
+  profilePicture?: string | null;
+};
+
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
@@ -174,11 +180,13 @@ export class UsersService {
    */
   async createUser(
     email: string,
-    password: string,
+    passwordHash: string | null,
     roleId: number,
-    username?: string,
+    options?: string | CreateUserOptions,
   ): Promise<UserDto> {
     const nanoid = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 10);
+    const normalizedOptions =
+      typeof options === 'string' ? { username: options } : (options ?? {});
 
     try {
       const existingUser = await this.prisma.user.findUnique({
@@ -191,8 +199,10 @@ export class UsersService {
       const user = await this.prisma.user.create({
         data: {
           email,
-          username: username ?? `user_${nanoid()}`,
-          passwordHash: password,
+          username: normalizedOptions.username ?? `user_${nanoid()}`,
+          passwordHash,
+          emailVerified: normalizedOptions.emailVerified ?? false,
+          profilePicture: normalizedOptions.profilePicture ?? null,
           roles: { connect: [{ id: roleId }] },
         },
       });
@@ -364,6 +374,11 @@ export class UsersService {
   ): Promise<boolean> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Utilisateur non trouvé');
+    if (!user.passwordHash) {
+      throw new UnauthorizedException(
+        'Ce compte n’a pas encore de mot de passe local.',
+      );
+    }
 
     const isMatch = await bcrypt.compare(oldPass, user.passwordHash);
     if (!isMatch)

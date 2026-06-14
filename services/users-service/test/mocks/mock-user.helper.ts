@@ -1,8 +1,8 @@
-import { Role, User } from '@generated/prisma';
+import { AuthIdentity, Role, User } from '@generated/prisma';
 import { UserDto } from '../../src/users/dto/user.dto';
 import { plainToInstance } from 'class-transformer';
 
-type UserWithRoles = User & { roles: Role[] };
+type UserWithRoles = User & { roles: Role[]; authIdentities?: AuthIdentity[] };
 
 export const createMockUser = (
   override?: Partial<UserWithRoles>,
@@ -24,6 +24,7 @@ export const createMockUser = (
       description: 'desc',
     },
   ],
+  authIdentities: [],
   createdAt: new Date(),
   updatedAt: new Date(),
   ...override,

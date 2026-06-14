@@ -68,6 +68,7 @@ env:
     MINIO_PORT: '9000'
     MINIO_PUBLIC_URL: https://minio.lebonplan.cm
     MINIO_BUCKET_USERS: users
+    GOOGLE_CLIENT_ID: 324309234119-bm8vd341vn9ne5v0qed3pjs3def2gt5i.apps.googleusercontent.com
   secret:
     - POSTGRES_DATABASE_URL
     - VDOT_SALT
