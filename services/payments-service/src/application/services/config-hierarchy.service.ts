@@ -3,6 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { SettingsRepositoryService } from '../../repositories/settings.repository';
 import { DEFAULT_PROMO_MARQUEE_MESSAGES } from '../../common/utils/promo-marquee.util';
+import {
+  DEFAULT_FIRST_PURCHASE_BANNER_COMPACT_TEXT,
+  DEFAULT_FIRST_PURCHASE_BANNER_SUBTITLE,
+  DEFAULT_FIRST_PURCHASE_BANNER_TITLE,
+} from '../../common/utils/promo-banner.util';
 
 @Injectable()
 export class ConfigHierarchyService {
@@ -238,6 +243,27 @@ export class ConfigHierarchyService {
         value: JSON.stringify(DEFAULT_PROMO_MARQUEE_MESSAGES),
         category: 'promotions',
         description: 'Messages de la barre défilante (un par ligne). Placeholder {{amount}} = montant du bonus 1er achat en FCFA',
+        priority: 0
+      },
+      {
+        key: 'promo_first_purchase_banner_title',
+        value: DEFAULT_FIRST_PURCHASE_BANNER_TITLE,
+        category: 'promotions',
+        description: 'Titre de la bannière bonus 1er achat. Placeholders disponibles: {{amount}}, {{min_order}}',
+        priority: 0
+      },
+      {
+        key: 'promo_first_purchase_banner_subtitle',
+        value: DEFAULT_FIRST_PURCHASE_BANNER_SUBTITLE,
+        category: 'promotions',
+        description: 'Sous-titre de la bannière bonus 1er achat. Placeholders disponibles: {{amount}}, {{min_order}}',
+        priority: 0
+      },
+      {
+        key: 'promo_first_purchase_banner_compact_text',
+        value: DEFAULT_FIRST_PURCHASE_BANNER_COMPACT_TEXT,
+        category: 'promotions',
+        description: 'Texte court affiche sur les zones compactes. Placeholders disponibles: {{amount}}, {{min_order}}',
         priority: 0
       }
     ];

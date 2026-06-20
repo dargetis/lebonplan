@@ -9,6 +9,9 @@ const SETTING_LABELS: Record<string, string> = {
   promo_first_purchase_amount: 'Montant bonus 1er achat',
   promo_first_purchase_min_order: 'Commande minimum bonus 1er achat',
   promo_first_purchase_expiry_days: 'Expiration bonus 1er achat (jours)',
+  promo_first_purchase_banner_title: 'Titre bannière bonus 1er achat',
+  promo_first_purchase_banner_subtitle: 'Sous-titre bannière bonus 1er achat',
+  promo_first_purchase_banner_compact_text: 'Texte compact bannière bonus 1er achat',
 };
 
 export const formatSettingLabel = (key: string): string => {

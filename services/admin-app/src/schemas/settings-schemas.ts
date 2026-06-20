@@ -15,6 +15,9 @@ export const paymentsSettingsSchemas = {
   mtn_cashout_enabled: z.boolean(),
   promo_marquee_enabled: z.boolean(),
   promo_marquee_messages: z.array(z.string().min(1)).min(1),
+  promo_first_purchase_banner_title: z.string().min(1),
+  promo_first_purchase_banner_subtitle: z.string().min(1),
+  promo_first_purchase_banner_compact_text: z.string().min(1),
   // YNOTE Orange credentials
   YNOTE_ORANGE_DIRECT_API_URL: z.string().url(),
   YNOTE_ORANGE_CUSTOMER_KEY: z.string().min(1),

@@ -3,6 +3,11 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiQuery, ApiBearerAuth } 
 import { Roles } from '@lebonplan/shared-auth';
 import { LoggerService } from '@lebonplan/shared-logging';
 import { ConfigHierarchyService } from '../application/services/config-hierarchy.service';
+import {
+  DEFAULT_FIRST_PURCHASE_BANNER_COMPACT_TEXT,
+  DEFAULT_FIRST_PURCHASE_BANNER_SUBTITLE,
+  DEFAULT_FIRST_PURCHASE_BANNER_TITLE,
+} from '../common/utils/promo-banner.util';
 
 @ApiTags('Settings')
 @ApiBearerAuth('access-token')
@@ -58,6 +63,10 @@ export class SettingsController {
       promo_first_purchase_amount: 100000,
       promo_first_purchase_min_order: 0,
       promo_first_purchase_expiry_days: 0,
+      promo_first_purchase_banner_title: DEFAULT_FIRST_PURCHASE_BANNER_TITLE,
+      promo_first_purchase_banner_subtitle: DEFAULT_FIRST_PURCHASE_BANNER_SUBTITLE,
+      promo_first_purchase_banner_compact_text:
+        DEFAULT_FIRST_PURCHASE_BANNER_COMPACT_TEXT,
       promo_marquee_enabled: true,
       promo_marquee_messages: [
         '🎁 {{amount}} FCFA offerts pour votre 1er achat',
