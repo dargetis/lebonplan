@@ -10,6 +10,7 @@ import {
   buildBuyerPaymentConfirmedMessage,
   buildConversationNotificationMessage,
   buildCouponCreatedNotificationMessage,
+  buildNegotiationStartedNotificationMessage,
   buildCouponUpdatedNotificationMessage,
   buildSellerPaymentReceivedMessage,
   buildSellerSettlementReleasedAfterReviewMessage,
@@ -177,6 +178,43 @@ export class NotificationEventHandler {
         conversationId: message.payload.conversationId,
         negotiationId: message.payload.negotiationId,
         messageId: message.payload.messageId,
+      },
+    );
+  }
+
+  @EventPattern(KAFKA_EVENTS['escrow-sales-service'].NEGOTIATION_STARTED)
+  async handleNegotiationStarted(@Payload() message: KafkaMessage) {
+    this.logger.log(
+      `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].NEGOTIATION_STARTED} for negotiation ${message.payload.negotiationId}`,
+    );
+
+    await this.notificationsService.createNotification(
+      Number(message.payload.sellerId),
+      buildNegotiationStartedNotificationMessage({
+        announcementTitle: message.payload.announceTitle,
+        proposedPriceInFCFA: message.payload.proposedPriceInFCFA,
+      }),
+    );
+
+    await this.sendTemplatedEmailToUser({
+      userId: message.payload.sellerId,
+      subject: 'Nouvelle offre reçue',
+      templateName: 'negotiation-started-seller',
+      variables: {
+        announcementTitle: quoteTitle(message.payload.announceTitle),
+        proposedPriceLabel:
+          typeof message.payload.proposedPriceInFCFA === 'number'
+            ? `${Number(message.payload.proposedPriceInFCFA).toLocaleString('fr-FR')} FCFA`
+            : null,
+      },
+    });
+
+    this.realtimeNotificationsService.publishToUsers(
+      [message.payload.sellerId, message.payload.buyerId],
+      {
+        type: 'negotiation.started',
+        conversationId: message.payload.conversationId,
+        negotiationId: message.payload.negotiationId,
       },
     );
   }

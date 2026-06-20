@@ -7,6 +7,7 @@ export interface RealtimeNotificationPayload {
     | 'connected'
     | 'notification.created'
     | 'message.sent'
+    | 'negotiation.started'
     | 'coupon.created'
     | 'coupon.updated'
     | 'order.updated'

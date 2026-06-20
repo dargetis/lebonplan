@@ -92,6 +92,27 @@ export const buildCouponCreatedNotificationMessage = (params: {
   return 'Nouvelle offre reçue dans votre négociation.';
 };
 
+export const buildNegotiationStartedNotificationMessage = (params: {
+  announcementTitle?: string | null;
+  proposedPriceInFCFA?: number | null;
+}): string => {
+  const itemContext = quoteTitle(params.announcementTitle);
+  const priceLabel =
+    typeof params.proposedPriceInFCFA === 'number'
+      ? `${params.proposedPriceInFCFA.toLocaleString('fr-FR')} FCFA`
+      : null;
+
+  if (itemContext && priceLabel) {
+    return `Nouvelle offre reçue pour ${itemContext} : ${priceLabel}.`;
+  }
+
+  if (priceLabel) {
+    return `Nouvelle offre reçue : ${priceLabel}.`;
+  }
+
+  return 'Un acheteur a lance une nouvelle negociation sur votre annonce.';
+};
+
 export const buildCouponUpdatedNotificationMessage = (params: {
   announcementTitle?: string | null;
   previousFinalPriceInFCFA?: number | null;
