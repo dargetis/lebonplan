@@ -175,7 +175,8 @@ export class UpdateNegotiationCouponUseCase {
             );
 
             // 10. Publier événement Kafka
-            await this.publishCouponUpdatedEvent(savedCoupon, negotiation, conversation, logger);
+            const announceInfo = await this.announceService.getAnnounceById(negotiation.announceId);
+            await this.publishCouponUpdatedEvent(savedCoupon, negotiation, conversation, announceInfo, existingCoupon, logger);
 
             // 11. Préparer la réponse
             const response: UpdateNegotiationCouponResponse = {
@@ -240,6 +241,8 @@ export class UpdateNegotiationCouponUseCase {
         coupon: NegotiationCoupon,
         negotiation: any,
         conversation: any,
+        announceInfo: any,
+        originalCoupon: NegotiationCoupon,
         logger: LoggerService
     ): Promise<void> {
         try {
@@ -249,9 +252,13 @@ export class UpdateNegotiationCouponUseCase {
                 conversationId: negotiation.conversationId,
                 sellerId: conversation.sellerId,
                 buyerId: conversation.buyerId,
+                announceId: negotiation.announceId,
+                announceTitle: announceInfo?.title ?? null,
                 code: coupon.code,
                 finalPrice: coupon.finalPrice,
                 finalPriceInFCFA: coupon.finalPriceInFCFA,
+                previousFinalPrice: originalCoupon.finalPrice,
+                previousFinalPriceInFCFA: originalCoupon.finalPriceInFCFA,
                 version: coupon.version,
                 previousVersion: coupon.version - 1,
                 timestamp: new Date().toISOString()

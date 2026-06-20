@@ -9,6 +9,8 @@ import { UsersKafkaService } from '../services/users.kafka.service';
 import {
   buildBuyerPaymentConfirmedMessage,
   buildConversationNotificationMessage,
+  buildCouponCreatedNotificationMessage,
+  buildCouponUpdatedNotificationMessage,
   buildSellerPaymentReceivedMessage,
   buildSellerSettlementReleasedAfterReviewMessage,
   buildSellerSettlementStartedMessage,
@@ -37,6 +39,25 @@ export class NotificationEventHandler {
     }
 
     return 0;
+  }
+
+  private formatDateTime(value?: string | Date | null): string | null {
+    if (!value) {
+      return null;
+    }
+
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+
+    return new Intl.DateTimeFormat('fr-FR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
   }
 
   private async sendTemplatedEmailToUser(params: {
@@ -166,6 +187,26 @@ export class NotificationEventHandler {
       `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].COUPON_GENERATED} for negotiation ${message.payload.negotiationId}`,
     );
 
+    await this.notificationsService.createNotification(
+      Number(message.payload.buyerId),
+      buildCouponCreatedNotificationMessage({
+        announcementTitle: message.payload.announceTitle,
+        finalPriceInFCFA: message.payload.finalPrice / 100,
+      }),
+    );
+
+    await this.sendTemplatedEmailToUser({
+      userId: message.payload.buyerId,
+      subject: 'Nouvelle offre reçue',
+      templateName: 'coupon-created-buyer',
+      variables: {
+        announcementTitle: quoteTitle(message.payload.announceTitle),
+        couponCode: message.payload.code,
+        finalPriceLabel: `${Number(message.payload.finalPrice / 100).toLocaleString('fr-FR')} FCFA`,
+        expiresAtLabel: this.formatDateTime(message.payload.expiresAt),
+      },
+    });
+
     this.realtimeNotificationsService.publishToUsers(
       [message.payload.sellerId, message.payload.buyerId],
       {
@@ -182,6 +223,33 @@ export class NotificationEventHandler {
     this.logger.log(
       `Received escrow Kafka event ${KAFKA_EVENTS['escrow-sales-service'].COUPON_UPDATED} for negotiation ${message.payload.negotiationId}`,
     );
+
+    await this.notificationsService.createNotification(
+      Number(message.payload.buyerId),
+      buildCouponUpdatedNotificationMessage({
+        announcementTitle: message.payload.announceTitle,
+        previousFinalPriceInFCFA: message.payload.previousFinalPriceInFCFA,
+        finalPriceInFCFA: message.payload.finalPriceInFCFA,
+      }),
+    );
+
+    await this.sendTemplatedEmailToUser({
+      userId: message.payload.buyerId,
+      subject: 'Contre-offre reçue',
+      templateName: 'coupon-updated-buyer',
+      variables: {
+        announcementTitle: quoteTitle(message.payload.announceTitle),
+        couponCode: message.payload.code,
+        previousPriceLabel:
+          typeof message.payload.previousFinalPriceInFCFA === 'number'
+            ? `${Number(message.payload.previousFinalPriceInFCFA).toLocaleString('fr-FR')} FCFA`
+            : null,
+        finalPriceLabel:
+          typeof message.payload.finalPriceInFCFA === 'number'
+            ? `${Number(message.payload.finalPriceInFCFA).toLocaleString('fr-FR')} FCFA`
+            : null,
+      },
+    });
 
     this.realtimeNotificationsService.publishToUsers(
       [message.payload.sellerId, message.payload.buyerId],

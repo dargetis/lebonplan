@@ -70,3 +70,50 @@ export const buildSellerSettlementStartedMessage = (): string =>
 
 export const buildSellerSettlementReleasedAfterReviewMessage = (): string =>
   'Transaction finalisée : la période de vérification est terminée. Votre paiement est en cours de transfert.';
+
+export const buildCouponCreatedNotificationMessage = (params: {
+  announcementTitle?: string | null;
+  finalPriceInFCFA?: number | null;
+}): string => {
+  const itemContext = quoteTitle(params.announcementTitle);
+  const priceLabel =
+    typeof params.finalPriceInFCFA === 'number'
+      ? `${params.finalPriceInFCFA.toLocaleString('fr-FR')} FCFA`
+      : null;
+
+  if (itemContext && priceLabel) {
+    return `Nouvelle offre reçue pour ${itemContext} : ${priceLabel}.`;
+  }
+
+  if (priceLabel) {
+    return `Nouvelle offre reçue : ${priceLabel}.`;
+  }
+
+  return 'Nouvelle offre reçue dans votre négociation.';
+};
+
+export const buildCouponUpdatedNotificationMessage = (params: {
+  announcementTitle?: string | null;
+  previousFinalPriceInFCFA?: number | null;
+  finalPriceInFCFA?: number | null;
+}): string => {
+  const itemContext = quoteTitle(params.announcementTitle);
+  const previousPriceLabel =
+    typeof params.previousFinalPriceInFCFA === 'number'
+      ? `${params.previousFinalPriceInFCFA.toLocaleString('fr-FR')} FCFA`
+      : null;
+  const nextPriceLabel =
+    typeof params.finalPriceInFCFA === 'number'
+      ? `${params.finalPriceInFCFA.toLocaleString('fr-FR')} FCFA`
+      : null;
+
+  if (itemContext && previousPriceLabel && nextPriceLabel) {
+    return `Contre-offre reçue pour ${itemContext} : ${previousPriceLabel} -> ${nextPriceLabel}.`;
+  }
+
+  if (nextPriceLabel) {
+    return `Contre-offre reçue : nouveau prix ${nextPriceLabel}.`;
+  }
+
+  return 'Contre-offre reçue dans votre négociation.';
+};
