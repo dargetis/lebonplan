@@ -37,7 +37,11 @@ get_env_value() {
     fi
 
     local value
-    value=$(grep "^[[:space:]]*$var_name=" "$file" | sed -e "s/^[[:space:]]*$var_name=//" -e 's/[[:space:]]*#.*//')
+    value=$(
+        grep "^[[:space:]]*$var_name=" "$file" \
+            | tail -n 1 \
+            | sed -e "s/^[[:space:]]*$var_name=//" -e 's/[[:space:]]*#.*//' -e 's/\r$//'
+    )
 
     if [ -n "$value" ]; then
         if [[ $value =~ ^\"(.*)\"$ ]] || [[ $value =~ ^\'(.*)\'$ ]]; then
