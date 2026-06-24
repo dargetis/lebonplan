@@ -20,6 +20,13 @@ export class HomepageSectionProductDto {
   @ApiProperty() stockQuantity!: number;
   @ApiProperty() rate!: number;
   @ApiProperty() rateCount!: number;
+  // Location
+  @ApiProperty({ required: false, nullable: true }) city!: string | null;
+  @ApiProperty({ required: false, nullable: true }) district!: string | null;
+  // Delivery
+  @ApiProperty({ required: false }) freeDelivery!: boolean;
+  // Timestamps
+  @ApiProperty({ required: false, nullable: true }) createdAt!: string | null;
   @ApiProperty({
     required: false,
     nullable: true,

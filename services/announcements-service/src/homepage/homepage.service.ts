@@ -67,6 +67,13 @@ type SectionAnnouncementRow = {
   stockQuantity: number;
   rate: number;
   rateCount: number;
+  // Location
+  city?: string | null;
+  district?: string | null;
+  // Delivery
+  freeDelivery?: boolean;
+  // Timestamps
+  createdAt?: Date | null;
   categoryId?: string | null;
   priceDisplayMode?: string | null;
   pricingRefs?: unknown;
@@ -651,6 +658,10 @@ export class HomepageService {
         stockQuantity: true,
         rate: true,
         rateCount: true,
+        city: true,
+        district: true,
+        freeDelivery: true,
+        createdAt: true,
         categoryId: true,
         priceDisplayMode: true,
         pricingRefs: true,
@@ -685,6 +696,10 @@ export class HomepageService {
         stockQuantity: true,
         rate: true,
         rateCount: true,
+        city: true,
+        district: true,
+        freeDelivery: true,
+        createdAt: true,
         categoryId: true,
         priceDisplayMode: true,
         pricingRefs: true,
@@ -721,6 +736,10 @@ export class HomepageService {
       stockQuantity: a.stockQuantity ?? 0,
       rate: a.rate ?? 0,
       rateCount: a.rateCount ?? 0,
+      city: a.city ?? null,
+      district: a.district ?? null,
+      freeDelivery: a.freeDelivery ?? false,
+      createdAt: a.createdAt instanceof Date ? a.createdAt.toISOString() : (a.createdAt ?? null),
       priceDisplay: a.priceDisplay
         ? {
             displayPrice: a.priceDisplay.displayPrice,
